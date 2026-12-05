@@ -25,7 +25,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T17](T17-mixagem-de-audio.md) áudio | pendente | T02, T08, T11, T12 | — | |
 | [T18](T18-qa-automatico.md) QA | pendente | T09, T10, T16, T17 | — | |
 | [T19](T19-skill-seueditor.md) skill `seueditor` | pendente | T06–T18 | — | |
-| [T20](T20-instalador-multi-host.md) instalador multi-host | pendente | T01, T04 | — | |
+| [T20](T20-instalador-multi-host.md) instalador multi-host | feito | T01, T04 | — | `pacote/instalar.sh`, `pacote/LEIA-ME-AGENTE.md`, o adaptador de subagentes `pacote/instalador/agentes.ts` e `docs/hosts.md`, com fontes oficiais lidas em 2026-12-05. **Caminhos corrigidos em relação ao ticket:** no Codex as skills vão em `~/.agents/skills` e os agentes em TOML em `~/.codex/agents/`; no Antigravity, em `~/.gemini/config/skills` e `~/.gemini/config/agents/<nome>/agent.md` (o caminho legado também é aceito). A atualização preserva os dados do usuário byte a byte, a troca do `.motor` é atômica e se recupera de uma queda. Critério 1 só simulado (a conta limpa é do T23). Não confirmado: se os apps desktop leem as mesmas pastas do CLI. **Atenção para o T23/T25:** já existem `seueditor` e `seueditor-instalar` antigos (de 3/12) em `~/.agents/skills` e `~/.gemini/config/skills` desta máquina. |
 | [T21](T21-skill-seueditor-instalar.md) skill `seueditor-instalar` | pendente | T02, T04, T20 | — | |
 | [T22](T22-empacotamento-zip.md) ZIP | pendente | T12, T14, T15, T19, T20, T21 | — | |
 | [T23](T23-teste-instalacao-limpa.md) instalação limpa | pendente | T22 | **você** cria a conta limpa e roda nos 3 hosts | |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T20 — feito: instalador multi-host com atualização atômica que preserva os dados do usuário.
 - 2026-12-05 — T10 — feito: folhas de quadros com grade e recebimento de extras (B-roll, PNG, JPG, HEIC).
 - 2026-12-05 — T12 — aguardando você: proposta de acervo (15 trilhas e 50 SFX, todos CC0) para aprovar antes de baixar.
 - 2026-12-05 — T11 — feito: análise de música (BPM, drops, energia) e música do usuário no projeto.
