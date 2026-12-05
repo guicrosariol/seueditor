@@ -13,8 +13,8 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T05](T05-spike-hyperframes.md) spike HyperFrames | aguardando você | T04, T06 | **aprovar** o resultado do spike | **Aprovar o spike.** Leia `docs/spikes/hyperframes.md` e veja `testes/saidas/t05/saida/final-1080-crf18.mp4` e `testes/saidas/t05/evidencias/sincronia-q359-q360.png`. Sincronia com erro de 0 quadros, render de 60 s em 49–56 s (rascunho em 27 s), saída idêntica em dois renders e cores preservadas. Recomendação: seguir com o HyperFrames, com quatro ajustes: telemetria desligada (já feito no `motor.ts`); fontes de reserva sem fontes do sistema, para não acessar fonts.googleapis.com; normalização para −14 LUFS por nossa conta, porque o render sai a −21,6; rascunho em 1080 com `--quality draft`, já que o CLI não renderiza em 540p. O GSAP já vem dentro do HyperFrames, então nada foi baixado. |
 | [T06](T06-entrada-e-normalizacao.md) entrada/normalização | feito | T01, T04 | — | Decisões provisórias: só aceita altura > largura (quadrado é rejeitado); proporção a até 2% de 9:16 → corte central, senão barras pretas; áudio AAC 256k na cópia de trabalho; GOP fixo de 30. Comparação HDR em `testes/saidas/t06/`. |
 | [T07](T07-transcricao.md) transcrição | feito | T04, T06 | — | **Decisão do dono (2026-12-05):** aceitar ±0,1–0,3 s nas bordas das palavras; os cortes seguem os `silencios` medidos, não as bordas. Reabrir só se a legenda parecer fora de tempo no T24 (opção: alinhador forçado). Amostra em `testes/saidas/t07/amostra.md` (erro médio de 88 ms). |
-| [T08](T08-decupagem-tecnica-e-cortes.md) cortes | em andamento | T02, T07 | — | |
-| [T09](T09-rastreamento-mediapipe.md) rastreamento | pendente | T04, T06 | downloads (MediaPipe) | |
+| [T08](T08-decupagem-tecnica-e-cortes.md) cortes | feito | T02, T07 | — | O corpus vai de 130,1 s para 106,9 s, sem nenhuma palavra cortada no meio (confirmado pela re-transcrição: 301/310 iguais, e as diferenças são só de reconhecimento). Limite: o whisper apagou o único retake do corpus. Ele só aparece no `cortes conferir` (palavras sobrando) e é marcado pelo agente com `cortes adicionar`. O T19 precisa ensinar esse passo na skill. Formato do `aprendizado.md`: seção `## Cortes` com `- chave: valor`. |
+| [T09](T09-rastreamento-mediapipe.md) rastreamento | em andamento | T04, T06 | downloads (MediaPipe) | |
 | [T10](T10-folhas-de-quadros-e-extras.md) folhas/extras | pendente | T06 | — | |
 | [T11](T11-analise-de-musica.md) análise de música | pendente | T03, T04 | — | |
 | [T12](T12-acervo-de-som.md) acervo de som | pendente | T03, T11 | **aprovar** a lista de faixas e licenças antes de baixar | |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T08 — feito: `cortes sugerir|decidir|adicionar|timeline|conferir`, mapa de tempo e `timeline.json`.
 - 2026-12-05 — T05 — aguardando você: spike concluído e recomendação de seguir com o HyperFrames; corrigido o `variaveis()` dos blocos.
 - 2026-12-05 — T07 — feito: o dono aceitou a tolerância de borda de ±0,1–0,3 s.
 - 2026-12-05 — T03 — feito: schemas de motion e som, `catalogo validar`, contrato de runtime do bloco.

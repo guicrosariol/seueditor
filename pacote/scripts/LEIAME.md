@@ -121,6 +121,112 @@ Corpus (3 clipes, PT-BR). Detalhes e tabela em `testes/saidas/t07/amostra.md` (f
 - **Realinhamento (ligado por padrão; `--sem-realinhar` desliga)**: conservador. Para cada palavra e cada pausa medida: início dentro da pausa vai para o fim dela; fim dentro da pausa vai para o começo; palavra que atravessa a pausa perde a sobra pequena (< 0,15 s); início até 0,2 s depois de uma pausa (com a palavra anterior antes dela) vai para o fim da pausa, e o fim até 0,2 s antes de uma pausa vai para o começo dela. Nunca leva palavra para o outro lado de uma pausa; se aparar deixaria menos de 40% da palavra (ou menos de 80 ms), não mexe e conta em `realinhamento.dentroDePausa` (sinal de que o whisper errou o lugar da palavra). Na amostra: 5 bordas melhores, 1 pior (+30 ms), 54 iguais; no clipe inteiro, o tempo de palavra sobre pausa medida caiu de 9,7 → 7,7 s, 2,2 → 1,1 s e 1,7 → 0,2 s. Melhora e não estraga, por isso fica ligado.
 - **Descartado**: um realinhamento agressivo (programação dinâmica que redistribui as palavras pelas "ilhas" de som entre pausas, pelo ritmo de letras, e encaixa as fronteiras internas nos vales de energia) acertava casos em que o whisper erra de lugar, mas errava feio em outros (até 0,7 s, ex.: "testa," levada para antes da pausa) e confundia consoante fricativa fraca com vale entre palavras. A re-transcrição dos recortes não mostrou ganho, então ficou fora.
 
+## Decupagem técnica e cortes (T08)
+
+```sh
+seueditor cortes sugerir  --projeto <p> [--estilo <id-ou-json>] [--aprendizado <md>] [--sem-aprendizado] [--json]
+seueditor cortes decidir  --projeto <p> --candidato <id> --acao cortar|manter [--motivo <texto>] [--json]
+seueditor cortes decidir  --projeto <p> --arquivo decisoes.json [--json]      # [{ "candidato", "acao", "motivo" }]
+seueditor cortes adicionar --projeto <p> --clipe <id> --inicio <s> --fim <s> --motivo <texto> [--tipo retake] [--manter-palavras] [--json]
+seueditor cortes timeline --projeto <p> [--json]
+seueditor cortes conferir --projeto <p> [--saida <pasta>] [--sem-transcrever] [--json]
+```
+
+Fluxo: `sugerir` propõe (o script só propõe) → o agente revisa os candidatos semânticos e grava com `decidir` (e marca com `adicionar` o que o script não achou) → `timeline` aplica decisões e, sem decisão, a sugestão (aviso `candidatos-pendentes`) → `conferir` (QA). Código: `cortes.ts` (puro), `aprendizado.ts`, `conferencia-cortes.ts`, `comandos/cortes.ts`.
+
+### Princípio: palavras dizem o quê, energia diz onde
+
+As bordas do whisper erram ±0,1–0,3 s (às vezes 1 s: ele apaga hesitações e comprime as palavras vizinhas). Então:
+
+- **Ilhas de fala** = trechos entre os `silencios` do T07 (energia abaixo de `ruido.limiarDb`). Ilha com pico abaixo de `limiar + 15 dB` ou com menos de 50 ms é ruído (estalo, respiração fraca) e fica dentro da pausa.
+- **Ancoragem**: cada palavra vai para uma ilha (programação dinâmica em ordem; custo = distância da palavra à ilha + 0,25 s por deixar na mesma ilha palavras separadas por `.?!` + 0,15 s por separar palavras sem pontuação, 0,05 s depois de vírgula). Os tempos são encaixados dentro da ilha (`palavrasAncoradas`). Ilhas nunca são cortadas por silêncio, então nenhuma palavra ancorada é cortada no meio.
+- **Bordas** só em pausas: na grade de quadros (1/30 s, os trechos têm número inteiro de quadros), no ponto de menor energia entre `respiro` e `respiro + 50 ms` da fala, com o entorno de ±10 ms abaixo do limiar (`escolherPonto`). Sem ponto seguro, `bordasSeguras: false` e retake fica com sugestão `manter`.
+- **Crossfade**: `crossfade_ms: 10` em cada trecho; aplicar como fade-out no fim e fade-in no começo do trecho, sem sobrepor (a duração não muda).
+
+### Regras (seção `cortes` do estilo + `aprendizado.md`)
+
+| Tipo | Detecção | Corte | Sugestão |
+| --- | --- | --- | --- |
+| `silencio` | pausa entre ilhas ≥ `silencio_min_ms`; início/fim do clipe sempre aparados | `[fim da fala + respiro, próxima fala − respiro]` | cortar |
+| `pausa-dramatica` | pausa ≥ mínimo depois de `?`, `...`/`…`/`:` (a pausa encosta, com folga de 0,3 s, no vão entre a palavra e a seguinte) ou de virada como última palavra antes dela (`mas`, `porém`, `só que`, `aí`, `e aí`, `resultado`, `olha só`...) | cortar: como silêncio; manter: só o que passa de `pausa_dramatica_max_ms` (`corteSeManter`) | manter se `preservar_pausa_dramatica` |
+| `tropeco` | ilha só com muletas (`é`, `ãh`, `hum`, `tipo`, `né`, `então`, `assim`, `bom`, `enfim`, `aí`...; ao menos uma além de `e`); ou uma palavra isolada com baixa confiança | a ilha inteira, de pausa a pausa | cortar se `remover_tropecos` (baixa confiança: manter) |
+| `retake` | n-grama (≥ 2 palavras, alguma com ≥ 3 letras) repetido em até 8 palavras / 6 s, com pausa antes da 2ª tentativa ou colado; também palavra cortada e retomada (`pre` → `precisava`) e palavra repetida sem ponto entre elas (`eu eu`). Comparação sem acento, pontuação e caixa | da pausa antes da 1ª tentativa até a pausa antes da última (`mantida`) | cortar se `manter_ultima_tentativa` e bordas seguras |
+| `fala-nao-transcrita` | ilha com energia de fala e nenhuma palavra | a ilha | manter (pode ser respiração, retake apagado ou palavras que o whisper pôs no lugar errado) |
+
+`aprendizado.md` (na pasta de trabalho; T19 escreve nele): seção `Cortes` de qualquer nível, itens `- chave: valor` com as chaves de `cortes` (`silencio_min_ms`, `respiro_ms`, `pausa_dramatica_max_ms` em ms inteiros; `manter_ultima_tentativa`, `remover_tropecos`, `preservar_pausa_dramatica` com sim/não). Comentário depois de ` #`, ` (`, ` —`. Prosa na seção é ignorada; chave desconhecida ou valor fora da faixa do schema geram aviso. O aprendizado vence o estilo; se o respiro passar da metade do mínimo, é reduzido (`respiro-ajustado`). `cortes.json` grava os `parametros` efetivos e a `origemParametros` de cada um.
+
+```md
+## Cortes
+- silencio_min_ms: 600   # pediu cortes menos secos (2026-12-05)
+- preservar_pausa_dramatica: sim
+```
+
+### `projetos/<p>/cortes.json`
+
+```jsonc
+{
+  "versao": 1, "projeto": "...", "estilo": "dinamico-creator", "fps": 30,
+  "parametros": { "silencio_min_ms": 400, "respiro_ms": 120, "manter_ultima_tentativa": true, "remover_tropecos": true, "preservar_pausa_dramatica": true, "pausa_dramatica_max_ms": 700 },
+  "origemParametros": { "silencio_min_ms": "estilo" | "aprendizado" | "padrao", ... }, "aprendizado": "<caminho>" | null,
+  "clipes": [{ "clipe": "clipe-01", "ordem": 1, "duracaoS": 67.635, "duracaoUtilS": 67.633, "limiarDb": -54.9,
+               "ilhas": [{ "inicio", "fim", "picoDb", "palavras": [0, 3] | null }], "ruidos": [...],
+               "palavrasAncoradas": [[inicio, fim], ...],          // mesmos índices de transcricoes/<clipe>.json
+               "observacoes": { "palavras", "palavrasForaDeIlha", "ilhasSemPalavra", "falaSemPalavraS" } }],
+  "candidatos": [{
+    "id": "rt-01-02", "tipo": "silencio|pausa-dramatica|tropeco|retake|fala-nao-transcrita", "clipe": "clipe-01",
+    "inicio": 9.9, "fim": 10.6,                    // trecho em questão (tempo original)
+    "corte": { "inicio": 9.933, "fim": 11.067 },   // o que sai com "cortar" (bordas na grade de quadros)
+    "corteSeManter": { ... } | null,               // só pausa dramática
+    "texto": "...", "palavras": [i, j] | null, "sugestao": "cortar|manter", "motivo": "...",
+    "semantico": true, "bordasSeguras": true,
+    "decisao": { "acao": "cortar|manter", "motivo": "...", "em": "<iso>" } | null,
+    "mantida": { "inicio", "fim", "texto" },        // só retake
+    "origem": "agente", "pedido": {...}, "niveisBordaDb": [a, b], "manterPalavras": true   // só `cortes adicionar`
+  }],
+  "decisoesGuardadas": [...],   // decisões de candidatos que sumiram (ex.: silêncio mínimo maior); voltam se reaparecerem
+  "geradoEm": "...", "atualizadoEm": "..."
+}
+```
+
+Ids: `<sil|pd|tr|rt|fnt>-<ordem do clipe>-<seq>`; os do agente terminam em `-m<seq>`. Rodar `sugerir` de novo reaproveita decisões do mesmo tipo e clipe com sobreposição ≥ 50% e recalcula os cortes do agente com os parâmetros novos.
+
+### `projetos/<p>/timeline.json` (para T13, T16, T17)
+
+```jsonc
+{
+  "versao": 1, "projeto": "...", "fps": 30, "crossfade_ms": 10,
+  "duracaoOriginalS": 130.13, "duracaoS": 106.9,
+  "trechos": [{ "indice": 0, "clipe": "clipe-01", "inicio": 2.1, "fim": 3.633333,           // tempo original (s)
+                "editadoInicio": 0, "editadoFim": 1.533333, "quadros": [63, 109], "crossfade_ms": 10 }],
+  "juncoes": [{ "t": 1.533333, "tipo": "corte|clipe", "de": { "clipe", "t" }, "para": { "clipe", "t" } }],  // punch-in nos cortes (T16)
+  "clipes": [{ "clipe", "ordem", "duracaoOriginalS", "duracaoEditadaS", "removidos": [{ "inicio", "fim", "candidatos": ["sil-01-03"] }] }],
+  "transcricao": {
+    "palavras": [{ "texto", "inicio", "fim", "clipe", "indice", "confianca", "baixaConfianca"?, "deslocada"? }],  // tempo EDITADO
+    "removidas": [{ "clipe", "indice", "texto", "candidatos" }],
+    "cortadasNoMeio": [],      // palavras mantidas que atravessam um corte (deve ser vazio)
+    "texto": "..."
+  },
+  "pendentes": ["pd-01-01"],   // semânticos sem decisão (a sugestão foi usada)
+  "contagem": { "silencio": { "candidatos": 36, "cortados": 36 }, ... },
+  "geradoEm": "..."
+}
+```
+
+- Trechos em ordem de envio (D15), unindo os clipes; `quadros` = [início, fim) a 30 fps no clipe normalizado. Os tempos das palavras são os **ancorados** (encaixados na ilha de fala), não os crus do whisper.
+- Mapa de tempo (funções puras de `cortes.ts`): `paraEditado(timeline, clipe, t, { encaixar })` → tempo editado, ou `null` se `t` caiu num corte (`encaixar: 'proximo' | 'anterior' | 'seguinte'` leva para a borda do trecho mantido); `paraOriginal(timeline, tEditado, { lado })` → `{ clipe, t }` (trechos semiabertos: na junção vale o começo do seguinte; `lado: 'fim'` dá o fim do anterior). Use para transcrição, `rosto.json` e extras.
+- Outros exports: `montarTimeline`, `analisarClipe`, `ancorarPalavras`, `sugerirCortesClipe`, `corteManual`, `intervaloRemovido`, `acaoFinal`, `escolherPonto`, `nivelEm`, `normalizarPalavra`, constantes `FPS_TIMELINE`, `CROSSFADE_MS`, `MULETAS`, `VIRADAS`.
+- Erros: `projeto-ausente`, `candidato-inexistente`, `acao-invalida`, `opcoes-conflitantes`, `argumento-ausente`, `argumento-invalido`, `clipe-inexistente` (saída 2); `clipe-nao-transcrito`, `cortes-ausente`, `cortes-invalido`, `cortes-desatualizados` (transcrição mais nova que o cortes.json), `decisoes-invalidas`, `aprendizado-inexistente`, `falha-montar-audio` (saída 1). Avisos: `candidatos-pendentes`, `corte-em-fala`, `palavra-cortada`, `decisoes-mantidas`, `decisoes-guardadas`, `respiro-ajustado`, `aprendizado-*`, `borda-em-fala`, `diferenca-perto-de-corte`.
+
+### `cortes conferir` (QA)
+
+Monta o áudio editado com o ffmpeg do motor (`atrim` + `afade` de 10 ms + `concat`, a partir dos WAVs 16 kHz do T07) em `<saida>/audio-editado.wav` (padrão `projetos/<p>/trabalho/cortes/`), confere o nível em cada borda de corte no original (±10 ms, abaixo do limiar) e em cada junção do editado (±30 ms; acima de `limiar + 15 dB` é nível de fala), re-transcreve **clipe a clipe** (num áudio de 108 s o whisper pulou uma janela de 30 s inteira) e alinha (Levenshtein por palavra normalizada) com a transcrição remapeada: palavras iguais, trocadas, faltando e sobrando, marcando as que ficam a até 0,3 s de uma junção. Palavra **sobrando** vem com o tempo original: é fala que a transcrição não tem (no corpus, um retake apagado pelo whisper). Relatório em `<saida>/conferencia.json`.
+
+### Corpus (T08)
+
+Detalhes em `testes/saidas/t08/` (fora do git). Com o Dinâmico (400/120 ms) e as decisões do agente: clipe-01 67,64 → 57,57 s, clipe-02 36,83 → 33,93 s, clipe-03 25,67 → 15,40 s; total 130,13 → 106,90 s em 31 trechos. 62 bordas de corte, 61 abaixo do limiar; a outra é o retake marcado pelo agente, sem pausa entre "explicação" e a 1ª tentativa (vale de −38 dB, 17 dB abaixo da fala). Re-transcrição: 301/310 palavras iguais, nenhuma faltando nem sobrando; as 9 trocas são variação do reconhecimento ("Repare"/"Repara", "18"/"Dezoito", "EA"/"IA", "com"/"como"). `silencio_min_ms` 400 / 600 / 1000 → 106,90 / 110,13 / 112,87 s.
+
+**O whisper apaga repetições e hesitações**: no texto do T07 não há nenhum retake. A energia mostrou duas ilhas sem palavra no clipe-01: uma é respiração (−34 dB) e a outra é "Se você quer", que o whisper pôs 0,6 s depois. Mas a re-transcrição do áudio editado ouviu "vai aparecendo," entre "explicação" e a pausa, antes de "vai ser montada": era um retake que a transcrição tinha apagado, comprimindo as palavras vizinhas 1 s para trás. O script não o achou: as palavras deslocadas cobriram a ilha. O agente o marcou com `cortes adicionar --manter-palavras`. Por isso o `conferir` é parte do fluxo e não só um teste: as palavras sobrando apontam retakes engolidos.
+
 ## Estilos (T02)
 
 ```sh
