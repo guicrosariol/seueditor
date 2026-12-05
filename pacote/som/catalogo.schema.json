@@ -61,7 +61,12 @@
           "description": "\"acervo\": trilha do pacote (licença e fonte obrigatórias); \"usuario\": música enviada pelo usuário (D17)."
         },
         "exemplo": { "type": "boolean" },
-        "clima": { "type": "array", "items": { "$ref": "#/$defs/clima" }, "minItems": 1, "uniqueItems": true },
+        "clima": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/clima" },
+          "uniqueItems": true,
+          "description": "Campo subjetivo (curadoria ou agente). Obrigatório com ao menos um item no acervo; pode ficar vazio na música do usuário (D17)."
+        },
         "energia": { "type": "integer", "minimum": 1, "maximum": 5, "description": "1 = quase ambiente, 5 = máxima." },
         "bpm": {
           "type": ["number", "null"],

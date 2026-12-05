@@ -295,6 +295,34 @@ seueditor catalogo validar motion|som [arquivo] [--json]
 - Ajudante de runtime dos blocos: `motion/seueditor-bloco.js` (`window.SeuEditor`).
 - Erros: `catalogo-inexistente`, `json-invalido`, `catalogo-invalido` (com `dados.problemas[] = { caminho, codigo, mensagem }`) (saída 1); `argumento-ausente`, `argumento-invalido`, `argumentos-demais` (saída 2).
 
+## Música (T11, D17)
+
+```sh
+seueditor musica analisar <arquivo> [--catalogo] [--json]        # só mede; nada é gravado
+seueditor musica receber <arquivo> --projeto <p> [--json]        # música do usuário no projeto
+```
+
+- **Entrada:** mp3, m4a/aac, wav (e flac/ogg/aiff) ou um vídeo (usa o primeiro áudio). Um ffprobe (streams, duração, tags `title`/`artist`) e **um** ffmpeg que, numa passada, mede o `ebur128=peak=true` e decodifica o áudio em PCM float mono 11025 Hz num arquivo temporário. Os dois com `-nostdin` e limite de tempo (30 s e 60 s + a duração). A análise é TS puro (`musica.ts`).
+- **`dados` do `analisar`** (`AnaliseMusica`): `duracaoS`, `metadados` (título, artista, codec, canais, `temVideo`), `loudness` (`integradoLufs`, `picoDbtp`, `lraLu`, `curvaLufs`), `energia` (`janelaS: 0.5`, `db[]` RMS em dBFS e `lufs[]` momentâneo médio por janela, `nivel` 1–5), `bpm` (`valor` ou `null`, `estimado`, `confianca` 0–1, `candidatos[]`), `viradas[] = { t, intensidadeDb, direcao: "sobe"|"desce" }`, `drops[] = { t, intensidadeDb }`, `dropPrincipal` e `tempoS`. Com `--catalogo`, `dados` é a faixa no formato do `som/catalogo.json` (`origem: "usuario"`, `arquivo` absoluto).
+- **Como mede:**
+  - **BPM:** fluxo espectral (FFT 512, salto 64 = 172 quadros/s) menos a média local; autocorrelação; um "pente" soma os picos nos múltiplos 1–4 de cada período (50–220 BPM), com preferência suave por 120 BPM para escolher entre dobro e metade; período refinado pelos picos interpolados. `confianca` = pente no período − mediana do pente, reescalado. Abaixo de **0,35**, `bpm.valor` (e o `bpm` da faixa) é `null` e sai o aviso `bpm-incerto`. Dobro/metade podem acontecer: confira `candidatos`.
+  - **Viradas:** energia em passos de 50 ms; em cada instante, potência média dos 2 s seguintes contra a dos 2 s anteriores. Máximos locais de |diferença| ≥ 4 dB, separados por 2 s; o instante é refinado para a subida mais forte entre janelas de 0,3 s (de 1 s antes a 0,5 s depois).
+  - **Drops:** o mesmo, na energia **abaixo de 150 Hz** (entrada de bumbo e baixo; uma subida de ruído antes do drop engana a energia cheia): salto ≥ 6 dB que chega a até 4 dB do trecho mais alto. Sem graves na faixa, vale a energia cheia com salto ≥ 5 dB. `dropPrincipal` é o maior salto. Todo drop também entra em `viradas`.
+  - **`nivel`/`energia` (1–5):** estimativa provisória (andamento + fração do tempo perto do trecho mais alto; sem pulso, 1–2). A curadoria (T12) ou o agente corrige.
+- **`musica receber`:** exige um projeto existente (`projeto-inexistente` senão). Analisa antes de copiar (um arquivo ruim não toca no projeto), copia o original intocado para `projetos/<p>/musica/<nome>` (com SHA-256 conferido) e grava:
+  - `musica/faixa.json`: a faixa no formato do catálogo (`origem: "usuario"`, `id: "usuario-<slug>"`, `arquivo` relativo a `musica/`, `clima: []`, `analise.revisado_a_mao: false`), validada por `validarFaixa()`;
+  - `musica/analise.json`: a `AnaliseMusica` completa (`arquivo` relativo ao projeto);
+  - `projeto.json` → `musica: { arquivo, faixa, analise, nomeOriginal, origem, sha256, bytes, recebidaEm, id, duracaoS, bpm, confiancaBpm, dropPrincipalS }` (caminhos relativos ao projeto).
+  - Uma trilha por projeto: outra música **substitui** a anterior (apaga o áudio anterior, aviso `musica-substituida`); a mesma de novo não muda nada (aviso `musica-repetida`).
+- **Erros:** `arquivo-ausente`, `argumentos-demais`, `projeto-ausente` (uso, saída 2); `arquivo-inexistente`, `audio-ilegivel`, `sem-audio`, `audio-curto` (< 1 s), `falha-decodificar`, `tempo-esgotado`, `projeto-inexistente`, `copia-divergente`, `faixa-invalida` (saída 1). Avisos: `bpm-incerto`, `extensao-incomum`, `musica-substituida`, `musica-repetida`.
+- **Tempo:** ~0,2 s para 30 s de música (M4, motor de dev).
+- **Validação:** só com faixas **sintéticas** (`testes/sintese-musica.ts`: 90, 100 com swing, 120 com subida, 128 em vídeo e 140 com acentos no contratempo, mais uma sem bateria). A validação com música real fica para o T12, depois da aprovação do acervo.
+
+### Interfaces para os próximos tickets
+
+- **T12 (catalogação do acervo):** `analisarArquivo(caminho)` + `paraFaixa(analise, { arquivo, origem: 'acervo', clima, energia, licenca, fonte, titulo, artista, notas })` de `musica.ts` dão a faixa pronta para o `som/catalogo.json`; valide com `validarFaixa()`/`validarCatalogoSom()`. A curadoria preenche `clima` (obrigatório no acervo), revisa `energia`, viradas e drops e marca `analise.revisado_a_mao: true`.
+- **T17 (mixagem):** se `projeto.json` tem `musica`, ela substitui a do catálogo (D17). Leia `musica/faixa.json` (mesmo formato de uma faixa do catálogo; o áudio é `musica/<faixa.arquivo>`) e, para detalhe, `musica/analise.json` (`energia.lufs` em 0,5 s, `dropPrincipal`, intensidades). Se `arquivo` for um vídeo, use o primeiro áudio (`-map 0:a:0`). `bpm: null` quer dizer sem pulso confiável: alinhe pelas viradas.
+
 ## Composição, prévia e render (T16)
 
 ```sh

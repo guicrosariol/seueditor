@@ -114,6 +114,32 @@ export type Clipe = {
   rastreamento?: RastreamentoInfo;
 };
 
+/**
+ * Música do usuário (T11, D17): substitui a do catálogo. Os arquivos ficam em
+ * `projetos/<p>/musica/`: o original intocado, `faixa.json` (uma faixa no
+ * formato de `som/catalogo.json`, com `origem: "usuario"` e `arquivo`
+ * relativo a `musica/`) e `analise.json` (a análise completa: curva de energia,
+ * confiança do BPM, intensidade de viradas e drops).
+ */
+export type MusicaInfo = {
+  /** Relativos à pasta do projeto. */
+  arquivo: string;
+  faixa: string;
+  analise: string;
+  nomeOriginal: string;
+  /** Caminho absoluto de onde a música foi enviada (só registro). */
+  origem: string;
+  sha256: string;
+  bytes: number;
+  recebidaEm: string;
+  /** Resumo, para não precisar abrir o `faixa.json`. */
+  id: string;
+  duracaoS: number;
+  bpm: number | null;
+  confiancaBpm: number;
+  dropPrincipalS: number | null;
+};
+
 export type Projeto = {
   versao: typeof VERSAO_PROJETO;
   /** Nome dado pelo usuário/agente (ex.: "Dicas de café"). */
@@ -124,6 +150,8 @@ export type Projeto = {
   criadoEm: string;
   atualizadoEm: string;
   clipes: Clipe[];
+  /** Música do usuário (T11). Ausente até `seueditor musica receber`. */
+  musica?: MusicaInfo;
 };
 
 /** Texto em kebab-case sem acentos, até 60 caracteres. */

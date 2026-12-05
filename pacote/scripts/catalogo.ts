@@ -480,6 +480,7 @@ function validarFaixaSemantica(f: Faixa, p: string, add: Add, pasta: string | un
     add(c, 'tamanho', `\`${c}\` tem ${curva.lufs.length} valores, mas uma faixa de ${s(f.duracao_s)} com janela de ${s(curva.janela_s)} pede ${esperado} (±1).`);
   }
   if (f.origem === 'acervo') {
+    if (!f.clima.length) add(campo(p, 'clima'), 'obrigatorio', `\`${campo(p, 'clima')}\` está vazio: toda faixa do acervo tem ao menos um clima do vocabulário.`);
     if (!f.licenca) add(campo(p, 'licenca'), 'obrigatorio', `Falta o campo obrigatório \`${campo(p, 'licenca')}\`: toda faixa do acervo declara a licença, com redistribuição permitida (D2, D23).`);
     if (!f.fonte) add(campo(p, 'fonte'), 'obrigatorio', `Falta o campo obrigatório \`${campo(p, 'fonte')}\`: toda faixa do acervo declara de onde veio (URL).`);
   }

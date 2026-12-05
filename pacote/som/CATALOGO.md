@@ -43,13 +43,14 @@ Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, v
   },
   "fonte": "https://...",                   // página de onde veio
   "notas": "Intro de 8 s com filtro...",    // opcional
-  "analise": { "analisador": "seueditor som analisar", "versao": "0.1.0", "gerado_em": "2026-12-05T00:00:00Z", "revisado_a_mao": true }
+  "analise": { "analisador": "seueditor musica analisar", "versao": "0.1.0", "gerado_em": "2026-12-05T00:00:00Z", "revisado_a_mao": true }
 }
 ```
 
 - `curva.lufs` tem um valor por janela, do início ao fim: `ceil(duracao_s / janela_s)` valores (±1). Silêncio vale −70.
 - Tempos em segundos desde o início do arquivo, dentro de `[0, duracao_s]`.
-- **Música do usuário (D17)**: mesmo formato, com `origem: "usuario"`, `arquivo` absoluto (ou relativo à pasta do arquivo que a descreve) e `licenca`/`fonte` opcionais. O T11 grava os metadados e valida com `validarFaixa()` de `scripts/catalogo.ts`.
+- **Música do usuário (D17)**: mesmo formato, com `origem: "usuario"`, `arquivo` absoluto (ou relativo à pasta do arquivo que a descreve), `licenca`/`fonte` opcionais e `clima` que pode ficar vazio (`[]`) até o agente preencher. `seueditor musica receber` (T11) grava a faixa em `projetos/<p>/musica/faixa.json` e valida com `validarFaixa()` de `scripts/catalogo.ts`.
+- `clima` tem ao menos um item nas faixas do acervo (regra em código).
 
 ## SFX
 
@@ -93,5 +94,5 @@ Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, v
 - Ids únicos em `faixas` e em `sfx`.
 - `viradas_s` e `drops_s` dentro da duração e em ordem crescente; `pico_s ≤ duracao_s`.
 - `loudness.curva.lufs` com o número de valores certo para a duração e a janela.
-- `origem: "acervo"` exige `licenca` (com `redistribuicao_permitida: true`, D2/D23) e `fonte`.
+- `origem: "acervo"` exige `clima` com ao menos um item, `licenca` (com `redistribuicao_permitida: true`, D2/D23) e `fonte`.
 - Os arquivos de áudio existem (relativos à pasta do catálogo), exceto num catálogo ou item com `exemplo: true`.
