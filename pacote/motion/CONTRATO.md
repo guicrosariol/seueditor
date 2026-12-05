@@ -244,7 +244,7 @@ MediaPipe Face Landmarker (malha de 478 pontos) no Chrome headless do motor, a c
         "testa": { "x": 0.50, "y": 0.24 }       // topo da malha (meio da testa)
       },
       "rotacao": { "yaw": -4.0, "pitch": 2.5, "roll": 1.0 },      // graus, convenção abaixo
-      "zonas": {                                 // zonas proibidas para legenda e gráficos (T13, T15, T18)
+      "zonas": {                                 // zonas proibidas para legenda e gráficos (T13, T15, T18); cada uma null se cair toda fora do quadro
         "rosto": { "x", "y", "w", "h" },         // caixa expandida: +18% de w nos lados, +40% de h em cima (cabelo), +12% embaixo
         "olhos": { "x", "y", "w", "h" },         // olhos e sobrancelhas, com folga
         "boca":  { "x", "y", "w", "h" }
@@ -255,7 +255,7 @@ MediaPipe Face Landmarker (malha de 478 pontos) no Chrome headless do motor, a c
 }
 ```
 
-- Todas as coordenadas são **normalizadas 0–1** no quadro do vídeo normalizado (multiplique por 1080 e 1920 para px). `y` cresce para baixo. Caixas e zonas ficam dentro do quadro (cortadas na borda); pontos podem sair um pouco dele.
+- Todas as coordenadas são **normalizadas 0–1** no quadro do vídeo normalizado (multiplique por 1080 e 1920 para px). `y` cresce para baixo. Caixas (`caixa`, `pessoa.caixa`, `zonas.*`, `resumo.*`) ficam **dentro do quadro**: os dois cantos são presos a [0, 1] e arredondados a 4 casas, então `x, y ≥ 0` e `x + w, y + h ≤ 1`. Quando o rosto encosta na borda, a zona é cortada; se uma zona cai **toda** fora do quadro (ex.: a boca abaixo da borda de baixo), ela vem `null`, e uma zona não nula sempre tem área (`w, h > 0`). Pontos (`olhos`, `pontos`) não são cortados e podem sair um pouco do quadro. `validarRosto`/`lerRosto` conferem exatamente essas regras.
 - Amostras em ordem crescente de `t`, com passo de 0,1 s, cobrindo o clipe todo (a última é a do último múltiplo de 3 quadros).
 - `pessoa` não depende do rosto: vem preenchida mesmo com `detectado: false`.
 - **Rotação** (imagem não espelhada; conferida no corpus contra a posição do nariz e a linha dos olhos, correlação ≥ 0,92): `yaw > 0` rosto virado para a direita da imagem; `pitch > 0` rosto virado para cima; `roll > 0` cabeça inclinada no sentido horário na imagem. É aproximada (matriz de transformação facial do MediaPipe).
@@ -341,4 +341,4 @@ Um bloco de camada `camera` não desenha nada: transforma os vídeos da pessoa.
 - **GSAP offline**: o `index.html` carrega `assets/gsap.min.js` (cópia local), que o T15 copia de `.motor/runtime/hyperframes/node_modules/hyperframes/dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js` (o HyperFrames 0.10.15 já traz o GSAP 3.15.0 embutido; T05).
 - ~~`getVariables()` por instância~~: resolvido no T05. Dentro do script do bloco, `window.__hyperframes.getVariables()` devolve os valores daquela instância (padrões + `data-variable-values`), inclusive com duas instâncias do mesmo bloco ao mesmo tempo. O atributo `data-composition-variables` some da raiz montada, por isso o ajudante recebe os valores como argumento (2.3).
 - ~~Alfa do WebM~~: resolvido no T05 (2.6).
-- ~~Formato do `rosto.json` e da máscara~~: fixado no T09 (2.5, 2.6). Mudou em relação ao provisório do T03: campos `fps`, `quadros`, `mascara`, `resumo`, `zonas` (por amostra e margens no topo) e `geradoEm`; `modelo` ganhou `detector`, `tasksVision` e `delegate`; com `detectado: false`, `confianca` e `zonas` também vêm `null`, e `pessoa` continua preenchida; a máscara sai a 30 fps direto (não 10 fps interpolado). O ajudante `SeuEditor.rostoEm` passou a usar a vizinha mais próxima quando só uma tem rosto (igual a `scripts/rastreamento.ts`).
+- ~~Formato do `rosto.json` e da máscara~~: fixado no T09 (2.5, 2.6). Mudou em relação ao provisório do T03: campos `fps`, `quadros`, `mascara`, `resumo`, `zonas` (por amostra e margens no topo) e `geradoEm`; `modelo` ganhou `detector`, `tasksVision` e `delegate`; com `detectado: false`, `confianca` e `zonas` também vêm `null`, e `pessoa` continua preenchida; cada zona pode vir `null` sozinha quando cai toda fora do quadro (correção depois do T14: antes saía uma caixa de altura 0 abaixo da borda, recusada pela validação); a máscara sai a 30 fps direto (não 10 fps interpolado). O ajudante `SeuEditor.rostoEm` passou a usar a vizinha mais próxima quando só uma tem rosto (igual a `scripts/rastreamento.ts`).

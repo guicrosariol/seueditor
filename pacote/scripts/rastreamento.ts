@@ -46,13 +46,14 @@ export type MedidaBruta = { quadro: number; rosto: MedidaRosto | null };
 /** Caixa da pessoa (máscara) num quadro, com a fração da área ocupada. */
 export type CaixaPessoa = Caixa & { area?: number };
 
+/** Cada zona vem cortada no quadro 0–1; `null` quando cai toda fora dele (ex.: boca abaixo da borda). */
 export type Zonas = {
   /** Rosto expandido (cabelo, orelhas, queixo): nada de legenda ou gráfico aqui. */
-  rosto: Caixa;
+  rosto: Caixa | null;
   /** Olhos e sobrancelhas. */
-  olhos: Caixa;
+  olhos: Caixa | null;
   /** Boca. */
-  boca: Caixa;
+  boca: Caixa | null;
 };
 
 export type AmostraRosto = {
@@ -238,12 +239,27 @@ function lerp(a: number, b: number, f: number): number {
 
 // ------------------------------------------------------------ zonas
 
+const entre01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/**
+ * Corta a caixa no quadro 0–1 (os dois cantos presos a [0, 1]) e arredonda
+ * os cantos a 4 casas, de modo que `x + w` e `y + h` nunca passem de 1.
+ * Devolve `null` se não sobra área (a caixa cai toda fora do quadro).
+ */
+export function limitarCaixa(c: Caixa): Caixa | null {
+  const x0 = r4(entre01(c.x));
+  const y0 = r4(entre01(c.y));
+  const x1 = r4(entre01(c.x + c.w));
+  const y1 = r4(entre01(c.y + c.h));
+  if (!(x1 > x0) || !(y1 > y0)) return null;
+  return { x: x0, y: y0, w: r4(x1 - x0), h: r4(y1 - y0) };
+}
+
+/** Como `limitarCaixa`, mas sem `null`: uma caixa fora do quadro vira uma caixa de tamanho 0 na borda. */
 function limitar(c: Caixa): Caixa {
-  const x0 = Math.max(0, c.x);
-  const y0 = Math.max(0, c.y);
-  const x1 = Math.min(1, c.x + c.w);
-  const y1 = Math.min(1, c.y + c.h);
-  return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+  return (
+    limitarCaixa(c) ?? { x: r4(entre01(c.x)), y: r4(entre01(c.y)), w: 0, h: 0 }
+  );
 }
 
 /** Zonas proibidas derivadas das medidas (normalizadas 0–1, dentro do quadro). */
@@ -251,19 +267,19 @@ export function derivarZonas(m: Pick<MedidaRosto, 'caixa' | 'caixaOlhos' | 'caix
   const { caixa, caixaOlhos, caixaBoca } = m;
   const z = MARGENS_ZONAS;
   return {
-    rosto: limitar({
+    rosto: limitarCaixa({
       x: caixa.x - caixa.w * z.rosto.lados,
       y: caixa.y - caixa.h * z.rosto.topo,
       w: caixa.w * (1 + 2 * z.rosto.lados),
       h: caixa.h * (1 + z.rosto.topo + z.rosto.base),
     }),
-    olhos: limitar({
+    olhos: limitarCaixa({
       x: caixaOlhos.x - caixa.w * z.olhos.lados,
       y: caixaOlhos.y - caixa.h * z.olhos.vertical,
       w: caixaOlhos.w + 2 * caixa.w * z.olhos.lados,
       h: caixaOlhos.h + 2 * caixa.h * z.olhos.vertical,
     }),
-    boca: limitar({
+    boca: limitarCaixa({
       x: caixaBoca.x - caixa.w * z.boca.lados,
       y: caixaBoca.y - caixa.h * z.boca.vertical,
       w: caixaBoca.w + 2 * caixa.w * z.boca.lados,
@@ -277,7 +293,6 @@ export function derivarZonas(m: Pick<MedidaRosto, 'caixa' | 'caixaOlhos' | 'caix
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r3 = (n: number) => Math.round(n * 1e3) / 1e3;
-const rCaixa = (c: Caixa): Caixa => ({ x: r4(c.x), y: r4(c.y), w: r4(c.w), h: r4(c.h) });
 const rPonto = (p: Ponto): Ponto => ({ x: r4(p.x), y: r4(p.y) });
 
 function amostraDe(t: number, m: MedidaRosto, interpolado: boolean, pessoa: Caixa | null): AmostraRosto {
@@ -291,12 +306,12 @@ function amostraDe(t: number, m: MedidaRosto, interpolado: boolean, pessoa: Caix
     detectado: true,
     confianca: m.confianca === null ? null : r3(m.confianca),
     interpolado,
-    caixa: rCaixa(limitar(m.caixa)),
+    caixa: limitar(m.caixa),
     olhos: { esquerdo: rPonto(m.olhoEsquerdo), direito: rPonto(m.olhoDireito), centro: rPonto(centro) },
     pontos: { nariz: rPonto(m.nariz), boca: rPonto(m.boca), queixo: rPonto(m.queixo), testa: rPonto(m.testa) },
     rotacao: { yaw: r1(m.rotacao.yaw), pitch: r1(m.rotacao.pitch), roll: r1(m.rotacao.roll) },
-    zonas: { rosto: rCaixa(zonas.rosto), olhos: rCaixa(zonas.olhos), boca: rCaixa(zonas.boca) },
-    pessoa: pessoa ? { caixa: rCaixa(pessoa) } : null,
+    zonas,
+    pessoa: pessoa ? { caixa: limitar(pessoa) } : null,
   };
 }
 
@@ -311,7 +326,7 @@ function amostraVazia(t: number, pessoa: Caixa | null): AmostraRosto {
     pontos: null,
     rotacao: null,
     zonas: null,
-    pessoa: pessoa ? { caixa: rCaixa(pessoa) } : null,
+    pessoa: pessoa ? { caixa: limitar(pessoa) } : null,
   };
 }
 
@@ -415,7 +430,8 @@ export function resumir(amostras: readonly AmostraRosto[]): ResumoRosto {
   const com = amostras.filter((a) => a.detectado);
   let uniao: Caixa | null = null;
   for (const a of com) {
-    const z = a.zonas!.rosto;
+    const z = a.zonas?.rosto;
+    if (!z) continue;
     if (!uniao) uniao = { ...z };
     else {
       const x0 = Math.min(uniao.x, z.x);
@@ -431,9 +447,9 @@ export function resumir(amostras: readonly AmostraRosto[]): ResumoRosto {
     detectadas: com.filter((a) => !a.interpolado).length,
     interpoladas: com.filter((a) => a.interpolado).length,
     fracaoComRosto: amostras.length ? r3(com.length / amostras.length) : 0,
-    uniaoZonaRosto: uniao ? rCaixa(uniao) : null,
+    uniaoZonaRosto: uniao ? limitar(uniao) : null,
     caixaMediana: caixas.length
-      ? rCaixa({
+      ? limitar({
           x: mediana(caixas.map((c) => c.x)),
           y: mediana(caixas.map((c) => c.y)),
           w: mediana(caixas.map((c) => c.w)),
@@ -522,14 +538,22 @@ function conferirPonto(p: unknown, caminho: string, problemas: ProblemaRosto[], 
   }
 }
 
-function conferirCaixa(c: unknown, caminho: string, problemas: ProblemaRosto[]): void {
+/** Folga para erro de ponto flutuante (o gerador arredonda os cantos a 4 casas). */
+const FOLGA_QUADRO = 1e-6;
+
+function conferirCaixa(c: unknown, caminho: string, problemas: ProblemaRosto[], exigirArea = false): void {
   const o = c as Caixa | null;
   if (!o || ![o.x, o.y, o.w, o.h].every(ehNumero)) {
     problemas.push({ caminho, mensagem: 'esperado { x, y, w, h } numérico' });
     return;
   }
-  if (o.w < 0 || o.h < 0 || o.x < 0 || o.y < 0 || o.x + o.w > 1 + 1e-3 || o.y + o.h > 1 + 1e-3) {
-    problemas.push({ caminho, mensagem: 'caixa fora do quadro 0–1 ou com tamanho negativo' });
+  if (
+    o.w < 0 || o.h < 0 || o.x < 0 || o.y < 0 || o.x > 1 || o.y > 1 ||
+    o.x + o.w > 1 + FOLGA_QUADRO || o.y + o.h > 1 + FOLGA_QUADRO
+  ) {
+    problemas.push({ caminho, mensagem: `caixa fora do quadro 0–1 ou com tamanho negativo (${o.x}, ${o.y}, ${o.w}, ${o.h})` });
+  } else if (exigirArea && (o.w <= 0 || o.h <= 0)) {
+    problemas.push({ caminho, mensagem: 'zona sem área: deveria vir null (toda fora do quadro)' });
   }
 }
 
@@ -582,7 +606,14 @@ export function validarRosto(dados: unknown): ProblemaRosto[] {
       if (!a.rotacao || ![a.rotacao.yaw, a.rotacao.pitch, a.rotacao.roll].every(ehNumero)) {
         problemas.push({ caminho: `${c}.rotacao`, mensagem: 'esperado { yaw, pitch, roll } em graus' });
       }
-      for (const z of ['rosto', 'olhos', 'boca'] as const) conferirCaixa(a.zonas?.[z], `${c}.zonas.${z}`, problemas);
+      if (!a.zonas || typeof a.zonas !== 'object') {
+        problemas.push({ caminho: `${c}.zonas`, mensagem: 'esperado { rosto, olhos, boca }' });
+      } else {
+        for (const z of ['rosto', 'olhos', 'boca'] as const) {
+          // Zona toda fora do quadro vem null (contrato 2.5).
+          if (a.zonas[z] !== null) conferirCaixa(a.zonas[z], `${c}.zonas.${z}`, problemas, true);
+        }
+      }
     } else {
       for (const k of ['confianca', 'caixa', 'olhos', 'pontos', 'rotacao', 'zonas'] as const) {
         if (a[k] !== null) problemas.push({ caminho: `${c}.${k}`, mensagem: 'sem rosto, deve ser null' });

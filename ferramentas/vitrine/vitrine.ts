@@ -25,7 +25,7 @@ import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
-import { amostraEm, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
+import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
 import { catalogo, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
 const FPS = 30;
@@ -101,9 +101,7 @@ function planejar(): { instancias: Instancia[]; total: number; corte: number } {
 
 /** Rosto da composição (contrato 2.5): o do clipe, levado ao tempo da composição pelos dois trechos. */
 function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
-  // JSON direto, sem lerRosto(): o rosto.json do corpus tem 2 amostras (t = 1,3 e 1,4 s, fora do
-  // trecho usado) com a zona da boca um fio fora do quadro, que a validação recusa.
-  const r = JSON.parse(readFileSync(ROSTO, 'utf8')) as ArquivoRosto;
+  const r = lerRosto(ROSTO);
   const amostras = [];
   for (let k = 0; k * 0.1 <= total + 1e-9; k++) {
     const t = Number((k * 0.1).toFixed(3));

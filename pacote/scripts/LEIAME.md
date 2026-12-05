@@ -246,7 +246,9 @@ Para cada clipe normalizado: o ffmpeg do motor decodifica todos os quadros em JP
 
 **`--debug`** (padrão `trabalho/rastreamento/debug/`): `clipe-NN.rosto-debug.mp4` (540×960, caixas com `drawbox` + `sendcmd`, posicionadas quadro a quadro por `amostraEm`, como um consumidor veria: malha em verde, zona do rosto em amarelo, zonas dos olhos em ciano e da boca em azul, olhos em vermelho, centro dos olhos em branco, pessoa em magenta; quadrado no canto: verde = detectado, laranja = interpolado, vermelho = sem rosto), `clipe-NN.mascara-debug.mp4` (recorte sobre verde-limão ao lado da matte) e folhas 4×3 de 12 quadros espaçados de cada um (`*-folha.png`).
 
-Exports para T15/T16/T18: `rostoEm`, `amostraEm`, `lerRosto`, `validarRosto`, `montarAmostras`, `derivarZonas`, `suavizarSerie`, `FiltroOneEuro`, `quadrosAmostrados`, `resumir`, constantes `PARAMETROS_ONE_EURO`, `MARGENS_ZONAS`, `MAX_LACUNA_S`, `AMOSTRAGEM_HZ` (`rastreamento.ts`, puro); `rastrearVideo`, `renderDebug`, `filtroMascara`, `decodificarRle` (`rastreador.ts`); `lerRostoDoClipe` (`comandos/rastrear.ts`). Medição de tremor: `node ferramentas/medir-rastreamento.ts <rosto.json> <medidas.json> [minCutoff beta]`.
+Caixas e zonas ficam presas ao quadro 0–1 (`limitarCaixa`); uma zona toda fora do quadro vem `null` (contrato 2.5).
+
+Exports para T15/T16/T18: `rostoEm`, `amostraEm`, `lerRosto`, `validarRosto`, `montarAmostras`, `derivarZonas`, `limitarCaixa`, `suavizarSerie`, `FiltroOneEuro`, `quadrosAmostrados`, `resumir`, constantes `PARAMETROS_ONE_EURO`, `MARGENS_ZONAS`, `MAX_LACUNA_S`, `AMOSTRAGEM_HZ` (`rastreamento.ts`, puro); `rastrearVideo`, `renderDebug`, `filtroMascara`, `decodificarRle` (`rastreador.ts`); `lerRostoDoClipe` (`comandos/rastrear.ts`). Medição de tremor: `node ferramentas/medir-rastreamento.ts <rosto.json> <medidas.json> [minCutoff beta]`.
 
 ### Escolhas e medição (corpus, Apple M4, motor de dev)
 

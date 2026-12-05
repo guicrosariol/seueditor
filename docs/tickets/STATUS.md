@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T09 — correção: zonas presas ao quadro (`limitarCaixa`); zona fora do quadro vira `null`; o `rosto.json` real do corpus valida.
 - 2026-12-05 — T14 — aguardando você: 9 blocos base, vitrine nas duas marcas e SFX conferidos no quadro de ataque.
 - 2026-12-05 — T09 — feito: `rastrear` gera `rosto.json` (zonas proibidas) e `mascara.mp4` nos 3 clipes, a ≈0,5× a duração.
 - 2026-12-05 — T05 — feito: o dono aprovou o spike; seguimos com o HyperFrames.

@@ -17,6 +17,7 @@ import {
   amostraEm,
   derivarZonas,
   lerRosto,
+  limitarCaixa,
   montarAmostras,
   quadrosAmostrados,
   resumir,
@@ -211,21 +212,75 @@ describe('zonas proibidas', () => {
   it('expandem a caixa do rosto (mais para cima, por causa do cabelo)', () => {
     const m = medida(0.5, 0.4, 0.3);
     const z = derivarZonas(m);
-    assert.ok(z.rosto.x < m.caixa.x && z.rosto.x + z.rosto.w > m.caixa.x + m.caixa.w);
-    const acima = m.caixa.y - z.rosto.y;
-    const abaixo = z.rosto.y + z.rosto.h - (m.caixa.y + m.caixa.h);
+    const rosto = z.rosto!;
+    assert.ok(rosto.x < m.caixa.x && rosto.x + rosto.w > m.caixa.x + m.caixa.w);
+    const acima = m.caixa.y - rosto.y;
+    const abaixo = rosto.y + rosto.h - (m.caixa.y + m.caixa.h);
     assert.ok(acima > abaixo, `topo ${acima} vs base ${abaixo}`);
-    assert.ok(Math.abs(acima - m.caixa.h * MARGENS_ZONAS.rosto.topo) < 1e-9);
-    assert.ok(z.olhos.x < m.caixaOlhos.x && z.olhos.w > m.caixaOlhos.w);
-    assert.ok(z.boca.y < m.caixaBoca.y && z.boca.h > m.caixaBoca.h);
+    assert.ok(Math.abs(acima - m.caixa.h * MARGENS_ZONAS.rosto.topo) < 1e-4);
+    assert.ok(z.olhos!.x < m.caixaOlhos.x && z.olhos!.w > m.caixaOlhos.w);
+    assert.ok(z.boca!.y < m.caixaBoca.y && z.boca!.h > m.caixaBoca.h);
   });
 
   it('ficam dentro do quadro', () => {
     const z = derivarZonas(medida(0.05, 0.05, 0.3));
     for (const c of [z.rosto, z.olhos, z.boca]) {
-      assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1 + 1e-9 && c.y + c.h <= 1 + 1e-9, JSON.stringify(c));
+      assert.ok(c, 'a zona ainda tem área dentro do quadro');
+      assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1 && c.y + c.h <= 1, JSON.stringify(c));
     }
   });
+
+  it('limitarCaixa corta no quadro e devolve null sem área', () => {
+    assert.deepEqual(limitarCaixa({ x: -0.1, y: 0.9, w: 0.3, h: 0.2 }), { x: 0, y: 0.9, w: 0.2, h: 0.1 });
+    assert.equal(limitarCaixa({ x: 0.2, y: 1.02, w: 0.3, h: 0.05 }), null);
+    assert.equal(limitarCaixa({ x: -0.5, y: 0.2, w: 0.3, h: 0.1 }), null);
+    const c = limitarCaixa({ x: 0.33333333, y: 0.66666666, w: 0.66666667, h: 0.33333334 })!;
+    assert.ok(c.x + c.w <= 1 && c.y + c.h <= 1, JSON.stringify(c));
+  });
+
+  it('rosto na borda de baixo: a boca sai do quadro e vira null, e o arquivo continua válido', () => {
+    // Malha cortada pela borda (o caso das amostras t = 1,3 e 1,4 s do clipe-01 do corpus).
+    const b = brutas(6, (i) => medida(0.5, 0.93 + i * 0.01, 0.3));
+    const a = montarAmostras(b, { fps: 30, parametros: { minCutoff: 1000, beta: 0, dCutoff: 1 } });
+    const ultima = a.at(-1)!;
+    assert.equal(ultima.detectado, true);
+    assert.equal(ultima.zonas!.boca, null, JSON.stringify(ultima.zonas));
+    assert.ok(ultima.zonas!.rosto, 'a zona do rosto ainda pega a parte de dentro');
+    for (const s of a) {
+      for (const c of [s.caixa, s.zonas!.rosto, s.zonas!.olhos, s.zonas!.boca]) {
+        if (c) assert.ok(c.x >= 0 && c.y >= 0 && c.y <= 1 && c.x + c.w <= 1 && c.y + c.h <= 1, JSON.stringify(c));
+      }
+    }
+    assert.deepEqual(validarRosto(arquivo(a)), []);
+    assert.ok(rostoEm(arquivo(a), 0.45), 'a consulta no tempo aceita zona null');
+  });
+
+  it('rosto no canto de cima à esquerda: zonas cortadas, nenhuma coordenada negativa', () => {
+    const a = montarAmostras(brutas(4, () => medida(0.02, 0.01, 0.3)), { fps: 30 });
+    assert.deepEqual(validarRosto(arquivo(a)), []);
+    assert.equal(a[0]!.zonas!.rosto!.x, 0);
+    assert.equal(a[0]!.zonas!.rosto!.y, 0);
+  });
+
+  it('o validador recusa zona fora do quadro ou sem área', () => {
+    const r = arquivo(montarAmostras(brutas(3, () => medida(0.5, 0.4)), { fps: 30 }));
+    r.amostras[0]!.zonas!.boca = { x: 0.4, y: 1.0247, w: 0.2, h: 0 };
+    r.amostras[1]!.zonas!.olhos = { x: 0.4, y: 0.5, w: 0.2, h: 0 };
+    const caminhos = validarRosto(r).map((p) => p.caminho);
+    assert.deepEqual(caminhos, ['amostras[0].zonas.boca', 'amostras[1].zonas.olhos']);
+  });
+});
+
+describe('rosto.json real do corpus', () => {
+  const pasta = join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-04-corpus-t06', 'rastreamento');
+  for (const clipe of ['clipe-01', 'clipe-02', 'clipe-03']) {
+    const arquivoReal = join(pasta, `${clipe}.rosto.json`);
+    it(`${clipe} passa em lerRosto`, { skip: existsSync(arquivoReal) ? false : `sem ${arquivoReal} (rode seueditor rastrear no corpus)` }, () => {
+      const r = lerRosto(arquivoReal);
+      assert.equal(r.clipe, clipe);
+      assert.ok(r.amostras.length > 100);
+    });
+  }
 });
 
 describe('consulta no tempo (rostoEm / amostraEm)', () => {
