@@ -152,14 +152,14 @@ O compositor copia a pasta do bloco para o projeto, troca **toda** ocorrência d
 
 <div id="destaque-03" data-composition-id="destaque-03"
      data-composition-src="blocos/destaque-03/bloco.html"
-     class="clip" data-start="12.40" data-duration="1.60" data-track-index="2"
+     class="clip" style="z-index: 30" data-start="12.40" data-duration="1.60" data-track-index="2"
      data-width="1080" data-height="1920"
      data-variable-values='{"duracao_s":1.6,"inicio_s":12.4,"zona":"terco-superior","texto":"DINHEIRO","rotulo":""}'></div>
 ```
 
 - Host, raiz da cena e chave da timeline usam o mesmo id (regra do HyperFrames). Por isso o bloco nunca escreve o próprio id: usa `__BLOCO__` e prefixa com ele todo `id` interno (`__BLOCO__-cartao`).
 - A raiz do bloco tem `data-seueditor-bloco="<id do catálogo>"`, para o QA saber de que bloco veio cada caixa.
-- Ordem de pintura: `z-index` (o `data-track-index` é só a faixa do Studio).
+- Ordem de pintura: `z-index` (o `data-track-index` é só a faixa do Studio). O host **precisa** de `z-index` maior que o do vídeo base: sem ele, o bloco fica escondido atrás do `<video>` no render (T05).
 
 ### 2.2 CSS variables do estilo
 
@@ -192,7 +192,7 @@ Nada de cor, fonte ou duração escrita à mão fora do fallback: é isso que fa
   | `inicio_s` | number | Início da instância na composição (= `data-start` do host). Serve para consultar o rosto. |
   | `zona` | enum | Zona escolhida (padrão: `zona_padrao`). |
 
-- Os valores de cada instância vêm no host, em `data-variable-values` (objeto JSON). O bloco os lê uma vez, na inicialização: `const v = SeuEditor.variaveis(raiz)` (padrões declarados + valores da instância, via `window.__hyperframes.getVariables()`).
+- Os valores de cada instância vêm no host, em `data-variable-values` (objeto JSON). O bloco os lê uma vez, na inicialização, chamando `getVariables()` **no próprio script**: `const v = SeuEditor.variaveis(raiz, window.__hyperframes.getVariables())`. Só ali o HyperFrames devolve os valores daquela montagem (padrões declarados + `data-variable-values` do host); no `seueditor-bloco.js`, que roda no escopo da página, `getVariables()` devolve as variáveis da raiz. Confirmado no T05 (`docs/spikes/hyperframes.md`).
 - O compositor confere os limites (`max_chars`, `max_itens`, `min`/`max`, `opcoes`) antes de montar; o bloco ainda deve caber sem quebrar (ex.: reduzir a fonte até caber na zona).
 
 ### 2.4 Tempo
@@ -259,7 +259,7 @@ MediaPipe Face Landmarker no Chrome headless, ~10 amostras/s, interpoladas e sua
          data-start="12.40" data-duration="1.60" data-media-start="12.40" style="z-index: 31"></video>
   ```
 
-- Pendente de validação no T09/T13: se o render do HyperFrames não preservar o alfa do WebM, o plano B é uma sequência PNG RGBA (`assets/pessoa/000001.png`) desenhada pelo bloco num `<canvas>` conforme o tempo.
+- Validado no T05: o render do HyperFrames 0.10.15 preserva o alfa de um WebM VP9 `yuva420p` (inclusive alfa parcial) sobre o vídeo base; os quadros do WebM saem como PNG. O plano B (sequência PNG RGBA desenhada num `<canvas>`) fica só como reserva.
 
 ### 2.7 Caixas de QA (para o T18)
 
@@ -302,6 +302,6 @@ Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t)`. Área ú
 
 ### Pendências conhecidas
 
-- **GSAP offline**: o `index.html` carrega `assets/gsap.min.js` (cópia local); quem a fornece é o T13/T15 (o runtime do HyperFrames instalado não traz o pacote `gsap`).
-- **`getVariables()` por instância**: o documento do HyperFrames diz que, dentro de uma sub-composição, `window.__hyperframes.getVariables()` devolve os valores daquela montagem. O T13 confirma no render; se não for assim, o compositor injeta os valores direto no HTML copiado (os padrões de `data-composition-variables`), e o `SeuEditor.variaveis()` continua funcionando.
-- **Alfa do WebM** no render do HyperFrames (2.6).
+- **GSAP offline**: o `index.html` carrega `assets/gsap.min.js` (cópia local), que o T15 copia de `.motor/runtime/hyperframes/node_modules/hyperframes/dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js` (o HyperFrames 0.10.15 já traz o GSAP 3.15.0 embutido; T05).
+- ~~`getVariables()` por instância~~: resolvido no T05. Dentro do script do bloco, `window.__hyperframes.getVariables()` devolve os valores daquela instância (padrões + `data-variable-values`), inclusive com duas instâncias do mesmo bloco ao mesmo tempo. O atributo `data-composition-variables` some da raiz montada, por isso o ajudante recebe os valores como argumento (2.3).
+- ~~Alfa do WebM~~: resolvido no T05 (2.6).

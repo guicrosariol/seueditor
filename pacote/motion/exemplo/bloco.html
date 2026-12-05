@@ -76,7 +76,8 @@
       var ID = '__BLOCO__';
       var SE = window.SeuEditor;
       var raiz = document.getElementById(ID);
-      var v = SE.variaveis(raiz);
+      // getVariables() chamado aqui, no script do bloco: só aqui ele devolve os valores desta instância.
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
       var dur = Number(v.duracao_s);
 
       // Conteúdo (os limites de max_chars já foram conferidos pelo compositor).

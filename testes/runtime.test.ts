@@ -237,5 +237,14 @@ describe('versões fixadas', () => {
     assert.equal(amb.HYPERFRAMES_FFMPEG_PATH, '/m/runtime/ffmpeg/ffmpeg');
     assert.equal(amb.HYPERFRAMES_FFPROBE_PATH, '/m/runtime/ffmpeg/ffprobe');
     assert.equal(amb.HYPERFRAMES_CACHE_DIR, '/m/cache/hyperframes');
+    assert.equal(amb.HYPERFRAMES_CONFIG_DIR, '/m/cache/hyperframes-config');
+  });
+
+  it('o HyperFrames roda sem telemetria nem atualização automática', () => {
+    const amb = ambienteHyperframes({ SEUEDITOR_MOTOR: '/m' });
+    assert.equal(amb.HYPERFRAMES_NO_TELEMETRY, '1');
+    assert.equal(amb.DO_NOT_TRACK, '1');
+    assert.equal(amb.HYPERFRAMES_NO_UPDATE_CHECK, '1');
+    assert.equal(amb.HYPERFRAMES_NO_AUTO_INSTALL, '1');
   });
 });

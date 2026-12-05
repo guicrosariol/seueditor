@@ -35,7 +35,7 @@ Subcomandos aninhados (`motor verificar`) são um `Comando` de grupo, com `subco
 
 ## Binários
 
-Nunca use binários do PATH. Use `resolverBinario()` e `executarBinario()` de `motor.ts`, que procuram em `Documentos/Seu Editor/.motor/runtime/` (ou em `$SEUEDITOR_MOTOR/runtime/`). Para o HyperFrames, use `executarHyperframes()`, que roda o CLI dele com o Node do runtime e já aponta o Chrome, o ffmpeg e o cache para dentro do `.motor` (`ambienteHyperframes()`). Só o `motor.ts` pode criar processos: um teste falha se outro módulo de `pacote/` importar `child_process`.
+Nunca use binários do PATH. Use `resolverBinario()` e `executarBinario()` de `motor.ts`, que procuram em `Documentos/Seu Editor/.motor/runtime/` (ou em `$SEUEDITOR_MOTOR/runtime/`). Para o HyperFrames, use `executarHyperframes()`, que roda o CLI dele com o Node do runtime e já aponta o Chrome, o ffmpeg, o cache e a configuração para dentro do `.motor` e desliga a telemetria e a atualização automática (`ambienteHyperframes()`; veja `docs/spikes/hyperframes.md`). Só o `motor.ts` pode criar processos: um teste falha se outro módulo de `pacote/` importar `child_process`.
 
 ## Runtime (`.motor/runtime/`)
 

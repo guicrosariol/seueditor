@@ -8,7 +8,7 @@
  *   numero(nome, fallback)           a mesma variável como número (ignora a unidade: "260ms" → 260)
  *   segundos(nome, fallbackS)        duração em segundos ("260ms" → 0.26, "1.5s" → 1.5)
  *   easing(nome, fallback)           função de easing para o GSAP a partir de "cubic-bezier(...)"
- *   variaveis(raiz)                  parâmetros do bloco (padrões de data-composition-variables + valores da instância)
+ *   variaveis(raiz, valores)         parâmetros do bloco; passe window.__hyperframes.getVariables() chamado no script do bloco
  *   lista(valor)                     parâmetro string_list → array (um item por linha)
  *   rostoEm(t)                       rosto no instante t (segundos da composição), interpolado, ou null
  *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
@@ -70,21 +70,25 @@
     return bezier(+m[1], +m[2], +m[3], +m[4]);
   }
 
-  function variaveis(raiz) {
-    var valores = {};
-    var declaracoes = [];
-    var alvo = raiz && raiz.closest ? raiz.closest('[data-composition-variables]') : null;
-    try {
-      declaracoes = JSON.parse((alvo || document.documentElement).getAttribute('data-composition-variables') || '[]');
-    } catch (e) {
-      declaracoes = [];
+  // Valores da instância. O bloco passa o resultado de window.__hyperframes.getVariables()
+  // chamado no próprio script: só ali o HyperFrames devolve os valores daquela montagem
+  // (padrões declarados + data-variable-values do host). Este arquivo roda no escopo da
+  // página, onde getVariables() devolve as variáveis da raiz. Medido no T05 (HyperFrames
+  // 0.10.15). O atributo de declaração das variáveis some da raiz montada e não é lido
+  // aqui: um script de fora da cena que seleciona esse atributo faz o
+  // HyperFrames desligar a troca de cenas (data-hf-scene-no-swap).
+  function variaveis(raiz, instancia) {
+    var hf = instancia;
+    if (!hf || typeof hf !== 'object') {
+      // Reserva: o mapa interno do HyperFrames por id de composição (API não documentada).
+      var host = raiz && raiz.closest ? raiz.closest('[data-composition-id]') : null;
+      var id = host ? host.getAttribute('data-composition-id') : '';
+      var porComp = window.__hfVariablesByComp;
+      hf = (porComp && id && porComp[id]) || {};
     }
-    declaracoes.forEach(function (d) {
-      valores[d.id] = d['default'];
-    });
-    var hf = window.__hyperframes && typeof window.__hyperframes.getVariables === 'function' ? window.__hyperframes.getVariables() : {};
-    Object.keys(hf || {}).forEach(function (k) {
-      if (Object.prototype.hasOwnProperty.call(valores, k)) valores[k] = hf[k];
+    var valores = {};
+    Object.keys(hf).forEach(function (k) {
+      valores[k] = hf[k];
     });
     return valores;
   }

@@ -178,6 +178,10 @@ export function versaoHyperframes(env: Ambiente = process.env): string | null {
  * O HyperFrames procura o navegador em HYPERFRAMES_BROWSER_PATH (ou nos
  * aliases PRODUCER_HEADLESS_SHELL_PATH e PUPPETEER_EXECUTABLE_PATH) antes de
  * olhar o cache dele ou o Chrome do sistema.
+ *
+ * Também desliga a telemetria (PostHog), a checagem e a instalação automática
+ * de atualizações, e muda a pasta de configuração (padrão: ~/.hyperframes) para
+ * dentro do `.motor` (spike T05, docs/spikes/hyperframes.md).
  */
 export function ambienteHyperframes(env: Ambiente = process.env): Record<string, string> {
   const chrome = caminhoEsperado('chrome', env);
@@ -189,6 +193,11 @@ export function ambienteHyperframes(env: Ambiente = process.env): Record<string,
     HYPERFRAMES_FFMPEG_PATH: caminhoEsperado('ffmpeg', env),
     HYPERFRAMES_FFPROBE_PATH: caminhoEsperado('ffprobe', env),
     HYPERFRAMES_CACHE_DIR: join(pastaMotor(env), 'cache', 'hyperframes'),
+    HYPERFRAMES_CONFIG_DIR: join(pastaMotor(env), 'cache', 'hyperframes-config'),
+    HYPERFRAMES_NO_TELEMETRY: '1',
+    DO_NOT_TRACK: '1',
+    HYPERFRAMES_NO_UPDATE_CHECK: '1',
+    HYPERFRAMES_NO_AUTO_INSTALL: '1',
   };
 }
 
