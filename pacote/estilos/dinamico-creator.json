@@ -1,0 +1,119 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "dinamico-creator",
+  "nome": "Dinâmico / Creator",
+  "descricao": "Reels e TikTok: cortes secos, tipografia impactante em caixa alta, legenda palavra por palavra com destaque amarelo, punch-ins frequentes, cards rápidos e SFX percussivos. Contraste alto para ler em qualquer cena.",
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#0A0A0F",
+      "superficie": "#1A1A24",
+      "texto": "#FFFFFF",
+      "texto_suave": "#C9CCD6",
+      "acento": "#FFE14D",
+      "acento_2": "#FF3D7F",
+      "sobre_acento": "#0A0A0F",
+      "contorno": "#000000",
+      "sucesso": "#2BE38B",
+      "alerta": "#FF4545"
+    },
+    "fontes": {
+      "display": { "familia": "Anton", "pesos": [400], "fallback": "Impact, 'Arial Narrow Bold', sans-serif" },
+      "corpo": { "familia": "Inter", "pesos": [500, 700, 800], "fallback": "system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Montserrat", "pesos": [800, 900], "fallback": "'Arial Black', Arial, sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 150,
+      "titulo": 120,
+      "destaque": 168,
+      "numero": 240,
+      "corpo": 46,
+      "rotulo": 36
+    },
+    "raios": { "pequeno": 12, "medio": 24, "grande": 40, "pilula": 999 },
+    "sombras": {
+      "texto": "0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55)",
+      "card": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "brilho": "0 0 36px rgba(255, 225, 77, 0.45)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "nenhuma"
+  },
+  "movimento": {
+    "personalidade": "snappy",
+    "easings": {
+      "entrada": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "saida": "cubic-bezier(0.7, 0, 0.84, 0)",
+      "enfase": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "padrao": "cubic-bezier(0.65, 0, 0.35, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 260,
+      "saida": 160,
+      "enfase": 220,
+      "transicao": 120,
+      "stagger": 50,
+      "permanencia_min": 700
+    },
+    "mola": { "rigidez": 420, "amortecimento": 24, "massa": 1, "overshoot": 0.12 },
+    "punch_in": { "escala": 1.12, "duracao_ms": 0 },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [1.5, 4],
+      "densidade_motion": "alta",
+      "max_motion_seguido_s": 8
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 900,
+      "tamanho_px": 84,
+      "caixa": "alta",
+      "cor_ativa": "acento",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "fundo_ativa": "acento",
+      "escala_ativa": 1.08,
+      "contorno": { "cor": "contorno", "largura_px": 7 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 3,
+      "max_linhas": 2,
+      "max_chars_por_linha": 16
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["energetico", "pulso-forte", "moderno"],
+      "volume_fala_db": -22,
+      "volume_pausa_db": -12,
+      "fade_entrada_ms": 300,
+      "fade_saida_ms": 1200
+    },
+    "ducking": { "ativo": true, "ataque_ms": 60, "liberacao_ms": 300 },
+    "sfx": {
+      "volume_db": -16,
+      "intensidade": "moderada",
+      "familias": ["pop-seco", "whoosh-curto", "impacto-grave", "tick-sutil"],
+      "intervalo_min_ms": 400
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 120,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 700
+  }
+}

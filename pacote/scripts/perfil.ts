@@ -1,0 +1,211 @@
+// Leitura do `perfil.md` do usuário (planejamento, seção 7; D8).
+//
+// O `perfil.md` é Markdown livre para o usuário e o agente lerem. A parte
+// que a máquina usa é a seção `## Marca`, com uma lista `- chave: valor`:
+//
+//   ## Marca
+//   - nome: Ana Souza
+//   - arroba: @anasouza
+//   - logo: marca/logo.png              (relativo à pasta do perfil.md)
+//   - cor_acento: #FF5A36               (cor_<nome> → tokens.cores.<nome>)
+//   - cor_fundo: #101014
+//   - fonte_display: Poppins (800, 900) (fonte_<papel> → tokens.fontes.<papel>; pesos opcionais)
+//   - fonte_corpo: Inter
+//
+// Vale só a primeira seção `Marca` (de qualquer nível de título). Itens sem
+// valor são ignorados, o resto do arquivo também. Veja
+// `estilos/perfil.exemplo.md`.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import type { Mensagem } from './cli.ts';
+import { ErroSeuEditor } from './erros.ts';
+
+export type PapelFonte = 'display' | 'corpo' | 'legenda';
+export const PAPEIS_FONTE: readonly PapelFonte[] = ['display', 'corpo', 'legenda'];
+
+export type FonteMarca = {
+  familia: string;
+  /** Pesos pedidos no perfil; sem eles, valem os pesos do estilo. */
+  pesos?: number[];
+};
+
+export type Marca = {
+  nome?: string;
+  arroba?: string;
+  nicho?: string;
+  /** Caminho absoluto do logo. */
+  logo?: string;
+  /** Nome do token (sem `cor_`) → cor hexadecimal em maiúsculas. */
+  cores: Record<string, string>;
+  fontes: Partial<Record<PapelFonte, FonteMarca>>;
+};
+
+export type PerfilLido = {
+  marca: Marca;
+  avisos: Mensagem[];
+};
+
+/** Apelidos aceitos no perfil. */
+const APELIDOS_COR: Record<string, string> = {
+  principal: 'acento',
+  primaria: 'acento',
+  destaque: 'acento',
+  secundaria: 'acento_2',
+  texto_sobre_acento: 'sobre_acento',
+};
+const APELIDOS_FONTE: Record<string, PapelFonte> = {
+  titulo: 'display',
+  titulos: 'display',
+  texto: 'corpo',
+};
+
+const COR_HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const FAMILIA = /^[A-Za-z0-9][A-Za-z0-9 ]*[A-Za-z0-9]$/;
+
+/** Tira acentos, põe em minúsculas e troca espaços e hífens por `_`. */
+function normalizarChave(chave: string): string {
+  return chave
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, '_');
+}
+
+function limparValor(valor: string): string {
+  let v = valor.trim();
+  // `valor` entre crases ou aspas
+  const m = /^(`|"|')(.*)\1$/.exec(v);
+  if (m) v = m[2]!.trim();
+  return v;
+}
+
+/**
+ * Analisa o texto de um `perfil.md`. `pastaBase` resolve o caminho do logo
+ * (padrão: diretório atual). Lança `ErroSeuEditor` (`perfil-invalido`) para
+ * valores que não dá para usar (cor ou fonte mal escrita).
+ */
+export function analisarPerfil(texto: string, opcoes: { arquivo?: string; pastaBase?: string } = {}): PerfilLido {
+  const onde = opcoes.arquivo ?? 'perfil.md';
+  const avisos: Mensagem[] = [];
+  const marca: Marca = { cores: {}, fontes: {} };
+  const linhas = texto.split(/\r?\n/);
+
+  let inicio = -1;
+  let nivel = 0;
+  for (let i = 0; i < linhas.length; i++) {
+    const m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(linhas[i]!);
+    if (m && normalizarChave(m[2]!) === 'marca') {
+      inicio = i + 1;
+      nivel = m[1]!.length;
+      break;
+    }
+  }
+  if (inicio === -1) {
+    avisos.push({
+      codigo: 'perfil-sem-marca',
+      mensagem: `O ${onde} não tem a seção "## Marca": o estilo fica com as cores e fontes dele.`,
+      dica: 'Veja o formato em .motor/estilos/perfil.exemplo.md.',
+    });
+    return { marca, avisos };
+  }
+
+  const erros: string[] = [];
+  for (let i = inicio; i < linhas.length; i++) {
+    const linha = linhas[i]!;
+    const titulo = /^(#{1,6})\s/.exec(linha);
+    if (titulo && titulo[1]!.length <= nivel) break;
+    const item = /^\s*[-*+]\s+([^:]+?)\s*:\s*(.*)$/.exec(linha);
+    if (!item) continue;
+    const chave = normalizarChave(item[1]!.replace(/[`*]/g, ''));
+    const valor = limparValor(item[2]!);
+    if (!valor) continue;
+    const n = i + 1;
+
+    if (chave === 'nome' || chave === 'nicho') {
+      marca[chave] = valor;
+    } else if (chave === 'arroba' || chave === 'usuario' || chave === 'instagram') {
+      marca.arroba = valor.startsWith('@') ? valor : `@${valor}`;
+    } else if (chave === 'logo') {
+      const caminho = isAbsolute(valor) ? valor : resolve(opcoes.pastaBase ?? '.', valor);
+      if (!existsSync(caminho)) {
+        avisos.push({
+          codigo: 'logo-ausente',
+          mensagem: `O logo indicado no ${onde} (linha ${n}) não foi encontrado: ${caminho}.`,
+          dica: 'Confira o caminho do logo (relativo à pasta do perfil.md).',
+        });
+      }
+      marca.logo = caminho;
+    } else if (chave.startsWith('cor_')) {
+      const nome = APELIDOS_COR[chave.slice(4)] ?? chave.slice(4);
+      if (!/^[a-z][a-z0-9_]*$/.test(nome)) {
+        erros.push(`linha ${n}: nome de cor inválido "${item[1]!.trim()}".`);
+      } else if (!COR_HEX.test(valor)) {
+        erros.push(`linha ${n}: \`${chave}\` deve ser uma cor hexadecimal, ex.: #FF5A36 (recebido: "${valor}").`);
+      } else {
+        marca.cores[nome] = valor.toUpperCase();
+      }
+    } else if (chave.startsWith('fonte_')) {
+      const resto = chave.slice(6);
+      const papel = (APELIDOS_FONTE[resto] ?? resto) as PapelFonte;
+      if (!PAPEIS_FONTE.includes(papel)) {
+        avisos.push({
+          codigo: 'perfil-chave-desconhecida',
+          mensagem: `O ${onde} (linha ${n}) usa \`${chave}\`, que não existe: use fonte_display, fonte_corpo ou fonte_legenda.`,
+        });
+        continue;
+      }
+      const fonte = analisarFonte(valor);
+      if (typeof fonte === 'string') erros.push(`linha ${n}: \`${chave}\` ${fonte}`);
+      else marca.fontes[papel] = fonte;
+    } else {
+      avisos.push({
+        codigo: 'perfil-chave-desconhecida',
+        mensagem: `O ${onde} (linha ${n}) tem a chave \`${chave}\`, que o Seu Editor não usa; ela foi ignorada.`,
+      });
+    }
+  }
+
+  if (erros.length) {
+    throw new ErroSeuEditor(
+      'perfil-invalido',
+      `O ${onde} tem ${erros.length === 1 ? 'um valor inválido' : `${erros.length} valores inválidos`} na seção Marca:\n` +
+        erros.map((e) => `- ${e}`).join('\n'),
+      { dica: 'Corrija os valores (veja .motor/estilos/perfil.exemplo.md) e rode de novo.', detalhes: { arquivo: onde, erros } },
+    );
+  }
+  return { marca, avisos };
+}
+
+/** `Poppins (700, 900)` → `{ familia: 'Poppins', pesos: [700, 900] }`; devolve o motivo em texto se for inválido. */
+function analisarFonte(valor: string): FonteMarca | string {
+  const m = /^([^()]+?)\s*(?:\(([^)]*)\))?$/.exec(valor);
+  if (!m) return `deve ser "Família" ou "Família (700, 900)" (recebido: "${valor}").`;
+  const familia = m[1]!.trim().replace(/\s+/g, ' ');
+  if (!FAMILIA.test(familia)) return `deve ter o nome de uma fonte do Google Fonts, ex.: Poppins (recebido: "${valor}").`;
+  if (m[2] === undefined) return { familia };
+  const pesos = m[2]
+    .split(/[,;\s]+/)
+    .filter(Boolean)
+    .map(Number);
+  if (!pesos.length || pesos.some((p) => !Number.isInteger(p) || p < 100 || p > 900 || p % 100 !== 0)) {
+    return `tem pesos inválidos: use números de 100 a 900, ex.: Poppins (700, 900) (recebido: "${valor}").`;
+  }
+  return { familia, pesos: [...new Set(pesos)].sort((a, b) => a - b) };
+}
+
+/** Lê e analisa um `perfil.md`; o logo é relativo à pasta do arquivo. */
+export function lerPerfil(caminho: string): PerfilLido {
+  const absoluto = resolve(caminho);
+  let texto: string;
+  try {
+    texto = readFileSync(absoluto, 'utf8');
+  } catch {
+    throw new ErroSeuEditor('perfil-inexistente', `Não encontrei o perfil "${caminho}".`, {
+      dica: 'O perfil fica em "Seu Editor/perfil.md". Confira o caminho passado em --perfil.',
+      detalhes: { caminho: absoluto },
+    });
+  }
+  return analisarPerfil(texto, { arquivo: absoluto, pastaBase: dirname(absoluto) });
+}

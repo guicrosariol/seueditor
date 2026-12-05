@@ -1,0 +1,501 @@
+// Contrato do `estilo.json` (T02; planejamento, seção 3; D14, D20, D21).
+//
+// - O contrato está em `estilos/estilo.schema.json` (no ZIP: `.motor/estilos/`)
+//   e é interpretado por `esquema.ts`; `validarEstilo()` soma as regras que
+//   cruzam campos (referências de cor, de fonte, de sombra...).
+// - Estilos-base: `estilos/<id>.json` do pacote. Estilos do usuário:
+//   `<pasta Seu Editor>/estilos/<id>.json`, que vencem os de base com o mesmo id.
+// - `aplicarMarca()` junta a marca do `perfil.md`: só cores, fontes e logo.
+//   Movimento, ritmo, legenda (fora as cores/fonte), som e cortes ficam iguais.
+// - `variaveisCss()`/`gerarCss()` produzem o bloco `:root { ... }` que os
+//   blocos de motion consomem. A lista canônica está em `estilos/TOKENS.md`.
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { Mensagem } from './cli.ts';
+import { ErroSeuEditor } from './erros.ts';
+import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
+import { pastaSeuEditor, type Ambiente } from './pastas.ts';
+import type { Marca, PapelFonte } from './perfil.ts';
+
+// ---------------------------------------------------------------- tipos
+
+export type Cor = string;
+/** Nome de uma cor de `tokens.cores` ou cor hexadecimal. */
+export type RefCor = string;
+export type Easing = string;
+
+export type Fonte = { familia: string; pesos: number[]; fallback: string };
+
+export type Estilo = {
+  $schema?: string;
+  id: string;
+  nome: string;
+  descricao?: string;
+  versao: number;
+  formato: '9:16';
+  tokens: {
+    cores: {
+      fundo: Cor;
+      superficie: Cor;
+      texto: Cor;
+      texto_suave: Cor;
+      acento: Cor;
+      acento_2: Cor;
+      sobre_acento: Cor;
+      contorno: Cor;
+      sucesso: Cor;
+      alerta: Cor;
+      [extra: string]: Cor;
+    };
+    fontes: Record<PapelFonte, Fonte>;
+    tamanhos: { gancho: number; titulo: number; destaque: number; numero: number; corpo: number; rotulo: number };
+    raios: { pequeno: number; medio: number; grande: number; pilula: number };
+    sombras: { texto: string; card: string; brilho: string };
+    espacamentos: { xs: number; sm: number; md: number; lg: number; xl: number };
+    safe_area: { topo: number; base: number; esquerda: number; direita: number };
+    textura?: 'nenhuma' | 'grao-sutil';
+  };
+  movimento: {
+    personalidade: 'seco' | 'snappy' | 'suave' | 'elastico';
+    easings: { entrada: Easing; saida: Easing; enfase: Easing; padrao: Easing };
+    duracoes_ms: {
+      entrada: number;
+      saida: number;
+      enfase: number;
+      transicao: number;
+      stagger: number;
+      permanencia_min: number;
+    };
+    mola: { rigidez: number; amortecimento: number; massa: number; overshoot: number };
+    punch_in: { escala: number; duracao_ms: number };
+    ritmo: {
+      transicao_padrao: 'corte-seco' | 'flash' | 'whip' | 'dissolver';
+      intervalo_corte_s: [number, number];
+      densidade_motion: 'baixa' | 'media' | 'alta';
+      max_motion_seguido_s: number;
+    };
+  };
+  camera_e_legenda: {
+    legenda: {
+      estilo: 'palavra-ativa';
+      fonte: PapelFonte;
+      peso: number;
+      tamanho_px: number;
+      caixa: 'alta' | 'baixa' | 'original';
+      cor_ativa: RefCor;
+      cor_inativa: RefCor;
+      destaque_ativa: 'cor' | 'caixa' | 'sublinhado';
+      fundo_ativa?: RefCor;
+      escala_ativa: number;
+      contorno: { cor: RefCor; largura_px: number };
+      sombra: 'nenhuma' | 'texto' | 'card' | 'brilho';
+      posicao: 'terco-inferior-safe' | 'centro' | 'terco-superior-safe';
+      linha_base_pct: number;
+      max_palavras_por_linha: number;
+      max_linhas: number;
+      max_chars_por_linha: number;
+    };
+    punch_in: { ativo: boolean; nos_cortes: boolean; alternar: boolean; centro: 'olhos' | 'rosto' | 'quadro' };
+    respeitar_safe_area: boolean;
+    evitar_rosto: boolean;
+  };
+  som: {
+    loudness: { alvo_lufs: number; pico_dbtp: number };
+    voz: { passa_alta_hz: number; compressao: 'nenhuma' | 'suave' | 'media' | 'forte' };
+    musica: {
+      climas: string[];
+      volume_fala_db: number;
+      volume_pausa_db: number;
+      fade_entrada_ms: number;
+      fade_saida_ms: number;
+    };
+    ducking: { ativo: boolean; ataque_ms: number; liberacao_ms: number };
+    sfx: { volume_db: number; intensidade: 'nenhuma' | 'sutil' | 'moderada' | 'forte'; familias: string[]; intervalo_min_ms: number };
+  };
+  cortes: {
+    silencio_min_ms: number;
+    respiro_ms: number;
+    manter_ultima_tentativa: boolean;
+    remover_tropecos: boolean;
+    preservar_pausa_dramatica: boolean;
+    pausa_dramatica_max_ms?: number;
+  };
+};
+
+// ---------------------------------------------------------------- arquivos
+
+/** `pacote/estilos/` (no ZIP: `.motor/estilos/`): estilos-base, schema, TOKENS.md e exemplo de perfil. */
+export const PASTA_ESTILOS_BASE = fileURLToPath(new URL('../estilos/', import.meta.url));
+export const ARQUIVO_SCHEMA = join(PASTA_ESTILOS_BASE, 'estilo.schema.json');
+export const ESTILO_PADRAO = 'dinamico-creator';
+
+let esquemaCache: Esquema | undefined;
+/** O JSON Schema do `estilo.json`. */
+export function esquemaEstilo(): Esquema {
+  esquemaCache ??= JSON.parse(readFileSync(ARQUIVO_SCHEMA, 'utf8')) as Esquema;
+  return esquemaCache;
+}
+
+/** `<pasta Seu Editor>/estilos/`: estilos personalizados do usuário (nunca tocados na atualização, D8). */
+export function pastaEstilosUsuario(env: Ambiente = process.env): string {
+  return join(pastaSeuEditor(env), 'estilos');
+}
+
+export type OrigemEstilo = 'usuario' | 'base' | 'caminho';
+
+export type EstiloLocalizado = { caminho: string; origem: OrigemEstilo };
+
+function idsEm(pasta: string): string[] {
+  try {
+    return readdirSync(pasta)
+      .filter((f) => f.endsWith('.json') && !f.endsWith('.schema.json'))
+      .map((f) => f.slice(0, -5));
+  } catch {
+    return [];
+  }
+}
+
+/** Ids disponíveis: do usuário e de base (sem repetir). */
+export function listarEstilos(env: Ambiente = process.env): { id: string; origem: 'usuario' | 'base' }[] {
+  const usuario = idsEm(pastaEstilosUsuario(env));
+  const base = idsEm(PASTA_ESTILOS_BASE).filter((id) => !usuario.includes(id));
+  return [...usuario.map((id) => ({ id, origem: 'usuario' as const })), ...base.map((id) => ({ id, origem: 'base' as const }))];
+}
+
+/**
+ * Localiza um estilo por id (procura em `<pasta>/estilos/` e depois nos
+ * estilos-base) ou por caminho (algo com `/` ou terminado em `.json`).
+ */
+export function localizarEstilo(ref: string, env: Ambiente = process.env): EstiloLocalizado {
+  const pareceCaminho = ref.includes('/') || ref.includes('\\') || ref.endsWith('.json');
+  if (pareceCaminho) {
+    const caminho = resolve(ref);
+    if (existsSync(caminho)) return { caminho, origem: 'caminho' };
+  } else if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(ref)) {
+    const doUsuario = join(pastaEstilosUsuario(env), `${ref}.json`);
+    if (existsSync(doUsuario)) return { caminho: doUsuario, origem: 'usuario' };
+    const deBase = join(PASTA_ESTILOS_BASE, `${ref}.json`);
+    if (existsSync(deBase)) return { caminho: deBase, origem: 'base' };
+  }
+  const disponiveis = listarEstilos(env).map((e) => e.id);
+  throw new ErroSeuEditor('estilo-inexistente', `Não encontrei o estilo "${ref}".`, {
+    dica: disponiveis.length
+      ? `Estilos disponíveis: ${disponiveis.join(', ')}. Também dá para passar o caminho de um arquivo .json.`
+      : 'Passe o id de um estilo ou o caminho de um arquivo .json.',
+    detalhes: { estilo: ref, disponiveis },
+  });
+}
+
+// ---------------------------------------------------------------- validação
+
+function ehHex(v: string): boolean {
+  return /^#[0-9A-Fa-f]{3,8}$/.test(v);
+}
+
+/** Regras que o JSON Schema não expressa: referências entre campos e faixas coerentes. */
+function validarSemantica(e: Estilo): Problema[] {
+  const problemas: Problema[] = [];
+  const add = (caminho: string, mensagem: string) => problemas.push({ caminho, codigo: 'valor', mensagem });
+  const cores = Object.keys(e.tokens.cores);
+  const leg = e.camera_e_legenda.legenda;
+
+  const refsCor: [string, string | undefined][] = [
+    ['camera_e_legenda.legenda.cor_ativa', leg.cor_ativa],
+    ['camera_e_legenda.legenda.cor_inativa', leg.cor_inativa],
+    ['camera_e_legenda.legenda.fundo_ativa', leg.fundo_ativa],
+    ['camera_e_legenda.legenda.contorno.cor', leg.contorno.cor],
+  ];
+  for (const [caminho, valor] of refsCor) {
+    if (valor !== undefined && !ehHex(valor) && !cores.includes(valor)) {
+      add(caminho, `\`${caminho}\` cita a cor "${valor}", que não existe em \`tokens.cores\` (cores: ${cores.join(', ')}).`);
+    }
+  }
+  if (leg.destaque_ativa === 'caixa' && leg.fundo_ativa === undefined) {
+    add('camera_e_legenda.legenda.fundo_ativa', 'Falta o campo `camera_e_legenda.legenda.fundo_ativa`, obrigatório quando `destaque_ativa` é "caixa".');
+  }
+  const fonte = e.tokens.fontes[leg.fonte];
+  if (fonte && !fonte.pesos.includes(leg.peso)) {
+    add(
+      'camera_e_legenda.legenda.peso',
+      `\`camera_e_legenda.legenda.peso\` é ${leg.peso}, mas a fonte "${leg.fonte}" (${fonte.familia}) só tem os pesos ${fonte.pesos.join(', ')} em \`tokens.fontes.${leg.fonte}.pesos\`.`,
+    );
+  }
+  const [min, max] = e.movimento.ritmo.intervalo_corte_s;
+  if (min > max) {
+    add('movimento.ritmo.intervalo_corte_s', `\`movimento.ritmo.intervalo_corte_s\` deve ser [mínimo, máximo] (recebido: [${min}, ${max}]).`);
+  }
+  if (e.cortes.respiro_ms * 2 >= e.cortes.silencio_min_ms) {
+    add(
+      'cortes.respiro_ms',
+      `\`cortes.respiro_ms\` (${e.cortes.respiro_ms}) deve ser menor que a metade de \`cortes.silencio_min_ms\` (${e.cortes.silencio_min_ms}): o respiro fica dos dois lados do corte.`,
+    );
+  }
+  if (e.som.musica.volume_fala_db > e.som.musica.volume_pausa_db) {
+    add('som.musica.volume_fala_db', '`som.musica.volume_fala_db` deve ser menor ou igual a `som.musica.volume_pausa_db`: a música abaixa durante a fala.');
+  }
+  const sa = e.tokens.safe_area;
+  if (sa.topo + sa.base >= 1920 || sa.esquerda + sa.direita >= 1080) {
+    add('tokens.safe_area', '`tokens.safe_area` não deixa área útil no quadro de 1080×1920.');
+  }
+  return problemas;
+}
+
+/** Valida um estilo: JSON Schema e, se ele passar, as regras entre campos. Lista vazia = válido. */
+export function validarEstilo(valor: unknown): Problema[] {
+  const problemas = validarEsquema(valor, esquemaEstilo());
+  if (problemas.length) return problemas;
+  return validarSemantica(valor as Estilo);
+}
+
+export function erroEstiloInvalido(caminho: string, problemas: Problema[]): ErroSeuEditor {
+  const n = problemas.length;
+  return new ErroSeuEditor(
+    'estilo-invalido',
+    `O estilo "${basename(caminho)}" tem ${n === 1 ? 'um problema' : `${n} problemas`}:\n` +
+      problemas.map((p) => `- ${p.mensagem}`).join('\n'),
+    {
+      dica: 'Corrija o arquivo e rode `seueditor estilo validar` de novo. O contrato está em .motor/estilos/estilo.schema.json.',
+      detalhes: { caminho, problemas },
+      dados: { valido: false, caminho, problemas },
+    },
+  );
+}
+
+/** Lê o JSON do arquivo (sem validar). Lança `estilo-inexistente` ou `json-invalido`. */
+export function lerJsonEstilo(caminho: string): unknown {
+  let texto: string;
+  try {
+    texto = readFileSync(caminho, 'utf8');
+  } catch {
+    throw new ErroSeuEditor('estilo-inexistente', `Não encontrei o arquivo de estilo "${caminho}".`, {
+      detalhes: { caminho },
+    });
+  }
+  try {
+    return JSON.parse(texto);
+  } catch (erro) {
+    const motivo = erro instanceof Error ? erro.message : String(erro);
+    throw new ErroSeuEditor('json-invalido', `O arquivo "${basename(caminho)}" não é um JSON válido: ${motivo}`, {
+      dica: 'Confira vírgulas, aspas e chaves (JSON não aceita comentários nem vírgula depois do último item).',
+      detalhes: { caminho },
+    });
+  }
+}
+
+/** Lê e valida um estilo. Lança `estilo-invalido` com todos os problemas. */
+export function lerEstilo(caminho: string): Estilo {
+  const valor = lerJsonEstilo(caminho);
+  const problemas = validarEstilo(valor);
+  if (problemas.length) throw erroEstiloInvalido(caminho, problemas);
+  return valor as Estilo;
+}
+
+/** Localiza (por id ou caminho) e lê um estilo válido. */
+export function carregarEstilo(ref: string, env: Ambiente = process.env): { estilo: Estilo } & EstiloLocalizado {
+  const local = localizarEstilo(ref, env);
+  return { estilo: lerEstilo(local.caminho), ...local };
+}
+
+// ---------------------------------------------------------------- marca
+
+/** Luminância relativa (WCAG) de uma cor hexadecimal. */
+export function luminancia(hex: string): number {
+  let h = hex.slice(1);
+  if (h.length === 3 || h.length === 4) h = [...h.slice(0, 3)].map((c) => c + c).join('');
+  const canais = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = canais.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Preto ou branco, o que tiver mais contraste sobre `fundo`. */
+export function corLegivelSobre(fundo: string): string {
+  const l = luminancia(fundo);
+  return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#000000' : '#FFFFFF';
+}
+
+export type EstiloComMarca = {
+  estilo: Estilo;
+  marca: Marca | null;
+  avisos: Mensagem[];
+};
+
+/**
+ * Junta a marca ao estilo. Sobrescreve SÓ cores (`tokens.cores`), fontes
+ * (`tokens.fontes`) e logo (que fica na marca); movimento, ritmo, câmera,
+ * legenda, som e cortes continuam os do estilo. Não altera o estilo recebido.
+ */
+export function aplicarMarca(estilo: Estilo, marca: Marca | null | undefined): EstiloComMarca {
+  const avisos: Mensagem[] = [];
+  const final = structuredClone(estilo);
+  if (!marca) return { estilo: final, marca: null, avisos };
+
+  Object.assign(final.tokens.cores, marca.cores);
+  // Acento novo sem cor de texto sobre ele: escolhe preto ou branco pelo contraste.
+  if (marca.cores.acento && !marca.cores.sobre_acento) {
+    final.tokens.cores.sobre_acento = corLegivelSobre(marca.cores.acento);
+  }
+
+  for (const [papel, fonte] of Object.entries(marca.fontes) as [PapelFonte, NonNullable<Marca['fontes'][PapelFonte]>][]) {
+    const atual = final.tokens.fontes[papel];
+    final.tokens.fontes[papel] = { familia: fonte.familia, pesos: fonte.pesos ?? atual.pesos, fallback: atual.fallback };
+  }
+
+  // A legenda precisa de um peso que a fonte tenha.
+  const leg = final.camera_e_legenda.legenda;
+  const pesos = final.tokens.fontes[leg.fonte].pesos;
+  if (!pesos.includes(leg.peso)) {
+    const maisPerto = [...pesos].sort((a, b) => Math.abs(a - leg.peso) - Math.abs(b - leg.peso) || b - a)[0]!;
+    avisos.push({
+      codigo: 'peso-legenda-ajustado',
+      mensagem: `A fonte da legenda da marca não tem o peso ${leg.peso} pedido pelo estilo; usei ${maisPerto}.`,
+      dica: `Para manter ${leg.peso}, inclua o peso no perfil: fonte_${leg.fonte}: ${final.tokens.fontes[leg.fonte].familia} (${[...pesos, leg.peso].sort((a, b) => a - b).join(', ')}).`,
+    });
+    leg.peso = maisPerto;
+  }
+
+  const problemas = validarEstilo(final);
+  if (problemas.length) throw erroEstiloInvalido(`${estilo.id} + perfil.md`, problemas);
+  return { estilo: final, marca, avisos };
+}
+
+// ---------------------------------------------------------------- CSS
+
+/** Uma face de fonte para o `@font-face` (veja `fontes.ts`). */
+export type FaceCss = {
+  familia: string;
+  peso: number;
+  estilo: 'normal' | 'italic';
+  /** Caminho absoluto do .woff2. */
+  caminho: string;
+  unicodeRange?: string;
+};
+
+export type OpcoesCss = {
+  marca?: Marca | null;
+  /** Faces em cache; cada uma vira um `@font-face`. */
+  faces?: FaceCss[];
+  /** Como o CSS aponta para o arquivo da fonte. Padrão: URL `file://` absoluta. */
+  urlFonte?: (face: FaceCss) => string;
+};
+
+const kebab = (s: string) => s.replace(/_/g, '-');
+const px = (n: number) => `${n}px`;
+const ms = (n: number) => `${n}ms`;
+const s = (n: number) => `${n}s`;
+/** String CSS entre aspas duplas. */
+export function textoCss(v: string): string {
+  return `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\a ')}"`;
+}
+const familiaCss = (f: Fonte) => `${textoCss(f.familia)}, ${f.fallback}`;
+const refCor = (v: string) => (ehHex(v) ? v.toUpperCase() : `var(--cor-${kebab(v)})`);
+const CAIXA: Record<Estilo['camera_e_legenda']['legenda']['caixa'], string> = {
+  alta: 'uppercase',
+  baixa: 'lowercase',
+  original: 'none',
+};
+
+export type VariavelCss = { nome: string; valor: string; grupo: string };
+
+/**
+ * Variáveis CSS do estilo (já com a marca aplicada, se houver). A ordem e os
+ * nomes são o contrato documentado em `estilos/TOKENS.md`.
+ */
+export function variaveisCss(estilo: Estilo, marca: Marca | null = null): VariavelCss[] {
+  const t = estilo.tokens;
+  const m = estilo.movimento;
+  const leg = estilo.camera_e_legenda.legenda;
+  const lista: VariavelCss[] = [];
+  const v = (grupo: string, nome: string, valor: string | number) => lista.push({ grupo, nome: `--${nome}`, valor: String(valor) });
+
+  for (const [nome, cor] of Object.entries(t.cores)) v('cores', `cor-${kebab(nome)}`, cor.toUpperCase());
+
+  for (const papel of ['display', 'corpo', 'legenda'] as const) {
+    const f = t.fontes[papel];
+    v('fontes', `fonte-${papel}`, familiaCss(f));
+    v('fontes', `peso-${papel}-normal`, Math.min(...f.pesos));
+    v('fontes', `peso-${papel}-forte`, Math.max(...f.pesos));
+  }
+  for (const [nome, n] of Object.entries(t.tamanhos)) v('tamanhos', `tamanho-${kebab(nome)}`, px(n));
+  for (const [nome, n] of Object.entries(t.raios)) v('raios', `raio-${kebab(nome)}`, px(n));
+  for (const [nome, valor] of Object.entries(t.sombras)) v('sombras', `sombra-${kebab(nome)}`, valor);
+  for (const [nome, n] of Object.entries(t.espacamentos)) v('espacamentos', `espaco-${kebab(nome)}`, px(n));
+  for (const [nome, n] of Object.entries(t.safe_area)) v('safe-area', `safe-${kebab(nome)}`, px(n));
+  v('safe-area', 'textura', t.textura ?? 'nenhuma');
+
+  for (const [nome, e] of Object.entries(m.easings)) v('movimento', `easing-${kebab(nome)}`, e);
+  for (const [nome, n] of Object.entries(m.duracoes_ms)) {
+    v('movimento', nome === 'stagger' || nome === 'permanencia_min' ? kebab(nome) : `duracao-${kebab(nome)}`, ms(n));
+  }
+  for (const [nome, n] of Object.entries(m.mola)) v('movimento', `mola-${kebab(nome)}`, n);
+  v('movimento', 'punch-in-escala', m.punch_in.escala);
+  v('movimento', 'punch-in-duracao', ms(m.punch_in.duracao_ms));
+  v('movimento', 'ritmo-intervalo-min', s(m.ritmo.intervalo_corte_s[0]));
+  v('movimento', 'ritmo-intervalo-max', s(m.ritmo.intervalo_corte_s[1]));
+  v('movimento', 'ritmo-max-motion-seguido', s(m.ritmo.max_motion_seguido_s));
+  v('movimento', 'densidade-motion', m.ritmo.densidade_motion);
+  v('movimento', 'transicao-padrao', m.ritmo.transicao_padrao);
+
+  v('legenda', 'legenda-fonte', `var(--fonte-${leg.fonte})`);
+  v('legenda', 'legenda-peso', leg.peso);
+  v('legenda', 'legenda-tamanho', px(leg.tamanho_px));
+  v('legenda', 'legenda-caixa', CAIXA[leg.caixa]);
+  v('legenda', 'legenda-cor-ativa', refCor(leg.cor_ativa));
+  v('legenda', 'legenda-cor-inativa', refCor(leg.cor_inativa));
+  v('legenda', 'legenda-destaque-ativa', leg.destaque_ativa);
+  v('legenda', 'legenda-fundo-ativa', leg.fundo_ativa ? refCor(leg.fundo_ativa) : 'transparent');
+  v('legenda', 'legenda-escala-ativa', leg.escala_ativa);
+  v('legenda', 'legenda-contorno-cor', refCor(leg.contorno.cor));
+  v('legenda', 'legenda-contorno-largura', px(leg.contorno.largura_px));
+  v('legenda', 'legenda-sombra', leg.sombra === 'nenhuma' ? 'none' : `var(--sombra-${leg.sombra})`);
+  v('legenda', 'legenda-posicao', leg.posicao);
+  v('legenda', 'legenda-linha-base', `${leg.linha_base_pct}%`);
+  v('legenda', 'legenda-max-palavras', leg.max_palavras_por_linha);
+  v('legenda', 'legenda-max-linhas', leg.max_linhas);
+  v('legenda', 'legenda-max-chars', leg.max_chars_por_linha);
+
+  v('marca', 'marca-nome', textoCss(marca?.nome ?? ''));
+  v('marca', 'marca-arroba', textoCss(marca?.arroba ?? ''));
+  // Logo que não existe (o perfil já avisou) vira `none`, para o bloco cair no fallback.
+  const logo = marca?.logo && existsSync(marca.logo) ? marca.logo : null;
+  v('marca', 'marca-logo', logo ? `url(${textoCss(pathToFileURL(logo).href)})` : 'none');
+  return lista;
+}
+
+/** Gera o CSS: `@font-face` das fontes em cache e o bloco `:root { ... }`. */
+export function gerarCss(estilo: Estilo, opcoes: OpcoesCss = {}): string {
+  const marca = opcoes.marca ?? null;
+  const urlFonte = opcoes.urlFonte ?? ((f: FaceCss) => pathToFileURL(f.caminho).href);
+  const linhas: string[] = [
+    `/* Seu Editor: estilo ${estilo.id} v${estilo.versao}${marca ? ' + marca do perfil.md' : ''}.`,
+    '   Gerado por `seueditor estilo css`. Não edite à mão: mude o estilo ou o perfil e gere de novo.',
+    '   Nomes das variáveis: .motor/estilos/TOKENS.md */',
+    '',
+  ];
+  for (const f of opcoes.faces ?? []) {
+    linhas.push(
+      '@font-face {',
+      `  font-family: ${textoCss(f.familia)};`,
+      `  font-style: ${f.estilo};`,
+      `  font-weight: ${f.peso};`,
+      '  font-display: block;',
+      `  src: url(${textoCss(urlFonte(f))}) format("woff2");`,
+      ...(f.unicodeRange ? [`  unicode-range: ${f.unicodeRange};`] : []),
+      '}',
+    );
+  }
+  if (opcoes.faces?.length) linhas.push('');
+  linhas.push(':root {');
+  let grupo = '';
+  for (const v of variaveisCss(estilo, marca)) {
+    if (v.grupo !== grupo) {
+      if (grupo) linhas.push('');
+      linhas.push(`  /* ${v.grupo} */`);
+      grupo = v.grupo;
+    }
+    linhas.push(`  ${v.nome}: ${v.valor};`);
+  }
+  linhas.push('}', '');
+  return linhas.join('\n');
+}

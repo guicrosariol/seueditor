@@ -1,0 +1,370 @@
+// Cache local das fontes do Google Fonts (T02; D2), para o render rodar offline.
+//
+// Cache: `<.motor>/cache/fontes/` (em dev: `$SEUEDITOR_MOTOR/cache/fontes/`).
+//
+//   cache/fontes/manifesto.json            o que há no cache (famílias, pesos, faces, licença)
+//   cache/fontes/<familia-slug>/<arquivo>.woff2
+//
+// Como fica dentro da `.motor`, a atualização do pacote pode apagar o cache
+// (D8); `seueditor estilo fontes` baixa de novo só o que faltar.
+//
+// Origem dos downloads: só fonts.googleapis.com/css2 (o CSS com as URLs) e
+// fonts.gstatic.com (os .woff2). Só os subconjuntos `latin` e `latin-ext`
+// (português e línguas latinas) são guardados. Downloads com o `fetch` do
+// Node, que pode ser trocado nos testes.
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ErroSeuEditor } from './erros.ts';
+import type { Estilo, FaceCss } from './estilo.ts';
+import { pastaMotor } from './motor.ts';
+import type { Ambiente } from './pastas.ts';
+
+export const VERSAO_MANIFESTO_FONTES = 1;
+export const SUBCONJUNTOS = ['latin', 'latin-ext'] as const;
+const URL_CSS = 'https://fonts.googleapis.com/css2';
+const PREFIXO_ARQUIVOS = 'https://fonts.gstatic.com/';
+/** Sem um User-Agent de navegador moderno, o Google Fonts devolve TTF em vez de WOFF2. */
+const USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const TEMPO_LIMITE_MS = 30_000;
+
+/**
+ * Licença das famílias conhecidas. O Google Fonts só publica fontes livres
+ * (OFL-1.1, Apache-2.0 ou UFL-1.0); para as outras, o manifesto registra
+ * `nao-verificada` e o link da página de licença.
+ */
+export const LICENCAS_CONHECIDAS: Record<string, string> = {
+  Anton: 'OFL-1.1',
+  Inter: 'OFL-1.1',
+  Montserrat: 'OFL-1.1',
+  Poppins: 'OFL-1.1',
+  'Bebas Neue': 'OFL-1.1',
+  Oswald: 'OFL-1.1',
+  'Archivo Black': 'OFL-1.1',
+  'Space Grotesk': 'OFL-1.1',
+  'DM Sans': 'OFL-1.1',
+  Lato: 'OFL-1.1',
+  'Open Sans': 'OFL-1.1',
+  'Playfair Display': 'OFL-1.1',
+};
+
+export type PedidoFonte = { familia: string; pesos: number[] };
+
+export type FaceFonte = {
+  familia: string;
+  peso: number;
+  estilo: 'normal' | 'italic';
+  subconjunto: string;
+  unicodeRange?: string;
+  /** Relativo à pasta do cache. */
+  arquivo: string;
+  url: string;
+  bytes: number;
+  sha256: string;
+};
+
+export type FamiliaManifesto = {
+  licenca: string;
+  licencaUrl: string;
+  pesos: number[];
+  faces: FaceFonte[];
+  baixadoEm: string;
+};
+
+export type ManifestoFontes = {
+  versao: typeof VERSAO_MANIFESTO_FONTES;
+  origem: string;
+  subconjuntos: readonly string[];
+  familias: Record<string, FamiliaManifesto>;
+};
+
+/** `<.motor>/cache/fontes`. */
+export function pastaCacheFontes(env: Ambiente = process.env): string {
+  return join(pastaMotor(env), 'cache', 'fontes');
+}
+
+/** Famílias e pesos usados pelo estilo (já com a marca aplicada), sem repetir família. */
+export function fontesDoEstilo(estilo: Estilo): PedidoFonte[] {
+  const porFamilia = new Map<string, Set<number>>();
+  for (const f of Object.values(estilo.tokens.fontes)) {
+    const pesos = porFamilia.get(f.familia) ?? new Set<number>();
+    for (const p of f.pesos) pesos.add(p);
+    porFamilia.set(f.familia, pesos);
+  }
+  return [...porFamilia].map(([familia, pesos]) => ({ familia, pesos: [...pesos].sort((a, b) => a - b) }));
+}
+
+export function slugFamilia(familia: string): string {
+  return familia.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function manifestoVazio(): ManifestoFontes {
+  return { versao: VERSAO_MANIFESTO_FONTES, origem: 'Google Fonts', subconjuntos: SUBCONJUNTOS, familias: {} };
+}
+
+export function lerManifesto(pasta: string): ManifestoFontes {
+  try {
+    const m = JSON.parse(readFileSync(join(pasta, 'manifesto.json'), 'utf8')) as ManifestoFontes;
+    return m.versao === VERSAO_MANIFESTO_FONTES && m.familias ? m : manifestoVazio();
+  } catch {
+    return manifestoVazio();
+  }
+}
+
+function gravarManifesto(pasta: string, m: ManifestoFontes): void {
+  const destino = join(pasta, 'manifesto.json');
+  writeFileSync(destino + '.tmp', JSON.stringify(m, null, 2) + '\n');
+  renameSync(destino + '.tmp', destino);
+}
+
+function arquivoOk(pasta: string, face: FaceFonte): boolean {
+  try {
+    return statSync(join(pasta, face.arquivo)).size === face.bytes;
+  } catch {
+    return false;
+  }
+}
+
+/** Família em cache com todos os pesos pedidos e arquivos íntegros? */
+function familiaCompleta(pasta: string, m: ManifestoFontes, pedido: PedidoFonte): boolean {
+  const fam = m.familias[pedido.familia];
+  if (!fam) return false;
+  return pedido.pesos.every((p) => fam.faces.some((f) => f.peso === p)) && fam.faces.every((f) => arquivoOk(pasta, f));
+}
+
+export type FacesEmCache = { faces: FaceCss[]; faltando: PedidoFonte[] };
+
+/** Faces em cache para os pedidos (para o `@font-face`) e o que ainda falta baixar. */
+export function facesEmCache(pedidos: PedidoFonte[], pasta: string): FacesEmCache {
+  const m = lerManifesto(pasta);
+  const faces: FaceCss[] = [];
+  const faltando: PedidoFonte[] = [];
+  for (const pedido of pedidos) {
+    if (!familiaCompleta(pasta, m, pedido)) {
+      faltando.push(pedido);
+      continue;
+    }
+    for (const f of m.familias[pedido.familia]!.faces) {
+      if (!pedido.pesos.includes(f.peso)) continue;
+      const face: FaceCss = { familia: f.familia, peso: f.peso, estilo: f.estilo, caminho: join(pasta, f.arquivo) };
+      if (f.unicodeRange) face.unicodeRange = f.unicodeRange;
+      faces.push(face);
+    }
+  }
+  return { faces, faltando };
+}
+
+// ---------------------------------------------------------------- CSS do Google
+
+export type FaceGoogle = {
+  familia: string;
+  peso: number;
+  estilo: 'normal' | 'italic';
+  subconjunto: string;
+  url: string;
+  unicodeRange?: string;
+};
+
+/** Lê as regras `@font-face` do CSS do Google Fonts (com o comentário de subconjunto antes de cada uma). */
+export function analisarCssGoogle(css: string): FaceGoogle[] {
+  const faces: FaceGoogle[] = [];
+  const re = /(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{([^}]*)\}/g;
+  for (const m of css.matchAll(re)) {
+    const corpo = m[2]!;
+    const prop = (nome: string) => new RegExp(`${nome}\\s*:\\s*([^;]+);`).exec(corpo)?.[1]?.trim();
+    const familia = prop('font-family')?.replace(/^['"]|['"]$/g, '');
+    const peso = Number(prop('font-weight'));
+    const url = /url\(\s*['"]?([^'")\s]+)['"]?\s*\)/.exec(prop('src') ?? '')?.[1];
+    if (!familia || !url || !Number.isFinite(peso)) continue;
+    const face: FaceGoogle = {
+      familia,
+      peso,
+      estilo: prop('font-style') === 'italic' ? 'italic' : 'normal',
+      subconjunto: m[1] ?? 'todos',
+      url,
+    };
+    const faixa = prop('unicode-range');
+    if (faixa) face.unicodeRange = faixa;
+    faces.push(face);
+  }
+  return faces;
+}
+
+export function urlCssGoogle(pedido: PedidoFonte): string {
+  const familia = encodeURIComponent(pedido.familia).replace(/%20/g, '+');
+  return `${URL_CSS}?family=${familia}:wght@${pedido.pesos.join(';')}&display=block`;
+}
+
+// ---------------------------------------------------------------- download
+
+export type Buscar = (url: string, init?: RequestInit) => Promise<Response>;
+
+export type ResultadoFamilia = {
+  familia: string;
+  pesos: number[];
+  estado: 'baixada' | 'ja-em-cache';
+  licenca: string;
+  arquivos: string[];
+  bytesBaixados: number;
+};
+
+export type ResultadoFontes = {
+  cache: string;
+  manifesto: string;
+  familias: ResultadoFamilia[];
+};
+
+function erroRede(url: string, causa: unknown): ErroSeuEditor {
+  return new ErroSeuEditor('sem-rede', 'Não consegui baixar as fontes do Google Fonts: parece que este computador está sem internet.', {
+    dica: 'Confira a conexão e rode de novo. Só é preciso internet uma vez: depois as fontes ficam guardadas no computador.',
+    detalhes: { url, motivo: causa instanceof Error ? (causa.cause instanceof Error ? causa.cause.message : causa.message) : String(causa) },
+    cause: causa,
+  });
+}
+
+async function buscarComErro(buscar: Buscar, url: string): Promise<Response> {
+  try {
+    return await buscar(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+  } catch (erro) {
+    throw erroRede(url, erro);
+  }
+}
+
+/**
+ * Garante no cache as famílias e pesos pedidos. Idempotente: o que já está
+ * no cache (com o tamanho certo) não é baixado de novo, e sem nada faltando
+ * não há acesso à rede.
+ */
+export async function baixarFontes(
+  pedidos: PedidoFonte[],
+  opcoes: { pasta: string; buscar?: Buscar; agora?: () => Date },
+): Promise<ResultadoFontes> {
+  const { pasta } = opcoes;
+  const buscar: Buscar = opcoes.buscar ?? ((url, init) => fetch(url, init));
+  const agora = opcoes.agora ?? (() => new Date());
+  mkdirSync(pasta, { recursive: true });
+  const manifesto = lerManifesto(pasta);
+  const resultados: ResultadoFamilia[] = [];
+
+  for (const pedido of pedidos) {
+    const anterior = manifesto.familias[pedido.familia];
+    if (familiaCompleta(pasta, manifesto, pedido)) {
+      resultados.push({
+        familia: pedido.familia,
+        pesos: pedido.pesos,
+        estado: 'ja-em-cache',
+        licenca: anterior!.licenca,
+        arquivos: [...new Set(anterior!.faces.filter((f) => pedido.pesos.includes(f.peso)).map((f) => f.arquivo))],
+        bytesBaixados: 0,
+      });
+      continue;
+    }
+    // Pede também os pesos que já estavam no cache, para o manifesto da família ficar inteiro.
+    const pesos = [...new Set([...(anterior?.pesos ?? []), ...pedido.pesos])].sort((a, b) => a - b);
+    const urlCss = urlCssGoogle({ familia: pedido.familia, pesos });
+    const resposta = await buscarComErro(buscar, urlCss);
+    if (resposta.status === 400 || resposta.status === 404) {
+      throw new ErroSeuEditor(
+        'fonte-inexistente',
+        `A fonte "${pedido.familia}" com os pesos ${pesos.join(', ')} não existe no Google Fonts.`,
+        {
+          dica: 'Confira o nome exato da família e os pesos disponíveis em fonts.google.com e corrija o estilo ou o perfil.md.',
+          detalhes: { familia: pedido.familia, pesos, url: urlCss, status: resposta.status },
+        },
+      );
+    }
+    if (!resposta.ok) {
+      throw new ErroSeuEditor('falha-download-fonte', `O Google Fonts respondeu com erro ${resposta.status} ao pedir a fonte "${pedido.familia}".`, {
+        dica: 'Tente de novo daqui a pouco.',
+        detalhes: { url: urlCss, status: resposta.status },
+      });
+    }
+    const todas = analisarCssGoogle(await resposta.text());
+    const escolhidas = todas.filter(
+      (f) => f.estilo === 'normal' && ((SUBCONJUNTOS as readonly string[]).includes(f.subconjunto) || f.subconjunto === 'todos'),
+    );
+    const faltam = pesos.filter((p) => !escolhidas.some((f) => f.peso === p));
+    if (!escolhidas.length || faltam.length) {
+      throw new ErroSeuEditor('fonte-inexistente', `O Google Fonts não devolveu a fonte "${pedido.familia}" nos pesos ${(faltam.length ? faltam : pesos).join(', ')}.`, {
+        dica: 'Confira os pesos disponíveis da família em fonts.google.com.',
+        detalhes: { familia: pedido.familia, pesos, url: urlCss },
+      });
+    }
+
+    const pastaFamilia = slugFamilia(pedido.familia);
+    mkdirSync(join(pasta, pastaFamilia), { recursive: true });
+    const faces: FaceFonte[] = [];
+    const baixados = new Map<string, { arquivo: string; bytes: number; sha256: string }>();
+    let bytesBaixados = 0;
+    for (const f of escolhidas) {
+      if (!f.url.startsWith(PREFIXO_ARQUIVOS)) {
+        throw new ErroSeuEditor('falha-download-fonte', `O CSS do Google Fonts apontou para um endereço inesperado: ${f.url}.`, {
+          detalhes: { url: f.url },
+        });
+      }
+      let info = baixados.get(f.url);
+      if (!info) {
+        const nome = f.url.slice(f.url.lastIndexOf('/') + 1).replace(/[^\w.-]/g, '_');
+        const arquivo = `${pastaFamilia}/${nome}`;
+        const destino = join(pasta, arquivo);
+        const existente = anterior?.faces.find((x) => x.url === f.url);
+        if (existente && arquivoOk(pasta, existente)) {
+          info = { arquivo, bytes: existente.bytes, sha256: existente.sha256 };
+        } else {
+          const r = await buscarComErro(buscar, f.url);
+          if (!r.ok) {
+            throw new ErroSeuEditor('falha-download-fonte', `Não consegui baixar um arquivo da fonte "${pedido.familia}" (erro ${r.status}).`, {
+              dica: 'Tente de novo daqui a pouco.',
+              detalhes: { url: f.url, status: r.status },
+            });
+          }
+          const bytes = Buffer.from(await r.arrayBuffer());
+          if (bytes.subarray(0, 4).toString('latin1') !== 'wOF2') {
+            throw new ErroSeuEditor('falha-download-fonte', `O arquivo baixado da fonte "${pedido.familia}" não é um WOFF2 válido.`, {
+              detalhes: { url: f.url },
+            });
+          }
+          writeFileSync(destino + '.tmp', bytes);
+          renameSync(destino + '.tmp', destino);
+          bytesBaixados += bytes.length;
+          info = { arquivo, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+        }
+        baixados.set(f.url, info);
+      }
+      const face: FaceFonte = {
+        familia: pedido.familia,
+        peso: f.peso,
+        estilo: f.estilo,
+        subconjunto: f.subconjunto,
+        arquivo: info.arquivo,
+        url: f.url,
+        bytes: info.bytes,
+        sha256: info.sha256,
+      };
+      if (f.unicodeRange) face.unicodeRange = f.unicodeRange;
+      faces.push(face);
+    }
+
+    const licenca = LICENCAS_CONHECIDAS[pedido.familia] ?? 'nao-verificada';
+    manifesto.familias[pedido.familia] = {
+      licenca,
+      licencaUrl: `https://fonts.google.com/specimen/${pedido.familia.replace(/ /g, '+')}/license`,
+      pesos,
+      faces,
+      baixadoEm: agora().toISOString(),
+    };
+    gravarManifesto(pasta, manifesto);
+    resultados.push({
+      familia: pedido.familia,
+      pesos: pedido.pesos,
+      estado: 'baixada',
+      licenca,
+      arquivos: [...baixados.values()].map((b) => b.arquivo),
+      bytesBaixados,
+    });
+  }
+  if (!existsSync(join(pasta, 'manifesto.json'))) gravarManifesto(pasta, manifesto);
+  return { cache: pasta, manifesto: join(pasta, 'manifesto.json'), familias: resultados };
+}

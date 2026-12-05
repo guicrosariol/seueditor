@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seueditor.app/schemas/estilo.schema.json",
+  "title": "Estilo do Seu Editor",
+  "description": "Contrato declarativo de um estilo (planejamento, seção 3; decisões D14, D20, D21). Validado por pacote/scripts/estilo.ts, que interpreta este arquivo: use só type, required, properties, additionalProperties, enum, const, minimum, maximum, exclusiveMinimum, minLength, pattern, items, minItems, maxItems, uniqueItems, $ref e $defs. A palavra-chave x-formato descreve, em PT-BR, o formato esperado nas mensagens de erro.",
+  "type": "object",
+  "required": ["id", "nome", "versao", "formato", "tokens", "movimento", "camera_e_legenda", "som", "cortes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-formato": "identificador em minúsculas com hífens, ex.: dinamico-creator",
+      "description": "Identificador; igual ao nome do arquivo sem .json."
+    },
+    "nome": { "type": "string", "minLength": 1, "description": "Nome mostrado ao usuário." },
+    "descricao": { "type": "string" },
+    "versao": { "type": "integer", "minimum": 1, "description": "Versão deste estilo (sobe a cada ajuste)." },
+    "formato": { "enum": ["9:16"], "description": "Proporção de saída. Só 9:16 na v1 (D21)." },
+
+    "tokens": {
+      "type": "object",
+      "required": ["cores", "fontes", "tamanhos", "raios", "sombras", "espacamentos", "safe_area"],
+      "additionalProperties": false,
+      "properties": {
+        "cores": {
+          "type": "object",
+          "description": "Paleta. Os nomes abaixo são os consumidos pelos blocos; cores extras viram --cor-<nome>.",
+          "required": ["fundo", "superficie", "texto", "texto_suave", "acento", "acento_2", "sobre_acento", "contorno", "sucesso", "alerta"],
+          "additionalProperties": { "$ref": "#/$defs/cor" },
+          "properties": {
+            "fundo": { "$ref": "#/$defs/cor" },
+            "superficie": { "$ref": "#/$defs/cor" },
+            "texto": { "$ref": "#/$defs/cor" },
+            "texto_suave": { "$ref": "#/$defs/cor" },
+            "acento": { "$ref": "#/$defs/cor" },
+            "acento_2": { "$ref": "#/$defs/cor" },
+            "sobre_acento": { "$ref": "#/$defs/cor", "description": "Texto sobre fundo de acento." },
+            "contorno": { "$ref": "#/$defs/cor" },
+            "sucesso": { "$ref": "#/$defs/cor" },
+            "alerta": { "$ref": "#/$defs/cor" }
+          }
+        },
+        "fontes": {
+          "type": "object",
+          "required": ["display", "corpo", "legenda"],
+          "additionalProperties": false,
+          "properties": {
+            "display": { "$ref": "#/$defs/fonte" },
+            "corpo": { "$ref": "#/$defs/fonte" },
+            "legenda": { "$ref": "#/$defs/fonte" }
+          }
+        },
+        "tamanhos": {
+          "type": "object",
+          "description": "Tamanhos de texto em px, num quadro de 1080×1920.",
+          "required": ["gancho", "titulo", "destaque", "numero", "corpo", "rotulo"],
+          "additionalProperties": false,
+          "properties": {
+            "gancho": { "$ref": "#/$defs/px" },
+            "titulo": { "$ref": "#/$defs/px" },
+            "destaque": { "$ref": "#/$defs/px" },
+            "numero": { "$ref": "#/$defs/px" },
+            "corpo": { "$ref": "#/$defs/px" },
+            "rotulo": { "$ref": "#/$defs/px" }
+          }
+        },
+        "raios": {
+          "type": "object",
+          "description": "Raios de borda em px.",
+          "required": ["pequeno", "medio", "grande", "pilula"],
+          "additionalProperties": false,
+          "properties": {
+            "pequeno": { "$ref": "#/$defs/px0" },
+            "medio": { "$ref": "#/$defs/px0" },
+            "grande": { "$ref": "#/$defs/px0" },
+            "pilula": { "$ref": "#/$defs/px0" }
+          }
+        },
+        "sombras": {
+          "type": "object",
+          "description": "Valores CSS de box-shadow/text-shadow.",
+          "required": ["texto", "card", "brilho"],
+          "additionalProperties": false,
+          "properties": {
+            "texto": { "$ref": "#/$defs/sombra" },
+            "card": { "$ref": "#/$defs/sombra" },
+            "brilho": { "$ref": "#/$defs/sombra" }
+          }
+        },
+        "espacamentos": {
+          "type": "object",
+          "description": "Espaçamentos em px.",
+          "required": ["xs", "sm", "md", "lg", "xl"],
+          "additionalProperties": false,
+          "properties": {
+            "xs": { "$ref": "#/$defs/px0" },
+            "sm": { "$ref": "#/$defs/px0" },
+            "md": { "$ref": "#/$defs/px0" },
+            "lg": { "$ref": "#/$defs/px0" },
+            "xl": { "$ref": "#/$defs/px0" }
+          }
+        },
+        "safe_area": {
+          "type": "object",
+          "description": "Margens em px (quadro 1080×1920) cobertas pela interface do Reels/TikTok/Shorts. Nada essencial entra nelas.",
+          "required": ["topo", "base", "esquerda", "direita"],
+          "additionalProperties": false,
+          "properties": {
+            "topo": { "type": "integer", "minimum": 0, "maximum": 960 },
+            "base": { "type": "integer", "minimum": 0, "maximum": 960 },
+            "esquerda": { "type": "integer", "minimum": 0, "maximum": 540 },
+            "direita": { "type": "integer", "minimum": 0, "maximum": 540 }
+          }
+        },
+        "textura": { "enum": ["nenhuma", "grao-sutil"] }
+      }
+    },
+
+    "movimento": {
+      "type": "object",
+      "required": ["personalidade", "easings", "duracoes_ms", "mola", "punch_in", "ritmo"],
+      "additionalProperties": false,
+      "properties": {
+        "personalidade": { "enum": ["seco", "snappy", "suave", "elastico"] },
+        "easings": {
+          "type": "object",
+          "required": ["entrada", "saida", "enfase", "padrao"],
+          "additionalProperties": false,
+          "properties": {
+            "entrada": { "$ref": "#/$defs/easing" },
+            "saida": { "$ref": "#/$defs/easing" },
+            "enfase": { "$ref": "#/$defs/easing" },
+            "padrao": { "$ref": "#/$defs/easing" }
+          }
+        },
+        "duracoes_ms": {
+          "type": "object",
+          "required": ["entrada", "saida", "enfase", "transicao", "stagger", "permanencia_min"],
+          "additionalProperties": false,
+          "properties": {
+            "entrada": { "$ref": "#/$defs/ms" },
+            "saida": { "$ref": "#/$defs/ms" },
+            "enfase": { "$ref": "#/$defs/ms" },
+            "transicao": { "$ref": "#/$defs/ms" },
+            "stagger": { "$ref": "#/$defs/ms", "description": "Atraso entre itens/palavras em sequência." },
+            "permanencia_min": { "$ref": "#/$defs/ms", "description": "Tempo mínimo de um elemento na tela." }
+          }
+        },
+        "mola": {
+          "type": "object",
+          "description": "Física de mola (GSAP/Framer): rigidez, amortecimento, massa e overshoot (fração além do alvo).",
+          "required": ["rigidez", "amortecimento", "massa", "overshoot"],
+          "additionalProperties": false,
+          "properties": {
+            "rigidez": { "type": "number", "exclusiveMinimum": 0, "maximum": 2000 },
+            "amortecimento": { "type": "number", "exclusiveMinimum": 0, "maximum": 200 },
+            "massa": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 },
+            "overshoot": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "punch_in": {
+          "type": "object",
+          "description": "Intensidade do punch-in (zoom na câmera).",
+          "required": ["escala", "duracao_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "escala": { "type": "number", "minimum": 1, "maximum": 1.5, "description": "Escala máxima (1.12 = 12% de zoom)." },
+            "duracao_ms": { "$ref": "#/$defs/ms", "description": "0 = punch-in seco, no corte." }
+          }
+        },
+        "ritmo": {
+          "type": "object",
+          "required": ["transicao_padrao", "intervalo_corte_s", "densidade_motion", "max_motion_seguido_s"],
+          "additionalProperties": false,
+          "properties": {
+            "transicao_padrao": { "enum": ["corte-seco", "flash", "whip", "dissolver"] },
+            "intervalo_corte_s": {
+              "type": "array",
+              "description": "Faixa-alvo [mín, máx] de segundos entre mudanças visuais (corte, punch-in, bloco).",
+              "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "densidade_motion": { "enum": ["baixa", "media", "alta"] },
+            "max_motion_seguido_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 60, "description": "Máximo de motion pesado seguido antes de um respiro." }
+          }
+        }
+      }
+    },
+
+    "camera_e_legenda": {
+      "type": "object",
+      "required": ["legenda", "punch_in", "respeitar_safe_area", "evitar_rosto"],
+      "additionalProperties": false,
+      "properties": {
+        "legenda": {
+          "type": "object",
+          "required": ["estilo", "fonte", "peso", "tamanho_px", "caixa", "cor_ativa", "cor_inativa", "destaque_ativa", "escala_ativa", "contorno", "sombra", "posicao", "linha_base_pct", "max_palavras_por_linha", "max_linhas", "max_chars_por_linha"],
+          "additionalProperties": false,
+          "properties": {
+            "estilo": { "enum": ["palavra-ativa"] },
+            "fonte": { "enum": ["display", "corpo", "legenda"], "description": "Papel de fonte em tokens.fontes." },
+            "peso": { "$ref": "#/$defs/peso" },
+            "tamanho_px": { "$ref": "#/$defs/px" },
+            "caixa": { "enum": ["alta", "baixa", "original"] },
+            "cor_ativa": { "$ref": "#/$defs/ref_cor" },
+            "cor_inativa": { "$ref": "#/$defs/ref_cor" },
+            "destaque_ativa": { "enum": ["cor", "caixa", "sublinhado"], "description": "Como a palavra ativa se destaca: só a cor, uma caixa atrás ou um sublinhado." },
+            "fundo_ativa": { "$ref": "#/$defs/ref_cor", "description": "Cor da caixa atrás da palavra ativa (com destaque_ativa = caixa)." },
+            "escala_ativa": { "type": "number", "minimum": 1, "maximum": 1.5 },
+            "contorno": {
+              "type": "object",
+              "required": ["cor", "largura_px"],
+              "additionalProperties": false,
+              "properties": {
+                "cor": { "$ref": "#/$defs/ref_cor" },
+                "largura_px": { "type": "number", "minimum": 0, "maximum": 30 }
+              }
+            },
+            "sombra": { "type": "string", "pattern": "^(nenhuma|texto|card|brilho)$", "x-formato": "nome de uma sombra de tokens.sombras (texto, card, brilho) ou nenhuma" },
+            "posicao": { "enum": ["terco-inferior-safe", "centro", "terco-superior-safe"] },
+            "linha_base_pct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Altura do centro da legenda, em % do quadro a partir do topo." },
+            "max_palavras_por_linha": { "type": "integer", "minimum": 1, "maximum": 8 },
+            "max_linhas": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "max_chars_por_linha": { "type": "integer", "minimum": 4, "maximum": 40 }
+          }
+        },
+        "punch_in": {
+          "type": "object",
+          "description": "Quando usar o punch-in (a intensidade está em movimento.punch_in).",
+          "required": ["ativo", "nos_cortes", "alternar", "centro"],
+          "additionalProperties": false,
+          "properties": {
+            "ativo": { "type": "boolean" },
+            "nos_cortes": { "type": "boolean", "description": "Esconde cortes de jump-cut com mudança de escala." },
+            "alternar": { "type": "boolean", "description": "Alterna entre 1.0 e a escala a cada corte." },
+            "centro": { "enum": ["olhos", "rosto", "quadro"] }
+          }
+        },
+        "respeitar_safe_area": { "type": "boolean" },
+        "evitar_rosto": { "type": "boolean" }
+      }
+    },
+
+    "som": {
+      "type": "object",
+      "required": ["loudness", "voz", "musica", "ducking", "sfx"],
+      "additionalProperties": false,
+      "properties": {
+        "loudness": {
+          "type": "object",
+          "description": "Alvos do MP4 final (D20).",
+          "required": ["alvo_lufs", "pico_dbtp"],
+          "additionalProperties": false,
+          "properties": {
+            "alvo_lufs": { "type": "number", "minimum": -30, "maximum": -6 },
+            "pico_dbtp": { "type": "number", "minimum": -6, "maximum": 0 }
+          }
+        },
+        "voz": {
+          "type": "object",
+          "required": ["passa_alta_hz", "compressao"],
+          "additionalProperties": false,
+          "properties": {
+            "passa_alta_hz": { "type": "number", "minimum": 0, "maximum": 300 },
+            "compressao": { "enum": ["nenhuma", "suave", "media", "forte"] }
+          }
+        },
+        "musica": {
+          "type": "object",
+          "description": "Volumes em dB relativos à voz.",
+          "required": ["climas", "volume_fala_db", "volume_pausa_db", "fade_entrada_ms", "fade_saida_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "climas": { "type": "array", "items": { "$ref": "#/$defs/slug" }, "minItems": 1, "uniqueItems": true },
+            "volume_fala_db": { "$ref": "#/$defs/db" },
+            "volume_pausa_db": { "$ref": "#/$defs/db" },
+            "fade_entrada_ms": { "$ref": "#/$defs/ms" },
+            "fade_saida_ms": { "$ref": "#/$defs/ms" }
+          }
+        },
+        "ducking": {
+          "type": "object",
+          "required": ["ativo", "ataque_ms", "liberacao_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "ativo": { "type": "boolean" },
+            "ataque_ms": { "$ref": "#/$defs/ms" },
+            "liberacao_ms": { "$ref": "#/$defs/ms" }
+          }
+        },
+        "sfx": {
+          "type": "object",
+          "description": "Volume em dB relativo à voz.",
+          "required": ["volume_db", "intensidade", "familias", "intervalo_min_ms"],
+          "additionalProperties": false,
+          "properties": {
+            "volume_db": { "$ref": "#/$defs/db" },
+            "intensidade": { "enum": ["nenhuma", "sutil", "moderada", "forte"] },
+            "familias": { "type": "array", "items": { "$ref": "#/$defs/slug" }, "minItems": 1, "uniqueItems": true },
+            "intervalo_min_ms": { "$ref": "#/$defs/ms" }
+          }
+        }
+      }
+    },
+
+    "cortes": {
+      "type": "object",
+      "description": "Parâmetros de corte (D14). Ajustes do usuário vão para aprendizado.md.",
+      "required": ["silencio_min_ms", "respiro_ms", "manter_ultima_tentativa", "remover_tropecos", "preservar_pausa_dramatica"],
+      "additionalProperties": false,
+      "properties": {
+        "silencio_min_ms": { "type": "integer", "minimum": 100, "maximum": 5000, "description": "Silêncios maiores que isto são cortados." },
+        "respiro_ms": { "type": "integer", "minimum": 0, "maximum": 1000, "description": "Respiro deixado em cada lado do corte." },
+        "manter_ultima_tentativa": { "type": "boolean" },
+        "remover_tropecos": { "type": "boolean" },
+        "preservar_pausa_dramatica": { "type": "boolean" },
+        "pausa_dramatica_max_ms": { "type": "integer", "minimum": 0, "maximum": 5000, "description": "Duração máxima mantida numa pausa dramática." }
+      }
+    }
+  },
+
+  "$defs": {
+    "cor": {
+      "type": "string",
+      "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+      "x-formato": "cor hexadecimal, ex.: #FF5A36"
+    },
+    "ref_cor": {
+      "type": "string",
+      "pattern": "^(#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})|[a-z][a-z0-9_]*)$",
+      "x-formato": "nome de uma cor de tokens.cores (ex.: acento) ou cor hexadecimal"
+    },
+    "fonte": {
+      "type": "object",
+      "required": ["familia", "pesos", "fallback"],
+      "additionalProperties": false,
+      "properties": {
+        "familia": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9 ]*[A-Za-z0-9]$",
+          "x-formato": "nome de família do Google Fonts, ex.: Montserrat"
+        },
+        "pesos": { "type": "array", "items": { "$ref": "#/$defs/peso" }, "minItems": 1, "uniqueItems": true },
+        "fallback": { "type": "string", "minLength": 1, "description": "Pilha CSS de reserva, ex.: Impact, sans-serif." }
+      }
+    },
+    "peso": { "type": "integer", "minimum": 100, "maximum": 900 },
+    "px": { "type": "number", "exclusiveMinimum": 0, "maximum": 1920 },
+    "px0": { "type": "number", "minimum": 0, "maximum": 1920 },
+    "ms": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "db": { "type": "number", "minimum": -60, "maximum": 0 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "x-formato": "identificador em minúsculas com hífens" },
+    "sombra": { "type": "string", "minLength": 1, "pattern": "^[^;{}]+$", "x-formato": "valor CSS de sombra, sem ; nem chaves" },
+    "easing": {
+      "type": "string",
+      "pattern": "^(linear|ease|ease-in|ease-out|ease-in-out|cubic-bezier\\(\\s*-?\\d*\\.?\\d+\\s*,\\s*-?\\d*\\.?\\d+\\s*,\\s*-?\\d*\\.?\\d+\\s*,\\s*-?\\d*\\.?\\d+\\s*\\))$",
+      "x-formato": "easing CSS, ex.: cubic-bezier(0.16, 1, 0.3, 1)"
+    }
+  }
+}
