@@ -6,7 +6,8 @@
 //   <Documentos>/Seu Editor/.motor        (Documentos = ~/Documents no macOS)
 //
 // A variável de ambiente `SEUEDITOR_MOTOR` sobrescreve o caminho da pasta
-// `.motor` (desenvolvimento e testes).
+// `.motor` (desenvolvimento e testes). Sem ela, `SEUEDITOR_PASTA` (veja
+// pastas.ts) muda a pasta de trabalho e, com ela, a `.motor`.
 //
 // Layout de `.motor/runtime/` (instalado por `instalador/runtime.sh`):
 //
@@ -24,9 +25,11 @@
 
 import { spawn, type SpawnOptions } from 'node:child_process';
 import { accessSync, constants, readFileSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { ErroSeuEditor } from './erros.ts';
+import { pastaSeuEditor, type Ambiente } from './pastas.ts';
+
+export { pastaDocumentos, pastaSeuEditor } from './pastas.ts';
 
 /** Executáveis do runtime. */
 export type Componente = 'node' | 'ffmpeg' | 'ffprobe' | 'whisper-cli' | 'chrome';
@@ -97,22 +100,10 @@ export class ErroMotor extends ErroSeuEditor {
   }
 }
 
-type Ambiente = Record<string, string | undefined>;
-
-/** Pasta Documentos do usuário (macOS: ~/Documents). */
-export function pastaDocumentos(): string {
-  return join(homedir(), 'Documents');
-}
-
-/** Pasta de trabalho do usuário: `<Documentos>/Seu Editor`. */
-export function pastaSeuEditor(): string {
-  return join(pastaDocumentos(), 'Seu Editor');
-}
-
 /** Pasta `.motor`, ou o valor de `SEUEDITOR_MOTOR` quando definido. */
 export function pastaMotor(env: Ambiente = process.env): string {
   const sobrescrita = env.SEUEDITOR_MOTOR?.trim();
-  return sobrescrita ? resolve(sobrescrita) : join(pastaSeuEditor(), '.motor');
+  return sobrescrita ? resolve(sobrescrita) : join(pastaSeuEditor(env), '.motor');
 }
 
 /** Pasta `.motor/runtime`. */
@@ -210,6 +201,8 @@ export type OpcoesExecucao = {
   /** Encerra o processo depois desse tempo (ms). */
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** Recebe cada pedaço do stdout assim que chega (ex.: `-progress pipe:1` do ffmpeg). */
+  aoStdout?: (texto: string) => void;
 };
 
 export type ResultadoExecucao = {
@@ -261,14 +254,17 @@ async function executarCaminho(
     cwd: opcoes.cwd,
     env: { ...process.env, PATH: '', ...opcoes.env },
     stdio: ['pipe', 'pipe', 'pipe'],
-    timeout: opcoes.timeoutMs,
+    timeout: opcoes.timeoutMs === undefined ? undefined : Math.ceil(opcoes.timeoutMs),
     signal: opcoes.signal,
   };
   return await new Promise((resolver, rejeitar) => {
     const filho = spawn(binario, args, config);
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
-    filho.stdout?.on('data', (b: Buffer) => stdout.push(b));
+    filho.stdout?.on('data', (b: Buffer) => {
+      stdout.push(b);
+      opcoes.aoStdout?.(b.toString('utf8'));
+    });
     filho.stderr?.on('data', (b: Buffer) => stderr.push(b));
     filho.on('error', (erro) =>
       rejeitar(

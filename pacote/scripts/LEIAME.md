@@ -59,3 +59,18 @@ O `whisper-cli` não é baixado: `ferramentas/compilar-whisper.sh` o compila (se
 SEUEDITOR_WHISPER_CLI=ferramentas/saida/whisper-cli sh pacote/instalador/runtime.sh testes/saidas/.motor
 SEUEDITOR_MOTOR=testes/saidas/.motor node pacote/scripts/seueditor.ts motor verificar
 ```
+
+## Pasta de trabalho (`pastas.ts`)
+
+`pastaSeuEditor()` devolve `~/Documents/Seu Editor`, ou `$SEUEDITOR_PASTA` quando definida (desenvolvimento e testes: nunca escreva em `~/Documents`). Sem `SEUEDITOR_MOTOR`, a `.motor` fica dentro dela. Também há `pastaRecebidos()`, `pastaProjetos()` e `pastaProntos()`.
+
+## Entrada e normalização (T06)
+
+```sh
+seueditor receber <arquivos...> --projeto <nome> [--json]
+seueditor normalizar --projeto <nome-ou-pasta> [--refazer] [--json]
+```
+
+- `receber` valida tudo antes de copiar: arquivo inexistente (`arquivo-inexistente`), ilegível (`arquivo-invalido`), sem áudio (`sem-audio`), horizontal ou quadrado já considerando a rotação (`video-horizontal`/`video-quadrado`, mensagem da D12). Copia cada arquivo intocado para `recebidos/` (SHA-256 conferido) e registra os clipes, na ordem de envio, em `projetos/<AAAA-MM-DD>-<slug>/projeto.json`. Se o projeto já existe, adiciona ao fim; um arquivo já presente no projeto é ignorado com o aviso `clipe-repetido`.
+- `normalizar` gera, um por um, `normalizados/clipe-NN.mp4`: rotação aplicada, HDR (HLG/PQ/Dolby Vision 8.4) convertido para SDR BT.709, 30 fps CFR, 1080×1920, H.264 High yuv420p CRF 18 com keyframe a cada 30 quadros, AAC 48 kHz estéreo 256 kbps, sem metadados nem side data. O progresso vai para o stderr. Avisos: `baixa-resolucao` (ampliado com lanczos) e `proporcao-diferente` (encaixado com barras pretas).
+- `probe.ts` (`sondar()`) é o probe reutilizável: dimensões efetivas com rotação, fps, VFR, duração, codec, bit depth, cor, HDR, Dolby Vision e áudio.

@@ -3,6 +3,8 @@
 
 import type { Comando } from '../cli.ts';
 import { motor } from './motor.ts';
+import { normalizar } from './normalizar.ts';
+import { receber } from './receber.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao, motor];
+export const comandos: Comando[] = [versao, motor, receber, normalizar];
