@@ -323,6 +323,44 @@ seueditor musica receber <arquivo> --projeto <p> [--json]        # música do us
 - **T12 (catalogação do acervo):** `analisarArquivo(caminho)` + `paraFaixa(analise, { arquivo, origem: 'acervo', clima, energia, licenca, fonte, titulo, artista, notas })` de `musica.ts` dão a faixa pronta para o `som/catalogo.json`; valide com `validarFaixa()`/`validarCatalogoSom()`. A curadoria preenche `clima` (obrigatório no acervo), revisa `energia`, viradas e drops e marca `analise.revisado_a_mao: true`.
 - **T17 (mixagem):** se `projeto.json` tem `musica`, ela substitui a do catálogo (D17). Leia `musica/faixa.json` (mesmo formato de uma faixa do catálogo; o áudio é `musica/<faixa.arquivo>`) e, para detalhe, `musica/analise.json` (`energia.lufs` em 0,5 s, `dropPrincipal`, intensidades). Se `arquivo` for um vídeo, use o primeiro áudio (`-map 0:a:0`). `bpm: null` quer dizer sem pulso confiável: alinhe pelas viradas.
 
+## Folhas de quadros e extras (T10, D16)
+
+```sh
+seueditor folha <video> [--intervalo 2s] [--grade] [--saida arquivo.png] [--inicio 12s] [--fim 20s] [--largura 240] [--colunas N] [--json]
+seueditor extras receber --projeto <p> <arquivos...> [--json]
+seueditor extras descrever --projeto <p> <id> --descricao "..." [--sugestao-trecho 12.5-16 [--modo tela_cheia|sobreposto] [--fala "..."]] [--json]
+seueditor extras listar --projeto <p> [--json]
+```
+
+### `folha` (`folha.ts`, `texto-bitmap.ts`)
+
+- **Quadros:** um ffmpeg decodifica o trecho e, por `select`, pega o **primeiro quadro em ou depois** de cada instante `início + k·intervalo` (vale para VFR; o quadro fica até 1 quadro depois do rótulo). HDR vira SDR com o `filtroTonemap` do T06. Cada quadro sai em RGB do tamanho da célula; o mosaico é montado em TS e um segundo ffmpeg grava o PNG (stdin).
+- **Layout:** célula de 240×426 para 9:16 (outras proporções com a mesma área; `--largura` muda o lado curto); colunas para o mosaico ficar quase quadrado (60 s a cada 2 s = 8×4, 1974×1762 px). Cabeçalho com nome, duração, trecho e intervalo. Acima de **60 quadros**, o intervalo sobe (aviso `intervalo-ajustado`).
+- **Timestamps:** `m:ss` (ou `m:ss.d` com intervalos fracionados), numa caixa escura no canto inferior esquerdo de cada quadro.
+- **Texto sem `drawtext`:** o filtro existe no ffmpeg 9.1 do motor, mas o fontconfig do build estático não acha configuração nem cache (`Cannot load default config file`), e `fontfile=` dependeria de uma fonte em disco (o cache do `estilo fontes` pode não existir). Os rótulos usam uma **fonte bitmap 5×7 embutida** (`texto-bitmap.ts`: dígitos, A–Z, `: . , - % / × _ ( ) + =`; acentos são removidos, minúsculas viram maiúsculas). Sai igual em qualquer máquina e os testes conferem os pixels.
+- **`--grade`:** linhas finas amarelas em cada quadro; colunas e linhas quase quadradas, com **9 divisões no lado curto** (9:16 → colunas **A–I** × linhas **1–16**, cada célula ≈120×120 px no 1080×1920; horizontal → A–P × 1–9). Os rótulos ficam numa margem em volta do quadro (nada cobre a imagem além das linhas); o timestamp vai para baixo do quadro. `regiaoDaCelula(grade, "C7")` devolve a região em frações 0–1.
+- **Saída padrão:** `projetos/<p>/trabalho/folhas/<nome>[-grade].png` quando o vídeo está num projeto (ou é `prontos/<p>-vN.mp4`); senão `.motor/cache/folhas/`.
+- **`dados`** (`ResultadoFolha`): `arquivo`, `largura`/`altura`, `celula`, `colunas`/`linhas`, `intervaloS`, `inicioS`/`fimS`, `quadros[] = { t, rotulo, x, y }` (posição do quadro no mosaico), `quadrosLidos`, `grade` (`colunas`, `linhas`, `rotulosColunas`, `rotulosLinhas`, `colunaPct`, `linhaPct`) ou `null`, `margem`, `video` (`duracaoS`, dimensões, `hdr`, `vfr`), `tempoS`.
+- **Erros:** `video-ausente`, `argumentos-demais`, `opcao-invalida`, `saida-invalida`, `trecho-vazio` (uso, saída 2); `arquivo-inexistente`, `arquivo-invalido`, `falha-folha`, `folha-vazia` (saída 1). Avisos: `intervalo-ajustado`, `quadros-faltando`.
+- **Tempo:** ~4,5 s para os 60 s do IMG_8415 (HEVC 10 bits HDR, M4, motor de dev); ~0,3 s para um vídeo sintético de 60 s.
+
+### `extras receber` (`extras.ts`)
+
+- **Validação antes de copiar:** todos os arquivos são sondados primeiro; um inválido aborta sem tocar no projeto. Erros: `projeto-ausente`, `arquivo-ausente` (uso); `projeto-inexistente`, `arquivo-inexistente`, `formato-nao-suportado`, `arquivo-invalido`, `imagem-invalida`, `broll-curto-demais` (< 0,5 s), `falha-broll`, `broll-invalido`, `heic-ilegivel`, `falha-miniatura`.
+- **Original:** copiado intocado para `recebidos/` (SHA-256 conferido). O mesmo conteúdo de novo no projeto é ignorado (aviso `extra-repetido`).
+- **B-roll** (`.mp4 .mov .m4v .webm .mkv .avi .3gp`) → `extras/broll-NN.mp4`: sem áudio, 30 fps CFR, SDR BT.709 (HDR HLG/PQ/Dolby Vision 8.4 pelo filtro do T06), **cover** para 1080×1920 com recorte central, H.264 High CRF 18 yuv420p com **keyframe a cada 15 quadros (0,5 s)**, `+faststart`. A saída é conferida por probe. Avisos: `recorte-central` (proporção mais de 2% longe de 9:16; diz quanto da largura/altura continua visível: 16:9 → 32% da largura), `baixa-resolucao` (ampliado), `audio-descartado` (D16). A D12 não vale para extras.
+- **Print:** PNG, JPG/JPEG e WEBP são copiados como vieram (`extras/print-NN.<ext>`; `.jpeg` vira `.jpg`). **HEIC/HEIF** → `extras/print-NN.jpg` (q 2, rotação aplicada, lado maior até 3840 px). O ffmpeg 9.1 do motor **decodifica HEIC**, inclusive as grades de tiles das fotos do iPhone (o probe usa as dimensões da grade, não as do tile). A conversão é em duas etapas (PPM sem perdas, depois JPG), porque a grade vira um filtro complexo implícito que não aceita `-vf`.
+- **Para o agente olhar:** `extras/folhas/<id>.png`, a folha do B-roll (intervalo 0,5 s até 12 s, 1 s até 30 s, 2 s acima) ou a miniatura do print (lado maior até 1536 px, sem ampliar).
+- **`projetos/<p>/extras.json`:** `{ versao: 1, extras: Extra[] }`, gravado a cada extra pronto. `Extra = { id, tipo: "print"|"broll", arquivo, origem: { nomeOriginal, caminho, recebido, sha256, bytes, recebidoEm, probe }, probe, folha, tratamento: { enquadramento?, visivel?, ampliado?, hdrConvertido?, audioDescartado?, convertidoDe?, reduzido? }, descricao: null, sugestao_trecho: null }`. Caminhos (`arquivo`, `folha`) relativos ao projeto. `probe = { formato, codec, largura, altura, bytes, duracaoS?, fps?, vfr?, hdr?, temAudio? }`.
+- **`extras descrever`:** grava `descricao` e/ou `sugestao_trecho = { inicio, fim, modo?, fala? }` (tempo **editado**, o da `timeline.json`; `--sugestao-trecho nenhum` limpa). Erros (uso): `id-ausente`, `extra-inexistente`, `nada-a-gravar`, `descricao-vazia`, `sugestao-invalida`, `sugestao-ausente`, `modo-invalido` (B-roll só em `tela_cheia`).
+- **Validação:** só com arquivos sintéticos nos testes (B-roll HLG horizontal, vertical, PNG, JPG, HEIC simples e em grade 2×2 montados por `testes/heif-sintetico.ts`, porque o ffmpeg não tem muxer HEIF). Evidências com o corpus em `testes/saidas/t10/`.
+
+### Interfaces para os próximos tickets
+
+- **T16 (composição):** cada `Extra` vira um item de `decupagem.json → extras[]` com `paraDecupagem(extra, inicio, fim, modo?)`: `{ id, tipo, arquivo, inicio, fim, modo, descricao? }`. O `arquivo` já é relativo ao projeto, no formato e com a extensão que o `decupagem.ts` aceita; o B-roll já está a 30 fps, SDR, 1080×1920 e mudo.
+- **T18 (QA):** `seueditor folha prontos/<p>-vN.mp4 --json` (ou `gerarFolha(video, saida, opcoes)`) dá a folha do render com `quadros[].{t, x, y}` para achar cada quadro no PNG; `--grade` + `regiaoDaCelula()` traduzem "C7" em região do quadro; `--inicio/--fim/--intervalo 0.5s/--largura 540` aproximam um trecho.
+- **T19 (skill):** depois de `receber`/`normalizar`, `extras receber` → o agente abre cada `folha` → `extras descrever` (descrição + sugestão de trecho pela transcrição) → escreve `extras[]` no `decupagem.json`. Para conferir o bruto ou o render, `folha`. Na dúvida sobre o encaixe, o agente pergunta (D16).
+
 ## Composição, prévia e render (T16)
 
 ```sh

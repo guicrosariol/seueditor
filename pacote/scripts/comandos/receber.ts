@@ -66,7 +66,7 @@ export async function sha256Arquivo(arquivo: string): Promise<string> {
  * com o mesmo nome e o mesmo conteúdo, reaproveita; se o conteúdo for outro,
  * usa `nome-2.ext`, `nome-3.ext`...
  */
-async function copiarParaRecebidos(origem: string, sha256: string): Promise<{ destino: string; nome: string }> {
+export async function copiarParaRecebidos(origem: string, sha256: string): Promise<{ destino: string; nome: string }> {
   const pasta = pastaRecebidos();
   mkdirSync(pasta, { recursive: true });
   const ext = extname(origem);
