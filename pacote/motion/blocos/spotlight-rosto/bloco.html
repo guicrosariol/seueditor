@@ -1,0 +1,132 @@
+<!--
+  Bloco 13 (D22): spotlight / vinheta que segue o rosto (usa_rastreamento "rosto"). Escrito do zero
+  (nível 3) segundo motion/CONTRATO.md (2.5, 2.13). Escurece as bordas do quadro com a cor de fundo
+  do estilo, deixando uma elipse clara em volta do rosto que acompanha a cabeça. Pensado para os
+  momentos de virada.
+  - Centro e tamanho da elipse por quadro: o centro da caixa do rosto (um pouco acima, na altura
+    dos olhos) e o tamanho dela, suavizados por uma gaussiana de SIGMA = 0,3 s, sem atraso
+    (SeuEditor.trajetoria). Desenho por variáveis locais (--_x, --_y, --_rx, --_ry) num
+    radial-gradient, trocadas a cada quadro.
+  - Decorativo: sem data-qa-caixa (CONTRATO 2.7).
+  Fallback seguro (CONTRATO 2.13): rastreamento fraco (SeuEditor.avaliarRastreamento) → versão sem
+  rastreamento: vinheta fixa centrada no terço de cima do quadro, mais suave, e um aviso em
+  SeuEditor.qa.avisos().
+  Pico (catálogo): t = 0 (as bordas escurecem de uma vez, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .vinheta {
+      --_x: 540px;
+      --_y: 806px;
+      --_rx: 520px;
+      --_ry: 700px;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background: radial-gradient(
+        var(--_rx) var(--_ry) at var(--_x) var(--_y),
+        transparent 0%,
+        transparent 34%,
+        color-mix(in srgb, var(--cor-fundo, #0A0A0F) 35%, transparent) 58%,
+        color-mix(in srgb, var(--cor-fundo, #0A0A0F) 78%, transparent) 82%,
+        var(--cor-fundo, #0A0A0F) 100%
+      );
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="spotlight-rosto"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":0.8,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"intensidade","type":"enum","label":"Intensidade","default":"media","options":[{"value":"leve","label":"Leve"},{"value":"media","label":"Média"},{"value":"forte","label":"Forte"}]}
+    ]'
+  >
+    <div id="__BLOCO__-vinheta" class="vinheta"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'spotlight-rosto';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var SIGMA = 0.3; // s
+      var n = Math.max(1, Math.round(dur / Q));
+      var vinheta = document.getElementById(ID + '-vinheta');
+
+      var forca = { leve: 0.55, media: 0.75, forte: 0.9 }[v.intensidade] || 0.75;
+
+      // Elipse por quadro (px). Fallback: fixa no terço de cima, mais suave.
+      var aval = SE.avaliarRastreamento(inicio, dur, 'rosto');
+      var serie = null;
+      if (aval.ok) {
+        serie = SE.trajetoria(inicio, dur, function (r) {
+          var c = r.caixa;
+          return { x: (c.x + c.w / 2) * W, y: (c.y + 0.42 * c.h) * H, rx: c.w * W * 1.5, ry: c.h * H * 1.6 };
+        }, SIGMA);
+      }
+      if (!serie) {
+        forca *= 0.8;
+        var fixa = { x: W / 2, y: H * 0.42, rx: W * 0.55, ry: H * 0.4 };
+        serie = [];
+        for (var k = 0; k <= n; k++) serie.push(fixa);
+        raiz.setAttribute('data-seueditor-fallback', aval.codigo || 'rastreamento-ausente');
+        SE.qa.aviso({
+          instancia: ID,
+          bloco: BLOCO,
+          codigo: aval.codigo || 'rastreamento-ausente',
+          mensagem: (aval.mensagem || 'Sem rosto no trecho.') + ' O spotlight caiu na versão sem rastreamento (vinheta fixa).',
+          fallback: 'vinheta-fixa',
+          medidas: aval.medidas,
+        });
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada + Q, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // Quadro a quadro: centro e tamanho da elipse.
+      for (var q = 0; q < n; q++) {
+        var e = serie[q];
+        tl.set(vinheta, { '--_x': e.x.toFixed(1) + 'px', '--_y': e.y.toFixed(1) + 'px', '--_rx': e.rx.toFixed(1) + 'px', '--_ry': e.ry.toFixed(1) + 'px' }, q * Q);
+      }
+      // t = 0: as bordas escurecem de uma vez (pico: impacto-grave) e assentam na força pedida.
+      tl.fromTo(vinheta, { opacity: forca * 0.7 }, { opacity: forca, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(vinheta, { opacity: forca }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      // Para medir o tremor (ferramentas/blocos-rastreamento): a série por quadro, em px do quadro.
+      window.__seueditorTrajetorias = window.__seueditorTrajetorias || {};
+      window.__seueditorTrajetorias[ID] = function () {
+        return { bloco: BLOCO, centro: serie.slice(0, n) };
+      };
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

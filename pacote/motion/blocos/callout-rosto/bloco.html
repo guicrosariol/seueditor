@@ -1,0 +1,268 @@
+<!--
+  Bloco 12 (D22): callout ancorado ao rosto (usa_rastreamento "rosto"). Escrito do zero (nível 3)
+  segundo motion/CONTRATO.md (2.5, 2.13). Um rótulo em pílula na cor de acento, ligado por uma linha
+  a um ponto na borda da cabeça, que acompanha a cabeça quadro a quadro.
+  - Posição: escolhida uma vez para o trecho todo entre 4 candidatas (acima à direita, acima à
+    esquerda, à direita, à esquerda; `lado` restringe): a que menos cobre a zona do rosto depois de
+    presa à safe zone. Nunca troca de lado no meio do bloco.
+  - Suavização: a posição de cada quadro (rosto da edição interpolado, presa à safe zone) passa por
+    uma gaussiana de SIGMA = 0,2 s, sem atraso (SeuEditor.trajetoria/suavizar). Como os pesos são
+    convexos, a posição suavizada continua dentro da safe zone.
+  Fallback seguro (CONTRATO 2.13): rastreamento fraco (SeuEditor.avaliarRastreamento) → o bloco se
+  desliga (não desenha nada) e registra um aviso em SeuEditor.qa.avisos().
+  Pico (catálogo): t = 0 (a pílula salta, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .conteudo {
+      position: absolute;
+      inset: 0;
+    }
+    #__BLOCO__ .ligacao {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+    }
+    #__BLOCO__ .linha {
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-width: 6;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+    #__BLOCO__ .linha-contorno {
+      stroke: var(--cor-contorno, #000000);
+      stroke-opacity: 0.55;
+      stroke-width: 12;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+    #__BLOCO__ .ponto {
+      fill: var(--cor-acento, #FFE14D);
+      stroke: var(--cor-contorno, #000000);
+      stroke-width: 4;
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #__BLOCO__ .pilula {
+      display: inline-block;
+      box-sizing: border-box;
+      max-width: 460px;
+      padding: var(--espaco-xs, 8px) var(--espaco-md, 32px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.15);
+      line-height: 1.12;
+      text-align: center;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      background: var(--cor-acento, #FFE14D);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      overflow-wrap: normal;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="callout-rosto"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.2,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"ancorado-rosto","options":[{"value":"ancorado-rosto","label":"Ancorado ao rosto"}]},
+      {"id":"texto","type":"string","label":"Rótulo","default":"EU, 3 ANOS ATRÁS","maxLength":24},
+      {"id":"lado","type":"enum","label":"Lado","default":"auto","options":[{"value":"auto","label":"Automático"},{"value":"esquerda","label":"Esquerda"},{"value":"direita","label":"Direita"}]}
+    ]'
+  >
+    <div id="__BLOCO__-conteudo" class="conteudo">
+      <svg id="__BLOCO__-ligacao" class="ligacao" viewBox="0 0 1080 1920">
+        <line id="__BLOCO__-contorno" class="linha-contorno" x1="0" y1="0" x2="0" y2="0"></line>
+        <line id="__BLOCO__-linha" class="linha" x1="0" y1="0" x2="0" y2="0"></line>
+        <circle id="__BLOCO__-ponto" class="ponto" cx="0" cy="0" r="0"></circle>
+      </svg>
+      <div id="__BLOCO__-rotulo" class="rotulo">
+        <div id="__BLOCO__-pilula" class="pilula" data-qa-caixa="texto"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'callout-rosto';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var SIGMA = 0.2; // s, suavização da posição
+      var RAIO_PONTO = 12;
+      var SOBRA = 0.07; // meia sobra máxima da escala da entrada (o --easing-enfase do Creator passa ~10% de 1)
+
+      var conteudo = document.getElementById(ID + '-conteudo');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var pilula = document.getElementById(ID + '-pilula');
+      var linha = document.getElementById(ID + '-linha');
+      var contorno = document.getElementById(ID + '-contorno');
+      var ponto = document.getElementById(ID + '-ponto');
+      pilula.textContent = String(v.texto || '').trim();
+
+      var safe = {
+        x0: SE.numero('--safe-esquerda', 64),
+        y0: SE.numero('--safe-topo', 240),
+        x1: W - SE.numero('--safe-direita', 150),
+        y1: H - SE.numero('--safe-base', 440),
+      };
+      var folga = SE.numero('--espaco-md', 32);
+      var folgaAcima = SE.numero('--espaco-lg', 56); // espaço da linha entre o rótulo e a cabeça
+      var n = Math.max(1, Math.round(dur / Q));
+
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      // Fallback: rastreamento fraco → desliga e avisa.
+      var aval = SE.avaliarRastreamento(inicio, dur, 'rosto');
+      if (!aval.ok) {
+        conteudo.style.display = 'none';
+        raiz.setAttribute('data-seueditor-fallback', aval.codigo);
+        SE.qa.aviso({
+          instancia: ID,
+          bloco: BLOCO,
+          codigo: aval.codigo,
+          mensagem: aval.mensagem + ' O callout ancorado ao rosto foi desligado neste trecho.',
+          fallback: 'desligado',
+          medidas: aval.medidas,
+        });
+        return;
+      }
+
+      // Cabeça por quadro (px): zona do rosto (com cabelo e orelhas) ou a caixa; buracos preenchidos.
+      var cabecas = SE.trajetoria(inicio, dur, function (r) {
+        var z = (r.zonas && r.zonas.rosto) || r.caixa;
+        return { x: z.x * W, y: z.y * H, w: z.w * W, h: z.h * H };
+      }, 0);
+      var cabecasSuaves = SE.suavizar(cabecas, SIGMA * 30);
+
+      var ORDEM = { auto: ['acima-direita', 'acima-esquerda', 'direita', 'esquerda'], direita: ['acima-direita', 'direita'], esquerda: ['acima-esquerda', 'esquerda'] }[v.lado] || ['acima-direita', 'acima-esquerda', 'direita', 'esquerda'];
+
+      function candidata(nome, b, lw, lh) {
+        var cx = b.x + b.w / 2;
+        var p;
+        switch (nome) {
+          case 'acima-direita': p = { x: cx + 0.05 * b.w, y: b.y - folgaAcima - lh }; break;
+          case 'acima-esquerda': p = { x: cx - 0.05 * b.w - lw, y: b.y - folgaAcima - lh }; break;
+          case 'direita': p = { x: b.x + b.w + folga, y: b.y + 0.3 * b.h - lh / 2 }; break;
+          default: p = { x: b.x - folga - lw, y: b.y + 0.3 * b.h - lh / 2 };
+        }
+        // Presa à safe zone, com a folga da sobra da entrada (a pílula passa de 1 com o --easing-enfase).
+        var mx = SOBRA * lw, my = SOBRA * lh;
+        return { x: Math.min(safe.x1 - lw - mx, Math.max(safe.x0 + mx, p.x)), y: Math.min(safe.y1 - lh - my, Math.max(safe.y0 + my, p.y)), dx: p.x, dy: p.y };
+      }
+      function sobreposicao(a, b) {
+        var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        var h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        return w > 0 && h > 0 ? w * h : 0;
+      }
+
+      // Escolhe a candidata, calcula a série suavizada e monta a timeline (refeito quando a fonte carrega).
+      var plano = null;
+      function planejar() {
+        var lw = pilula.offsetWidth;
+        var lh = pilula.offsetHeight;
+        var melhor = null;
+        ORDEM.forEach(function (nome, ordem) {
+          var cobre = 0, puxao = 0;
+          for (var q = 0; q <= n; q++) {
+            var p = candidata(nome, cabecas[q], lw, lh);
+            cobre += sobreposicao({ x: p.x, y: p.y, w: lw, h: lh }, cabecas[q]);
+            puxao += Math.abs(p.x - p.dx) + Math.abs(p.y - p.dy);
+          }
+          var custo = cobre * 10 + puxao + ordem;
+          if (!melhor || custo < melhor.custo) melhor = { nome: nome, custo: custo, cobre: cobre };
+        });
+        var bruta = cabecas.map(function (b) {
+          var p = candidata(melhor.nome, b, lw, lh);
+          return { x: p.x, y: p.y };
+        });
+        var suave = SE.suavizar(bruta, SIGMA * 30);
+        plano = { lado: melhor.nome, lw: lw, lh: lh, rotulo: suave, cabeca: cabecasSuaves };
+        raiz.setAttribute('data-seueditor-lado', melhor.nome);
+        montarTimeline();
+      }
+
+      // Ponto na borda da elipse da cabeça, na direção do centro do rótulo, e a ponta da linha no rótulo.
+      function ligacao(q) {
+        var b = plano.cabeca[q];
+        var r = plano.rotulo[q];
+        var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+        var lx = r.x + plano.lw / 2, ly = r.y + plano.lh / 2;
+        var dx = (lx - cx) / (b.w / 2), dy = (ly - cy) / (b.h / 2);
+        var d = Math.hypot(dx, dy) || 1;
+        var px = cx + (b.w / 2) * (dx / d), py = cy + (b.h / 2) * (dy / d);
+        px = Math.min(safe.x1, Math.max(safe.x0, px));
+        py = Math.min(safe.y1, Math.max(safe.y0, py));
+        // Ponto do rótulo mais perto do ponto da cabeça.
+        var ax = Math.min(r.x + plano.lw - 18, Math.max(r.x + 18, px));
+        var ay = Math.min(r.y + plano.lh, Math.max(r.y, py));
+        return { px: px, py: py, ax: ax, ay: ay };
+      }
+
+      function montarTimeline() {
+        tl.clear();
+        var entrada = SE.segundos('--duracao-entrada', 0.26);
+        var enfase = SE.segundos('--duracao-enfase', 0.22);
+        var saida = SE.segundos('--duracao-saida', 0.16);
+        var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+        var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+        var T_LINHA = 0.2; // a linha leva 0,2 s até a cabeça; o ponto aparece no fim
+        var fimSaida = dur - Q;
+        var inicioSaida = Math.max(entrada + T_LINHA, fimSaida - saida - Q);
+
+        // Quadro a quadro: posição do rótulo e da ligação (a linha cresce do rótulo até a cabeça).
+        for (var q = 0; q < n; q++) {
+          var t = q * Q;
+          var r = plano.rotulo[q];
+          var l = ligacao(q);
+          var f = Math.min(1, t / T_LINHA);
+          tl.set(rotulo, { x: r.x, y: r.y }, t);
+          tl.set([contorno, linha], { attr: { x1: l.ax, y1: l.ay, x2: l.ax + (l.px - l.ax) * f, y2: l.ay + (l.py - l.ay) * f } }, t);
+          tl.set(ponto, { attr: { cx: l.px, cy: l.py, r: t < T_LINHA ? 0 : RAIO_PONTO * Math.min(1, (t - T_LINHA + Q) / (3 * Q)) } }, t);
+        }
+        // t = 0: a pílula salta seca (pico: pop-seco) e a linha começa a sair dela.
+        tl.set([pilula, linha, contorno], { opacity: 1 }, 0);
+        tl.fromTo(pilula, { scale: 0.55 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, 0);
+        tl.set(ponto, { opacity: 1 }, T_LINHA);
+        // Saída: tudo some, terminando um quadro antes do fim.
+        tl.fromTo(conteudo, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      SE.caber(pilula, 460, 2 * 1.12 * 1.15 * SE.numero('--tamanho-corpo', 46) + 2 * SE.numero('--espaco-xs', 8) + 2, 30, planejar);
+      if (!plano) planejar();
+
+      // Para medir o tremor (ferramentas/blocos-rastreamento): a série por quadro, em px do quadro.
+      window.__seueditorTrajetorias = window.__seueditorTrajetorias || {};
+      window.__seueditorTrajetorias[ID] = function () {
+        return { bloco: BLOCO, lado: plano.lado, largura: plano.lw, altura: plano.lh, rotulo: plano.rotulo.slice(0, n), cabeca: cabecas.slice(0, n) };
+      };
+    })();
+  </script>
+</template>

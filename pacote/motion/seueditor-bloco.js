@@ -16,7 +16,14 @@
  *   caber(el, largura, altura, min, aoAjustar)
  *                                    reduz a fonte de el até o texto caber na caixa (refaz quando a fonte carrega)
  *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
+ *   pessoa(instancia)                recortes da pessoa montados para a instância ([data-seueditor-pessoa], T15)
+ *   avaliarRastreamento(inicio, dur, usa)
+ *                                    o rastreamento é bom o bastante no trecho? { ok, codigo, mensagem, medidas } (T15)
+ *   trajetoria(inicio, dur, alvo, sigmaS)
+ *                                    série por quadro de alvo(rosto) suavizada sem atraso (gaussiana), ou null (T15)
+ *   suavizar(serie, sigmaQuadros)    suavização gaussiana de uma série de objetos numéricos (T15)
  *   qa.caixas(t)                     caixas ocupadas no quadro atual (usado pelo QA de colisão, T18)
+ *   qa.aviso(a), qa.avisos()         avisos dos blocos (fallback do rastreamento, T15), lidos pelo QA e pelo montador
  *
  * Determinístico: nada de Date.now(), Math.random(), timers nem rede (regras do HyperFrames).
  */
@@ -109,10 +116,11 @@
 
   var rostoCache;
   function dadosRosto() {
+    // window.__seueditorRosto (testes, ferramentas) vale sem cache, como em legenda().
+    if (window.__seueditorRosto) return window.__seueditorRosto;
     if (rostoCache !== undefined) return rostoCache;
     rostoCache = null;
-    if (window.__seueditorRosto) rostoCache = window.__seueditorRosto;
-    else {
+    {
       var el = document.getElementById('seueditor-rosto');
       if (el) {
         try {
@@ -252,6 +260,126 @@
     return Array.prototype.slice.call(document.querySelectorAll('[data-seueditor-camera]'));
   }
 
+  // ------------------------------------------------------------ recorte da pessoa (T15)
+
+  // Recortes da pessoa (assets/pessoa.webm, alfa = máscara) que o compositor montou
+  // para a instância de um bloco com usa_rastreamento "mascara": <video> com
+  // data-seueditor-pessoa="<instância>", com z-index logo acima do host do bloco.
+  // Procurados no documento da página (como camera()).
+  function pessoa(instancia) {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-seueditor-pessoa]')).filter(function (el) {
+      return el.getAttribute('data-seueditor-pessoa') === instancia;
+    });
+  }
+
+  // ------------------------------------------------------------ qualidade do rastreamento (T15)
+
+  // Limiares do fallback seguro. Os mesmos de LIMIARES_RASTREAMENTO em
+  // scripts/rastreamento.ts (avaliarTrecho), que o montador usa antes de montar:
+  // os dois têm de dar o mesmo veredito (conferido em testes/blocos-rastreamento.test.ts).
+  var LIMIARES = {
+    fracaoRosto: 0.9,       // amostras do trecho com rosto (detectado ou interpolado)
+    confiancaMin: 0.6,      // confiança do detector para a amostra contar como confiável
+    fracaoConfiavel: 0.8,   // amostras com rosto detectado (não interpolado) e confiança >= confiancaMin
+    saltoMaxPx: 150,        // maior salto do centro dos olhos, em px do quadro 1080×1920 por 0,1 s (fora dos cortes)
+    fracaoPessoa: 0.9,      // amostras com a caixa da pessoa (máscara), só para usa = "mascara"
+  };
+
+  // Avalia o rastreamento no trecho [inicio, inicio + dur] (segundos da composição).
+  // usa: "rosto" ou "mascara". Devolve { ok, codigo, mensagem, medidas }; codigo é
+  // "rastreamento-ausente", "rosto-ausente", "confianca-baixa", "rastreamento-instavel"
+  // ou "mascara-ausente" (o primeiro que falhar, nessa ordem).
+  function avaliarRastreamento(inicio, dur, usa) {
+    var r = dadosRosto();
+    var fim = inicio + dur;
+    var medidas = { amostras: 0, fracaoRosto: 0, fracaoConfiavel: 0, saltoMaxPx: 0, fracaoPessoa: 0 };
+    function saida(codigo, mensagem) {
+      return { ok: !codigo, codigo: codigo || null, mensagem: mensagem || null, medidas: medidas, limiares: LIMIARES };
+    }
+    if (!r || !r.amostras || !r.amostras.length) return saida('rastreamento-ausente', 'Sem rosto da edição (#seueditor-rosto).');
+    var a = r.amostras.filter(function (x) { return x.t >= inicio - 1e-6 && x.t <= fim + 1e-6; });
+    if (!a.length) {
+      // Trecho mais curto que o passo das amostras: a mais próxima do meio.
+      var meio = inicio + dur / 2;
+      var melhor = r.amostras[0];
+      r.amostras.forEach(function (x) { if (Math.abs(x.t - meio) < Math.abs(melhor.t - meio)) melhor = x; });
+      a = [melhor];
+    }
+    var n = a.length;
+    // Trecho da edição (rosto.origem) de cada instante: o salto num corte não conta.
+    var origem = r.origem || [];
+    function trecho(t) {
+      for (var i = 0; i < origem.length; i++) if (t >= origem[i].inicio_s - 1e-6 && t < origem[i].fim_s - 1e-6) return i;
+      return -1;
+    }
+    var comRosto = 0, confiaveis = 0, comPessoa = 0, salto = 0, anterior = null;
+    a.forEach(function (x) {
+      if (x.detectado) comRosto++;
+      if (x.detectado && !x.interpolado && x.confianca != null && x.confianca >= LIMIARES.confiancaMin) confiaveis++;
+      if (x.pessoa && x.pessoa.caixa) comPessoa++;
+      var c = x.detectado && x.olhos && x.olhos.centro ? { x: x.olhos.centro.x, y: x.olhos.centro.y, t: x.t, k: trecho(x.t) } : null;
+      // Salto como velocidade em px por 0,1 s (o rosto da edição pode vir com uma amostra por quadro).
+      if (c && anterior && c.k === anterior.k && c.t - anterior.t > 1e-6) {
+        var d = Math.hypot((c.x - anterior.x) * LARGURA, (c.y - anterior.y) * ALTURA);
+        salto = Math.max(salto, (d * 0.1) / (c.t - anterior.t));
+      }
+      anterior = c;
+    });
+    var arred = function (v) { return Math.round(v * 1000) / 1000; };
+    medidas = { amostras: n, fracaoRosto: arred(comRosto / n), fracaoConfiavel: arred(confiaveis / n), saltoMaxPx: Math.round(salto * 10) / 10, fracaoPessoa: arred(comPessoa / n) };
+    if (medidas.fracaoRosto < LIMIARES.fracaoRosto) return saida('rosto-ausente', 'Rosto em só ' + Math.round(medidas.fracaoRosto * 100) + '% do trecho.');
+    if (medidas.fracaoConfiavel < LIMIARES.fracaoConfiavel) return saida('confianca-baixa', 'Rastreamento confiável em só ' + Math.round(medidas.fracaoConfiavel * 100) + '% do trecho.');
+    if (medidas.saltoMaxPx > LIMIARES.saltoMaxPx) return saida('rastreamento-instavel', 'O rosto salta ' + Math.round(medidas.saltoMaxPx) + ' px entre duas amostras.');
+    if (usa === 'mascara' && (!r.mascara || medidas.fracaoPessoa < LIMIARES.fracaoPessoa)) {
+      return saida('mascara-ausente', r.mascara ? 'Máscara da pessoa em só ' + Math.round(medidas.fracaoPessoa * 100) + '% do trecho.' : 'A edição não tem máscara da pessoa (rosto.mascara = null).');
+    }
+    return saida(null, null);
+  }
+
+  // Suavização gaussiana (sem atraso: usa os quadros dos dois lados) de uma série
+  // de objetos com campos numéricos; null nos buracos é preenchido com o vizinho
+  // mais próximo antes. Pesos positivos que somam 1: o resultado fica dentro dos
+  // limites da série (o que foi preso à safe zone continua nela).
+  function suavizar(serie, sigmaQuadros) {
+    var n = serie.length;
+    var cheia = serie.slice();
+    var ultimo = null, i, k;
+    for (i = 0; i < n; i++) { if (cheia[i]) ultimo = cheia[i]; else cheia[i] = ultimo; }
+    ultimo = null;
+    for (i = n - 1; i >= 0; i--) { if (cheia[i]) ultimo = cheia[i]; else cheia[i] = ultimo; }
+    if (!n || !cheia[0]) return null;
+    if (!(sigmaQuadros > 0)) return cheia;
+    var raio = Math.ceil(3 * sigmaQuadros);
+    var pesos = [];
+    for (k = -raio; k <= raio; k++) pesos.push(Math.exp(-(k * k) / (2 * sigmaQuadros * sigmaQuadros)));
+    var chaves = Object.keys(cheia[0]).filter(function (c) { return typeof cheia[0][c] === 'number'; });
+    return cheia.map(function (_, i) {
+      var soma = {}, total = 0;
+      chaves.forEach(function (c) { soma[c] = 0; });
+      for (var k = -raio; k <= raio; k++) {
+        var j = Math.min(n - 1, Math.max(0, i + k));
+        var w = pesos[k + raio];
+        total += w;
+        chaves.forEach(function (c) { soma[c] += cheia[j][c] * w; });
+      }
+      chaves.forEach(function (c) { soma[c] /= total; });
+      return soma;
+    });
+  }
+
+  // Série por quadro (q = 0 .. round(dur·30)) de alvo(rosto, q), com o rosto da edição
+  // no instante inicio + q/30 (null sem rosto), suavizada com sigma em segundos.
+  // alvo devolve um objeto numérico ou null. null se não houver rosto em nenhum quadro.
+  function trajetoria(inicio, dur, alvo, sigmaS) {
+    var n = Math.max(1, Math.round(dur * 30)) + 1;
+    var serie = [];
+    for (var q = 0; q < n; q++) {
+      var r = rostoEm(inicio + q / 30);
+      serie.push(r ? alvo(r, q) : null);
+    }
+    return suavizar(serie, (sigmaS || 0) * 30);
+  }
+
   // ------------------------------------------------------------ QA (T18)
 
   function opacidadeEfetiva(el) {
@@ -310,6 +438,27 @@
     return saida;
   }
 
+  // Avisos dos blocos (fallback do rastreamento, T15). O bloco registra na montagem
+  // (determinístico, antes de qualquer quadro) e pode refazer quando a fonte carrega;
+  // o QA (T18) e o montador (T16) leem com SeuEditor.qa.avisos() depois de carregar a
+  // página e as fontes. Um aviso por instância: o mais recente vale; retirarAviso(instancia)
+  // apaga. Formato: { instancia, bloco, codigo, mensagem, fallback, medidas }.
+  function aviso(a) {
+    retirarAviso(a.instancia);
+    window.__seueditorAvisos.push(a);
+    // Também no console (aparece no log do render e do preview).
+    if (window.console && console.warn) console.warn('[seueditor] aviso ' + a.instancia + ' (' + a.bloco + '): ' + a.codigo + ' · ' + a.mensagem);
+  }
+
+  function retirarAviso(instancia) {
+    var lista = window.__seueditorAvisos || [];
+    window.__seueditorAvisos = lista.filter(function (x) { return x.instancia !== instancia; });
+  }
+
+  function avisos() {
+    return (window.__seueditorAvisos || []).slice();
+  }
+
   window.SeuEditor = {
     versao: 1,
     quadro: { largura: LARGURA, altura: ALTURA },
@@ -324,6 +473,11 @@
     zona: zona,
     caber: caber,
     camera: camera,
-    qa: { caixas: caixas },
+    pessoa: pessoa,
+    avaliarRastreamento: avaliarRastreamento,
+    limiaresRastreamento: LIMIARES,
+    suavizar: suavizar,
+    trajetoria: trajetoria,
+    qa: { caixas: caixas, aviso: aviso, retirarAviso: retirarAviso, avisos: avisos },
   };
 })();

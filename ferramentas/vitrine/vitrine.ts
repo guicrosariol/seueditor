@@ -1,4 +1,4 @@
-// Vitrine dos blocos de motion (T14).
+// Vitrine dos blocos de motion (T14; T15 acrescentou os blocos com rastreamento).
 //
 // Monta uma composição do HyperFrames por marca (Dinâmico/Creator e uma marca
 // de teste), com os blocos do catálogo em sequência sobre um vídeo real do
@@ -26,13 +26,14 @@ import { parseArgs } from 'node:util';
 import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
-import { catalogo, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
+import { catalogo, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
 const FPS = 30;
 const Q = 1 / FPS;
 const PROJETO = join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-04-corpus-t06');
 const VIDEO = join(PROJETO, 'normalizados', 'clipe-01.mp4');
 const ROSTO = join(PROJETO, 'rastreamento', 'clipe-01.rosto.json');
+const MASCARA = join(PROJETO, 'rastreamento', 'clipe-01.mascara.mp4');
 
 /** Roteiro da vitrine: cada cena é uma instância de bloco com os parâmetros de exemplo do catálogo. */
 type Cena = { bloco: string; duracao: number; extra?: Record<string, unknown>; nota?: string };
@@ -48,6 +49,10 @@ const ROTEIRO: Cena[] = [
   { bloco: 'barra-progresso', duracao: 4.0 },
   // O rosto deste vídeo fica baixo no quadro: a zona padrão do CTA (acima da legenda) cobriria os olhos.
   { bloco: 'cta-arroba', duracao: 3.0, extra: { zona: 'terco-superior' }, nota: 'no terço superior' },
+  // Blocos com rastreamento (T15): rosto e máscara do clipe-01 no 2º trecho.
+  { bloco: 'texto-atras-pessoa', duracao: 2.4 },
+  { bloco: 'callout-rosto', duracao: 2.8 },
+  { bloco: 'spotlight-rosto', duracao: 2.4, nota: 'na virada' },
 ];
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
@@ -114,7 +119,8 @@ function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
     clipe: null,
     duracao_s: total,
     quadros: Math.round(total * FPS),
-    mascara: null,
+    // Recorte da pessoa (assets/pessoa.webm) no 2º trecho, para o texto atrás da pessoa (T15).
+    mascara: { arquivo: 'pessoa.webm', fps: FPS, largura: 1080, altura: 1920 },
     origem: [
       { clipe: 'clipe-01', inicio_s: 0, fim_s: corte, deslocamento_s: MIDIA_1 },
       { clipe: 'clipe-01', inicio_s: corte, fim_s: total, deslocamento_s: MIDIA_2 - corte },
@@ -145,6 +151,15 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
         ` data-start="${(inst.inicio - ADIANTO).toFixed(4)}" data-duration="${(inst.duracao + ADIANTO).toFixed(4)}" data-track-index="${2 + (i % 2)}" data-width="1080" data-height="1920"\n` +
         `           data-variable-values='${attr(JSON.stringify(inst.valores))}'></div>`,
     );
+    if (inst.bloco.usa_rastreamento === 'mascara' && fundo === 'video') {
+      // Recorte da pessoa logo acima do bloco, no mesmo intervalo (contrato 2.6 e 2.13). O
+      // pessoa.webm começa no corte (2º trecho do vídeo base).
+      if (inst.inicio < corte) throw new Error('A vitrine só tem recorte da pessoa no 2º trecho (depois do flash).');
+      hosts.push(
+        `      <video id="${inst.id}-pessoa" class="clip base" data-seueditor-pessoa="${inst.id}" data-seueditor-camera src="assets/pessoa.webm" muted playsinline style="z-index: 31"` +
+          ` data-start="${(inst.inicio - ADIANTO).toFixed(4)}" data-duration="${(inst.duracao + ADIANTO).toFixed(4)}" data-media-start="${(inst.inicio - corte).toFixed(4)}" data-track-index="8"></video>`,
+      );
+    }
     const nome = `${inst.bloco.nome}${inst.cena.nota ? ` (${inst.cena.nota})` : ''}`;
     rotulos.push(
       `      <div id="rot-${i}" class="clip rotulo-cena" style="z-index: 100" data-start="${(inst.inicio - ADIANTO).toFixed(4)}" data-duration="${(inst.duracao + ADIANTO).toFixed(4)}" data-track-index="9">` +
@@ -199,7 +214,7 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
     <div id="main" data-composition-id="main" data-start="0" data-duration="${total.toFixed(4)}" data-width="1080" data-height="1920" data-fps="30">
 ${fundo === 'video' ? videos : ''}
       <div id="faixa"></div>
-      <div id="marca" class="vitrine">SEU EDITOR · VITRINE T14 · ${html(marca.nome)}</div>
+      <div id="marca" class="vitrine">SEU EDITOR · VITRINE · ${html(marca.nome)}</div>
       <div id="tc" class="vitrine"></div>
       <div id="sfx" class="vitrine"></div>
 ${rotulos.join('\n')}
@@ -342,6 +357,9 @@ async function principal(): Promise<void> {
   for (const marca of marcas) {
     const comp = join(saida, `comp-${marca.id}`);
     montar(marca, comp, plano);
+    if (plano.instancias.some((i) => i.bloco.usa_rastreamento === 'mascara')) {
+      await gerarPessoa(VIDEO, MASCARA, MIDIA_2, plano.total - plano.corte, join(comp, 'assets', 'pessoa.webm'));
+    }
     console.log(`Composição: ${relative(RAIZ, comp)}/index.html`);
     if (values['sem-render']) continue;
     videos[marca.id] = join(saida, `vitrine-${marca.id}.mp4`);
@@ -455,7 +473,7 @@ function paginaVitrine(plano: ReturnType<typeof planejar>, rel: Relatorio[]): st
     })
     .join('\n');
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Seu Editor · vitrine dos blocos (T14)</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Seu Editor · vitrine dos blocos (T14, T15)</title>
 <style>
 body { font-family: -apple-system, "Helvetica Neue", sans-serif; background: #111; color: #eee; margin: 0 auto; max-width: 1400px; padding: 24px; }
 video { width: 100%; max-width: 1100px; display: block; margin: 0 auto 16px; background: #000; }
@@ -464,8 +482,8 @@ section { border-top: 1px solid #333; padding: 12px 0; }
 .grade img { width: 100%; }
 code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
 </style></head><body>
-<h1>Vitrine dos 9 blocos base (T14)</h1>
-<p>Esquerda: estilo Dinâmico/Creator. Direita: marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>), que troca só cores, fonte de display e logo. Mesmo movimento nos dois lados. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<h1>Vitrine dos blocos (T14: blocos 2 a 10 · T15: blocos 11 a 13, com rastreamento)</h1>
+<p>Esquerda: estilo Dinâmico/Creator. Direita: marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>), que troca só cores, fonte de display e logo. Mesmo movimento nos dois lados. Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
 <video src="vitrine.mp4" controls playsinline></video>
 <p>Vídeos separados em 1080×1920: <a href="vitrine-creator.mp4">Creator</a> · <a href="vitrine-teste.mp4">marca de teste</a>. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
 ${linhas}

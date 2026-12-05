@@ -519,6 +519,95 @@ export function rostoEm(rosto: Pick<ArquivoRosto, 'amostras'>, t: number): Amost
   return a && a.detectado ? a : null;
 }
 
+// ------------------------------------------------------------ qualidade do trecho (T15)
+
+/**
+ * Limiares do fallback seguro dos blocos que usam o rastreamento (T15). Iguais
+ * aos de `SeuEditor.avaliarRastreamento` (`motion/seueditor-bloco.js`): o
+ * montador (T16) decide aqui, antes de montar, o mesmo que o bloco decide no
+ * render. Calibrados no corpus: os dois iPhones e o WhatsApp passam fora da mão
+ * na frente do rosto; o clipe-01 de 0,6 s a 1,9 s (mão cobrindo o rosto,
+ * confiança 0,505 e saltos de até 275 px) falha.
+ */
+export const LIMIARES_RASTREAMENTO = {
+  /** Amostras do trecho com rosto (detectado ou interpolado). */
+  fracaoRosto: 0.9,
+  /** Confiança do detector para a amostra contar como confiável. */
+  confiancaMin: 0.6,
+  /** Amostras com rosto detectado (não interpolado) e confiança ≥ `confiancaMin`. */
+  fracaoConfiavel: 0.8,
+  /** Maior salto do centro dos olhos, em px do quadro 1080×1920 por 0,1 s (velocidade; saltos num corte da edição não contam). */
+  saltoMaxPx: 150,
+  /** Amostras com a caixa da pessoa (máscara); só para `usa = "mascara"`. */
+  fracaoPessoa: 0.9,
+} as const;
+
+export type CodigoRastreamento = 'rastreamento-ausente' | 'rosto-ausente' | 'confianca-baixa' | 'rastreamento-instavel' | 'mascara-ausente';
+
+export type AvaliacaoTrecho = {
+  ok: boolean;
+  /** O primeiro critério que falhou, na ordem do tipo; `null` se passou. */
+  codigo: CodigoRastreamento | null;
+  mensagem: string | null;
+  medidas: { amostras: number; fracaoRosto: number; fracaoConfiavel: number; saltoMaxPx: number; fracaoPessoa: number };
+};
+
+/**
+ * O rastreamento serve para um bloco no trecho `[inicio, fim]` (segundos do
+ * rosto: do clipe, ou da edição no rosto da edição)? `usa` = `usa_rastreamento`
+ * do bloco. Mesmo cálculo de `SeuEditor.avaliarRastreamento` (CONTRATO.md, 2.13).
+ */
+export function avaliarTrecho(
+  rosto: (Pick<ArquivoRosto, 'amostras' | 'mascara'> & { origem?: { inicio_s: number; fim_s: number }[] }) | null,
+  inicio: number,
+  fim: number,
+  usa: 'rosto' | 'mascara',
+): AvaliacaoTrecho {
+  const L = LIMIARES_RASTREAMENTO;
+  let medidas = { amostras: 0, fracaoRosto: 0, fracaoConfiavel: 0, saltoMaxPx: 0, fracaoPessoa: 0 };
+  const saida = (codigo: CodigoRastreamento | null, mensagem: string | null): AvaliacaoTrecho => ({ ok: !codigo, codigo, mensagem, medidas });
+  if (!rosto || !rosto.amostras.length) return saida('rastreamento-ausente', 'Sem rosto da edição (#seueditor-rosto).');
+  let a = rosto.amostras.filter((x) => x.t >= inicio - 1e-6 && x.t <= fim + 1e-6);
+  if (!a.length) {
+    const meio = (inicio + fim) / 2;
+    let melhor = rosto.amostras[0]!;
+    for (const x of rosto.amostras) if (Math.abs(x.t - meio) < Math.abs(melhor.t - meio)) melhor = x;
+    a = [melhor];
+  }
+  const n = a.length;
+  let comRosto = 0;
+  let confiaveis = 0;
+  let comPessoa = 0;
+  let salto = 0;
+  // Trecho da edição (rosto.origem) de cada instante: o salto num corte não conta.
+  const origem = rosto.origem ?? [];
+  const trecho = (t: number) => origem.findIndex((o) => t >= o.inicio_s - 1e-6 && t < o.fim_s - 1e-6);
+  let anterior: (Ponto & { t: number; k: number }) | null = null;
+  for (const x of a) {
+    if (x.detectado) comRosto++;
+    if (x.detectado && !x.interpolado && x.confianca != null && x.confianca >= L.confiancaMin) confiaveis++;
+    if (x.pessoa?.caixa) comPessoa++;
+    const o = x.detectado ? x.olhos?.centro : null;
+    const c = o ? { x: o.x, y: o.y, t: x.t, k: trecho(x.t) } : null;
+    // Salto como velocidade em px por 0,1 s (o rosto da edição pode vir com uma amostra por quadro).
+    if (c && anterior && c.k === anterior.k && c.t - anterior.t > 1e-6) {
+      const d = Math.hypot((c.x - anterior.x) * 1080, (c.y - anterior.y) * 1920);
+      salto = Math.max(salto, (d * 0.1) / (c.t - anterior.t));
+    }
+    anterior = c;
+  }
+  const arred = (v: number) => Math.round(v * 1000) / 1000;
+  medidas = { amostras: n, fracaoRosto: arred(comRosto / n), fracaoConfiavel: arred(confiaveis / n), saltoMaxPx: Math.round(salto * 10) / 10, fracaoPessoa: arred(comPessoa / n) };
+  const pct = (v: number) => Math.round(v * 100);
+  if (medidas.fracaoRosto < L.fracaoRosto) return saida('rosto-ausente', `Rosto em só ${pct(medidas.fracaoRosto)}% do trecho.`);
+  if (medidas.fracaoConfiavel < L.fracaoConfiavel) return saida('confianca-baixa', `Rastreamento confiável em só ${pct(medidas.fracaoConfiavel)}% do trecho.`);
+  if (medidas.saltoMaxPx > L.saltoMaxPx) return saida('rastreamento-instavel', `O rosto salta ${Math.round(medidas.saltoMaxPx)} px entre duas amostras.`);
+  if (usa === 'mascara' && (!rosto.mascara || medidas.fracaoPessoa < L.fracaoPessoa)) {
+    return saida('mascara-ausente', rosto.mascara ? `Máscara da pessoa em só ${pct(medidas.fracaoPessoa)}% do trecho.` : 'A edição não tem máscara da pessoa (rosto.mascara = null).');
+  }
+  return saida(null, null);
+}
+
 // ------------------------------------------------------------ leitura e validação
 
 export type ProblemaRosto = { caminho: string; mensagem: string };

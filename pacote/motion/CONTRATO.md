@@ -9,13 +9,14 @@ Arquivos desta pasta (no ZIP: `.motor/motion/`):
 
 | Arquivo | O que é |
 | --- | --- |
-| `catalogo.json` | Catálogo de verdade: a legenda palavra-ativa (T13, D22 bloco 1) e os 9 blocos base do T14 (blocos 2 a 10). |
+| `catalogo.json` | Catálogo de verdade: a legenda palavra-ativa (T13, D22 bloco 1), os 9 blocos base do T14 (blocos 2 a 10) e os 3 blocos com rastreamento do T15 (blocos 11 a 13). |
 | `catalogo.exemplo.json` | Catálogo de **exemplo** (`exemplo: true`), com o bloco `exemplo-destaque`. Nunca entra numa edição. |
 | `catalogo.schema.json` | JSON Schema do catálogo, lido por `scripts/esquema.ts`. |
-| `seueditor-bloco.js` | Ajudante de runtime (`window.SeuEditor`): tokens, parâmetros, rosto, plano da legenda, zonas e coleta das caixas de QA. |
+| `seueditor-bloco.js` | Ajudante de runtime (`window.SeuEditor`): tokens, parâmetros, rosto, plano da legenda, zonas, qualidade do rastreamento, suavização, coleta das caixas de QA e avisos dos blocos. |
 | `exemplo/bloco.html` | Bloco mínimo que segue este contrato. |
 | `blocos/legenda-palavra-ativa/bloco.html` | Legenda palavra-ativa (T13): desenha o plano de `scripts/legenda.ts` (seção 2.12). Ferramenta de render e medida: `ferramentas/legenda/legenda.ts`. |
 | `blocos/<id>/bloco.html` | Cada bloco curado (T14): `gancho-cinetico`, `enfase-palavra`, `card-numero`, `lista-progressiva`, `antes-depois`, `punch-in-olhos`, `flash-transicao`, `barra-progresso`, `cta-arroba`. Vitrine para revisão visual: `ferramentas/vitrine/vitrine.ts`. |
+| `blocos/<id>/bloco.html` (T15) | Blocos com rastreamento (seção 2.13): `texto-atras-pessoa` (máscara), `callout-rosto` e `spotlight-rosto` (rosto). Renders e medidas: `ferramentas/blocos-rastreamento/blocos-rastreamento.ts`. |
 
 Validação: `seueditor catalogo validar motion [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
 
@@ -321,7 +322,8 @@ Um bloco de camada `camera` não desenha nada: transforma os vídeos da pessoa.
 ### 2.10 Ajudantes de layout
 
 - `SeuEditor.caber(el, largura, altura, min, aoAjustar)`: reduz a fonte de `el` de 2 em 2 px até o texto caber em largura × altura (altura 0 = sem limite), sem passar de `min`. Roda na montagem e de novo quando a fonte do elemento termina de carregar (a medida depende dela). `aoAjustar(el)` roda depois de cada ajuste (ex.: fixar a largura do número do contador no valor final).
-- Os blocos do T14 cabem com os textos **no limite** de `max_chars` em todas as zonas permitidas (conferido em `testes/blocos.test.ts`).
+- Os blocos do T14 cabem com os textos **no limite** de `max_chars` em todas as zonas permitidas (conferido em `testes/blocos.test.ts`). Os do T15 também (conferido em `testes/blocos-rastreamento.test.ts`).
+- `SeuEditor.pessoa(instancia)`: recortes da pessoa montados para a instância. `SeuEditor.avaliarRastreamento`, `SeuEditor.trajetoria` e `SeuEditor.suavizar`: seção 2.13.
 
 ### 2.11 Checklist de um bloco
 
@@ -347,6 +349,51 @@ A legenda é um bloco como os outros (sub-composição própria, host com `z-ind
 - **Plano** (`scripts/legenda.ts`, puro e determinístico): `planejarLegenda({ palavras, duracaoS, config: configDoEstilo(estilo), zonasEm, blocos, quebras })`. Redistribui as palavras de duração zero do whisper, agrupa em frases (`--legenda-max-chars`, `--legenda-max-palavras`, `--legenda-max-linhas`; quebra na pontuação final, na vírgula, em pausa > 0,45 s e na troca de clipe; `R$` fica com o número; palavra com mais de 22 caracteres vira frase própria, partida em linhas), dá a cada palavra o quadro em que ela fica ativa (estritamente crescente) e escolhe a faixa de cada frase: a linha-base do estilo (`terco-inferior-safe`) se estiver livre; senão, a posição mais próxima que não cruza a safe area, a boca e os olhos (`rosto.json`, quadro a quadro) nem os `blocos` ativos, preferindo não cobrir a zona do rosto e sem ficar pulando entre frases seguidas (escolha conjunta, programação dinâmica).
 - **Bloco**: lê o plano com `SeuEditor.legenda()` e mostra as frases do intervalo `[inicio_s, inicio_s + duracao_s)` (a legenda pode ser dividida em instâncias de até 60 s). Cada evento do quadro `q` entra em `q/30 − 0,5 ms` do tempo local (o mesmo adianto do T14, sem mexer no `data-start`); o do 1º quadro da instância é aplicado na montagem. A palavra ativa troca seca, com a cor (ou caixa, ou sublinhado: `--legenda-destaque-ativa`) e a escala do estilo. Contraste: contorno, sombra e halo escuro.
 - **QA**: cada frase visível tem uma caixa `data-qa-caixa="legenda"`, sempre dentro da faixa planejada (`frases[].caixa`). A variável `zona` existe só pelo contrato: a posição vem do plano.
+
+### 2.13 Blocos com rastreamento e fallback seguro (T15)
+
+Os blocos 11 a 13 (`usa_rastreamento` `"mascara"` ou `"rosto"`) só funcionam com rastreamento bom. Com rastreamento ruim, o bloco **não quebra a edição**: cai numa versão segura e **registra um aviso**.
+
+**Critério** (o mesmo no Node e no bloco). `avaliarTrecho(rosto, inicio, fim, usa)` em `scripts/rastreamento.ts` e `SeuEditor.avaliarRastreamento(inicio, duracao, usa)` no ajudante, com os mesmos limiares (`LIMIARES_RASTREAMENTO`, conferidos em `testes/blocos-rastreamento.test.ts`). Olham as amostras do rosto da edição dentro de `[inicio, fim]` e devolvem `{ ok, codigo, mensagem, medidas }`. O `codigo` é o primeiro critério que falhar, nesta ordem:
+
+| `codigo` | Falha quando |
+| --- | --- |
+| `rastreamento-ausente` | Não há rosto da edição (`#seueditor-rosto` vazio ou sem amostras). |
+| `rosto-ausente` | Menos de 90% das amostras têm rosto (`detectado`). |
+| `confianca-baixa` | Menos de 80% das amostras são confiáveis: detectadas, não interpoladas e com `confianca ≥ 0,6`. |
+| `rastreamento-instavel` | O centro dos olhos anda mais de 150 px por 0,1 s entre amostras vizinhas. É uma velocidade, para valer com uma amostra por quadro, e não conta entre dois trechos de `origem` (corte da edição). |
+| `mascara-ausente` | Só para `"mascara"`: `rosto.mascara` é `null` ou menos de 90% das amostras têm `pessoa`. No bloco, também quando o recorte da pessoa não foi montado. |
+| `sem-espaco` | Só no `texto-atras-pessoa`: não cabe o título acima da cabeça, nem na fonte mínima de 90 px. |
+
+Os limiares foram calibrados no corpus. Os trechos dos renders nos dois iPhones e no WhatsApp passam. O clipe-01 de 0,5 s a 2,5 s falha com `confianca-baixa`: lá, o celular balança e a mão cobre o rosto, a confiança cai para 0,505 e há saltos de até 275 px.
+
+**Fallback de cada bloco:**
+
+| Bloco | Fallback (`aviso.fallback`) |
+| --- | --- |
+| `texto-atras-pessoa` | `sem-mascara`: esconde o recorte da pessoa (`opacity: 0`) e põe o título **na frente**, no topo da zona (`zona`, padrão `terco-superior`), com o escurecimento mais leve. |
+| `callout-rosto` | `desligado`: não desenha nada e não tem caixa de QA. |
+| `spotlight-rosto` | `vinheta-fixa`: uma vinheta parada, centrada no terço de cima, com 80% da força. |
+
+**Como o aviso chega.** O bloco decide **na montagem**, antes do primeiro quadro, de forma determinística. O texto atrás da pessoa refaz a decisão quando a fonte carrega, e o aviso mais recente é o que vale. O aviso fica registrado de três formas:
+
+1. **`SeuEditor.qa.avisos()`**: devolve `[{ instancia, bloco, codigo, mensagem, fallback, medidas }]`, com um aviso por instância. O QA (T18) lê depois de carregar a página e as fontes, junto com `qa.caixas(t)`.
+2. **`data-seueditor-fallback="<codigo>"`** na raiz do bloco.
+3. **Console:** `console.warn('[seueditor] aviso <instância> (<bloco>): <codigo> · <mensagem>')`, que aparece no log do render do HyperFrames como `[Browser:WARN]`. Ele se repete uma vez por worker do render.
+
+O montador (T16) **não precisa renderizar para saber**. Ele chama `avaliarTrecho()` com o rosto da edição e o intervalo do bloco antes de montar. Com `ok: false`, pode escolher outro bloco ou outro trecho. Se montar mesmo assim, devolve no envelope da CLI o aviso `{ codigo: "bloco-sem-rastreamento", mensagem, detalhes: { instancia, bloco, motivo: codigo, medidas } }`. O bloco chega à mesma conclusão no render (o teste confere que os dois concordam).
+
+**Suavização.** `SeuEditor.trajetoria(inicio, dur, alvo, sigmaS)` amostra `alvo(rosto)` em cada quadro, usando o rosto interpolado. Os buracos sem rosto ficam com o vizinho mais próximo. Depois, `SeuEditor.suavizar` aplica uma gaussiana **centrada**, sem atraso, porque o bloco conhece o trecho inteiro na montagem. Como os pesos são convexos, uma série presa à safe zone continua dentro dela. O callout usa σ = 0,2 s e o spotlight, σ = 0,3 s. Os dois aplicam a posição com um `tl.set` por quadro, no mesmo padrão do punch-in.
+
+**Medida de tremor.** O callout e o spotlight expõem a série por quadro em `window.__seueditorTrajetorias[instância]()`, usada pela ferramenta e pelos testes.
+
+**Montagem do texto atrás da pessoa (para o T16):**
+
+- `assets/pessoa.webm`: o vídeo editado com a máscara do T09 como alfa (seção 2.6). Ele precisa dos mesmos cortes e do mesmo tempo do vídeo base. Referência: `gerarPessoa()` em `ferramentas/vitrine/montagem.ts`, com `-ss` igual nos dois vídeos, a máscara em faixa cheia, `alphamerge` e VP9 `yuva420p` com CRF 12. Para ler o alfa de volta no ffmpeg, use `-c:v libvpx-vp9` antes do `-i`, porque o decodificador nativo descarta o alfa.
+- O recorte é um `<video class="clip">` com `data-seueditor-pessoa="<instância>"`, no **mesmo intervalo** do host, com o `data-media-start` que alinha o recorte ao vídeo base e `z-index` = host + 1. Se houver um bloco de câmera no mesmo intervalo, ele também leva `data-seueditor-camera`.
+- O bloco desenha o escurecimento da parede e o título. Nada que precise ficar na frente da pessoa pode estar num bloco de máscara. A legenda e o callout ficam acima do recorte (`z-index` maior).
+- O rosto da edição tem `mascara` não nulo quando há recorte e `pessoa` em cada amostra.
+- O `z-index` usado nos renders do T15 vai do fundo para a frente: vídeo base 1, spotlight 20, texto atrás da pessoa 30, recorte 31, callout 35 e legenda 40.
 
 ### Pendências conhecidas
 

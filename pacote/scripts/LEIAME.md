@@ -248,7 +248,7 @@ Para cada clipe normalizado: o ffmpeg do motor decodifica todos os quadros em JP
 
 Caixas e zonas ficam presas ao quadro 0–1 (`limitarCaixa`); uma zona toda fora do quadro vem `null` (contrato 2.5).
 
-Exports para T15/T16/T18: `rostoEm`, `amostraEm`, `lerRosto`, `validarRosto`, `montarAmostras`, `derivarZonas`, `limitarCaixa`, `suavizarSerie`, `FiltroOneEuro`, `quadrosAmostrados`, `resumir`, constantes `PARAMETROS_ONE_EURO`, `MARGENS_ZONAS`, `MAX_LACUNA_S`, `AMOSTRAGEM_HZ` (`rastreamento.ts`, puro); `rastrearVideo`, `renderDebug`, `filtroMascara`, `decodificarRle` (`rastreador.ts`); `lerRostoDoClipe` (`comandos/rastrear.ts`). Medição de tremor: `node ferramentas/medir-rastreamento.ts <rosto.json> <medidas.json> [minCutoff beta]`.
+Exports para T15/T16/T18: `rostoEm`, `amostraEm`, `lerRosto`, `validarRosto`, `montarAmostras`, `derivarZonas`, `limitarCaixa`, `suavizarSerie`, `FiltroOneEuro`, `quadrosAmostrados`, `resumir`, constantes `PARAMETROS_ONE_EURO`, `MARGENS_ZONAS`, `MAX_LACUNA_S`, `AMOSTRAGEM_HZ`, e (T15) `avaliarTrecho` e `LIMIARES_RASTREAMENTO` para o fallback dos blocos com rastreamento (`motion/CONTRATO.md`, 2.13) (`rastreamento.ts`, puro); `rastrearVideo`, `renderDebug`, `filtroMascara`, `decodificarRle` (`rastreador.ts`); `lerRostoDoClipe` (`comandos/rastrear.ts`). Medição de tremor: `node ferramentas/medir-rastreamento.ts <rosto.json> <medidas.json> [minCutoff beta]`.
 
 ### Escolhas e medição (corpus, Apple M4, motor de dev)
 

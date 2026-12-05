@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { lerCatalogoMotion, PASTA_MOTION, type BlocoMotion, type CatalogoMotion } from '../../pacote/scripts/catalogo.ts';
 import { aplicarMarca, carregarEstilo, gerarCss, ESTILO_PADRAO, type Estilo, type FaceCss } from '../../pacote/scripts/estilo.ts';
 import { facesEmCache, fontesDoEstilo, pastaCacheFontes, slugFamilia } from '../../pacote/scripts/fontes.ts';
-import { pastaRuntime } from '../../pacote/scripts/motor.ts';
+import { executarBinario, pastaRuntime } from '../../pacote/scripts/motor.ts';
 import { lerPerfil } from '../../pacote/scripts/perfil.ts';
 
 export const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
@@ -100,4 +100,26 @@ export function valoresExemplo(bloco: BlocoMotion, extra: Record<string, unknown
     v[id] = Array.isArray(x) ? x.join('\n') : x;
   }
   return { ...v, ...extra };
+}
+
+/**
+ * Recorte da pessoa (contrato 2.6, T15): o trecho [inicio, inicio + duracao) do
+ * clipe normalizado com a máscara do rastreamento como canal alfa, em WebM VP9
+ * `yuva420p` (o HyperFrames preserva o alfa; T05). Os dois vídeos são cortados
+ * no mesmo ponto, então o quadro N do WebM é o quadro N do trecho. A máscara é
+ * lida em faixa cheia (contrato 2.6). CRF 12: a borda do alfa sai limpa.
+ */
+export async function gerarPessoa(video: string, mascara: string, inicio: number, duracao: number, destino: string): Promise<void> {
+  const args = [
+    '-nostdin', '-v', 'error', '-y',
+    '-ss', inicio.toFixed(4), '-i', video,
+    '-ss', inicio.toFixed(4), '-i', mascara,
+    '-t', duracao.toFixed(4),
+    '-filter_complex', '[1:v]scale=in_range=full:out_range=full,format=gray[m];[0:v]format=yuv420p[v];[v][m]alphamerge,format=yuva420p[s]',
+    '-map', '[s]', '-an',
+    '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-crf', '12', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', '-auto-alt-ref', '0',
+    destino,
+  ];
+  const r = await executarBinario('ffmpeg', args);
+  if (r.codigo !== 0) throw new Error(`ffmpeg (recorte da pessoa) falhou:\n${r.stderr}`);
 }

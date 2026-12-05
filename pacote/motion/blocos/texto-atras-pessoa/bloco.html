@@ -1,0 +1,225 @@
+<!--
+  Bloco 11 (D22): texto atrás da pessoa (usa_rastreamento "mascara"). Escrito do zero (nível 3)
+  segundo motion/CONTRATO.md (2.6, 2.13). O bloco desenha só o que fica ATRÁS da pessoa: um
+  escurecimento da parede (forte atrás do título, sumindo abaixo dos ombros) e um título enorme. O compositor monta logo acima do host (z-index
+  maior), no mesmo intervalo, o recorte da pessoa (assets/pessoa.webm, alfa = máscara) marcado com
+  data-seueditor-pessoa="<instância>"; a pessoa recortada fica por cima do texto.
+  Posição: a base das letras fica um pouco abaixo do topo da cabeça (mediana do topo da máscara no
+  trecho, preso entre a zona do rosto e a testa), de modo que o cabelo cubra só a parte de baixo das
+  letras do meio (até COBRE = 38% da altura da tinta) e o título continue legível. Sem espaço acima da
+  cabeça, a fonte encolhe; abaixo do mínimo (90 px), cai no fallback ("sem-espaco").
+  Fallback seguro (CONTRATO 2.13): rastreamento fraco (SeuEditor.avaliarRastreamento), sem recorte
+  montado ou sem espaço → versão sem máscara: esconde o recorte, põe o título na frente, no topo da
+  zona pedida, e registra um aviso em SeuEditor.qa.avisos().
+  Pico (catálogo): t = 0 (o título bate, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      justify-content: center;
+      transform-origin: 50% 100%;
+    }
+    #__BLOCO__ .titulo {
+      margin: 0;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-gancho, 150px) * 1.7);
+      line-height: 1;
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      transform-origin: 50% 100%;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="texto-atras-pessoa"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.5,"max":4},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona (só no fallback)","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"}]},
+      {"id":"texto","type":"string","label":"Título","default":"DINHEIRO","maxLength":12},
+      {"id":"cor","type":"enum","label":"Cor do título","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"}]}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <h1 id="__BLOCO__-titulo" class="titulo" data-qa-caixa="texto"></h1>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'texto-atras-pessoa';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var COBRE = 0.38; // fração da altura da tinta que o cabelo pode cobrir no meio do título
+      var MIN_FONTE = 90;
+      var ENTRADA = 1.1; // escala do título no quadro do pico (assenta em 1)
+
+      var titulo = document.getElementById(ID + '-titulo');
+      var pos = document.getElementById(ID + '-posicao');
+      var fundo = document.getElementById(ID + '-fundo');
+      titulo.textContent = String(v.texto || '').trim().toUpperCase();
+      if (v.cor === 'acento') titulo.style.color = SE.token('--cor-acento', '#FFE14D');
+
+      var safe = {
+        x0: SE.numero('--safe-esquerda', 64),
+        y0: SE.numero('--safe-topo', 240),
+        x1: W - SE.numero('--safe-direita', 150),
+        y1: H - SE.numero('--safe-base', 440),
+      };
+      var folga = SE.numero('--espaco-md', 32);
+      var corFundo = SE.token('--cor-fundo', '#0A0A0F');
+
+      // Fallback: rastreamento fraco ou recorte da pessoa não montado.
+      var recortes = SE.pessoa(ID);
+      var aval = SE.avaliarRastreamento(inicio, dur, 'mascara');
+      var motivo = null;
+      if (!aval.ok) motivo = { codigo: aval.codigo, mensagem: aval.mensagem };
+      else if (!recortes.length) motivo = { codigo: 'mascara-ausente', mensagem: 'O recorte da pessoa (data-seueditor-pessoa="' + ID + '") não foi montado.' };
+
+      // Topo da cabeça (px) no trecho: mediana do topo da máscara, preso entre o topo da
+      // zona do rosto (com folga) e a testa (topo da caixa do rosto).
+      function topoCabeca() {
+        var topos = [];
+        for (var t = 0; t <= dur + 1e-9; t += 0.1) {
+          var r = SE.rostoEm(inicio + t);
+          if (!r || !r.caixa) continue;
+          var zr = (r.zonas && r.zonas.rosto) || r.caixa;
+          var y = r.pessoa && r.pessoa.caixa ? r.pessoa.caixa.y : zr.y;
+          y = Math.min(r.caixa.y, Math.max(zr.y - 0.05, y));
+          topos.push(y * H);
+        }
+        if (!topos.length) return null;
+        topos.sort(function (a, b) { return a - b; });
+        return topos[Math.floor(topos.length / 2)];
+      }
+      var cabeca = motivo ? null : topoCabeca();
+
+      // Tinta das letras (topo e base relativos ao topo da caixa do h1, em px), pela fonte carregada.
+      function tinta() {
+        var cs = getComputedStyle(titulo);
+        var tam = parseFloat(cs.fontSize);
+        var ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = cs.fontWeight + ' ' + tam + 'px ' + cs.fontFamily;
+        var m = ctx.measureText(titulo.textContent || 'A');
+        var asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+        if (!(asc > 0)) { asc = 0.9 * tam; desc = 0.25 * tam; }
+        var linha = parseFloat(cs.lineHeight) || tam;
+        var base = (linha - (asc + desc)) / 2 + asc;
+        return { topo: base - m.actualBoundingBoxAscent, base: base + Math.max(0, m.actualBoundingBoxDescent), altura: m.actualBoundingBoxAscent + Math.max(0, m.actualBoundingBoxDescent), caixa: linha };
+      }
+
+      var largura = safe.x1 - safe.x0;
+      // Refeito a cada ajuste da fonte (SE.caber chama de novo quando a fonte carrega):
+      // modo "atras" ou "fallback", posição do título, escurecimento e aviso.
+      function posicionar() {
+        var tam = parseFloat(titulo.style.fontSize || getComputedStyle(titulo).fontSize);
+        var k = tinta();
+        var falha = motivo;
+        var topoTinta = null;
+        if (!falha) {
+          // A base da tinta desce COBRE·altura abaixo do topo da cabeça; a caixa do título
+          // (tinta mais a entrelinha de cima, k.topo) tem de ficar na safe zone. As duas medidas
+          // crescem com a fonte: se não couber, a fonte encolhe na proporção.
+          // A escala da entrada (origem embaixo) faz a caixa crescer para cima: reserva (ENTRADA - 1)·caixa.
+          var livre = cabeca - safe.y0;
+          var precisa = (1 - COBRE) * k.altura + k.topo + (ENTRADA - 1) * k.caixa;
+          if (livre < precisa) {
+            var novo = Math.floor((tam * livre) / precisa);
+            if (novo >= MIN_FONTE) {
+              titulo.style.fontSize = novo + 'px';
+              k = tinta();
+            } else {
+              falha = { codigo: 'sem-espaco', mensagem: 'Não há espaço acima da cabeça para o título (' + Math.round(livre) + ' px).' };
+            }
+          }
+          if (!falha) topoTinta = cabeca + COBRE * k.altura - k.altura;
+        }
+        if (falha) {
+          // Na frente, no topo da zona, com a caixa do título dentro dela.
+          var z = SE.zona(v.zona, inicio) || SE.zona('terco-superior');
+          topoTinta = z.y + Math.max(folga / 2, k.topo + (ENTRADA - 1) * k.caixa);
+        }
+        pos.style.left = safe.x0 + 'px';
+        pos.style.width = largura + 'px';
+        pos.style.top = topoTinta - k.topo + 'px';
+        // Escurecimento da parede: mais forte atrás do título, some bem abaixo dele.
+        var y0 = Math.max(0, topoTinta - 260), y1 = topoTinta + k.altura, y2 = y1 + 900;
+        var a = falha ? 0.42 : 0.58;
+        var c = function (f) { return 'color-mix(in srgb, ' + corFundo + ' ' + Math.round(f * 100) + '%, transparent)'; };
+        fundo.style.background = 'linear-gradient(to bottom, ' + c(a * 0.55) + ' 0px, ' + c(a * 0.8) + ' ' + y0 + 'px, ' + c(a) + ' ' + (topoTinta + k.altura * 0.5) + 'px, ' + c(a * 0.75) + ' ' + y1 + 'px, ' + c(0) + ' ' + y2 + 'px)';
+        // Versão sem máscara: o recorte da pessoa (se montado) some, e o aviso fica registrado.
+        recortes.forEach(function (el) { el.style.opacity = falha ? '0' : ''; });
+        if (falha) {
+          SE.qa.aviso({
+            instancia: ID,
+            bloco: BLOCO,
+            codigo: falha.codigo,
+            mensagem: falha.mensagem + ' O texto atrás da pessoa caiu na versão sem máscara (título na frente, no topo da zona).',
+            fallback: 'sem-mascara',
+            medidas: aval.medidas,
+          });
+          raiz.setAttribute('data-seueditor-fallback', falha.codigo);
+        } else {
+          SE.qa.retirarAviso(ID);
+          raiz.removeAttribute('data-seueditor-fallback');
+        }
+      }
+      // Cabe na largura útil já com a escala da entrada (ENTRADA) e do respiro.
+      SE.caber(titulo, largura / ENTRADA, 0, MIN_FONTE, posicionar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada + Q, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: parede escurece e o título bate seco, assentando (pico: impacto-grave).
+      tl.set([fundo, titulo], { opacity: 1 }, 0);
+      tl.fromTo(titulo, { scale: ENTRADA, y: 36 }, { scale: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // Respiro lento até a saída.
+      tl.fromTo(pos, { scale: 1 }, { scale: 1.03, duration: Math.max(Q, inicioSaida), ease: 'none', immediateRender: false }, 0);
+      // Saída: título e parede somem, terminando um quadro antes do fim.
+      tl.fromTo([titulo, fundo], { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

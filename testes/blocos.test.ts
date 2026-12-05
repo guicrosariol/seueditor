@@ -36,14 +36,18 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['flash-transicao', 'transicao', 'tela_cheia', null],
   ['barra-progresso', 'overlay_ambiente', 'sobreposto', null],
   ['cta-arroba', 'cta', 'sobreposto', null],
+  // T15 (blocos 11 a 13): testados a fundo em blocos-rastreamento.test.ts.
+  ['texto-atras-pessoa', 'gancho', 'sobreposto', 'mascara'],
+  ['callout-rosto', 'enfase_palavra', 'sobreposto', 'rosto'],
+  ['spotlight-rosto', 'overlay_ambiente', 'sobreposto', 'rosto'],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 10 blocos com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 13 blocos com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
-    assert.equal(cat.blocos.length, 10);
+    assert.equal(cat.blocos.length, 13);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -257,7 +261,8 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
 
   it('safe zones: com o exemplo e com os textos no limite, em toda zona permitida, as caixas ficam na área útil', async () => {
     // A legenda não tem parâmetros de texto (desenha o plano injetado): testada em legenda.test.ts.
-    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto' && x.funcao !== 'legenda')) {
+    // Os blocos com rastreamento (T15) precisam de rosto: testados em blocos-rastreamento.test.ts.
+    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto' && x.funcao !== 'legenda' && x.usa_rastreamento === null)) {
       const zonas = variaveisHtml(b).find((v) => v.id === 'zona')!.options!.map((o) => o.value);
       const dur = Math.min(b.duracao_recomendada_s[1], 5);
       const ultimoPico = Math.max(0, ...b.sfx.map((x) => x.t));
@@ -283,7 +288,7 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
   });
 
   it('SFX: o movimento bate no quadro de cada SFX declarado (ataque no quadro, não no anterior)', async () => {
-    for (const b of cat.blocos.filter((x) => x.sfx.length)) {
+    for (const b of cat.blocos.filter((x) => x.sfx.length && x.usa_rastreamento === null)) {
       const dur = b.duracao_recomendada_s[1] > 4 ? Math.max(b.duracao_recomendada_s[0], 3) : b.duracao_recomendada_s[1];
       await montar(b, valores(b, dur, b.zona_padrao));
       for (const x of b.sfx) {
