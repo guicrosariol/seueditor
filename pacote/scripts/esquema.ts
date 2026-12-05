@@ -46,7 +46,12 @@ export type CodigoProblema =
   | 'maximo'
   | 'formato'
   | 'tamanho'
-  | 'repetido';
+  | 'repetido'
+  // Regras entre campos (estilo.ts, catalogo.ts):
+  | 'referencia'
+  | 'intervalo'
+  | 'ordem'
+  | 'arquivo';
 
 export type Problema = {
   /** Caminho do campo (`cortes.silencio_min_ms`); vazio para a raiz. */

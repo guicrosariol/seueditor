@@ -1,0 +1,123 @@
+<!--
+  Bloco de EXEMPLO do contrato (motion/CONTRATO.md). Não entra em edições:
+  está só em catalogo.exemplo.json. Mostra o mínimo que todo bloco faz:
+  - raiz com data-composition-id="__BLOCO__" (o compositor troca pelo id da instância);
+  - parâmetros declarados em data-composition-variables (os do catálogo + duracao_s, inicio_s, zona);
+  - CSS variables do estilo sempre com fallback (valores do Dinâmico/Creator);
+  - uma timeline GSAP pausada, em tempo local (0 = início do bloco), registrada em window.__timelines;
+  - caixas de QA marcadas com data-qa-caixa.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .cartao {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-acento, #FFE14D);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-display, "Anton", Impact, sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-destaque, 168px);
+      line-height: 1;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-corpo, "Inter", system-ui, sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 36px);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="exemplo-destaque"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":1.6,"min":0.8,"max":2.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Palavra","default":"DINHEIRO","maxLength":12},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":28}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-cartao" class="cartao" data-qa-caixa="card">
+        <span id="__BLOCO__-texto" class="texto">DINHEIRO</span>
+        <span id="__BLOCO__-rotulo" class="rotulo"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz);
+      var dur = Number(v.duracao_s);
+
+      // Conteúdo (os limites de max_chars já foram conferidos pelo compositor).
+      var texto = document.getElementById(ID + '-texto');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      texto.textContent = v.texto;
+      rotulo.textContent = v.rotulo || '';
+      rotulo.style.display = v.rotulo ? '' : 'none';
+
+      // Posição: a zona pedida, em px do quadro 1080×1920 (definida uma vez, nunca animada).
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+
+      // Encolhe a palavra até caber na largura da zona (medida determinística).
+      var tamanho = parseFloat(getComputedStyle(texto).fontSize);
+      while (texto.scrollWidth > z.w - 64 && tamanho > 48) {
+        tamanho -= 4;
+        texto.style.fontSize = tamanho + 'px';
+      }
+
+      // Tempo: tudo é função da timeline local (0 = data-start do bloco).
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var quadro = 1 / 30;
+      var cartao = document.getElementById(ID + '-cartao');
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: entra (SFX whoosh-curto em t = 0).
+      tl.fromTo(cartao, { opacity: 0, y: 60, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: entrada, ease: SE.easing('--easing-entrada') }, 0);
+      // t = 0.30: pop da palavra (SFX pop-seco em t = 0.30).
+      tl.fromTo(texto, { scale: 0.82 }, { scale: 1, duration: enfase, ease: SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)') }, 0.3);
+      // Sai e termina um quadro antes do fim (SFX whoosh-curto 0.16 s antes do fim).
+      tl.fromTo(cartao, { opacity: 1, y: 0 }, { opacity: 0, y: -40, duration: saida, ease: SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)') }, Math.max(entrada, dur - saida - quadro));
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

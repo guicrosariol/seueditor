@@ -1,0 +1,7 @@
+{
+  "$schema": "./catalogo.schema.json",
+  "versao": 1,
+  "descricao": "Acervo de trilhas e SFX do Seu Editor (D23). Vazio até a curadoria (T11/T12); o formato está em CATALOGO.md e em catalogo.exemplo.json.",
+  "faixas": [],
+  "sfx": []
+}

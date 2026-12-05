@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seueditor/motion/catalogo.schema.json",
+  "title": "Catálogo de blocos de motion do Seu Editor",
+  "description": "Contrato do motion/catalogo.json (T03; planejamento, seção 4; D22). Interpretado por scripts/esquema.ts; scripts/catalogo.ts soma as regras entre campos (ids únicos, sfx dentro da duração, tokens de TOKENS.md, arquivos do bloco). Documentação: motion/CONTRATO.md.",
+  "type": "object",
+  "required": ["versao", "blocos"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "versao": { "const": 1, "description": "Versão do contrato do catálogo." },
+    "exemplo": { "type": "boolean", "description": "true num catálogo de exemplo (nunca usado numa edição)." },
+    "descricao": { "type": "string" },
+    "blocos": { "type": "array", "items": { "$ref": "#/$defs/bloco" } }
+  },
+
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-formato": "um identificador em minúsculas com hífens (ex.: \"card-numero\")"
+    },
+    "segundos": { "type": "number", "minimum": 0 },
+
+    "bloco": {
+      "type": "object",
+      "required": [
+        "id",
+        "nome",
+        "funcao",
+        "camada",
+        "formatos",
+        "duracao_recomendada_s",
+        "zona_padrao",
+        "descricao",
+        "parametros",
+        "sfx",
+        "usa_rastreamento",
+        "tokens_consumidos",
+        "caminho",
+        "origem"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "nome": { "type": "string", "minLength": 1 },
+        "exemplo": { "type": "boolean", "description": "true num bloco de exemplo do contrato." },
+        "funcao": { "$ref": "#/$defs/funcao" },
+        "camada": { "enum": ["sobreposto", "tela_cheia", "camera"] },
+        "formatos": {
+          "type": "array",
+          "items": { "enum": ["9:16", "16:9", "1:1"] },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Proporções suportadas. Na v1, sempre inclui \"9:16\" (D21)."
+        },
+        "duracao_recomendada_s": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[mínimo, máximo] em segundos."
+        },
+        "zona_padrao": { "$ref": "#/$defs/zona" },
+        "descricao": { "type": "string", "minLength": 1 },
+        "quando_usar": { "type": "string", "description": "Dica curta para o agente: momento narrativo em que o bloco funciona." },
+        "parametros": {
+          "type": "object",
+          "description": "Parâmetros do bloco, por id (snake_case). Viram as variáveis do HyperFrames (data-composition-variables).",
+          "additionalProperties": { "$ref": "#/$defs/parametro" }
+        },
+        "sfx": { "type": "array", "items": { "$ref": "#/$defs/sfx_bloco" } },
+        "usa_rastreamento": {
+          "enum": ["rosto", "mascara", null],
+          "description": "\"rosto\": lê o rosto.json; \"mascara\": usa o recorte da pessoa; null: não usa rastreamento."
+        },
+        "tokens_consumidos": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^--[a-z0-9]+(-[a-z0-9]+)*$",
+            "x-formato": "o nome de uma variável CSS de estilos/TOKENS.md (ex.: \"--cor-acento\")"
+          },
+          "uniqueItems": true
+        },
+        "caminho": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$",
+          "x-formato": "uma pasta relativa ao catálogo, em minúsculas (ex.: \"blocos/card-numero\")"
+        },
+        "origem": { "$ref": "#/$defs/origem" }
+      }
+    },
+
+    "funcao": {
+      "enum": [
+        "gancho",
+        "enfase_palavra",
+        "numero_dado",
+        "lista_passos",
+        "comparacao",
+        "prova_social",
+        "ui_mockup",
+        "broll_grafico",
+        "transicao",
+        "overlay_ambiente",
+        "cta",
+        "legenda",
+        "enquadramento"
+      ]
+    },
+
+    "zona": {
+      "enum": ["terco-superior", "centro", "terco-inferior", "acima-da-legenda", "ancorado-rosto", "tela-cheia"]
+    },
+
+    "parametro": {
+      "type": "object",
+      "required": ["tipo", "exemplo", "obrigatorio"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": { "enum": ["string", "string_list", "number", "boolean", "color", "enum"] },
+        "rotulo": { "type": "string", "description": "Nome curto em PT-BR (vira o label da variável no HyperFrames)." },
+        "descricao": { "type": "string" },
+        "obrigatorio": { "type": "boolean" },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Obrigatório em string e string_list (por item)."
+        },
+        "max_itens": { "type": "integer", "minimum": 1, "description": "Obrigatório em string_list." },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "opcoes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 2,
+          "uniqueItems": true,
+          "description": "Obrigatório em enum."
+        },
+        "padrao": { "description": "Valor usado quando o parâmetro não é obrigatório e não foi informado." },
+        "exemplo": { "description": "Valor de exemplo, do mesmo tipo, dentro dos limites." }
+      }
+    },
+
+    "sfx_bloco": {
+      "type": "object",
+      "required": ["t", "familia", "ganho_db"],
+      "additionalProperties": false,
+      "properties": {
+        "t": { "type": "number", "minimum": 0, "description": "Instante do pico de movimento, em segundos desde o início do bloco." },
+        "familia": { "$ref": "#/$defs/familia_sfx" },
+        "ganho_db": { "type": "number", "minimum": -40, "maximum": 0, "description": "Ganho relativo ao volume de SFX do estilo." },
+        "ancora": {
+          "enum": ["inicio", "fim"],
+          "description": "\"fim\": t é contado para trás a partir do fim do bloco (ex.: whoosh de saída). Padrão: \"inicio\"."
+        }
+      }
+    },
+
+    "familia_sfx": {
+      "enum": [
+        "pop-seco",
+        "whoosh-curto",
+        "whoosh-longo",
+        "impacto-grave",
+        "tick-sutil",
+        "click-ui",
+        "swoosh-texto",
+        "riser",
+        "glitch",
+        "flash-estalo",
+        "ding-positivo",
+        "erro-seco"
+      ]
+    },
+
+    "origem": {
+      "type": "object",
+      "required": ["tipo", "licenca"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": ["hyperframes-registry", "proprio"],
+          "description": "\"hyperframes-registry\": adaptado de um item do registry do HyperFrames; \"proprio\": escrito do zero."
+        },
+        "item": { "type": ["string", "null"], "description": "Nome do item no registry (obrigatório em hyperframes-registry)." },
+        "versao": { "type": "string", "description": "Versão do HyperFrames/registry de onde o item foi copiado." },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://",
+          "x-formato": "um endereço que começa com http:// ou https://"
+        },
+        "licenca": { "type": "string", "minLength": 1, "description": "Id SPDX da licença do código de origem (ex.: \"Apache-2.0\")." },
+        "adaptacoes": { "type": "string", "description": "O que mudou em relação ao item original." }
+      }
+    }
+  }
+}

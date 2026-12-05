@@ -1,0 +1,307 @@
+# Contrato dos blocos de motion
+
+Contrato da v1 (T03; planejamento, seção 4; D16, D18, D22). Vale para os 13 blocos curados (T13, T14) e para as cenas sob medida que o agente escreve (nível 3). Duas partes:
+
+1. **Catálogo** (`catalogo.json`): o que o bloco declara para o agente escolher sem abrir o código.
+2. **Runtime**: como o bloco, dentro da composição do HyperFrames, recebe estilo, parâmetros, tempo, rosto e máscara, e como reporta as caixas que ocupa para o QA de colisão.
+
+Arquivos desta pasta (no ZIP: `.motor/motion/`):
+
+| Arquivo | O que é |
+| --- | --- |
+| `catalogo.json` | Catálogo de verdade. Vazio (`blocos: []`) até o T14. |
+| `catalogo.exemplo.json` | Catálogo de **exemplo** (`exemplo: true`), com o bloco `exemplo-destaque`. Nunca entra numa edição. |
+| `catalogo.schema.json` | JSON Schema do catálogo, lido por `scripts/esquema.ts`. |
+| `seueditor-bloco.js` | Ajudante de runtime (`window.SeuEditor`): tokens, parâmetros, rosto, zonas e coleta das caixas de QA. |
+| `exemplo/bloco.html` | Bloco mínimo que segue este contrato. |
+| `<caminho>/bloco.html` | Cada bloco curado (T14), ex.: `blocos/card-numero/bloco.html`. |
+
+Validação: `seueditor catalogo validar motion [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
+
+---
+
+## 1. Catálogo
+
+```jsonc
+{
+  "$schema": "./catalogo.schema.json",
+  "versao": 1,
+  "exemplo": true,                       // só em catálogos de exemplo
+  "blocos": [
+    {
+      "id": "exemplo-destaque",          // slug único
+      "nome": "Destaque de palavra (exemplo)",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": ["9:16"],
+      "duracao_recomendada_s": [0.8, 2.0],
+      "zona_padrao": "terco-superior",
+      "descricao": "Cartão na cor de acento com uma palavra-chave...",
+      "quando_usar": "No instante em que a palavra-chave é falada, sem cobrir o rosto.",
+      "parametros": {
+        "texto":  { "tipo": "string", "rotulo": "Palavra", "obrigatorio": true,  "max_chars": 12, "exemplo": "DINHEIRO" },
+        "rotulo": { "tipo": "string", "rotulo": "Rótulo",  "obrigatorio": false, "max_chars": 28, "padrao": "", "exemplo": "o que ninguém conta" }
+      },
+      "sfx": [
+        { "t": 0.0,  "familia": "whoosh-curto", "ganho_db": -16 },
+        { "t": 0.3,  "familia": "pop-seco",     "ganho_db": -14 },
+        { "t": 0.16, "familia": "whoosh-curto", "ganho_db": -20, "ancora": "fim" }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": ["--cor-acento", "--fonte-display", "..."],
+      "caminho": "exemplo",
+      "origem": { "tipo": "proprio", "item": null, "licenca": "LicenseRef-SeuEditor" }
+    }
+  ]
+}
+```
+
+O exemplo completo e válido está em `catalogo.exemplo.json`.
+
+### Campos do bloco
+
+| Campo | Obrigatório | Descrição |
+| --- | --- | --- |
+| `id` | sim | Slug único no catálogo (`card-numero`). |
+| `nome` | sim | Nome em PT-BR. |
+| `funcao` | sim | Função narrativa (vocabulário abaixo). |
+| `camada` | sim | `sobreposto` (fundo transparente sobre o vídeo), `tela_cheia` (cobre 100% do quadro, B-roll gráfico) ou `camera` (transforma o vídeo: punch-in, zoom). |
+| `formatos` | sim | `9:16`, `16:9`, `1:1`. Na v1 inclui sempre `9:16` (D21). |
+| `duracao_recomendada_s` | sim | `[min, max]` em segundos, `0 < min ≤ max ≤ 60`. |
+| `zona_padrao` | sim | Zona do quadro onde o bloco nasce (vocabulário abaixo). O compositor pode trocar pela variável `zona`. |
+| `descricao` | sim | O que o bloco mostra e como se move. |
+| `quando_usar` | não | Dica curta do momento narrativo. |
+| `parametros` | sim | Objeto `{ <id>: parâmetro }` (pode ser `{}`). Ids em `snake_case`. |
+| `sfx` | sim | Picos de movimento para o mixer (pode ser `[]`). |
+| `usa_rastreamento` | sim | `"rosto"` (lê o `rosto.json`), `"mascara"` (texto atrás da pessoa) ou `null`. |
+| `tokens_consumidos` | sim | Variáveis CSS do estilo que o bloco usa, todas de `estilos/TOKENS.md`. |
+| `caminho` | sim | Pasta do bloco, relativa ao catálogo (`blocos/card-numero`). Tem de ter `bloco.html`. |
+| `origem` | sim | `{ tipo, item, versao, url, licenca, adaptacoes }`: `tipo` é `hyperframes-registry` (adaptado de um item do registry; `item` obrigatório, `licenca` do item, ex.: `Apache-2.0`) ou `proprio`. |
+| `exemplo` | não | `true` num bloco de exemplo. |
+
+### Parâmetro
+
+| Campo | Descrição |
+| --- | --- |
+| `tipo` | `string`, `string_list`, `number`, `boolean`, `color` (`#RRGGBB`), `enum`. |
+| `obrigatorio` | `true` ou `false`. Opcional exige `padrao`. |
+| `max_chars` | Obrigatório em `string` e `string_list` (limite por item). Conta caracteres Unicode. |
+| `max_itens` | Obrigatório em `string_list`. |
+| `min`, `max` | Limites de `number`. |
+| `opcoes` | Obrigatório em `enum`. |
+| `padrao` | Valor quando o parâmetro não é informado. |
+| `exemplo` | Obrigatório. Do mesmo tipo e dentro dos limites (é conferido). |
+| `rotulo`, `descricao` | Texto em PT-BR para o agente e para o painel do HyperFrames. |
+
+No catálogo, `string_list` é uma lista JSON (`["Primeiro", "Segundo"]`); no HyperFrames, que não tem tipo lista, ela vai como `string` com **um item por linha** (`"Primeiro\nSegundo"`), e o bloco a lê com `SeuEditor.lista()`.
+
+### SFX do bloco
+
+`{ t, familia, ganho_db, ancora? }`: `t` em segundos a partir do início do bloco (ou do fim, com `"ancora": "fim"`), `familia` do vocabulário abaixo, `ganho_db` de −40 a 0 relativo ao `som.sfx.volume_db` do estilo. O mixer (T17) alinha o `pico_s` do SFX escolhido (catálogo de som) a esse instante. `t` não pode passar de `duracao_recomendada_s[1]`.
+
+### Vocabulários controlados
+
+**Funções** (`funcao`): `gancho`, `enfase_palavra`, `numero_dado`, `lista_passos`, `comparacao`, `prova_social`, `ui_mockup`, `broll_grafico`, `transicao`, `overlay_ambiente`, `cta` (seção 4 do planejamento), mais `legenda` (bloco 1 da D22) e `enquadramento` (punch-in/zoom, bloco 7).
+
+| Bloco da D22 | `funcao` | `camada` | `usa_rastreamento` |
+| --- | --- | --- | --- |
+| 1. Legenda palavra-ativa | `legenda` | `sobreposto` | `null` |
+| 2. Título cinético de gancho | `gancho` | `sobreposto` | `null` |
+| 3. Ênfase tipográfica | `enfase_palavra` | `sobreposto` | `null` |
+| 4. Card de número | `numero_dado` | `sobreposto` | `null` |
+| 5. Lista progressiva | `lista_passos` | `sobreposto` | `null` |
+| 6. Antes/depois | `comparacao` | `sobreposto` ou `tela_cheia` | `null` |
+| 7. Punch-in nos olhos | `enquadramento` | `camera` | `rosto` |
+| 8. Transição com flash | `transicao` | `tela_cheia` | `null` |
+| 9. Barra de progresso | `overlay_ambiente` | `sobreposto` | `null` |
+| 10. CTA com @ e logo | `cta` | `sobreposto` | `null` |
+| 11. Texto atrás da pessoa | `gancho` ou `enfase_palavra` | `sobreposto` | `mascara` |
+| 12. Callout ancorado ao rosto | `enfase_palavra` | `sobreposto` | `rosto` |
+| 13. Spotlight que segue o rosto | `overlay_ambiente` | `sobreposto` | `rosto` |
+
+**Zonas 9:16** (`zona_padrao`, variável `zona`): `terco-superior`, `centro`, `terco-inferior`, `acima-da-legenda`, `ancorado-rosto`, `tela-cheia`. Geometria na seção 2.8.
+
+**Famílias de SFX** (iguais no catálogo de som e em `estilo.som.sfx.familias`): `pop-seco`, `whoosh-curto`, `whoosh-longo`, `impacto-grave`, `tick-sutil`, `click-ui`, `swoosh-texto`, `riser`, `glitch`, `flash-estalo`, `ding-positivo`, `erro-seco`. O Dinâmico/Creator usa `pop-seco`, `whoosh-curto`, `impacto-grave` e `tick-sutil`.
+
+### Regras conferidas em código (`scripts/catalogo.ts`)
+
+- Ids únicos; `formatos` inclui `9:16`; `min ≤ max` em `duracao_recomendada_s`.
+- `sfx[].t ≤ duracao_recomendada_s[1]`.
+- Cada item de `tokens_consumidos` existe em `estilos/TOKENS.md`.
+- Camada `tela_cheia` ou `camera` → `zona_padrao: "tela-cheia"`; zona `ancorado-rosto` → `usa_rastreamento: "rosto"`.
+- `origem.tipo: "hyperframes-registry"` → `origem.item` preenchido.
+- Parâmetros: nome em `snake_case`, fora dos reservados (`duracao_s`, `inicio_s`, `zona`) e sem colidir com uma variável do estilo (`--stagger`, `--textura`); `max_chars`/`max_itens`/`opcoes` conforme o tipo; opcional com `padrao`; `exemplo` e `padrao` dentro dos limites.
+- Pasta do bloco: `<caminho>/bloco.html` existe; a raiz tem `data-composition-id="__BLOCO__"`; `data-composition-variables` declara exatamente os parâmetros do catálogo mais os reservados; toda `var(--x)` do HTML está em `tokens_consumidos`, é um parâmetro, ou é local do bloco (começa com `--_`).
+
+---
+
+## 2. Runtime
+
+O bloco é uma **sub-composição do HyperFrames**: um arquivo `bloco.html` com tudo dentro de `<template>` (estilo, marcação e script). O HyperFrames renderiza posicionando uma timeline pausada quadro a quadro, então tudo o que aparece é função do tempo.
+
+### 2.1 Montagem na composição (T15)
+
+O compositor copia a pasta do bloco para o projeto, troca **toda** ocorrência de `__BLOCO__` pelo id da instância (ex.: `destaque-03`; único na composição) e monta um host no `index.html`:
+
+```html
+<!-- index.html (raiz 1080×1920): estilo e ajudante antes das cenas -->
+<link rel="stylesheet" href="assets/estilo.css">          <!-- seueditor estilo css <estilo> --perfil ... -->
+<script src="assets/gsap.min.js"></script>
+<script src="assets/seueditor-bloco.js"></script>
+<script type="application/json" id="seueditor-rosto">{ ...rosto da edição (2.5)... }</script>
+
+<div id="destaque-03" data-composition-id="destaque-03"
+     data-composition-src="blocos/destaque-03/bloco.html"
+     class="clip" data-start="12.40" data-duration="1.60" data-track-index="2"
+     data-width="1080" data-height="1920"
+     data-variable-values='{"duracao_s":1.6,"inicio_s":12.4,"zona":"terco-superior","texto":"DINHEIRO","rotulo":""}'></div>
+```
+
+- Host, raiz da cena e chave da timeline usam o mesmo id (regra do HyperFrames). Por isso o bloco nunca escreve o próprio id: usa `__BLOCO__` e prefixa com ele todo `id` interno (`__BLOCO__-cartao`).
+- A raiz do bloco tem `data-seueditor-bloco="<id do catálogo>"`, para o QA saber de que bloco veio cada caixa.
+- Ordem de pintura: `z-index` (o `data-track-index` é só a faixa do Studio).
+
+### 2.2 CSS variables do estilo
+
+O `index.html` inclui o `:root { ... }` gerado por `seueditor estilo css`. O bloco usa **só** as variáveis de `estilos/TOKENS.md`, declaradas em `tokens_consumidos`, **sempre com fallback** igual ao valor do Dinâmico/Creator:
+
+```css
+background: var(--cor-acento, #FFE14D);
+font-family: var(--fonte-display, "Anton", Impact, sans-serif);
+font-size: var(--tamanho-destaque, 168px);
+```
+
+No JS, pelo ajudante (o valor do estilo, ou o fallback):
+
+```js
+SeuEditor.token('--cor-acento', '#FFE14D')        // "#FFE14D"
+SeuEditor.numero('--mola-rigidez', 420)           // 420 (ignora a unidade)
+SeuEditor.segundos('--duracao-entrada', 0.26)     // "260ms" → 0.26
+SeuEditor.easing('--easing-entrada')              // função de easing para o GSAP a partir do cubic-bezier
+```
+
+Nada de cor, fonte ou duração escrita à mão fora do fallback: é isso que faz o bloco mudar com o estilo e com a marca do `perfil.md`. Variáveis locais do bloco começam com `--_` (`--_progresso`).
+
+### 2.3 Parâmetros
+
+- Declarados na raiz do bloco em `data-composition-variables` (lista `{ id, type, label, default }` do HyperFrames; `string_list` vira `type: "string"`). A lista tem os parâmetros do catálogo **e** as três variáveis reservadas, que o compositor sempre preenche:
+
+  | Variável | Tipo | Valor |
+  | --- | --- | --- |
+  | `duracao_s` | number | Duração da instância (= `data-duration` do host). |
+  | `inicio_s` | number | Início da instância na composição (= `data-start` do host). Serve para consultar o rosto. |
+  | `zona` | enum | Zona escolhida (padrão: `zona_padrao`). |
+
+- Os valores de cada instância vêm no host, em `data-variable-values` (objeto JSON). O bloco os lê uma vez, na inicialização: `const v = SeuEditor.variaveis(raiz)` (padrões declarados + valores da instância, via `window.__hyperframes.getVariables()`).
+- O compositor confere os limites (`max_chars`, `max_itens`, `min`/`max`, `opcoes`) antes de montar; o bloco ainda deve caber sem quebrar (ex.: reduzir a fonte até caber na zona).
+
+### 2.4 Tempo
+
+- O bloco cria **uma** timeline GSAP pausada e a registra no fim do script: `window.__timelines["__BLOCO__"] = tl`.
+- Tempo **local**: `0` = `data-start` do host; o bloco termina em `duracao_s`. Use posições absolutas (`tl.fromTo(el, de, para, 0.3)`) e `fromTo` (nunca `from`), e deixe o estado final um quadro antes do fim (`duracao_s - 1/30`).
+- Os instantes de pico (`sfx[].t`) são os da timeline: se a animação muda, o catálogo muda junto.
+- Regras do HyperFrames: sem `Date.now()`, `Math.random()` sem semente, `setTimeout`/`requestAnimationFrame`, rede (`fetch`) ou `repeat: -1`; não anime `display`/`visibility` de um `.clip`; não ponha `transform` no CSS de um elemento que o GSAP transforma; sem `play()`/`pause()` em mídia.
+- Para consultar o rosto no tempo local `tl`: `SeuEditor.rostoEm(inicio_s + tl)`. Para ler o tempo atual dentro de uma animação, use `onUpdate` da própria timeline (`tl.time()`).
+
+### 2.5 `rosto.json` (formato provisório; produzido pelo T09)
+
+MediaPipe Face Landmarker no Chrome headless, ~10 amostras/s, interpoladas e suavizadas (D18). Um arquivo por clipe, em `projetos/<p>/rastreamento/clipe-NN.rosto.json`, com tempo do clipe normalizado:
+
+```jsonc
+{
+  "versao": 1,
+  "clipe": "clipe-01",
+  "quadro": { "largura": 1080, "altura": 1920 },
+  "duracao_s": 67.635,
+  "amostragem_hz": 10,
+  "modelo": { "rosto": "face_landmarker", "mascara": "selfie_segmenter" },
+  "suavizacao": { "metodo": "one-euro", "parametros": {} },   // livre, documentado pelo T09
+  "amostras": [
+    {
+      "t": 0.0,                        // segundos
+      "detectado": true,               // false: sem rosto (os campos abaixo vêm null)
+      "confianca": 0.97,
+      "interpolado": false,            // true: amostra preenchida entre detecções
+      "caixa": { "x": 0.31, "y": 0.22, "w": 0.38, "h": 0.24 },   // canto superior esquerdo + tamanho
+      "olhos": {
+        "esquerdo": { "x": 0.42, "y": 0.31 },   // esquerdo NA IMAGEM (menor x)
+        "direito":  { "x": 0.58, "y": 0.31 },
+        "centro":   { "x": 0.50, "y": 0.31 }    // alvo do punch-in (D18)
+      },
+      "pontos": {
+        "nariz": { "x": 0.50, "y": 0.36 },
+        "boca":  { "x": 0.50, "y": 0.41 },
+        "queixo":{ "x": 0.50, "y": 0.46 },
+        "testa": { "x": 0.50, "y": 0.24 }
+      },
+      "rotacao": { "yaw": -4.0, "pitch": 2.5, "roll": 1.0 },      // graus
+      "pessoa": { "caixa": { "x": 0.12, "y": 0.18, "w": 0.76, "h": 0.82 } }  // da máscara; null sem pessoa
+    }
+  ]
+}
+```
+
+- Todas as coordenadas são **normalizadas 0–1** no quadro 1080×1920 do vídeo normalizado (multiplique por 1080 e 1920 para px). `y` cresce para baixo.
+- Amostras em ordem crescente de `t`, com passo ~0,1 s, cobrindo o clipe todo.
+
+**Rosto da edição.** O bloco nunca lê o arquivo por clipe. O compositor (T15) junta os clipes, aplica os cortes (tempo da composição) e as transformações de câmera (punch-in/zoom: coordenadas **na tela**, depois da transformação) e injeta o resultado no `index.html`, no mesmo formato, com `"clipe": null` e `"origem": [{ "clipe", "inicio_s", "fim_s", "deslocamento_s" }]`, dentro de `<script type="application/json" id="seueditor-rosto">` (o HyperFrames não deixa usar rede). Nos trechos de B-roll ou tela cheia sem a pessoa, as amostras vêm com `detectado: false`.
+
+`SeuEditor.rostoEm(t)` devolve a amostra interpolada no instante `t` da composição, ou `null` sem rosto.
+
+### 2.6 Máscara da pessoa (formato provisório; T09 e T15)
+
+- **T09**, por clipe: `projetos/<p>/rastreamento/clipe-NN.mascara.mp4`, matte em tons de cinza (branco = pessoa, preto = fundo; luma = alfa), 1080×1920, 30 fps CFR, mesmos quadros e duração do `normalizados/clipe-NN.mp4`, H.264 `yuv420p` full range, sem áudio. MediaPipe Selfie Segmenter, ~10 fps, interpolado e suavizado.
+- **T15**, para a edição: aplica os mesmos cortes e transformações de câmera e gera `assets/pessoa.webm`: o vídeo editado com a matte como canal alfa (VP9 `yuva420p`), o **recorte da pessoa** alinhado à composição.
+- Um bloco com `usa_rastreamento: "mascara"` desenha só o que fica **atrás** da pessoa. O compositor monta logo acima dele (`z-index` maior), no mesmo intervalo, o recorte:
+
+  ```html
+  <video id="destaque-03-pessoa" class="clip" src="assets/pessoa.webm" muted
+         data-start="12.40" data-duration="1.60" data-media-start="12.40" style="z-index: 31"></video>
+  ```
+
+- Pendente de validação no T09/T13: se o render do HyperFrames não preservar o alfa do WebM, o plano B é uma sequência PNG RGBA (`assets/pessoa/000001.png`) desenhada pelo bloco num `<canvas>` conforme o tempo.
+
+### 2.7 Caixas de QA (para o T18)
+
+O QA de colisão precisa saber, em cada quadro, que retângulos cada bloco ocupa, para comparar com o rosto, a legenda e a safe area.
+
+- O bloco marca com `data-qa-caixa="<papel>"` cada elemento que **não pode** colidir: o cartão, o título, o card de número. `papel` é livre e curto (`card`, `texto`, `grafico`, `logo`, `legenda`). Elementos decorativos (brilho, vinheta, partículas) ficam sem marca.
+- Bloco `tela_cheia`: marca a raiz com `data-qa-caixa="tela-cheia"` (cobrir tudo é intencional). Bloco `camera`: não marca nada (a câmera não ocupa área; o efeito dela já está no rosto da edição).
+- Conteúdo desenhado em `<canvas>`/SVG, que o `getBoundingClientRect` não mede, se declara em JS: `window.__seueditorCaixas = window.__seueditorCaixas || {}; window.__seueditorCaixas["__BLOCO__"] = (t) => [{ papel, x, y, w, h }]` (t da composição, px do quadro).
+- **Coleta** (T18, no Chrome headless, quadro a quadro): posicionar a composição no instante `t` e chamar `SeuEditor.qa.caixas(t)`, que devolve
+
+  ```jsonc
+  [{ "t": 12.5, "bloco": "exemplo-destaque", "instancia": "destaque-03", "papel": "card",
+     "x": 120.0, "y": 410.5, "w": 840.0, "h": 260.0, "opacidade": 0.82 }]
+  ```
+
+  em px do quadro 1080×1920, medindo cada `[data-qa-caixa]` com `getBoundingClientRect()` relativo à raiz da composição (já com transformações do GSAP), ignorando o que tem opacidade efetiva < 0,05, `display: none`, `visibility: hidden` ou área zero, mais as caixas declaradas em `__seueditorCaixas`.
+
+### 2.8 Zonas do quadro 9:16
+
+Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t)`. Área útil = quadro menos a safe area (`--safe-topo`, `--safe-base`, `--safe-esquerda`, `--safe-direita`). Valores do Dinâmico/Creator (px, 1080×1920):
+
+| Zona | Definição | Dinâmico/Creator (x, y, w, h) |
+| --- | --- | --- |
+| `tela-cheia` | Quadro inteiro. | 0, 0, 1080, 1920 |
+| `terco-superior` | 1º terço da altura útil. | 64, 240, 866, 413 |
+| `centro` | 2º terço. | 64, 653, 866, 413 |
+| `terco-inferior` | 3º terço. Disputa espaço com a legenda: só com a legenda em outra posição. | 64, 1067, 866, 413 |
+| `acima-da-legenda` | Faixa de ¼ da altura útil que termina `--espaco-md` acima da legenda (`--legenda-linha-base`, `--legenda-max-linhas` × `--legenda-tamanho` × 1,1). | 64, 871, 866, 310 |
+| `ancorado-rosto` | Caixa do rosto no instante `t` (o bloco se posiciona em relação a ela, sem cobri-la). | varia; `null` sem rosto |
+
+### 2.9 Checklist de um bloco
+
+- [ ] `bloco.html` com tudo dentro de `<template>`; raiz `id` e `data-composition-id` = `__BLOCO__`, `data-seueditor-bloco` = id do catálogo, `data-width="1080" data-height="1920"`, `position: absolute; inset: 0`.
+- [ ] `data-composition-variables` com os parâmetros do catálogo + `duracao_s`, `inicio_s`, `zona`.
+- [ ] Só variáveis de `TOKENS.md`, com fallback, listadas em `tokens_consumidos`.
+- [ ] Uma timeline pausada em tempo local, registrada em `window.__timelines["__BLOCO__"]`; sem relógio, acaso, timers ou rede.
+- [ ] `sfx[].t` batem com os picos da timeline.
+- [ ] Elementos que não podem colidir com `data-qa-caixa`.
+- [ ] `seueditor catalogo validar motion` sem problemas.
+
+### Pendências conhecidas
+
+- **GSAP offline**: o `index.html` carrega `assets/gsap.min.js` (cópia local); quem a fornece é o T13/T15 (o runtime do HyperFrames instalado não traz o pacote `gsap`).
+- **`getVariables()` por instância**: o documento do HyperFrames diz que, dentro de uma sub-composição, `window.__hyperframes.getVariables()` devolve os valores daquela montagem. O T13 confirma no render; se não for assim, o compositor injeta os valores direto no HTML copiado (os padrões de `data-composition-variables`), e o `SeuEditor.variaveis()` continua funcionando.
+- **Alfa do WebM** no render do HyperFrames (2.6).

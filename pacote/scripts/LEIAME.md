@@ -135,3 +135,15 @@ seueditor estilo fontes <estilo> [--perfil perfil.md] [--json]
 - Variáveis CSS: lista canônica em `estilos/TOKENS.md` (um teste garante que o CSS e o documento batem). Som, cortes e a política de punch-in são lidos do JSON pelos scripts.
 - Fontes: `estilo fontes` baixa com `fetch` (só `fonts.googleapis.com/css2` e `fonts.gstatic.com`), subconjuntos `latin` e `latin-ext`, para `<.motor>/cache/fontes/` com `manifesto.json` (licença, pesos, faces, SHA-256). Idempotente. Sem rede: erro `sem-rede`. Família ou peso que não existe: `fonte-inexistente`. `estilo css` gera um `@font-face` por face em cache e avisa (`fontes-fora-do-cache`) do que falta.
 - Erros: `estilo-inexistente`, `json-invalido`, `estilo-invalido` (com `dados.problemas[] = { caminho, codigo, mensagem }`), `perfil-inexistente`, `perfil-invalido` (saída 1); `argumento-ausente` (saída 2). Avisos: `perfil-sem-marca`, `perfil-chave-desconhecida`, `logo-ausente`, `peso-legenda-ajustado`, `fontes-fora-do-cache`.
+
+## Catálogos de motion e de som (T03)
+
+```sh
+seueditor catalogo validar motion|som [arquivo] [--json]
+```
+
+- Sem `[arquivo]`, valida o catálogo do pacote: `motion/catalogo.json` ou `som/catalogo.json` (no ZIP: `.motor/motion/`, `.motor/som/`). Caminhos relativos dentro do catálogo (pasta do bloco, arquivo de áudio) partem da pasta dele.
+- Contratos: `motion/catalogo.schema.json` + `motion/CONTRATO.md` (catálogo **e** runtime do bloco: CSS variables, parâmetros, tempo, `rosto.json`, máscara, caixas de QA) e `som/catalogo.schema.json` + `som/CATALOGO.md`. Exemplos válidos: `catalogo.exemplo.json` em cada pasta (`exemplo: true`); os catálogos de verdade começam vazios.
+- `catalogo.ts` soma as regras entre campos (ids únicos, `sfx[].t` dentro da duração, tokens de `estilos/TOKENS.md`, `bloco.html` coerente com o catálogo, viradas/drops dentro da duração e em ordem, curva de loudness do tamanho certo, licença com redistribuição e fonte no acervo, arquivos de áudio existentes fora dos exemplos) e exporta os vocabulários controlados (`FUNCOES_MOTION`, `ZONAS_9_16`, `FAMILIAS_SFX`, `CLIMAS`, `TIPOS_PARAMETRO`, `VARIAVEIS_RESERVADAS`), `validarFaixa()` (música do usuário, D17) e `lerCatalogoMotion()`/`lerCatalogoSom()`.
+- Ajudante de runtime dos blocos: `motion/seueditor-bloco.js` (`window.SeuEditor`).
+- Erros: `catalogo-inexistente`, `json-invalido`, `catalogo-invalido` (com `dados.problemas[] = { caminho, codigo, mensagem }`) (saída 1); `argumento-ausente`, `argumento-invalido`, `argumentos-demais` (saída 2).

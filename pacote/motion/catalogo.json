@@ -1,0 +1,6 @@
+{
+  "$schema": "./catalogo.schema.json",
+  "versao": 1,
+  "descricao": "Blocos de motion do Seu Editor (D22). Vazio até o T14; o formato está em CONTRATO.md e em catalogo.exemplo.json.",
+  "blocos": []
+}

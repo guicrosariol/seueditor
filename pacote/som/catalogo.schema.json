@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seueditor/som/catalogo.schema.json",
+  "title": "Catálogo de som do Seu Editor",
+  "description": "Contrato do som/catalogo.json (T03; planejamento, seção 5; D2, D17, D23): trilhas e SFX. Interpretado por scripts/esquema.ts; scripts/catalogo.ts soma as regras entre campos (ids únicos, tempos dentro da duração, licença no acervo, arquivos). Documentação: som/CATALOGO.md.",
+  "type": "object",
+  "required": ["versao", "faixas", "sfx"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "versao": { "const": 1, "description": "Versão do contrato do catálogo." },
+    "exemplo": { "type": "boolean", "description": "true num catálogo de exemplo: os arquivos de áudio não são conferidos." },
+    "descricao": { "type": "string" },
+    "faixas": { "type": "array", "items": { "$ref": "#/$defs/faixa" } },
+    "sfx": { "type": "array", "items": { "$ref": "#/$defs/sfx" } }
+  },
+
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-formato": "um identificador em minúsculas com hífens (ex.: \"pulso-neon\")"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://",
+      "x-formato": "um endereço que começa com http:// ou https://"
+    },
+    "segundos": { "type": "number", "minimum": 0 },
+    "lufs": { "type": "number", "minimum": -70, "maximum": 0 },
+
+    "faixa": {
+      "type": "object",
+      "required": [
+        "id",
+        "titulo",
+        "artista",
+        "arquivo",
+        "origem",
+        "clima",
+        "energia",
+        "bpm",
+        "duracao_s",
+        "viradas_s",
+        "drops_s",
+        "loudness",
+        "analise"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "titulo": { "type": "string", "minLength": 1 },
+        "artista": { "type": "string", "minLength": 1 },
+        "arquivo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Caminho do áudio, relativo à pasta do catálogo (ex.: \"faixas/pulso-neon.mp3\") ou absoluto (música do usuário)."
+        },
+        "origem": {
+          "enum": ["acervo", "usuario"],
+          "description": "\"acervo\": trilha do pacote (licença e fonte obrigatórias); \"usuario\": música enviada pelo usuário (D17)."
+        },
+        "exemplo": { "type": "boolean" },
+        "clima": { "type": "array", "items": { "$ref": "#/$defs/clima" }, "minItems": 1, "uniqueItems": true },
+        "energia": { "type": "integer", "minimum": 1, "maximum": 5, "description": "1 = quase ambiente, 5 = máxima." },
+        "bpm": {
+          "type": ["number", "null"],
+          "minimum": 40,
+          "maximum": 240,
+          "description": "Andamento aproximado; null quando a análise não achou pulso estável."
+        },
+        "duracao_s": { "type": "number", "exclusiveMinimum": 0 },
+        "viradas_s": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/segundos" },
+          "description": "Mudanças de seção (entrada de bateria, refrão, quebra), em ordem crescente."
+        },
+        "drops_s": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/segundos" },
+          "description": "Picos de energia depois de uma preparação, em ordem crescente."
+        },
+        "loudness": { "$ref": "#/$defs/loudness_faixa" },
+        "licenca": { "$ref": "#/$defs/licenca" },
+        "fonte": { "$ref": "#/$defs/url", "description": "Página de onde a faixa foi baixada (obrigatória no acervo)." },
+        "notas": { "type": "string", "description": "Observação curta de quem catalogou (ex.: \"intro longa, começar em 4 s\")." },
+        "analise": { "$ref": "#/$defs/analise" }
+      }
+    },
+
+    "sfx": {
+      "type": "object",
+      "required": ["id", "familia", "arquivo", "duracao_s", "pico_s", "loudness", "licenca", "fonte", "analise"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "familia": { "$ref": "#/$defs/familia_sfx" },
+        "arquivo": { "type": "string", "minLength": 1, "description": "Caminho relativo à pasta do catálogo (ex.: \"sfx/pop-seco-01.wav\")." },
+        "exemplo": { "type": "boolean" },
+        "duracao_s": { "type": "number", "exclusiveMinimum": 0 },
+        "pico_s": {
+          "$ref": "#/$defs/segundos",
+          "description": "Instante do transiente desde o início do arquivo. O mixer alinha este ponto ao t do bloco."
+        },
+        "loudness": { "$ref": "#/$defs/loudness_sfx" },
+        "licenca": { "$ref": "#/$defs/licenca" },
+        "fonte": { "$ref": "#/$defs/url" },
+        "notas": { "type": "string" },
+        "analise": { "$ref": "#/$defs/analise" }
+      }
+    },
+
+    "clima": {
+      "enum": [
+        "energetico",
+        "pulso-forte",
+        "pulso-leve",
+        "moderno",
+        "minimal-tech",
+        "inspirador",
+        "emocional",
+        "calmo",
+        "divertido",
+        "tenso",
+        "misterioso",
+        "epico",
+        "lo-fi",
+        "organico",
+        "corporativo"
+      ]
+    },
+
+    "familia_sfx": {
+      "enum": [
+        "pop-seco",
+        "whoosh-curto",
+        "whoosh-longo",
+        "impacto-grave",
+        "tick-sutil",
+        "click-ui",
+        "swoosh-texto",
+        "riser",
+        "glitch",
+        "flash-estalo",
+        "ding-positivo",
+        "erro-seco"
+      ]
+    },
+
+    "loudness_faixa": {
+      "type": "object",
+      "required": ["integrado_lufs", "pico_dbtp", "curva"],
+      "additionalProperties": false,
+      "properties": {
+        "integrado_lufs": { "$ref": "#/$defs/lufs" },
+        "pico_dbtp": { "type": "number", "minimum": -70, "maximum": 6 },
+        "lra_lu": { "type": "number", "minimum": 0, "description": "Faixa de loudness (EBU R128 LRA)." },
+        "curva": { "$ref": "#/$defs/curva" }
+      }
+    },
+
+    "loudness_sfx": {
+      "type": "object",
+      "required": ["integrado_lufs", "pico_dbtp"],
+      "additionalProperties": false,
+      "properties": {
+        "integrado_lufs": {
+          "$ref": "#/$defs/lufs",
+          "description": "Em sons com menos de 0,4 s, o maior LUFS momentâneo (o integrado não é definido)."
+        },
+        "pico_dbtp": { "type": "number", "minimum": -70, "maximum": 6 }
+      }
+    },
+
+    "curva": {
+      "type": "object",
+      "description": "Curva de loudness resumida: um valor de LUFS de curto prazo por janela, do início ao fim da faixa.",
+      "required": ["janela_s", "lufs"],
+      "additionalProperties": false,
+      "properties": {
+        "janela_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "lufs": { "type": "array", "items": { "$ref": "#/$defs/lufs" }, "minItems": 1 }
+      }
+    },
+
+    "licenca": {
+      "type": "object",
+      "required": ["id", "nome", "url", "redistribuicao_permitida"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Id SPDX (ex.: \"CC0-1.0\", \"CC-BY-4.0\") ou, sem SPDX, o nome em slug (ex.: \"pixabay-content-license\")."
+        },
+        "nome": { "type": "string", "minLength": 1 },
+        "url": { "$ref": "#/$defs/url" },
+        "redistribuicao_permitida": {
+          "const": true,
+          "description": "D2/D23: só entra no acervo o que pode ser redistribuído dentro do ZIP."
+        },
+        "atribuicao": {
+          "type": ["string", "null"],
+          "description": "Crédito exigido pela licença (ex.: CC-BY), ou null."
+        }
+      }
+    },
+
+    "analise": {
+      "type": "object",
+      "description": "Gerado pelo analisador de áudio (T11), não à mão.",
+      "required": ["analisador", "versao", "gerado_em"],
+      "additionalProperties": false,
+      "properties": {
+        "analisador": { "type": "string", "minLength": 1, "description": "Ex.: \"seueditor som analisar\"." },
+        "versao": { "type": "string", "minLength": 1 },
+        "gerado_em": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+          "x-formato": "uma data e hora ISO 8601 (ex.: \"2026-12-05T10:00:00Z\")"
+        },
+        "revisado_a_mao": { "type": "boolean", "description": "true quando alguém corrigiu viradas/drops/clima depois da análise." }
+      }
+    }
+  }
+}

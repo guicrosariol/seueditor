@@ -1,0 +1,97 @@
+# Catálogo de som
+
+Contrato do `som/catalogo.json` (T03; planejamento, seção 5; D2, D17, D20, D23): trilhas e SFX descritos por metadados, porque o agente não ouve áudio. Os campos de medição (loudness, BPM, viradas, drops, pico) saem do analisador (T11); clima, energia e licença são da curadoria (T12).
+
+Arquivos desta pasta (no ZIP: `.motor/som/`):
+
+| Arquivo | O que é |
+| --- | --- |
+| `catalogo.json` | Acervo de verdade. Vazio (`faixas: []`, `sfx: []`) até a curadoria. |
+| `catalogo.exemplo.json` | **Exemplo** (`exemplo: true`): 1 faixa e 2 SFX fictícios, sem áudio. |
+| `catalogo.schema.json` | JSON Schema, lido por `scripts/esquema.ts`. |
+| `faixas/`, `sfx/` | Os arquivos de áudio do acervo (caminhos relativos ao catálogo). |
+
+Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
+
+## Faixa
+
+```jsonc
+{
+  "id": "exemplo-pulso-neon",
+  "titulo": "Pulso Neon (exemplo)",
+  "artista": "Artista Fictício",
+  "arquivo": "faixas/exemplo-pulso-neon.mp3",
+  "origem": "acervo",                       // "acervo" ou "usuario" (D17)
+  "clima": ["energetico", "pulso-forte", "moderno"],
+  "energia": 4,                             // 1 (quase ambiente) a 5
+  "bpm": 124,                               // aproximado; null sem pulso estável
+  "duracao_s": 92.4,
+  "viradas_s": [8.0, 15.5, 47.9, 55.6, 84.0],   // mudanças de seção, crescentes
+  "drops_s": [16.0, 56.0],                       // picos depois de uma preparação, crescentes
+  "loudness": {
+    "integrado_lufs": -13.2,
+    "pico_dbtp": -1.1,
+    "lra_lu": 5.4,                          // opcional
+    "curva": { "janela_s": 3, "lufs": [-22, -20.8, -19.6, "..."] }   // LUFS de curto prazo por janela
+  },
+  "licenca": {
+    "id": "CC0-1.0",                        // SPDX, ou o nome em slug quando não há SPDX
+    "nome": "Creative Commons Zero v1.0 Universal",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "redistribuicao_permitida": true,       // sempre true (D2, D23)
+    "atribuicao": null                      // crédito exigido (CC-BY), ou null
+  },
+  "fonte": "https://...",                   // página de onde veio
+  "notas": "Intro de 8 s com filtro...",    // opcional
+  "analise": { "analisador": "seueditor som analisar", "versao": "0.1.0", "gerado_em": "2026-12-05T00:00:00Z", "revisado_a_mao": true }
+}
+```
+
+- `curva.lufs` tem um valor por janela, do início ao fim: `ceil(duracao_s / janela_s)` valores (±1). Silêncio vale −70.
+- Tempos em segundos desde o início do arquivo, dentro de `[0, duracao_s]`.
+- **Música do usuário (D17)**: mesmo formato, com `origem: "usuario"`, `arquivo` absoluto (ou relativo à pasta do arquivo que a descreve) e `licenca`/`fonte` opcionais. O T11 grava os metadados e valida com `validarFaixa()` de `scripts/catalogo.ts`.
+
+## SFX
+
+```jsonc
+{
+  "id": "exemplo-whoosh-curto-01",
+  "familia": "whoosh-curto",
+  "arquivo": "sfx/exemplo-whoosh-curto-01.wav",
+  "duracao_s": 0.42,
+  "pico_s": 0.29,                           // instante do transiente: o mixer alinha este ponto ao sfx[].t do bloco
+  "loudness": { "integrado_lufs": -19.5, "pico_dbtp": -6.2 },   // em sons < 0,4 s: o maior LUFS momentâneo
+  "licenca": { "id": "CC-BY-4.0", "nome": "...", "url": "https://...", "redistribuicao_permitida": true, "atribuicao": "\"Whoosh 01\" por ..." },
+  "fonte": "https://...",
+  "analise": { "analisador": "seueditor som analisar", "versao": "0.1.0", "gerado_em": "2026-12-05T00:00:00Z" }
+}
+```
+
+## Vocabulários controlados
+
+**Clima** (`faixas[].clima`, e também `estilo.som.musica.climas`): `energetico`, `pulso-forte`, `pulso-leve`, `moderno`, `minimal-tech`, `inspirador`, `emocional`, `calmo`, `divertido`, `tenso`, `misterioso`, `epico`, `lo-fi`, `organico`, `corporativo`.
+
+**Família de SFX** (`sfx[].familia`, `motion/catalogo.json` → `sfx[].familia`, `estilo.som.sfx.familias`):
+
+| Família | Som | Uso típico |
+| --- | --- | --- |
+| `pop-seco` | Estalo curto e redondo. | Entrada de card, pop de palavra. |
+| `whoosh-curto` | Sopro rápido (< 0,5 s). | Entrada/saída de elemento, troca de cena. |
+| `whoosh-longo` | Sopro de 0,5–1,5 s. | Transição de tela cheia, chegada de B-roll gráfico. |
+| `impacto-grave` | Batida grave. | Gancho, número grande, virada. |
+| `tick-sutil` | Clique bem leve. | Contador, itens de lista, palavra a palavra. |
+| `click-ui` | Clique de interface. | Mockup de UI, botão, cursor. |
+| `swoosh-texto` | Varredura aguda curta. | Texto cinético deslizando. |
+| `riser` | Subida de tensão (1–3 s). | Antes de um drop ou revelação. |
+| `glitch` | Ruído digital picotado. | Transição tech, erro. |
+| `flash-estalo` | Estalo brilhante. | Transição seca com flash. |
+| `ding-positivo` | Sino curto. | "Certo", resultado, sucesso. |
+| `erro-seco` | Buzz curto e grave. | "Errado", "antes". |
+
+## Regras conferidas em código (`scripts/catalogo.ts`)
+
+- Ids únicos em `faixas` e em `sfx`.
+- `viradas_s` e `drops_s` dentro da duração e em ordem crescente; `pico_s ≤ duracao_s`.
+- `loudness.curva.lufs` com o número de valores certo para a duração e a janela.
+- `origem: "acervo"` exige `licenca` (com `redistribuicao_permitida: true`, D2/D23) e `fonte`.
+- Os arquivos de áudio existem (relativos à pasta do catálogo), exceto num catálogo ou item com `exemplo: true`.

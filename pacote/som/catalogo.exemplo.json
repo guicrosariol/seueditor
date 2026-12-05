@@ -1,0 +1,144 @@
+{
+  "$schema": "./catalogo.schema.json",
+  "versao": 1,
+  "exemplo": true,
+  "descricao": "EXEMPLO do contrato (T03): faixa e SFX fictícios, sem arquivo de áudio. O catálogo de verdade é catalogo.json.",
+  "faixas": [
+    {
+      "id": "exemplo-pulso-neon",
+      "titulo": "Pulso Neon (exemplo)",
+      "artista": "Artista Fictício",
+      "arquivo": "faixas/exemplo-pulso-neon.mp3",
+      "origem": "acervo",
+      "exemplo": true,
+      "clima": [
+        "energetico",
+        "pulso-forte",
+        "moderno"
+      ],
+      "energia": 4,
+      "bpm": 124,
+      "duracao_s": 92.4,
+      "viradas_s": [
+        8.0,
+        15.5,
+        47.9,
+        55.6,
+        84.0
+      ],
+      "drops_s": [
+        16.0,
+        56.0
+      ],
+      "loudness": {
+        "integrado_lufs": -13.2,
+        "pico_dbtp": -1.1,
+        "lra_lu": 5.4,
+        "curva": {
+          "janela_s": 3,
+          "lufs": [
+            -22.0,
+            -20.8,
+            -19.6,
+            -16,
+            -16,
+            -16,
+            -15,
+            -12.0,
+            -12.5,
+            -12.0,
+            -12.5,
+            -12.0,
+            -12.5,
+            -12.0,
+            -12.5,
+            -12.0,
+            -18,
+            -18,
+            -18,
+            -11.5,
+            -12,
+            -11.5,
+            -12,
+            -11.5,
+            -12,
+            -11.5,
+            -12,
+            -11.5,
+            -14.0,
+            -16.4,
+            -18.8
+          ]
+        }
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://exemplo.invalid/faixas/pulso-neon",
+      "notas": "Intro de 8 s com filtro; o primeiro drop (16 s) casa com o fim do gancho.",
+      "analise": {
+        "analisador": "seueditor som analisar",
+        "versao": "0.0.0-exemplo",
+        "gerado_em": "2026-12-05T00:00:00Z",
+        "revisado_a_mao": true
+      }
+    }
+  ],
+  "sfx": [
+    {
+      "id": "exemplo-pop-seco-01",
+      "familia": "pop-seco",
+      "arquivo": "sfx/exemplo-pop-seco-01.wav",
+      "exemplo": true,
+      "duracao_s": 0.18,
+      "pico_s": 0.012,
+      "loudness": {
+        "integrado_lufs": -15.8,
+        "pico_dbtp": -3.0
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://exemplo.invalid/sfx/pop-seco-01",
+      "analise": {
+        "analisador": "seueditor som analisar",
+        "versao": "0.0.0-exemplo",
+        "gerado_em": "2026-12-05T00:00:00Z"
+      }
+    },
+    {
+      "id": "exemplo-whoosh-curto-01",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/exemplo-whoosh-curto-01.wav",
+      "exemplo": true,
+      "duracao_s": 0.42,
+      "pico_s": 0.29,
+      "loudness": {
+        "integrado_lufs": -19.5,
+        "pico_dbtp": -6.2
+      },
+      "licenca": {
+        "id": "CC-BY-4.0",
+        "nome": "Creative Commons Attribution 4.0 International",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": "\"Whoosh 01\" por Autor Fictício (CC BY 4.0)"
+      },
+      "fonte": "https://exemplo.invalid/sfx/whoosh-curto-01",
+      "notas": "O pico fica no fim do sopro: alinhar pico_s ao instante do movimento.",
+      "analise": {
+        "analisador": "seueditor som analisar",
+        "versao": "0.0.0-exemplo",
+        "gerado_em": "2026-12-05T00:00:00Z"
+      }
+    }
+  ]
+}

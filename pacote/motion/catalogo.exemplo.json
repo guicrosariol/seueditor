@@ -1,0 +1,72 @@
+{
+  "$schema": "./catalogo.schema.json",
+  "versao": 1,
+  "exemplo": true,
+  "descricao": "EXEMPLO do contrato (T03). Não é usado em edições: o catálogo de verdade é catalogo.json.",
+  "blocos": [
+    {
+      "id": "exemplo-destaque",
+      "nome": "Destaque de palavra (exemplo)",
+      "exemplo": true,
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": ["9:16"],
+      "duracao_recomendada_s": [0.8, 2.0],
+      "zona_padrao": "terco-superior",
+      "descricao": "Cartão na cor de acento com uma palavra-chave em display e um rótulo opcional. Entra subindo, a palavra dá um pop e sai para cima.",
+      "quando_usar": "No instante em que a palavra-chave é falada, sem cobrir o rosto.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Palavra",
+          "descricao": "A palavra ou expressão curta em destaque (sai em caixa alta).",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "exemplo": "DINHEIRO"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Complemento curto abaixo da palavra. Vazio esconde o rótulo.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "o que ninguém conta"
+        }
+      },
+      "sfx": [
+        { "t": 0.0, "familia": "whoosh-curto", "ganho_db": -16 },
+        { "t": 0.3, "familia": "pop-seco", "ganho_db": -14 },
+        { "t": 0.16, "familia": "whoosh-curto", "ganho_db": -20, "ancora": "fim" }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-destaque",
+        "--tamanho-rotulo",
+        "--raio-pequeno",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida"
+      ],
+      "caminho": "exemplo",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero para ilustrar o contrato. Um bloco adaptado do registry usa tipo \"hyperframes-registry\", item, versao e a licença do item (ex.: Apache-2.0)."
+      }
+    }
+  ]
+}

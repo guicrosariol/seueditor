@@ -8,7 +8,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | --- | --- | --- | --- | --- |
 | [T01](T01-repositorio-e-cli-base.md) repo e CLI | feito | — | — | TypeScript 7 (nativo); `pacote/versao.json` guarda a versão do ZIP |
 | [T02](T02-contrato-estilo.md) `estilo.json` | feito | T01 | — | Fontes Anton, Inter e Montserrat (OFL). O cache de fontes fica em `.motor/cache/fontes/`, que é substituída a cada atualização: o `seueditor-instalar` deve rodar `estilo fontes` de novo. O texto da licença OFL não é baixado (fica no GitHub); o manifesto registra o nome da licença. |
-| [T03](T03-contratos-catalogos.md) catálogos | em andamento | T01 | — | |
+| [T03](T03-contratos-catalogos.md) catálogos | feito | T01 | — | `catalogo.json` vazios; exemplos em `catalogo.exemplo.json`. Contrato em `pacote/motion/CONTRATO.md` (formato provisório do `rosto.json` e da máscara, caixa de QA). Pendências para T13/T15: GSAP local em `assets/` (o runtime não traz o pacote), conferir `getVariables()` por instância e o alfa do WebM no render. |
 | [T04](T04-runtime-portatil.md) runtime portátil | feito | T01 | downloads (lista no MAESTRO) | Chrome headless 158.0.8127.88 baixado de `storage.googleapis.com/chrome-for-testing-public` (fonte autorizada pelo dono em 2026-12-05), sha256 `69320f68…64b3`. Ainda vale revisar: o modelo vem pelo redirecionamento do huggingface para `us.aws.cdn.hf.co` (SHA-256 conferido), e o whisper.cpp v1.9.6 vem por `git clone` (commit conferido). |
 | [T05](T05-spike-hyperframes.md) spike HyperFrames | pendente | T04, T06 | **aprovar** o resultado do spike | |
 | [T06](T06-entrada-e-normalizacao.md) entrada/normalização | feito | T01, T04 | — | Decisões provisórias: só aceita altura > largura (quadrado é rejeitado); proporção a até 2% de 9:16 → corte central, senão barras pretas; áudio AAC 256k na cópia de trabalho; GOP fixo de 30. Comparação HDR em `testes/saidas/t06/`. |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T03 — feito: schemas de motion e som, `catalogo validar`, contrato de runtime do bloco.
 - 2026-12-05 — T04 — feito: fonte do Chrome autorizada; `motor verificar` mostra os 7 componentes OK e a reinstalação não baixa nada.
 - 2026-12-05 — T02 — feito: schema, estilo `dinamico-creator`, `estilo validar|css|fontes`, merge com `perfil.md`.
 - 2026-12-05 — T07 — aguardando você: `transcrever` funciona no corpus, mas o erro de borda (média de 88 ms) passa do critério de 80 ms. Commit do código.
