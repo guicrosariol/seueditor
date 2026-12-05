@@ -1,0 +1,69 @@
+<!--
+  Cena sob medida (nível 3) do plano de teste do T16: um selo "EDITADO POR IA"
+  que carimba na tela. Escrita como o agente escreveria uma cena: o mesmo
+  contrato de um bloco (motion/CONTRATO.md 2.1–2.4), dentro do projeto em
+  cenas/selo-editado.html. Parâmetros: texto (linha de cima) e detalhe (linha de baixo).
+-->
+<template>
+  <style>
+    #__BLOCO__ { position: absolute; inset: 0; pointer-events: none; }
+    #__BLOCO__ .posicao { position: absolute; display: flex; align-items: center; justify-content: center; }
+    #__BLOCO__ .selo {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 22px 44px; border: 10px solid var(--cor-acento, #FFE14D); border-radius: 20px;
+      background: rgba(10, 10, 15, 0.72); opacity: 0;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-display, "Anton", sans-serif); font-size: 120px; line-height: 1;
+      color: var(--cor-acento, #FFE14D); text-transform: uppercase; white-space: nowrap; letter-spacing: 0.02em;
+    }
+    #__BLOCO__ .detalhe {
+      font-family: var(--fonte-corpo, "Inter", sans-serif); font-weight: 800; font-size: 40px;
+      color: var(--cor-texto, #FFFFFF); white-space: nowrap;
+    }
+  </style>
+
+  <div id="__BLOCO__" data-composition-id="__BLOCO__" data-seueditor-bloco="cena-selo-editado" data-width="1080" data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":1.6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"terco-superior"},
+      {"id":"texto","type":"string","label":"Texto","default":"EDITADO POR IA"},
+      {"id":"detalhe","type":"string","label":"Detalhe","default":"sem abrir o editor"}
+    ]'>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-selo" class="selo" data-qa-caixa="card">
+        <span id="__BLOCO__-texto" class="texto"></span>
+        <span id="__BLOCO__-detalhe" class="detalhe"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      document.getElementById(ID + '-texto').textContent = v.texto || '';
+      document.getElementById(ID + '-detalhe').textContent = v.detalhe || '';
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      SE.caber(document.getElementById(ID + '-texto'), z.w - 120, 0, 56);
+
+      var selo = document.getElementById(ID + '-selo');
+      var tl = gsap.timeline({ paused: true });
+      // Carimbo: aparece seco em t = 0, grande e girado, e assenta.
+      tl.set(selo, { opacity: 1 }, 0);
+      tl.fromTo(selo, { scale: 1.6, rotation: -14 }, { scale: 1, rotation: -6, duration: 0.2, ease: 'power3.out' }, 0);
+      tl.fromTo(selo, { opacity: 1 }, { opacity: 0, duration: 0.16, ease: 'power2.in' }, Math.max(0.3, dur - 0.16 - 1 / 30));
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

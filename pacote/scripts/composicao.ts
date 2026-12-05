@@ -1,0 +1,1062 @@
+// Montador da composição (T16): timeline + plano editorial → projeto do
+// HyperFrames em `projetos/<p>/composicao/`.
+//
+//   composicao/
+//   ├── index.html                 raiz 1080×1920, 30 fps
+//   ├── assets/
+//   │   ├── base.mp4               vídeo editado (os trechos da timeline), sem áudio
+//   │   ├── audio-timeline.wav     áudio editado (fade de 10 ms nas junções), ou
+//   │   ├── audio-final.wav        a mixagem do T17, quando existir
+//   │   ├── pessoa/<hash>.webm     recorte da pessoa (VP9 com alfa) de cada bloco de máscara
+//   │   ├── extras/<id>.<ext>      prints e B-rolls
+//   │   ├── estilo.css, fontes/, gsap.min.js, seueditor-bloco.js
+//   └── blocos/<id>/bloco.html     uma pasta por instância (nível 2: cópia editável)
+//
+// Recomposição incremental: os arquivos caros (base.mp4, áudio, recortes)
+// só são refeitos quando a chave (hash das entradas: trechos da timeline,
+// arquivos de origem e parâmetros de codificação) muda. Mudar só o visual
+// (parâmetros, blocos, extras, legenda) reescreve HTML e não toca em cortes,
+// rastreamento nem vídeo. O manifesto fica em `trabalho/composicao/manifesto.json`.
+
+import { createHash } from 'node:crypto';
+import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Mensagem } from './cli.ts';
+import { lerCatalogoMotion } from './catalogo.ts';
+import { ARQUIVO_TIMELINE, type Timeline } from './cortes.ts';
+import {
+  ARQUIVO_DECUPAGEM,
+  ARQUIVO_PLANO,
+  erroDecupagemInvalida,
+  gerarPlanoMd,
+  lerJsonDecupagem,
+  validarDecupagem,
+  type EventoResolvido,
+  type ExtraResolvido,
+  type PlanoResolvido,
+} from './decupagem.ts';
+import { ErroSeuEditor } from './erros.ts';
+import { variaveisCss } from './estilo.ts';
+import { configDoEstilo, palavrasDaTimeline, planejarLegenda, quebrasDaTimeline, rostoDaEdicaoEm, type BlocoAtivo, type PlanoLegenda } from './legenda.ts';
+import {
+  ADIANTO_S,
+  FPS,
+  escAttr,
+  escHtml,
+  escreverSeMudou,
+  estiloParaComposicao,
+  gerarRecortePessoa,
+  gravarAssetsEstilo,
+  htmlComInstancia,
+  jsonScript,
+  valoresDaInstancia,
+  type EstiloComposicao,
+  type SegmentoRecorte,
+} from './montagem.ts';
+import { executarBinario, executarHyperframes } from './motor.ts';
+import { pastaSeuEditor } from './pastas.ts';
+import { caminhoNormalizado, lerProjeto, type Clipe, type Projeto } from './projeto.ts';
+import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
+import { gravarJson } from './transcricao.ts';
+
+export const PASTA_COMPOSICAO = 'composicao';
+export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
+/** Mixagem final do T17 (voz + música + SFX, já normalizada), na raiz do projeto. */
+export const ARQUIVO_AUDIO_FINAL = 'audio-final.wav';
+/** Muda quando a codificação dos arquivos caros muda (invalida o cache). */
+const VERSAO_CACHE = 1;
+/** Codificação do vídeo base (entra na chave do cache). Keyframe a cada 0,5 s: o preview busca rápido. */
+const CODIFICACAO_BASE = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', '-g', '15', '-pix_fmt', 'yuv420p'];
+/** Uma instância de legenda cobre no máximo 60 s (CONTRATO 2.12). */
+const MAX_LEGENDA_S = 60;
+
+/** Ordem de pintura (contrato 2.13 e 2.9). */
+export const Z = {
+  base: 1,
+  camera: 5,
+  extraTelaCheia: 10,
+  cenaTelaCheia: 12,
+  spotlight: 20,
+  sobreposto: 30,
+  recorte: 31,
+  extraSobreposto: 33,
+  callout: 35,
+  telaCheia: 38,
+  legenda: 40,
+} as const;
+
+const q2s = (q: number) => Number((q / FPS).toFixed(6));
+const f4 = (t: number) => t.toFixed(4);
+const sha = (x: unknown) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex');
+
+// ------------------------------------------------------------ entradas
+
+export function lerTimeline(pasta: string, projeto: Pick<Projeto, 'pasta'>): Timeline {
+  const arquivo = join(pasta, ARQUIVO_TIMELINE);
+  if (!existsSync(arquivo)) {
+    throw new ErroSeuEditor('timeline-ausente', `O projeto "${projeto.pasta}" ainda não tem ${ARQUIVO_TIMELINE}.`, {
+      dica: `Rode \`seueditor cortes sugerir --projeto ${projeto.pasta}\` e \`seueditor cortes timeline --projeto ${projeto.pasta}\`.`,
+    });
+  }
+  const tl = JSON.parse(readFileSync(arquivo, 'utf8')) as Timeline;
+  if (tl.versao !== 1 || !Array.isArray(tl.trechos) || !tl.trechos.length) {
+    throw new ErroSeuEditor('timeline-invalida', `${arquivo} não tem trechos.`, { dica: `Gere de novo com \`seueditor cortes timeline --projeto ${projeto.pasta}\`.` });
+  }
+  return tl;
+}
+
+function rostoDoClipe(pasta: string, clipe: Clipe): ArquivoRosto | null {
+  const rel = clipe.rastreamento?.estado === 'pronto' ? clipe.rastreamento.rosto : null;
+  if (!rel) return null;
+  const arquivo = join(pasta, ...rel.split('/'));
+  return existsSync(arquivo) ? lerRosto(arquivo) : null;
+}
+
+function mascaraDoClipe(pasta: string, clipe: Clipe): string | null {
+  const rel = clipe.rastreamento?.estado === 'pronto' ? clipe.rastreamento.mascara : null;
+  if (!rel) return null;
+  const arquivo = join(pasta, ...rel.split('/'));
+  return existsSync(arquivo) ? arquivo : null;
+}
+
+/** Identidade barata de um arquivo para a chave do cache (caminho, tamanho e data). */
+function idArquivo(arquivo: string): { arquivo: string; bytes: number; mtimeMs: number } {
+  const s = statSync(arquivo);
+  return { arquivo, bytes: s.size, mtimeMs: Math.round(s.mtimeMs) };
+}
+
+/** Liga (link físico) ou copia `de` em `para`, trocando o que houver lá. */
+function ligarArquivo(de: string, para: string): void {
+  mkdirSync(join(para, '..'), { recursive: true });
+  try {
+    const a = statSync(de);
+    const b = statSync(para);
+    if (a.ino === b.ino && a.dev === b.dev) return;
+    unlinkSync(para);
+  } catch {
+    // destino não existe
+  }
+  try {
+    linkSync(de, para);
+  } catch {
+    copyFileSync(de, para);
+  }
+}
+
+// ------------------------------------------------------------ geometria
+
+type Tokens = Map<string, string>;
+const num = (tk: Tokens, nome: string, padrao: number) => {
+  const n = parseFloat(tk.get(nome) ?? '');
+  return Number.isFinite(n) ? n : padrao;
+};
+
+/** Zona do quadro em px (mesma conta de `SeuEditor.zona`, contrato 2.8). */
+export function zonaPx(nome: string, tk: Tokens): Caixa | null {
+  const L = 1080;
+  const A = 1920;
+  const topo = num(tk, '--safe-topo', 240);
+  const base = A - num(tk, '--safe-base', 440);
+  const esq = num(tk, '--safe-esquerda', 64);
+  const dir = L - num(tk, '--safe-direita', 150);
+  const terco = (base - topo) / 3;
+  const w = dir - esq;
+  switch (nome) {
+    case 'tela-cheia':
+      return { x: 0, y: 0, w: L, h: A };
+    case 'terco-superior':
+      return { x: esq, y: topo, w, h: terco };
+    case 'centro':
+      return { x: esq, y: topo + terco, w, h: terco };
+    case 'terco-inferior':
+      return { x: esq, y: topo + 2 * terco, w, h: terco };
+    case 'acima-da-legenda': {
+      const linha = (num(tk, '--legenda-linha-base', 68) / 100) * A;
+      const alt = num(tk, '--legenda-max-linhas', 2) * num(tk, '--legenda-tamanho', 84) * 1.1;
+      const fim = linha - alt / 2 - num(tk, '--espaco-md', 32);
+      const h = (base - topo) / 4;
+      return { x: esq, y: Math.max(topo, fim - h), w, h: Math.min(h, fim - topo) };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Curva cubic-bezier do CSS (x → y), como `SeuEditor.easing`. */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  const sx = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t: number) => ((ay * t + by) * t + cy) * t;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0;
+    let hi = 1;
+    let t = x;
+    for (let i = 0; i < 40; i++) {
+      const v = sx(t);
+      if (Math.abs(v - x) < 1e-7) break;
+      if (v < x) lo = t;
+      else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return sy(t);
+  };
+}
+
+function easingDoToken(tk: Tokens, nome: string, padrao: string): (x: number) => number {
+  const v = tk.get(nome) ?? padrao;
+  const m = /cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/.exec(v);
+  return m ? cubicBezier(+m[1]!, +m[2]!, +m[3]!, +m[4]!) : (x) => x;
+}
+
+type Transformacao = { scale: number; x: number; y: number };
+
+/**
+ * Transformação do punch-in no instante `t` da edição (a conta do bloco
+ * `punch-in-olhos`, portada para o Node), para levar as zonas do rosto à
+ * tela durante o zoom (legenda e QA).
+ */
+export function transformacaoPunchIn(e: Pick<EventoResolvido, 'quadros' | 'parametros'>, tk: Tokens, rosto: Pick<ArquivoRosto, 'amostras'> | null): (t: number) => Transformacao | null {
+  const W = 1080;
+  const H = 1920;
+  const Q = 1 / FPS;
+  const inicio = e.quadros[0] / FPS;
+  const dur = (e.quadros[1] - e.quadros[0]) / FPS;
+  const base = Math.max(1.01, num(tk, '--punch-in-escala', 1.12));
+  const fator = ({ estilo: 1, leve: 0.6, forte: 1.6 } as Record<string, number>)[String(e.parametros.intensidade ?? 'estilo')] ?? 1;
+  const S = 1 + (base - 1) * fator;
+  const seco = e.parametros.modo !== 'suave';
+  const ePadrao = easingDoToken(tk, '--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+  const escala = (tl: number) => (seco ? S * (1 + 0.03 * Math.min(1, tl / dur)) : 1 + (S - 1) * ePadrao(Math.min(1, tl / Math.max(Q, dur - Q))));
+  const ALVO = { x: W / 2, y: H * 0.4 };
+  // A cada quadro o bloco repete o último olho visto; aqui o mesmo, percorrendo do início.
+  const cache = new Map<number, Transformacao>();
+  let ultimo = { x: W / 2, y: H * 0.4 };
+  let qFeito = -1;
+  const calcular = (q: number): Transformacao => {
+    const tl = q * Q;
+    const r = rosto ? rostoDaEdicaoEmArquivo(rosto, inicio + tl) : null;
+    if (r?.detectado && r.olhos) ultimo = { x: r.olhos.centro.x * W, y: r.olhos.centro.y * H };
+    const s = escala(tl);
+    const o = ultimo;
+    const p = Math.min(1, Math.max(0, (s - 1) / (S - 1 || 1)));
+    const tx = o.x + (ALVO.x - o.x) * 0.5 * p;
+    const ty = o.y + (ALVO.y - o.y) * 0.5 * p;
+    return { scale: s, x: Math.min(0, Math.max(W * (1 - s), tx - o.x * s)), y: Math.min(0, Math.max(H * (1 - s), ty - o.y * s)) };
+  };
+  return (t) => {
+    const q = Math.round((t - inicio) * FPS);
+    if (q < 0 || q >= e.quadros[1] - e.quadros[0]) return null;
+    for (let k = qFeito + 1; k <= q; k++) cache.set(k, calcular(k));
+    qFeito = Math.max(qFeito, q);
+    return cache.get(q) ?? null;
+  };
+}
+
+/** Amostra (com interpolação) do rosto da edição já montado. */
+function rostoDaEdicaoEmArquivo(rosto: Pick<ArquivoRosto, 'amostras'>, t: number): AmostraRosto | null {
+  const a = rosto.amostras;
+  if (!a.length) return null;
+  let lo = 0;
+  let hi = a.length - 1;
+  if (t <= a[0]!.t) return a[0]!;
+  if (t >= a[hi]!.t) return a[hi]!;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (a[m]!.t <= t) lo = m;
+    else hi = m;
+  }
+  const p = a[lo]!;
+  const q = a[hi]!;
+  if (!(p.detectado && q.detectado && p.olhos && q.olhos)) return (t - p.t < q.t - t ? p : q);
+  const f = (t - p.t) / (q.t - p.t);
+  const mix = (u: number, v: number) => u + (v - u) * f;
+  return { ...p, t, olhos: { esquerdo: p.olhos.esquerdo, direito: p.olhos.direito, centro: { x: mix(p.olhos.centro.x, q.olhos.centro.x), y: mix(p.olhos.centro.y, q.olhos.centro.y) } } };
+}
+
+function transformarCaixa(c: Caixa | null, tr: Transformacao): Caixa | null {
+  if (!c) return null;
+  const x = (c.x * 1080 * tr.scale + tr.x) / 1080;
+  const y = (c.y * 1920 * tr.scale + tr.y) / 1920;
+  return { x, y, w: c.w * tr.scale, h: c.h * tr.scale };
+}
+
+// ------------------------------------------------------------ rosto da edição
+
+const SEM_ROSTO = (t: number): AmostraRosto => ({
+  t, detectado: false, confianca: null, interpolado: false, caixa: null, olhos: null, pontos: null, rotacao: null, zonas: null, pessoa: null,
+});
+
+export type RostoEdicao = ArquivoRosto & { origem: { clipe: string; inicio_s: number; fim_s: number; deslocamento_s: number }[] };
+
+/**
+ * Rosto da edição (contrato 2.5): amostras a 10 Hz no tempo editado, mais as
+ * duas pontas de cada junção (o último quadro do trecho anterior e o primeiro
+ * do seguinte), para a interpolação nunca atravessar um corte. Nos extras em
+ * tela cheia a pessoa não aparece: `detectado: false` e `pessoa: null`.
+ */
+export function montarRostoEdicao(tl: Timeline, rostos: Record<string, ArquivoRosto>, extrasTelaCheia: readonly [number, number][], comMascara: boolean): RostoEdicao | null {
+  const algum = Object.values(rostos)[0];
+  if (!algum) return null;
+  const quadros = Math.round(tl.duracaoS * FPS);
+  const tempos = new Set<number>();
+  for (let k = 0; k * 3 < quadros; k++) tempos.add(k * 3);
+  for (const x of tl.trechos) {
+    const q = Math.round(x.editadoInicio * FPS);
+    if (q > 0) tempos.add(q - 1);
+    tempos.add(q);
+  }
+  for (const [a, b] of extrasTelaCheia) {
+    tempos.add(a);
+    if (a > 0) tempos.add(a - 1);
+    if (b < quadros) tempos.add(b);
+    tempos.add(b - 1);
+  }
+  tempos.add(quadros - 1);
+  const amostras: AmostraRosto[] = [...tempos]
+    .filter((q) => q >= 0 && q < quadros)
+    .sort((a, b) => a - b)
+    .map((q) => {
+      const t = q2s(q);
+      if (extrasTelaCheia.some(([a, b]) => q >= a && q < b)) return SEM_ROSTO(t);
+      const a = rostoDaEdicaoEm(tl, rostos, t);
+      return a ? { ...a, t } : SEM_ROSTO(t);
+    });
+  return {
+    ...algum,
+    clipe: null,
+    duracao_s: q2s(quadros),
+    quadros,
+    amostragem_hz: 10,
+    mascara: comMascara ? { arquivo: 'assets/pessoa/', fps: FPS, largura: 1080, altura: 1920 } : null,
+    origem: tl.trechos.map((x) => ({ clipe: x.clipe, inicio_s: x.editadoInicio, fim_s: x.editadoFim, deslocamento_s: Number((x.inicio - x.editadoInicio).toFixed(6)) })),
+    amostras,
+  } as RostoEdicao;
+}
+
+// ------------------------------------------------------------ arquivos caros
+
+type Manifesto = {
+  versao: 1;
+  base?: { chave: string; arquivo: string };
+  audio?: { chave: string; arquivo: string };
+  pessoa?: Record<string, string>;
+  /** Nível de cada instância montada (para não apagar uma cópia editável). */
+  niveis?: Record<string, number>;
+  /** Duração dos B-rolls por identidade do arquivo. */
+  duracoes?: Record<string, number>;
+  /** Largura e altura dos prints por identidade do arquivo. */
+  dimensoes?: Record<string, { w: number; h: number }>;
+};
+
+function lerManifesto(arquivo: string): Manifesto {
+  try {
+    const m = JSON.parse(readFileSync(arquivo, 'utf8')) as Manifesto;
+    return m.versao === 1 ? m : { versao: 1 };
+  } catch {
+    return { versao: 1 };
+  }
+}
+
+/** Trechos da timeline com o arquivo normalizado e os quadros na edição. */
+type TrechoMidia = { clipe: string; video: string; mascara: string | null; midiaQ: number; edQ0: number; edQ1: number };
+
+function trechosMidia(pasta: string, projeto: Projeto, tl: Timeline): TrechoMidia[] {
+  const porId = new Map(projeto.clipes.map((c) => [c.id, c]));
+  return tl.trechos.map((x) => {
+    const clipe = porId.get(x.clipe);
+    const video = clipe ? caminhoNormalizado(pasta, clipe) : null;
+    if (!clipe || !video || !existsSync(video)) {
+      throw new ErroSeuEditor('clipe-nao-normalizado', `A timeline usa ${x.clipe}, que não tem cópia normalizada.`, {
+        dica: `Rode \`seueditor normalizar --projeto ${projeto.pasta}\` e gere a timeline de novo.`,
+      });
+    }
+    const edQ0 = Math.round(x.editadoInicio * FPS);
+    return { clipe: x.clipe, video, mascara: mascaraDoClipe(pasta, clipe), midiaQ: x.quadros[0], edQ0, edQ1: edQ0 + (x.quadros[1] - x.quadros[0]) };
+  });
+}
+
+/** Começo de leitura um quarto de quadro antes do quadro: o `-ss` preciso do ffmpeg mantém o quadro `q` e descarta o anterior. */
+const ssQuadro = (q: number) => Math.max(0, (q - 0.25) / FPS).toFixed(5);
+
+async function ffmpeg(args: string[], timeoutMs: number, contexto: string): Promise<void> {
+  const r = await executarBinario('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args], { timeoutMs });
+  if (r.codigo !== 0) {
+    throw new ErroSeuEditor('ffmpeg-falhou', `O ffmpeg falhou ao gerar ${contexto}${r.sinal ? ` (encerrado: ${r.sinal}, limite de ${Math.round(timeoutMs / 1000)} s)` : ''}.`, {
+      detalhes: { stderr: r.stderr.slice(-2000) },
+    });
+  }
+}
+
+/** Vídeo base: os trechos da timeline em sequência, quadro a quadro, sem áudio. */
+async function gerarBase(trechos: readonly TrechoMidia[], destino: string): Promise<void> {
+  const entradas: string[] = [];
+  const filtros: string[] = [];
+  trechos.forEach((x, i) => {
+    const n = x.edQ1 - x.edQ0;
+    entradas.push('-ss', ssQuadro(x.midiaQ), '-t', ((n + 2) / FPS).toFixed(5), '-i', x.video);
+    filtros.push(`[${i}:v]trim=end_frame=${n},setpts=PTS-STARTPTS[v${i}]`);
+  });
+  const n = trechos.length;
+  filtros.push(n > 1 ? `${trechos.map((_, i) => `[v${i}]`).join('')}concat=n=${n}:v=1:a=0,format=yuv420p[v]` : '[v0]format=yuv420p[v]');
+  const total = trechos.reduce((s, x) => s + x.edQ1 - x.edQ0, 0);
+  const tmp = destino + '.tmp.mp4';
+  await ffmpeg(
+    [
+      ...entradas,
+      '-filter_complex', filtros.join(';'),
+      '-map', '[v]', '-an', '-r', String(FPS), '-frames:v', String(total),
+      ...CODIFICACAO_BASE,
+      '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv',
+      '-movflags', '+faststart', tmp,
+    ],
+    Math.max(180_000, (total / FPS) * 4000),
+    'o vídeo base',
+  );
+  rmSync(destino, { force: true });
+  linkSync(tmp, destino);
+  rmSync(tmp, { force: true });
+}
+
+/** Áudio da timeline: os trechos em sequência, com fade de `crossfade_ms` em cada junção (sem sobrepor). */
+async function gerarAudioTimeline(trechos: readonly TrechoMidia[], tl: Timeline, destino: string): Promise<void> {
+  const entradas: string[] = [];
+  const filtros: string[] = [];
+  const n = trechos.length;
+  trechos.forEach((x, i) => {
+    const q = x.edQ1 - x.edQ0;
+    const amostras = q * 1600; // 48000 / 30
+    const dur = q / FPS;
+    const cf = (tl.trechos[i]?.crossfade_ms ?? tl.crossfade_ms ?? 0) / 1000;
+    entradas.push('-ss', (x.midiaQ / FPS).toFixed(6), '-t', (dur + 0.2).toFixed(5), '-i', x.video);
+    const fades: string[] = [];
+    if (cf > 0 && i > 0) fades.push(`afade=t=in:st=0:d=${cf}`);
+    if (cf > 0 && i < n - 1) fades.push(`afade=t=out:st=${(dur - cf).toFixed(6)}:d=${cf}`);
+    filtros.push(`[${i}:a]aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,atrim=end_sample=${amostras},asetpts=PTS-STARTPTS${fades.length ? ',' + fades.join(',') : ''}[a${i}]`);
+  });
+  filtros.push(n > 1 ? `${trechos.map((_, i) => `[a${i}]`).join('')}concat=n=${n}:v=0:a=1[a]` : '[a0]anull[a]');
+  const tmp = destino + '.tmp.wav';
+  await ffmpeg([...entradas, '-filter_complex', filtros.join(';'), '-map', '[a]', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', tmp], 180_000, 'o áudio da timeline');
+  rmSync(destino, { force: true });
+  linkSync(tmp, destino);
+  rmSync(tmp, { force: true });
+}
+
+/** Segmentos de mídia (vídeo e máscara) que formam os quadros [q0, q1) da edição. */
+export function segmentosDaEdicao(trechos: readonly TrechoMidia[], q0: number, q1: number): (SegmentoRecorte & { clipe: string })[] {
+  const out: (SegmentoRecorte & { clipe: string })[] = [];
+  for (const x of trechos) {
+    const a = Math.max(q0, x.edQ0);
+    const b = Math.min(q1, x.edQ1);
+    if (b <= a) continue;
+    if (!x.mascara) return [];
+    out.push({ clipe: x.clipe, video: x.video, mascara: x.mascara, midia: (x.midiaQ + (a - x.edQ0) - 0.25) / FPS, quadros: b - a });
+  }
+  return out;
+}
+
+async function duracaoMidia(arquivo: string): Promise<number> {
+  const r = await executarBinario('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arquivo], { timeoutMs: 30_000 });
+  const d = parseFloat(r.stdout.trim());
+  if (r.codigo !== 0 || !Number.isFinite(d)) throw new ErroSeuEditor('extra-ilegivel', `Não consegui ler a duração de ${arquivo}.`, { detalhes: { stderr: r.stderr.slice(-500) } });
+  return d;
+}
+
+async function dimensoesImagem(arquivo: string): Promise<{ w: number; h: number }> {
+  const r = await executarBinario('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', arquivo], { timeoutMs: 30_000 });
+  const [w, h] = r.stdout.trim().split(',').map(Number);
+  if (r.codigo !== 0 || !w || !h) throw new ErroSeuEditor('extra-ilegivel', `Não consegui ler a imagem ${arquivo}.`, { detalhes: { stderr: r.stderr.slice(-500) } });
+  return { w, h };
+}
+
+// ------------------------------------------------------------ montagem
+
+export type OpcoesCompor = {
+  /** Estilo (id ou caminho); padrão: o do plano, ou dinamico-creator. */
+  estilo?: string;
+  /** perfil.md com a marca; padrão: `<Seu Editor>/perfil.md` se existir. */
+  perfil?: string | null;
+  /** Roda `hyperframes lint` no fim (padrão: sim). */
+  lint?: boolean;
+  aoProgresso?: (mensagem: string) => void;
+};
+
+export type InstanciaMontada = {
+  id: string;
+  tipo: 'bloco' | 'cena' | 'extra' | 'legenda';
+  bloco: string | null;
+  nivel: 1 | 2 | 3 | null;
+  inicio: number;
+  fim: number;
+  zona: string | null;
+  z: number;
+  arquivo: string;
+  /** Nível 2: a cópia já existia e foi mantida. */
+  preservado?: boolean;
+  rastreamento?: { ok: boolean; codigo: string | null };
+};
+
+export type DadosCompor = {
+  projeto: string;
+  pasta: string;
+  composicao: string;
+  index: string;
+  plano: string;
+  duracaoS: number;
+  quadros: number;
+  estilo: string;
+  perfil: string | null;
+  audio: { origem: 'audio-final' | 'timeline'; arquivo: string };
+  instancias: InstanciaMontada[];
+  legenda: { frases: number; desvios: number; semSaida: number; avisos: PlanoLegenda['avisos'] } | null;
+  reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
+  lint: { ok: boolean; erros: number; avisos: number; achados: { codigo: string; severidade: string; mensagem: string }[] } | null;
+  tempos: { totalS: number; baseS: number; audioS: number; pessoaS: number; lintS: number };
+};
+
+export type ResultadoCompor = { dados: DadosCompor; avisos: Mensagem[] };
+
+/** Monta (ou atualiza) `projetos/<p>/composicao/` a partir da timeline e do `decupagem.json`. */
+export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): Promise<ResultadoCompor> {
+  const t0 = performance.now();
+  const progresso = opcoes.aoProgresso ?? (() => {});
+  const projeto = lerProjeto(pasta);
+  const tl = lerTimeline(pasta, projeto);
+  const catalogo = lerCatalogoMotion();
+  const arqDecupagem = join(pasta, ARQUIVO_DECUPAGEM);
+  const v = validarDecupagem(lerJsonDecupagem(arqDecupagem), { catalogo, duracaoS: tl.duracaoS, pastaProjeto: pasta });
+  if (!v.plano) throw erroDecupagemInvalida(arqDecupagem, v.problemas);
+  const plano = v.plano;
+  const avisos: Mensagem[] = [...v.avisos];
+  escreverSeMudou(join(pasta, ARQUIVO_PLANO), gerarPlanoMd(plano, { projeto: projeto.pasta, duracaoS: tl.duracaoS }));
+
+  // Estilo e marca.
+  const perfilPadrao = join(pastaSeuEditor(), 'perfil.md');
+  const perfil = opcoes.perfil !== undefined ? opcoes.perfil : existsSync(perfilPadrao) ? perfilPadrao : null;
+  const estilo: EstiloComposicao = estiloParaComposicao(opcoes.estilo ?? plano.estilo, perfil);
+  avisos.push(...estilo.avisos);
+  const tk: Tokens = new Map(variaveisCss(estilo.estilo, estilo.marca).map((x) => [x.nome, x.valor]));
+
+  const comp = join(pasta, PASTA_COMPOSICAO);
+  const assets = join(comp, 'assets');
+  const arqManifesto = join(pasta, ...PASTA_TRABALHO_COMPOSICAO.split('/'), 'manifesto.json');
+  const manifesto = lerManifesto(arqManifesto);
+  mkdirSync(assets, { recursive: true });
+  const quadros = Math.round(tl.duracaoS * FPS);
+  const duracaoS = q2s(quadros);
+
+  // Rastreamento.
+  const rostos: Record<string, ArquivoRosto> = {};
+  for (const c of projeto.clipes) {
+    const r = rostoDoClipe(pasta, c);
+    if (r) rostos[c.id] = r;
+  }
+  const usados = [...new Set(tl.trechos.map((x) => x.clipe))];
+  const semRosto = usados.filter((c) => !rostos[c]);
+  if (semRosto.length && plano.eventos.some((e) => e.usaRastreamento)) {
+    avisos.push({
+      codigo: 'sem-rastreamento',
+      mensagem: `Sem rastreamento em ${semRosto.join(', ')}: punch-in, blocos que seguem o rosto e o desvio da legenda não funcionam nesses trechos.`,
+      dica: `Rode \`seueditor rastrear --projeto ${projeto.pasta}\`.`,
+    });
+  }
+  const trechos = trechosMidia(pasta, projeto, tl);
+  const comMascara = trechos.every((x) => x.mascara);
+  const telaCheia = plano.extras.filter((x) => x.modo === 'tela_cheia').map((x) => x.quadros);
+  const rosto = montarRostoEdicao(tl, rostos, telaCheia, comMascara);
+
+  // Blocos com rastreamento: a mesma decisão do bloco no render (CONTRATO 2.13).
+  const avaliacoes = new Map<string, ReturnType<typeof avaliarTrecho>>();
+  for (const e of plano.eventos) {
+    if (!e.usaRastreamento) continue;
+    const ini = e.quadros[0] / FPS;
+    const dur = (e.quadros[1] - e.quadros[0]) / FPS;
+    const a = avaliarTrecho(rosto, ini, ini + dur, e.usaRastreamento);
+    avaliacoes.set(e.id, a);
+    if (!a.ok) {
+      avisos.push({
+        codigo: 'bloco-sem-rastreamento',
+        mensagem: `${e.id} (${e.bloco}): ${a.mensagem} O bloco vai usar a versão segura.`,
+        dica: 'Escolha outro trecho ou outro bloco, ou aceite o fallback.',
+        detalhes: { instancia: e.id, bloco: e.bloco, motivo: a.codigo, medidas: a.medidas },
+      });
+    }
+  }
+
+  // Legenda, desviando dos blocos e do rosto (com o zoom do punch-in).
+  let planoLegenda: PlanoLegenda | null = null;
+  if (plano.legenda) {
+    const cameras = plano.eventos.filter((e) => e.camadaFinal === 'camera').map((e) => transformacaoPunchIn(e, tk, rosto));
+    const zonasEm = (t: number): Zonas | null => {
+      const a = rosto ? rostoDaEdicaoEmArquivoZonas(rosto, t) : null;
+      if (!a) return null;
+      for (const tr of cameras) {
+        const x = tr(t);
+        if (x) return { rosto: transformarCaixa(a.rosto, x), olhos: transformarCaixa(a.olhos, x), boca: transformarCaixa(a.boca, x) };
+      }
+      return a;
+    };
+    const blocos: BlocoAtivo[] = [];
+    for (const e of plano.eventos) {
+      if (e.camadaFinal !== 'sobreposto') continue;
+      const c = caixaDoBloco(e, tk, rosto, avaliacoes.get(e.id)?.ok ?? true);
+      if (c) blocos.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, caixa: c });
+    }
+    for (const x of plano.extras) {
+      if (x.modo !== 'sobreposto') continue;
+      const c = zonaPx(x.zona ?? 'terco-superior', tk);
+      if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
+    }
+    planoLegenda = planejarLegenda({
+      palavras: palavrasDaTimeline(tl),
+      duracaoS,
+      config: configDoEstilo(estilo.estilo, FPS),
+      zonasEm,
+      blocos,
+      quebras: quebrasDaTimeline(tl),
+    });
+    for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
+  }
+
+  // Arquivos caros, reaproveitados pela chave.
+  const tempos = { totalS: 0, baseS: 0, audioS: 0, pessoaS: 0, lintS: 0 };
+  const idsFontes = Object.fromEntries([...new Set(trechos.map((x) => x.video))].map((f) => [f, idArquivo(f)]));
+  const chaveBase = sha({ v: VERSAO_CACHE, cod: CODIFICACAO_BASE.join(' '), trechos: trechos.map((x) => [x.video, x.midiaQ, x.edQ1 - x.edQ0]), idsFontes });
+  const arqBase = join(assets, 'base.mp4');
+  const reaproveitouBase = manifesto.base?.chave === chaveBase && existsSync(arqBase);
+  if (!reaproveitouBase) {
+    progresso(`Gerando o vídeo base (${trechos.length} trechos, ${duracaoS.toFixed(1)} s)...`);
+    const t = performance.now();
+    await gerarBase(trechos, arqBase);
+    tempos.baseS = (performance.now() - t) / 1000;
+    manifesto.base = { chave: chaveBase, arquivo: 'assets/base.mp4' };
+    gravarJson(arqManifesto, manifesto);
+  }
+  // Áudio: a mixagem do T17 se existir; senão, o áudio da timeline.
+  const arqFinalProjeto = join(pasta, ARQUIVO_AUDIO_FINAL);
+  let audio: DadosCompor['audio'];
+  let reaproveitouAudio = true;
+  if (existsSync(arqFinalProjeto)) {
+    ligarArquivo(arqFinalProjeto, join(assets, ARQUIVO_AUDIO_FINAL));
+    audio = { origem: 'audio-final', arquivo: `assets/${ARQUIVO_AUDIO_FINAL}` };
+    const d = await duracaoMidia(arqFinalProjeto);
+    if (Math.abs(d - duracaoS) > 1 / FPS + 1e-3) {
+      avisos.push({
+        codigo: 'audio-final-duracao',
+        mensagem: `O ${ARQUIVO_AUDIO_FINAL} dura ${d.toFixed(3)} s e a edição ${duracaoS.toFixed(3)} s.`,
+        dica: 'Gere a mixagem de novo a partir da timeline atual (T17).',
+      });
+    }
+    rmSync(join(assets, 'audio-timeline.wav'), { force: true });
+  } else {
+    const chaveAudio = sha({ v: VERSAO_CACHE, trechos: trechos.map((x) => [x.video, x.midiaQ, x.edQ1 - x.edQ0]), cf: tl.trechos.map((x) => x.crossfade_ms), idsFontes });
+    const arqAudio = join(assets, 'audio-timeline.wav');
+    if (!(manifesto.audio?.chave === chaveAudio && existsSync(arqAudio))) {
+      progresso('Gerando o áudio da timeline...');
+      const t = performance.now();
+      await gerarAudioTimeline(trechos, tl, arqAudio);
+      tempos.audioS = (performance.now() - t) / 1000;
+      manifesto.audio = { chave: chaveAudio, arquivo: 'assets/audio-timeline.wav' };
+      gravarJson(arqManifesto, manifesto);
+      reaproveitouAudio = false;
+    }
+    rmSync(join(assets, ARQUIVO_AUDIO_FINAL), { force: true });
+    audio = { origem: 'timeline', arquivo: 'assets/audio-timeline.wav' };
+  }
+
+  // Recortes da pessoa (um por bloco de máscara), endereçados pelo conteúdo.
+  const pessoa = new Map<string, string>();
+  const pessoaInfo: DadosCompor['reaproveitados']['pessoa'] = [];
+  const idsMascara = Object.fromEntries([...new Set(trechos.map((x) => x.mascara).filter((x): x is string => !!x))].map((f) => [f, idArquivo(f)]));
+  for (const e of plano.eventos.filter((x) => x.usaRastreamento === 'mascara')) {
+    const segs = segmentosDaEdicao(trechos, e.quadros[0], e.quadros[1]);
+    if (!segs.length) continue;
+    const chave = sha({ v: VERSAO_CACHE, segs: segs.map((s) => [s.video, s.mascara, s.midia.toFixed(5), s.quadros]), idsFontes, idsMascara }).slice(0, 16);
+    const rel = `assets/pessoa/${chave}.webm`;
+    const arq = join(comp, ...rel.split('/'));
+    const existe = existsSync(arq);
+    if (!existe) {
+      progresso(`Gerando o recorte da pessoa de ${e.id}...`);
+      const t = performance.now();
+      await gerarRecortePessoa(segs, arq + '.tmp.webm', { timeoutMs: 300_000 });
+      rmSync(arq, { force: true });
+      linkSync(arq + '.tmp.webm', arq);
+      rmSync(arq + '.tmp.webm', { force: true });
+      tempos.pessoaS += (performance.now() - t) / 1000;
+    }
+    pessoa.set(e.id, rel);
+    pessoaInfo.push({ arquivo: rel, reaproveitado: existe });
+  }
+  // Recortes que nenhum bloco usa mais.
+  const pastaPessoa = join(assets, 'pessoa');
+  if (existsSync(pastaPessoa)) {
+    const vivos = new Set([...pessoa.values()].map((r) => r.split('/').at(-1)));
+    for (const f of readdirSync(pastaPessoa)) if (!vivos.has(f)) rmSync(join(pastaPessoa, f), { force: true });
+  }
+  manifesto.pessoa = Object.fromEntries(pessoa);
+
+  // Estilo, GSAP e ajudante.
+  gravarAssetsEstilo(estilo, assets, perfil);
+
+  // Blocos, cenas e legenda.
+  const pastaBlocos = join(comp, 'blocos');
+  mkdirSync(pastaBlocos, { recursive: true });
+  const instancias: InstanciaMontada[] = [];
+  const hosts: string[] = [];
+  const niveis: Record<string, number> = {};
+  let trilha = 10;
+  for (const e of [...plano.eventos].sort((a, b) => a.quadros[0] - b.quadros[0] || a.id.localeCompare(b.id))) {
+    const arquivo = join(pastaBlocos, e.id, 'bloco.html');
+    let preservado = false;
+    if (e.nivel === 2 && existsSync(arquivo) && manifesto.niveis?.[e.id] === 2) preservado = true;
+    else escreverSeMudou(arquivo, htmlComInstancia(e.origemHtml, e.id));
+    niveis[e.id] = e.nivel;
+    const ini = e.quadros[0] / FPS;
+    const dur = (e.quadros[1] - e.quadros[0]) / FPS;
+    const z = zDoEvento(e);
+    const valores = valoresDaInstancia(e.def, e.parametros, { duracao_s: q2s(e.quadros[1] - e.quadros[0]), inicio_s: q2s(e.quadros[0]), zona: e.zonaFinal });
+    hosts.push(
+      `      <div id="${e.id}" data-composition-id="${e.id}" data-composition-src="blocos/${e.id}/bloco.html" class="clip" style="z-index: ${z}"` +
+        ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-track-index="${trilha++}" data-width="1080" data-height="1920"\n` +
+        `           data-variable-values='${escAttr(JSON.stringify(valores))}'></div>`,
+    );
+    const rel = pessoa.get(e.id);
+    if (rel) {
+      // Recorte da pessoa logo acima do bloco, no mesmo intervalo (contrato 2.6 e 2.13).
+      hosts.push(
+        `      <video id="${e.id}-pessoa" class="clip pessoa" data-seueditor-pessoa="${e.id}" data-seueditor-camera src="${rel}" muted playsinline style="z-index: ${z + 1}"` +
+          ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-media-start="0" data-track-index="${trilha++}"></video>`,
+      );
+    }
+    const av = avaliacoes.get(e.id);
+    instancias.push({
+      id: e.id,
+      tipo: e.nivel === 3 ? 'cena' : 'bloco',
+      bloco: e.bloco,
+      nivel: e.nivel,
+      inicio: q2s(e.quadros[0]),
+      fim: q2s(e.quadros[1]),
+      zona: e.zonaFinal,
+      z,
+      arquivo: `blocos/${e.id}/bloco.html`,
+      ...(preservado ? { preservado } : {}),
+      ...(av ? { rastreamento: { ok: av.ok, codigo: av.codigo } } : {}),
+    });
+  }
+  const legendas: string[] = [];
+  if (planoLegenda) {
+    const n = Math.max(1, Math.ceil(duracaoS / MAX_LEGENDA_S - 1e-9));
+    for (let k = 0; k < n; k++) {
+      const qa = Math.round((k * quadros) / n);
+      const qb = Math.round(((k + 1) * quadros) / n);
+      const id = `legenda-${k + 1}`;
+      escreverSeMudou(join(pastaBlocos, id, 'bloco.html'), htmlComInstancia(arquivoLegenda(), id));
+      niveis[id] = 1;
+      const valores = { duracao_s: q2s(qb - qa), inicio_s: q2s(qa), zona: 'terco-inferior' };
+      legendas.push(
+        `      <div id="${id}" data-composition-id="${id}" data-composition-src="blocos/${id}/bloco.html" class="clip" style="z-index: ${Z.legenda}"` +
+          ` data-start="${f4(qa / FPS)}" data-duration="${f4((qb - qa) / FPS)}" data-track-index="${90 + k}" data-width="1080" data-height="1920"\n` +
+          `           data-variable-values='${escAttr(JSON.stringify(valores))}'></div>`,
+      );
+      instancias.push({ id, tipo: 'legenda', bloco: 'legenda-palavra-ativa', nivel: 1, inicio: q2s(qa), fim: q2s(qb), zona: 'terco-inferior', z: Z.legenda, arquivo: `blocos/${id}/bloco.html` });
+    }
+  }
+  // Pastas de instâncias que saíram do plano (uma cópia editável fica, com aviso).
+  for (const d of readdirSync(pastaBlocos)) {
+    if (niveis[d] !== undefined) continue;
+    if (manifesto.niveis?.[d] === 2) {
+      niveis[d] = 2;
+      avisos.push({ codigo: 'copia-orfa', mensagem: `A cópia editável blocos/${d}/ não está mais no plano e foi mantida (não entra no vídeo).`, dica: 'Apague a pasta se não precisar mais dela.' });
+      continue;
+    }
+    rmSync(join(pastaBlocos, d), { recursive: true, force: true });
+  }
+  manifesto.niveis = niveis;
+
+  // Extras.
+  const extras: string[] = [];
+  const animExtras: string[] = [];
+  const pastaExtras = join(assets, 'extras');
+  mkdirSync(pastaExtras, { recursive: true });
+  const vivosExtras = new Set<string>();
+  manifesto.duracoes ??= {};
+  for (const x of plano.extras) {
+    const nome = `${x.id}${extname(x.caminho).toLowerCase()}`;
+    vivosExtras.add(nome);
+    ligarArquivo(x.caminho, join(pastaExtras, nome));
+    let dims: { w: number; h: number } | null = null;
+    if (x.tipo === 'print') {
+      const id = JSON.stringify(idArquivo(x.caminho));
+      manifesto.dimensoes ??= {};
+      dims = manifesto.dimensoes[id] ?? (manifesto.dimensoes[id] = await dimensoesImagem(x.caminho));
+    }
+    const r = montarExtra(x, `assets/extras/${nome}`, tk, trilha, dims);
+    trilha += 2;
+    if (x.tipo === 'broll') {
+      const id = JSON.stringify(idArquivo(x.caminho));
+      const d = manifesto.duracoes[id] ?? (manifesto.duracoes[id] = await duracaoMidia(x.caminho));
+      const precisa = (x.midia_inicio ?? 0) + (x.quadros[1] - x.quadros[0]) / FPS;
+      if (precisa > d + 1e-3) {
+        avisos.push({
+          codigo: 'broll-curto',
+          mensagem: `${x.id}: o B-roll tem ${d.toFixed(2)} s e o plano usa até ${precisa.toFixed(2)} s; o último quadro fica parado.`,
+          dica: 'Encurte o extra ou mude "midia_inicio".',
+        });
+      }
+    }
+    extras.push(r.html);
+    animExtras.push(...r.anim);
+    instancias.push({ id: x.id, tipo: 'extra', bloco: null, nivel: null, inicio: q2s(x.quadros[0]), fim: q2s(x.quadros[1]), zona: x.modo === 'tela_cheia' ? 'tela-cheia' : x.zona ?? 'terco-superior', z: r.z, arquivo: `assets/extras/${nome}` });
+  }
+  for (const f of readdirSync(pastaExtras)) if (!vivosExtras.has(f)) rmSync(join(pastaExtras, f), { force: true });
+
+  // index.html.
+  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome });
+  const arqIndex = join(comp, 'index.html');
+  escreverSeMudou(arqIndex, indice);
+  gravarJson(arqManifesto, manifesto);
+
+  // Lint do HyperFrames (os achados viram avisos).
+  let lint: DadosCompor['lint'] = null;
+  if (opcoes.lint !== false) {
+    const t = performance.now();
+    lint = await rodarLint(comp);
+    tempos.lintS = (performance.now() - t) / 1000;
+    for (const a of lint.achados.filter((x) => x.severidade === 'error')) avisos.push({ codigo: 'lint-hyperframes', mensagem: `${a.codigo}: ${a.mensagem}` });
+  }
+
+  tempos.totalS = (performance.now() - t0) / 1000;
+  for (const k of Object.keys(tempos) as (keyof typeof tempos)[]) tempos[k] = Number(tempos[k].toFixed(2));
+  return {
+    dados: {
+      projeto: projeto.pasta,
+      pasta,
+      composicao: comp,
+      index: arqIndex,
+      plano: join(pasta, ARQUIVO_PLANO),
+      duracaoS,
+      quadros,
+      estilo: estilo.estilo.id,
+      perfil,
+      audio,
+      instancias,
+      legenda: planoLegenda
+        ? {
+            frases: planoLegenda.frases.length,
+            desvios: planoLegenda.frases.filter((f) => f.motivo === 'desvio').length,
+            semSaida: planoLegenda.frases.filter((f) => f.motivo === 'sem-saida').length,
+            avisos: planoLegenda.avisos,
+          }
+        : null,
+      reaproveitados: { base: reaproveitouBase, audio: reaproveitouAudio, pessoa: pessoaInfo },
+      lint,
+      tempos,
+    },
+    avisos,
+  };
+}
+
+function arquivoLegenda(): string {
+  return join(fileURLToPath(new URL('../motion/', import.meta.url)), 'blocos', 'legenda-palavra-ativa', 'bloco.html');
+}
+
+/** Zonas do rosto da edição no instante `t` (interpolação linear das caixas). */
+function rostoDaEdicaoEmArquivoZonas(rosto: Pick<ArquivoRosto, 'amostras'>, t: number): Zonas | null {
+  const a = rosto.amostras;
+  if (!a.length) return null;
+  let lo = 0;
+  let hi = a.length - 1;
+  if (t <= a[0]!.t) return a[0]!.detectado ? a[0]!.zonas : null;
+  if (t >= a[hi]!.t) return a[hi]!.detectado ? a[hi]!.zonas : null;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (a[m]!.t <= t) lo = m;
+    else hi = m;
+  }
+  const p = a[lo]!;
+  const q = a[hi]!;
+  if (!p.detectado || !q.detectado || !p.zonas || !q.zonas) {
+    const perto = t - p.t < q.t - t ? p : q;
+    return perto.detectado ? perto.zonas : null;
+  }
+  const f = (t - p.t) / (q.t - p.t);
+  const mix = (u: Caixa | null, v: Caixa | null): Caixa | null =>
+    u && v ? { x: u.x + (v.x - u.x) * f, y: u.y + (v.y - u.y) * f, w: u.w + (v.w - u.w) * f, h: u.h + (v.h - u.h) * f } : f < 0.5 ? u : v;
+  return { rosto: mix(p.zonas.rosto, q.zonas.rosto), olhos: mix(p.zonas.olhos, q.zonas.olhos), boca: mix(p.zonas.boca, q.zonas.boca) };
+}
+
+/**
+ * Área que a legenda não pode cobrir enquanto o bloco está na tela (px). Blocos de zona fixa:
+ * a zona inteira. Os que seguem o rosto se posicionam pela cabeça, fora da zona:
+ * - texto atrás da pessoa: do topo da safe area até um pouco abaixo do topo da cabeça
+ *   (o título assenta na cabeça; mesma mediana do bloco);
+ * - callout: a faixa em volta do topo da cabeça (o rótulo fica acima ou ao lado dela).
+ * O spotlight é só uma vinheta (sem caixa).
+ */
+function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null, rastreamentoOk: boolean): Caixa | null {
+  if (e.bloco === 'spotlight-rosto') return null;
+  const topoSafe = num(tk, '--safe-topo', 240);
+  const esq = num(tk, '--safe-esquerda', 64);
+  const w = 1080 - esq - num(tk, '--safe-direita', 150);
+  const amostras = rosto && rastreamentoOk ? rosto.amostras.filter((a) => a.detectado && a.t >= e.quadros[0] / FPS - 1e-6 && a.t <= e.quadros[1] / FPS + 1e-6) : [];
+  const mediana = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+  if (e.bloco === 'texto-atras-pessoa' && amostras.length) {
+    const topos = amostras.map((a) => {
+      const zr = a.zonas?.rosto ?? a.caixa!;
+      const y = a.pessoa?.caixa ? a.pessoa.caixa.y : zr.y;
+      return Math.min(a.caixa!.y, Math.max(zr.y - 0.05, y)) * 1920;
+    });
+    return { x: esq, y: topoSafe, w, h: Math.max(0, mediana(topos) + 140 - topoSafe) };
+  }
+  if (e.zonaFinal === 'ancorado-rosto') {
+    if (!amostras.length) return null; // fallback do callout: não desenha nada
+    const zonas = amostras.map((a) => a.zonas?.rosto ?? a.caixa!);
+    const topo = Math.min(...zonas.map((z) => z.y)) * 1920;
+    const meio = Math.max(...zonas.map((z) => z.y + z.h / 2)) * 1920;
+    const y = Math.max(topoSafe, topo - 220);
+    return { x: esq, y, w, h: Math.max(0, meio - y) };
+  }
+  if (e.zonaFinal === 'tela-cheia') return null;
+  return zonaPx(e.zonaFinal, tk);
+}
+
+function zDoEvento(e: EventoResolvido): number {
+  if (e.camadaFinal === 'camera') return Z.camera;
+  if (e.bloco === 'spotlight-rosto') return Z.spotlight;
+  if (e.bloco === 'callout-rosto') return Z.callout;
+  if (e.camadaFinal === 'tela_cheia') return e.nivel === 3 ? Z.cenaTelaCheia : Z.telaCheia;
+  return Z.sobreposto;
+}
+
+/** Marcação e animação de um extra (D16). Tempos absolutos na timeline da raiz. */
+function montarExtra(x: ExtraResolvido, src: string, tk: Tokens, trilha: number, dims: { w: number; h: number } | null): { html: string; anim: string[]; z: number } {
+  const ini = x.quadros[0] / FPS;
+  const dur = (x.quadros[1] - x.quadros[0]) / FPS;
+  const tempo = (k: number) => `data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-track-index="${k}"`;
+  const fim = ini + dur - 1 / FPS;
+  if (x.tipo === 'broll') {
+    // B-roll em tela cheia, sem o áudio original (muted) e com a legenda por cima (D16).
+    return {
+      html: `      <video id="${x.id}" class="clip extra-broll" src="${src}" muted playsinline style="z-index: ${Z.extraTelaCheia}" ${tempo(trilha)} data-media-start="${f4(x.midia_inicio ?? 0)}" data-seueditor-extra="broll"></video>`,
+      anim: [],
+      z: Z.extraTelaCheia,
+    };
+  }
+  if (x.modo === 'tela_cheia') {
+    // Print em tela cheia: o próprio print desfocado ao fundo e a imagem inteira por cima, com zoom
+    // lento. Duas imagens soltas na raiz (sem aninhar: o lint do HyperFrames pede um elemento por faixa).
+    const anim = x.movimento === 'nenhum' ? [] : [`tl.fromTo('#${x.id}', { scale: 1 }, { scale: 1.06, duration: ${dur.toFixed(4)}, ease: 'none' }, ${ini.toFixed(4)});`];
+    return {
+      html:
+        `      <img id="${x.id}-fundo" class="clip extra-print-fundo" src="${src}" alt="" style="z-index: ${Z.extraTelaCheia}" ${tempo(trilha)} />\n` +
+        `      <img id="${x.id}" class="clip extra-print-frente" src="${src}" alt="${escAttr(x.descricao ?? 'print')}" style="z-index: ${Z.extraTelaCheia}" ${tempo(trilha + 1)} data-seueditor-extra="print" data-qa-caixa="tela-cheia" />`,
+      anim,
+      z: Z.extraTelaCheia,
+    };
+  }
+  // Card sobreposto: a imagem inteira, centrada na zona (padrão: terço superior), com moldura,
+  // entrada e saída curtas. O tamanho sai das dimensões do arquivo, para a moldura abraçar a imagem.
+  const c = zonaPx(x.zona ?? 'terco-superior', tk)!;
+  const d = dims ?? { w: c.w, h: c.h };
+  const k = Math.min(c.w / d.w, c.h / d.h);
+  const w = Math.round(d.w * k);
+  const h = Math.round(d.h * k);
+  const left = Math.round(c.x + (c.w - w) / 2);
+  const top = Math.round(c.y + (c.h - h) / 2);
+  const entrada = Math.min(0.3, dur / 3);
+  const saida = Math.min(0.2, dur / 4);
+  const anim = [
+    `tl.fromTo('#${x.id}', { opacity: 0, scale: 0.86, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: ${entrada.toFixed(3)}, ease: 'back.out(1.6)' }, ${ini.toFixed(4)});`,
+    `tl.to('#${x.id}', { opacity: 0, scale: 0.96, duration: ${saida.toFixed(3)}, ease: 'power2.in' }, ${Math.max(ini + entrada, fim - saida).toFixed(4)});`,
+  ];
+  return {
+    html: `      <img id="${x.id}" class="clip extra-print-card" src="${src}" alt="${escAttr(x.descricao ?? 'print')}" style="z-index: ${Z.extraSobreposto}; left: ${left}px; top: ${top}px; width: ${w}px; height: ${h}px" ${tempo(trilha)} data-seueditor-extra="print" data-qa-caixa="print" />`,
+    anim,
+    z: Z.extraSobreposto,
+  };
+}
+
+function montarIndex(p: {
+  duracaoS: number;
+  quadros: number;
+  rosto: RostoEdicao | null;
+  planoLegenda: PlanoLegenda | null;
+  audio: string;
+  hosts: string[];
+  legendas: string[];
+  extras: string[];
+  animExtras: string[];
+  titulo: string;
+}): string {
+  const D = f4(p.duracaoS);
+  return `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escHtml(p.titulo)}</title>
+    <!-- Gerado por \`seueditor compor\` a partir de timeline.json e decupagem.json. Edite o plano e componha de novo;
+         só as cópias de nível 2 (blocos/<id>/bloco.html) são do agente. -->
+    <link rel="stylesheet" href="assets/estilo.css" />
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/seueditor-bloco.js"></script>
+    <script type="application/json" id="seueditor-rosto">${p.rosto ? jsonScript(p.rosto) : ''}</script>
+${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}    <style>
+      html, body { margin: 0; background: #000; }
+      #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      .base, .pessoa, .extra-broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      .base { z-index: ${Z.base}; }
+      .extra-print-fundo { position: absolute; left: -120px; top: -120px; width: 1320px; height: 2160px; object-fit: cover; filter: blur(48px) brightness(0.55); }
+      .extra-print-frente { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: contain; }
+      .extra-print-card { position: absolute; display: block; object-fit: contain; box-sizing: border-box; background: var(--cor-fundo, #0A0A0F);
+        border-radius: var(--raio-grande, 40px); border: 6px solid var(--cor-texto, #FFFFFF); box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)); opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="main" data-composition-id="main" data-start="0" data-duration="${D}" data-width="1080" data-height="1920" data-fps="30">
+      <video id="base" class="clip base" data-seueditor-camera src="assets/base.mp4" muted playsinline data-start="0" data-duration="${D}" data-media-start="0" data-track-index="0"></video>
+      <audio id="audio" class="clip" src="${p.audio}" data-start="0" data-duration="${D}" data-track-index="1" data-volume="1"></audio>
+${[...p.extras, ...p.hosts, ...p.legendas].join('\n')}
+    </div>
+    <script>
+      (function () {
+        var tl = gsap.timeline({ paused: true });
+        ${p.animExtras.join('\n        ')}
+        window.__timelines = window.__timelines || {};
+        window.__timelines['main'] = tl;
+      })();
+    </script>
+  </body>
+</html>
+`;
+}
+
+// ------------------------------------------------------------ lint
+
+export async function rodarLint(comp: string): Promise<NonNullable<DadosCompor['lint']>> {
+  const r = await executarHyperframes(['lint', comp, '--json'], { cwd: comp, timeoutMs: 120_000 });
+  try {
+    const inicio = r.stdout.indexOf('{');
+    const j = JSON.parse(r.stdout.slice(inicio)) as {
+      ok?: boolean;
+      errorCount?: number;
+      warningCount?: number;
+      findings?: { code?: string; severity?: string; message?: string }[];
+    };
+    const achados = (j.findings ?? []).map((f) => ({ codigo: f.code ?? '?', severidade: f.severity ?? '?', mensagem: f.message ?? '' }));
+    return {
+      ok: j.ok ?? achados.every((a) => a.severidade !== 'error'),
+      erros: j.errorCount ?? achados.filter((a) => a.severidade === 'error').length,
+      avisos: j.warningCount ?? achados.filter((a) => a.severidade === 'warning').length,
+      achados,
+    };
+  } catch {
+    return { ok: r.codigo === 0, erros: r.codigo === 0 ? 0 : 1, avisos: 0, achados: r.codigo === 0 ? [] : [{ codigo: 'lint-falhou', severidade: 'error', mensagem: (r.stderr || r.stdout).slice(-500) }] };
+  }
+}

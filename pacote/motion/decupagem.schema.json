@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "seueditor/motion/decupagem.schema.json",
+  "title": "Plano editorial (decupagem) de um projeto do Seu Editor",
+  "description": "Contrato do projetos/<p>/decupagem.json (T16). Escrito pelo agente; lido por `seueditor compor`, que gera o plano.md legível a partir dele. Tempos em segundos no tempo EDITADO (o da timeline.json), arredondados ao quadro (1/30 s) na montagem. Interpretado por scripts/esquema.ts; scripts/decupagem.ts soma as regras entre campos (bloco do catálogo, parâmetros, tempos dentro da edição, ids únicos, arquivos).",
+  "type": "object",
+  "required": ["versao", "eventos"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "versao": { "const": 1, "description": "Versão do contrato do plano." },
+    "projeto": { "type": "string", "description": "Pasta do projeto (informativo; o compor confere)." },
+    "estilo": { "type": "string", "minLength": 1, "description": "Estilo (id ou caminho do .json). Padrão: dinamico-creator." },
+    "resumo": { "type": "string", "description": "Uma ou duas frases sobre o vídeo, para o plano.md." },
+    "legenda": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ativa": { "type": "boolean", "description": "Padrão: true. false monta o vídeo sem legenda." }
+      }
+    },
+    "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
+    "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
+  },
+
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-formato": "um identificador em minúsculas com hífens (ex.: \"e01-gancho\")"
+    },
+    "segundos": { "type": "number", "minimum": 0 },
+
+    "evento": {
+      "type": "object",
+      "required": ["id", "tipo_momento", "inicio", "fim", "bloco", "nivel", "parametros", "zona"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug", "description": "Id único da instância na composição (vira a pasta composicao/blocos/<id>/)." },
+        "tipo_momento": {
+          "enum": ["gancho", "enfase_palavra", "numero_dado", "lista_passos", "comparacao", "prova_social", "ui_mockup", "broll_grafico", "transicao", "overlay_ambiente", "cta", "enquadramento", "virada", "explicacao", "outro"],
+          "description": "Função narrativa do momento (vocabulário do catálogo, mais virada, explicacao e outro)."
+        },
+        "inicio": { "$ref": "#/$defs/segundos" },
+        "fim": { "$ref": "#/$defs/segundos" },
+        "bloco": {
+          "type": ["string", "null"],
+          "description": "Id do bloco no catálogo (níveis 1 e 2). null no nível 3."
+        },
+        "nivel": {
+          "enum": [1, 2, 3],
+          "description": "1: bloco do catálogo como está (recopiado a cada compor). 2: cópia editável em composicao/blocos/<id>/ (criada uma vez, nunca sobrescrita). 3: cena sob medida do agente em projetos/<p>/<cena>."
+        },
+        "cena": { "type": "string", "minLength": 1, "description": "Nível 3: HTML da cena, relativo à pasta do projeto (ex.: cenas/selo.html). Mesmo contrato de um bloco (CONTRATO.md 2.1–2.4)." },
+        "camada": { "enum": ["sobreposto", "tela_cheia"], "description": "Nível 3: camada da cena (padrão: sobreposto)." },
+        "parametros": { "type": "object", "description": "Valores dos parâmetros do bloco (catálogo). Lista (string_list) como lista JSON." },
+        "zona": {
+          "enum": ["terco-superior", "centro", "terco-inferior", "acima-da-legenda", "ancorado-rosto", "tela-cheia", null],
+          "description": "Zona do quadro; null = zona_padrao do bloco."
+        },
+        "nota": { "type": "string", "description": "Por que este bloco aqui (vai para o plano.md)." },
+        "fala": { "type": "string", "description": "Trecho da fala correspondente (vai para o plano.md)." }
+      }
+    },
+
+    "extra": {
+      "type": "object",
+      "required": ["id", "tipo", "arquivo", "inicio", "fim", "modo"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "tipo": { "enum": ["print", "broll"], "description": "print: imagem (PNG, JPG, WebP); broll: vídeo (o áudio original nunca entra; D16)." },
+        "arquivo": { "type": "string", "minLength": 1, "description": "Relativo à pasta do projeto (ex.: extras/print-01.png) ou absoluto." },
+        "inicio": { "$ref": "#/$defs/segundos" },
+        "fim": { "$ref": "#/$defs/segundos" },
+        "modo": { "enum": ["tela_cheia", "sobreposto"], "description": "D16: print em tela_cheia (com movimento leve) ou card sobreposto; B-roll só em tela_cheia." },
+        "movimento": { "enum": ["leve", "nenhum"], "description": "Print: zoom lento (padrão: leve)." },
+        "zona": { "enum": ["terco-superior", "centro", "acima-da-legenda"], "description": "Card sobreposto: zona do quadro (padrão: terco-superior)." },
+        "midia_inicio": { "$ref": "#/$defs/segundos", "description": "B-roll: segundo do arquivo em que o trecho começa (padrão: 0)." },
+        "descricao": { "type": "string", "description": "O que o extra mostra (o agente descreve; vai para o plano.md)." }
+      }
+    }
+  }
+}

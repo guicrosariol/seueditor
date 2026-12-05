@@ -294,3 +294,131 @@ seueditor catalogo validar motion|som [arquivo] [--json]
 - `catalogo.ts` soma as regras entre campos (ids únicos, `sfx[].t` dentro da duração, tokens de `estilos/TOKENS.md`, `bloco.html` coerente com o catálogo, viradas/drops dentro da duração e em ordem, curva de loudness do tamanho certo, licença com redistribuição e fonte no acervo, arquivos de áudio existentes fora dos exemplos) e exporta os vocabulários controlados (`FUNCOES_MOTION`, `ZONAS_9_16`, `FAMILIAS_SFX`, `CLIMAS`, `TIPOS_PARAMETRO`, `VARIAVEIS_RESERVADAS`), `validarFaixa()` (música do usuário, D17) e `lerCatalogoMotion()`/`lerCatalogoSom()`.
 - Ajudante de runtime dos blocos: `motion/seueditor-bloco.js` (`window.SeuEditor`).
 - Erros: `catalogo-inexistente`, `json-invalido`, `catalogo-invalido` (com `dados.problemas[] = { caminho, codigo, mensagem }`) (saída 1); `argumento-ausente`, `argumento-invalido`, `argumentos-demais` (saída 2).
+
+## Composição, prévia e render (T16)
+
+```sh
+seueditor compor <projeto> [--estilo <id>] [--perfil <perfil.md> | --sem-perfil] [--sem-lint] [--json]
+seueditor previa <projeto> [--porta 3017] [--json]      # sobe o preview e imprime a URL
+seueditor previa <projeto> --estado | --parar [--json]
+seueditor previa <projeto> --rascunho [--json]          # MP4 rascunho em previa/rascunho.mp4
+seueditor renderizar <projeto> [--versao vN] [--json]   # prontos/<projeto>-vN.mp4 (D20)
+```
+
+O `<projeto>` é posicional ou vem em `--projeto` (nome da pasta ou caminho).
+
+### Plano: `decupagem.json` e `plano.md`
+
+O agente escreve `projetos/<p>/decupagem.json`, validado por `motion/decupagem.schema.json` e pelas regras de `decupagem.ts`. Todos os tempos estão em **tempo editado**, em segundos, e são arredondados para o quadro (30 fps).
+
+- **Topo:** `{ versao: 1, projeto, estilo, resumo, legenda: { ativa }, eventos[], extras[] }`.
+- **Evento:** `{ id, tipo_momento, inicio, fim, bloco, nivel: 1|2|3, parametros, zona }`. Opcionais: `cena`, `camada`, `nota` e `fala`.
+  - `bloco` é um id do catálogo, ou `null` no nível 3.
+  - `zona: null` usa a zona padrão do bloco.
+  - O `id` vira o id da instância.
+- **Níveis:**
+  - **1:** o bloco do catálogo, copiado para `composicao/blocos/<id>/bloco.html` e refeito a cada `compor`.
+  - **2:** a mesma cópia, porém editável. Depois de criada, o `compor` nunca a sobrescreve. Os parâmetros continuam vindo do plano.
+  - **3:** cena sob medida em `cena` (HTML relativo ao projeto, com o mesmo contrato de um bloco). Exige `camada` (`sobreposto` ou `tela_cheia`) e `zona`.
+- **Extra (interface mínima esperada do T10):** `{ id, tipo: "print"|"broll", arquivo, inicio, fim, modo: "sobreposto"|"tela_cheia" }`. Opcionais: `movimento` (`leve` ou `nenhum`), `zona` (só para print sobreposto), `midia_inicio` (segundos dentro do B-roll) e `descricao`.
+  - `arquivo` é relativo ao projeto, por exemplo `extras/x.png`.
+  - Print: `.png`, `.jpg`, `.jpeg` ou `.webp`. O T10 converte HEIC.
+  - B-roll: `.mp4`, `.mov`, `.m4v` ou `.webm`. Entra só em `tela_cheia`, sempre mudo.
+  - O T10 deve entregar o B-roll já normalizado: 30 fps, SDR, keyframes frequentes e de preferência vertical. A composição usa `object-fit: cover`.
+  - O áudio do arquivo é descartado: o áudio do vídeo é sempre o da timeline, ou o `audio-final.wav`.
+- **Problemas (saída 1, `decupagem-invalida`, com `detalhes.problemas[]`):**
+  - erros de schema;
+  - id reservado ou repetido;
+  - intervalo vazio ou fora da edição;
+  - bloco desconhecido;
+  - parâmetro obrigatório ausente, desconhecido ou de tipo errado;
+  - zona proibida;
+  - extra sem arquivo ou com extensão errada;
+  - dois blocos de câmera, ou dois extras, sobrepostos.
+- **Avisos:**
+  - `parametro-fora-do-limite` (`max_chars`, `max_itens`, `min` e `max`);
+  - `duracao-fora-da-recomendada`;
+  - `rastreamento-sob-camera`;
+  - `rastreamento-sob-extra`.
+- O `plano.md` é gerado a partir do JSON a cada `compor`, numa tabela legível. Não edite o `plano.md` à mão.
+
+### O que o `compor` monta (`projetos/<p>/composicao/`)
+
+- **`assets/base.mp4`:** os trechos da timeline quadro a quadro (libx264 CRF 16, keyframe a cada 0,5 s, sem áudio).
+- **`assets/audio-timeline.wav`:** os mesmos trechos, com o crossfade de 10 ms em cada junção.
+- **`assets/audio-final.wav`:** link do `projetos/<p>/audio-final.wav` (T17), quando ele existe.
+- **Câmera:** o punch-in transforma o vídeo base e os recortes.
+- **Blocos e cenas:** um host por instância, com `data-variable-values`.
+- **`assets/pessoa/<hash>.webm`:** o recorte com alfa, para blocos com `mascara: true`.
+- **Extras:** em `assets/extras/`.
+  - B-roll: `<video muted>`.
+  - Print em tela cheia: fundo desfocado mais a imagem inteira.
+  - Print sobreposto: card do tamanho da imagem, centrado na zona.
+- **Legenda:** `planejarLegenda`, em instâncias de até 60 s (`legenda-1`, `legenda-2`...).
+  - Desvia da boca e dos olhos (com o zoom do punch-in) e dos blocos ativos.
+  - A área de cada bloco é a zona dele. O texto atrás da pessoa ocupa do topo até a cabeça; o callout, a faixa em volta do topo da cabeça.
+- **Ordem de pintura (z):**
+
+  | Camada | z |
+  | --- | --- |
+  | base | 1 |
+  | câmera | 5 |
+  | extra em tela cheia | 10 |
+  | cena em tela cheia | 12 |
+  | spotlight | 20 |
+  | bloco sobreposto | 30 |
+  | recorte da pessoa | z do bloco + 1 |
+  | extra sobreposto | 33 |
+  | callout | 35 |
+  | bloco de tela cheia (flash) | 38 |
+  | legenda | 40 |
+
+- **`rosto.json` da edição:** vai embutido no `index.html` (`<script id="seueditor-rosto">`).
+  - Amostras a 10 Hz mais os dois lados de cada junção, com `origem` por trecho.
+  - `detectado: false` sob extras em tela cheia.
+  - Sem a transformação da câmera: o bloco sobre punch-in não acompanha o zoom.
+- **Avisos:**
+  - `bloco-sem-rastreamento`: fallback do bloco, pelo mesmo `avaliarTrecho` do runtime;
+  - `sem-rastreamento`;
+  - `broll-curto`;
+  - `copia-orfa`;
+  - `audio-final-duracao`;
+  - as frases da legenda sem posição livre.
+- **Lint:** `hyperframes lint` no fim, salvo com `--sem-lint`.
+- **Recompor é incremental.** `trabalho/composicao/manifesto.json` guarda o sha256 dos trechos, a identidade (caminho, tamanho, data) dos arquivos de origem e a codificação.
+  - Vídeo base, áudio e recortes só são refeitos se isso mudar.
+  - Mudar um parâmetro ou editar uma cópia de nível 2 leva ~1 s, com o lint incluído.
+
+### Prévia e rascunho
+
+- **`previa`:** sobe `hyperframes preview --background` na porta 3017 e imprime `http://localhost:<porta>/#project/composicao`. O estado fica em `trabalho/composicao/previa.json`. O servidor fica no ar até `--parar`.
+- **`--rascunho`:** `hyperframes render --quality draft` em `previa/rascunho.mp4`, ~30 s para 60 s de vídeo.
+  - **Divergência da D19:** o rascunho sai em **1080×1920**, e não em 540p, porque o `--resolution` do HyperFrames 0.10.15 só tem predefinições de 1080p para cima.
+  - Reduzir para 540p exigiria um segundo encode sem ganhar tempo, porque a captura domina.
+
+### Render final (D20)
+
+- `renderizar` renderiza o vídeo (`--crf 18`) e junta o áudio em AAC-LC 48 kHz estéreo 192 kb/s.
+  - O áudio é o `audio-final.wav`, se existir, ou o da timeline, com o aviso `audio-sem-mixagem`.
+  - `juntarAudioAac` roda com `-nostdin` e limite de tempo. Se estourar o limite, tenta de novo com `-aac_coder fast`.
+- **Nunca sobrescreve uma versão.** `prontos/<p>-vN.mp4` existente dá o erro `versao-existente`, com a próxima versão na dica. Sem `--versao`, usa a próxima livre.
+- No fim, `conferirD20` mede codec, perfil, resolução, fps, quadros, áudio, LUFS integrado e pico (ebur128) e devolve `dados.conformidade`. Fora da D20, o render ainda sai, com o aviso `fora-da-d20`.
+
+### Interfaces para os próximos tickets
+
+- **T17 (mixagem):**
+  - **Saída:** grava `projetos/<p>/audio-final.wav` em PCM 48 kHz, com a duração da timeline (±1 quadro), em tempo editado a partir de 0 e já em -14 LUFS / pico abaixo de -1 dBTP.
+  - **Como entra:** o `compor` liga o arquivo em `composicao/assets/audio-final.wav`, e o `renderizar` o usa sem mexer no nível.
+  - **Insumos:**
+    - eventos com tempos e `bloco` (os SFX de cada bloco estão no catálogo);
+    - `timeline.json` (junções);
+    - extras.
+- **T18 (QA):**
+  - `conferirD20(arquivo)` em `saida.ts`;
+  - os finais em `prontos/<p>-vN.mp4`;
+  - no `index.html`, o JSON `seueditor-legenda` (plano da legenda com caixas por frase) e `seueditor-rosto`;
+  - `data-qa-caixa` nos blocos e nos prints;
+  - `dados.instancias[]` do `compor`, com id, tipo, bloco, nível, início, fim, zona, z e o veredito do rastreamento.
+- **T19 (skill):** a sequência é `compor` → `previa` (o usuário vê) → ajustes no `decupagem.json` ou nas cópias de nível 2 → `compor` → `renderizar`.
+  - O agente escreve só o `decupagem.json` e, no nível 3, a cena em `cenas/<nome>.html`.
+  - Com o envelope `--json`, `avisos` traz o que corrigir antes do render.

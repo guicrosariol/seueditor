@@ -1,0 +1,384 @@
+// Plano editorial do projeto (T16): `decupagem.json` (máquina, validado pelo
+// schema `motion/decupagem.schema.json`) e `plano.md` (legível, gerado a
+// partir do json; nunca editado à mão).
+//
+// Cada evento traz { id, tipo_momento, inicio, fim, bloco, nivel, parametros,
+// zona } no tempo EDITADO (o da timeline.json); os extras (print, B-roll) vêm
+// posicionados no mesmo tempo. O agente escreve o json; `seueditor compor`
+// valida, arredonda os tempos ao quadro e monta a composição.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, extname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Mensagem } from './cli.ts';
+import { conferirValor, type BlocoMotion, type CatalogoMotion, type ParametroBloco } from './catalogo.ts';
+import { ErroSeuEditor } from './erros.ts';
+import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
+
+export const VERSAO_DECUPAGEM = 1;
+export const ARQUIVO_DECUPAGEM = 'decupagem.json';
+export const ARQUIVO_PLANO = 'plano.md';
+export const ARQUIVO_SCHEMA_DECUPAGEM = fileURLToPath(new URL('../motion/decupagem.schema.json', import.meta.url));
+const FPS = 30;
+/** Ids que a composição já usa. */
+const IDS_RESERVADOS = ['main', 'base', 'audio', 'legenda'];
+const ID_LEGENDA = 'legenda-palavra-ativa';
+
+export const EXTENSOES_PRINT = ['.png', '.jpg', '.jpeg', '.webp'];
+export const EXTENSOES_BROLL = ['.mp4', '.mov', '.m4v', '.webm'];
+
+export type Nivel = 1 | 2 | 3;
+export type ZonaPlano = 'terco-superior' | 'centro' | 'terco-inferior' | 'acima-da-legenda' | 'ancorado-rosto' | 'tela-cheia';
+
+export type EventoPlano = {
+  id: string;
+  tipo_momento: string;
+  inicio: number;
+  fim: number;
+  bloco: string | null;
+  nivel: Nivel;
+  cena?: string;
+  camada?: 'sobreposto' | 'tela_cheia';
+  parametros: Record<string, unknown>;
+  zona: ZonaPlano | null;
+  nota?: string;
+  fala?: string;
+};
+
+export type ExtraPlano = {
+  id: string;
+  tipo: 'print' | 'broll';
+  arquivo: string;
+  inicio: number;
+  fim: number;
+  modo: 'tela_cheia' | 'sobreposto';
+  movimento?: 'leve' | 'nenhum';
+  zona?: 'terco-superior' | 'centro' | 'acima-da-legenda';
+  midia_inicio?: number;
+  descricao?: string;
+};
+
+export type Decupagem = {
+  $schema?: string;
+  versao: typeof VERSAO_DECUPAGEM;
+  projeto?: string;
+  estilo?: string;
+  resumo?: string;
+  legenda?: { ativa?: boolean };
+  eventos: EventoPlano[];
+  extras?: ExtraPlano[];
+};
+
+/** Evento pronto para montar: tempos no quadro, zona e camada resolvidas, valores completos. */
+export type EventoResolvido = EventoPlano & {
+  /** Bloco do catálogo (níveis 1 e 2); null no nível 3. */
+  def: BlocoMotion | null;
+  camadaFinal: 'sobreposto' | 'tela_cheia' | 'camera';
+  usaRastreamento: 'rosto' | 'mascara' | null;
+  zonaFinal: ZonaPlano;
+  /** Quadros [início, fim) na edição. */
+  quadros: [number, number];
+  /** Caminho absoluto do HTML de origem (bloco do catálogo ou cena do projeto). */
+  origemHtml: string;
+};
+
+export type ExtraResolvido = ExtraPlano & { caminho: string; quadros: [number, number] };
+
+export type PlanoResolvido = {
+  decupagem: Decupagem;
+  eventos: EventoResolvido[];
+  extras: ExtraResolvido[];
+  legenda: boolean;
+  estilo: string;
+};
+
+let esquemaCache: Esquema | null = null;
+export function esquemaDecupagem(): Esquema {
+  esquemaCache ??= JSON.parse(readFileSync(ARQUIVO_SCHEMA_DECUPAGEM, 'utf8')) as Esquema;
+  return esquemaCache;
+}
+
+/** Lê o `decupagem.json` do projeto (sem validar). */
+export function lerJsonDecupagem(arquivo: string): unknown {
+  let texto: string;
+  try {
+    texto = readFileSync(arquivo, 'utf8');
+  } catch {
+    throw new ErroSeuEditor('decupagem-ausente', `O projeto ainda não tem ${ARQUIVO_DECUPAGEM} (${arquivo}).`, {
+      dica: 'Escreva o plano editorial (eventos e extras no tempo editado) seguindo .motor/motion/decupagem.schema.json.',
+      detalhes: { arquivo },
+    });
+  }
+  try {
+    return JSON.parse(texto);
+  } catch (erro) {
+    throw new ErroSeuEditor('json-invalido', `${basename(arquivo)} não é um JSON válido: ${erro instanceof Error ? erro.message : String(erro)}`, {
+      dica: 'Confira vírgulas, aspas e chaves (JSON não aceita comentários nem vírgula depois do último item).',
+      detalhes: { arquivo },
+    });
+  }
+}
+
+const noQuadro = (t: number) => Math.round(t * FPS);
+const seg = (t: number) => `${t.toFixed(2).replace('.', ',')} s`;
+
+/** Separa erro de tipo (problema) de estouro de limite (aviso): confere o valor sem os limites. */
+function conferirParametro(par: ParametroBloco, v: unknown): { tipo: string | null; limite: string | null } {
+  const semLimites: ParametroBloco = { ...par };
+  delete semLimites.max_chars;
+  delete semLimites.max_itens;
+  delete semLimites.min;
+  delete semLimites.max;
+  const tipo = conferirValor(semLimites, v);
+  return { tipo, limite: tipo ? null : conferirValor(par, v) };
+}
+
+export type ContextoValidacao = {
+  catalogo: CatalogoMotion;
+  /** Duração da edição (timeline.duracaoS). */
+  duracaoS: number;
+  pastaProjeto: string;
+};
+
+export type ResultadoValidacao = { problemas: Problema[]; avisos: Mensagem[]; plano: PlanoResolvido | null };
+
+/**
+ * Valida o plano: schema e regras entre campos. Problemas impedem a montagem
+ * (`decupagem-invalida`); avisos (parâmetro acima do `max_chars`, duração fora
+ * da recomendada...) vão para o envelope e a montagem segue.
+ */
+export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): ResultadoValidacao {
+  const problemas = validarEsquema(valor, esquemaDecupagem());
+  const avisos: Mensagem[] = [];
+  if (problemas.length) return { problemas, avisos, plano: null };
+  const dec = valor as Decupagem;
+  const add = (caminho: string, codigo: Problema['codigo'], mensagem: string) => problemas.push({ caminho, codigo, mensagem });
+  const porId = new Map(ctx.catalogo.blocos.map((b) => [b.id, b]));
+  const quadrosTotal = noQuadro(ctx.duracaoS);
+  const vistos = new Set<string>();
+  const conferirId = (id: string, caminho: string) => {
+    if (IDS_RESERVADOS.includes(id) || id.startsWith('legenda-')) add(caminho, 'valor', `\`${caminho}\` "${id}" é reservado pela composição; use outro id.`);
+    if (vistos.has(id)) add(caminho, 'repetido', `\`${caminho}\` "${id}" repete o id de outro evento ou extra.`);
+    vistos.add(id);
+  };
+  const conferirTempo = (inicio: number, fim: number, caminho: string): [number, number] => {
+    const q: [number, number] = [noQuadro(inicio), noQuadro(fim)];
+    if (q[1] <= q[0]) add(`${caminho}.fim`, 'intervalo', `\`${caminho}\` termina (${seg(fim)}) antes de começar (${seg(inicio)}) ou dura menos de um quadro.`);
+    if (q[1] > quadrosTotal) add(`${caminho}.fim`, 'intervalo', `\`${caminho}.fim\` (${seg(fim)}) passa do fim da edição (${seg(ctx.duracaoS)}).`);
+    return q;
+  };
+
+  const eventos: EventoResolvido[] = [];
+  dec.eventos.forEach((ev, i) => {
+    const c = `eventos[${i}]`;
+    conferirId(ev.id, `${c}.id`);
+    const quadros = conferirTempo(ev.inicio, ev.fim, c);
+    let def: BlocoMotion | null = null;
+    let origemHtml = '';
+    if (ev.nivel === 3) {
+      if (ev.bloco !== null) add(`${c}.bloco`, 'valor', `\`${c}\` é de nível 3 (cena sob medida): use "bloco": null e "cena": "cenas/<arquivo>.html".`);
+      if (!ev.cena) {
+        add(`${c}.cena`, 'obrigatorio', `\`${c}\` é de nível 3 e precisa de "cena" (HTML no projeto, ex.: cenas/selo.html).`);
+      } else {
+        origemHtml = isAbsolute(ev.cena) ? ev.cena : resolve(ctx.pastaProjeto, ev.cena);
+        if (!existsSync(origemHtml)) {
+          add(`${c}.cena`, 'arquivo', `\`${c}.cena\` aponta para "${ev.cena}", que não existe no projeto.`);
+        } else {
+          const html = readFileSync(origemHtml, 'utf8');
+          if (!html.includes('<template') || !html.includes('data-composition-id="__BLOCO__"')) {
+            add(`${c}.cena`, 'valor', `"${ev.cena}" não segue o contrato de bloco: tudo dentro de <template> e a raiz com data-composition-id="__BLOCO__" (CONTRATO.md 2.1).`);
+          }
+        }
+      }
+    } else {
+      if (ev.cena !== undefined || ev.camada !== undefined) add(`${c}.cena`, 'valor', `\`${c}\` é de nível ${ev.nivel}: "cena" e "camada" só valem no nível 3.`);
+      if (!ev.bloco) {
+        add(`${c}.bloco`, 'obrigatorio', `\`${c}\` precisa de "bloco" (id do catálogo) no nível ${ev.nivel}.`);
+      } else if (ev.bloco === ID_LEGENDA) {
+        add(`${c}.bloco`, 'valor', `A legenda entra sozinha na composição (desligue com "legenda": { "ativa": false }); tire o evento \`${c}\`.`);
+      } else if (!porId.has(ev.bloco)) {
+        add(`${c}.bloco`, 'referencia', `\`${c}.bloco\` "${ev.bloco}" não está no catálogo. Blocos: ${[...porId.keys()].filter((k) => k !== ID_LEGENDA).join(', ')}.`);
+      } else {
+        def = porId.get(ev.bloco)!;
+        origemHtml = join(fileURLToPath(new URL('../motion/', import.meta.url)), def.caminho, 'bloco.html');
+      }
+    }
+    // Parâmetros contra o catálogo.
+    if (def) {
+      for (const [nome, par] of Object.entries(def.parametros)) {
+        const v = ev.parametros[nome];
+        if (v === undefined) {
+          if (par.obrigatorio) add(`${c}.parametros.${nome}`, 'obrigatorio', `\`${c}\` (${def.id}) precisa do parâmetro "${nome}".`);
+          continue;
+        }
+        const r = conferirParametro(par, v);
+        if (r.tipo) add(`${c}.parametros.${nome}`, 'tipo', `\`${c}.parametros.${nome}\` ${r.tipo}`);
+        else if (r.limite) {
+          avisos.push({
+            codigo: 'parametro-fora-do-limite',
+            mensagem: `${ev.id} (${def.id}): o parâmetro "${nome}" ${r.limite}`,
+            dica: 'O bloco reduz a fonte para caber, mas pode ficar pequeno ou cortar: encurte o texto.',
+            detalhes: { evento: ev.id, bloco: def.id, parametro: nome },
+          });
+        }
+      }
+      for (const nome of Object.keys(ev.parametros)) {
+        if (!(nome in def.parametros)) add(`${c}.parametros.${nome}`, 'desconhecido', `\`${c}\` (${def.id}) não tem o parâmetro "${nome}". Parâmetros: ${Object.keys(def.parametros).join(', ') || 'nenhum'}.`);
+      }
+      const dur = (quadros[1] - quadros[0]) / FPS;
+      const [min, max] = def.duracao_recomendada_s;
+      if (dur < min - 1e-6 || dur > max + 1e-6) {
+        avisos.push({
+          codigo: 'duracao-fora-da-recomendada',
+          mensagem: `${ev.id} (${def.id}) dura ${seg(dur)}; o recomendado é de ${seg(min)} a ${seg(max)}.`,
+          detalhes: { evento: ev.id, bloco: def.id, duracaoS: dur, recomendada: def.duracao_recomendada_s },
+        });
+      }
+    }
+    const camadaFinal = def ? def.camada : ev.camada ?? 'sobreposto';
+    const zonaFinal: ZonaPlano = (ev.zona ?? def?.zona_padrao ?? (camadaFinal === 'tela_cheia' ? 'tela-cheia' : 'terco-superior')) as ZonaPlano;
+    if (def && (camadaFinal === 'tela_cheia' || camadaFinal === 'camera') && zonaFinal !== 'tela-cheia') {
+      add(`${c}.zona`, 'valor', `\`${c}\` (${def.id}, camada ${camadaFinal}) só aceita a zona "tela-cheia" (ou null).`);
+    }
+    if (zonaFinal === 'ancorado-rosto' && def?.usa_rastreamento !== 'rosto') {
+      add(`${c}.zona`, 'valor', `\`${c}\`: a zona "ancorado-rosto" só vale para blocos que seguem o rosto.`);
+    }
+    eventos.push({
+      ...ev,
+      def,
+      camadaFinal,
+      usaRastreamento: def?.usa_rastreamento ?? null,
+      zonaFinal,
+      quadros,
+      origemHtml,
+    });
+  });
+
+  const extras: ExtraResolvido[] = [];
+  (dec.extras ?? []).forEach((x, i) => {
+    const c = `extras[${i}]`;
+    conferirId(x.id, `${c}.id`);
+    const quadros = conferirTempo(x.inicio, x.fim, c);
+    const caminho = isAbsolute(x.arquivo) ? x.arquivo : resolve(ctx.pastaProjeto, x.arquivo);
+    if (!existsSync(caminho)) add(`${c}.arquivo`, 'arquivo', `\`${c}.arquivo\` aponta para "${x.arquivo}", que não existe.`);
+    const ext = extname(caminho).toLowerCase();
+    if (x.tipo === 'print' && !EXTENSOES_PRINT.includes(ext)) add(`${c}.arquivo`, 'formato', `\`${c}\` é um print: o arquivo deve ser ${EXTENSOES_PRINT.join(', ')} (recebido: "${ext || 'sem extensão'}").`);
+    if (x.tipo === 'broll' && !EXTENSOES_BROLL.includes(ext)) add(`${c}.arquivo`, 'formato', `\`${c}\` é um B-roll: o arquivo deve ser ${EXTENSOES_BROLL.join(', ')} (recebido: "${ext || 'sem extensão'}").`);
+    if (x.tipo === 'broll' && x.modo !== 'tela_cheia') add(`${c}.modo`, 'valor', `\`${c}\`: B-roll só entra em "tela_cheia" (D16).`);
+    if (x.tipo === 'broll' && x.movimento !== undefined) add(`${c}.movimento`, 'valor', `\`${c}\`: "movimento" só vale para print.`);
+    if (x.modo === 'tela_cheia' && x.zona !== undefined) add(`${c}.zona`, 'valor', `\`${c}\`: "zona" só vale para o card sobreposto.`);
+    extras.push({ ...x, caminho, quadros });
+  });
+
+  // Sobreposições que merecem aviso (não impedem a montagem).
+  const comRastreamento = eventos.filter((e) => e.usaRastreamento && e.camadaFinal !== 'camera');
+  const cameras = eventos.filter((e) => e.camadaFinal === 'camera');
+  for (const e of comRastreamento) {
+    for (const k of cameras) {
+      if (e.quadros[0] < k.quadros[1] && k.quadros[0] < e.quadros[1]) {
+        avisos.push({
+          codigo: 'rastreamento-sob-camera',
+          mensagem: `${e.id} segue o rosto durante o punch-in ${k.id}: o rosto da edição não inclui o zoom e o bloco pode sair deslocado.`,
+          dica: 'Tire a sobreposição (mova um dos dois).',
+          detalhes: { evento: e.id, camera: k.id },
+        });
+      }
+    }
+    for (const x of extras.filter((y) => y.modo === 'tela_cheia')) {
+      if (e.quadros[0] < x.quadros[1] && x.quadros[0] < e.quadros[1]) {
+        avisos.push({
+          codigo: 'rastreamento-sob-extra',
+          mensagem: `${e.id} segue o rosto durante o extra em tela cheia ${x.id}, que esconde a pessoa: o bloco cai no fallback.`,
+          detalhes: { evento: e.id, extra: x.id },
+        });
+      }
+    }
+  }
+  for (let a = 0; a < cameras.length; a++) {
+    for (let b = a + 1; b < cameras.length; b++) {
+      const x = cameras[a]!;
+      const y = cameras[b]!;
+      if (x.quadros[0] < y.quadros[1] && y.quadros[0] < x.quadros[1]) {
+        add(`eventos`, 'intervalo', `Os blocos de câmera ${x.id} e ${y.id} se sobrepõem: só um punch-in por vez.`);
+      }
+    }
+  }
+  for (let a = 0; a < extras.length; a++) {
+    for (let b = a + 1; b < extras.length; b++) {
+      const x = extras[a]!;
+      const y = extras[b]!;
+      if (x.quadros[0] < y.quadros[1] && y.quadros[0] < x.quadros[1]) add('extras', 'intervalo', `Os extras ${x.id} e ${y.id} se sobrepõem.`);
+    }
+  }
+
+  if (problemas.length) return { problemas, avisos, plano: null };
+  return {
+    problemas,
+    avisos,
+    plano: { decupagem: dec, eventos, extras, legenda: dec.legenda?.ativa !== false, estilo: dec.estilo ?? 'dinamico-creator' },
+  };
+}
+
+export function erroDecupagemInvalida(arquivo: string, problemas: Problema[]): ErroSeuEditor {
+  const n = problemas.length;
+  return new ErroSeuEditor(
+    'decupagem-invalida',
+    `O plano "${basename(arquivo)}" tem ${n === 1 ? 'um problema' : `${n} problemas`}:\n` + problemas.map((p) => `- ${p.mensagem}`).join('\n'),
+    {
+      dica: 'Corrija o decupagem.json e rode `seueditor compor` de novo. Contrato: .motor/motion/decupagem.schema.json.',
+      detalhes: { arquivo, problemas },
+    },
+  );
+}
+
+// ------------------------------------------------------------ plano.md
+
+const NOME_NIVEL: Record<Nivel, string> = { 1: 'catálogo', 2: 'cópia editável', 3: 'cena sob medida' };
+
+function valorCurto(v: unknown): string {
+  const s = Array.isArray(v) ? v.join(' · ') : typeof v === 'string' ? v : JSON.stringify(v);
+  return s.replace(/\|/g, '\\|').replace(/\n/g, ' · ');
+}
+
+/** `plano.md` legível, gerado a partir do plano resolvido (determinístico). */
+export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; duracaoS: number }): string {
+  const d = plano.decupagem;
+  type Linha = { q: number; texto: string };
+  const linhas: Linha[] = [];
+  const t = (q: number) => (q / FPS).toFixed(2).replace('.', ',');
+  for (const e of plano.eventos) {
+    const nome = e.def ? `\`${e.def.id}\`` : `cena \`${e.cena}\``;
+    const params = Object.entries(e.parametros)
+      .map(([k, v]) => `${k}: ${valorCurto(v)}`)
+      .join('; ');
+    const extra = [e.fala ? `“${e.fala.replace(/\|/g, '\\|')}”` : '', e.nota ? e.nota.replace(/\|/g, '\\|') : ''].filter(Boolean).join(' — ');
+    linhas.push({
+      q: e.quadros[0],
+      texto: `| ${t(e.quadros[0])}–${t(e.quadros[1])} | ${e.id} | ${e.tipo_momento} | ${nome} (nível ${e.nivel}: ${NOME_NIVEL[e.nivel]}) | ${e.zonaFinal} | ${params || '—'} | ${extra || '—'} |`,
+    });
+  }
+  for (const x of plano.extras) {
+    const como = x.tipo === 'broll' ? 'B-roll em tela cheia, sem o áudio original' : x.modo === 'tela_cheia' ? `print em tela cheia${x.movimento === 'nenhum' ? '' : ', zoom lento'}` : `print em card (${x.zona ?? 'terco-superior'})`;
+    linhas.push({
+      q: x.quadros[0],
+      texto: `| ${t(x.quadros[0])}–${t(x.quadros[1])} | ${x.id} | extra | ${como} | ${x.modo === 'tela_cheia' ? 'tela-cheia' : x.zona ?? 'terco-superior'} | arquivo: ${x.arquivo.replace(/\|/g, '\\|')} | ${(x.descricao ?? '—').replace(/\|/g, '\\|')} |`,
+    });
+  }
+  linhas.sort((a, b) => a.q - b.q);
+  return [
+    `# Plano editorial · ${info.projeto}`,
+    '',
+    '> Gerado por `seueditor compor` a partir do `decupagem.json`. Não edite este arquivo: mude o json e componha de novo.',
+    '',
+    ...(d.resumo ? [d.resumo, ''] : []),
+    `- Duração da edição: ${t(noQuadro(info.duracaoS))} s`,
+    `- Estilo: ${plano.estilo}`,
+    `- Legenda: ${plano.legenda ? 'palavra-ativa, desviando dos blocos e do rosto' : 'desligada'}`,
+    `- ${plano.eventos.length} evento(s) e ${plano.extras.length} extra(s)`,
+    '',
+    '| Tempo (s) | Id | Momento | Bloco | Zona | Parâmetros | Fala / nota |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...linhas.map((l) => l.texto),
+    '',
+  ].join('\n');
+}

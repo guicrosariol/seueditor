@@ -1,0 +1,106 @@
+{
+  "$schema": "../../pacote/motion/decupagem.schema.json",
+  "versao": 1,
+  "projeto": "2026-12-05-img-8415",
+  "estilo": "dinamico-creator",
+  "resumo": "Plano escrito à mão para o IMG_8415 (T16): o criador mostra o formato de vídeo explicado em tempo real com dois exemplos (corretor de imóveis e médico) e fecha com CTA.",
+  "legenda": { "ativa": true },
+  "eventos": [
+    {
+      "id": "e01-gancho", "tipo_momento": "gancho", "inicio": 0.1, "fim": 2.6,
+      "bloco": "gancho-cinetico", "nivel": 1, "zona": null,
+      "parametros": { "texto": "ESSE FORMATO VAI TOMAR SUA TELA", "destaque": "SUA TELA" },
+      "fala": "Esse novo formato de conteúdo 2.0", "nota": "Promessa do vídeo logo no primeiro segundo."
+    },
+    {
+      "id": "e02-punch-suave", "tipo_momento": "enquadramento", "inicio": 5.9, "fim": 8.0,
+      "bloco": "punch-in-olhos", "nivel": 1, "zona": null,
+      "parametros": { "modo": "suave", "intensidade": "estilo" },
+      "fala": "Repare que eu falo e a explicação vai ser montada"
+    },
+    {
+      "id": "e03-tempo-real", "tipo_momento": "enfase_palavra", "inicio": 8.4, "fim": 10.0,
+      "bloco": "enfase-palavra", "nivel": 1, "zona": null,
+      "parametros": { "palavra": "TEMPO REAL", "apoio": "montado enquanto eu falo" },
+      "fala": "em tempo real"
+    },
+    {
+      "id": "e04-punch-seco", "tipo_momento": "virada", "inicio": 12.1, "fim": 13.5,
+      "bloco": "punch-in-olhos", "nivel": 1, "zona": null,
+      "parametros": { "modo": "seco" },
+      "fala": "Por quê? Porque um minuto"
+    },
+    {
+      "id": "e05-custo", "tipo_momento": "numero_dado", "inicio": 14.6, "fim": 17.4,
+      "bloco": "card-numero", "nivel": 2, "zona": null,
+      "parametros": { "valor": 10000, "prefixo": "R$", "sufixo": "+", "rotulo": "por minuto de animação" },
+      "fala": "custava milhares de reais para um motion design", "nota": "Nível 2: cópia editável (usada na medida do critério 3)."
+    },
+    {
+      "id": "e06-ia-faz", "tipo_momento": "gancho", "inicio": 18.0, "fim": 20.4,
+      "bloco": "texto-atras-pessoa", "nivel": 1, "zona": null,
+      "parametros": { "texto": "A IA FAZ", "cor": "acento" },
+      "fala": "E hoje, a IA faz. Quer ver?", "nota": "Texto atrás da pessoa (máscara): virada do vídeo."
+    },
+    {
+      "id": "e07-aurora", "tipo_momento": "lista_passos", "inicio": 28.3, "fim": 34.1,
+      "bloco": "lista-progressiva", "nivel": 1, "zona": null,
+      "parametros": { "titulo": "Residencial Aurora", "itens": ["4 min a pé do metrô", "72 m² de suíte", "Varanda gourmet"] },
+      "fala": "Há 4 minutos a pé do metrô. Por dentro, 72 metros quadrados..."
+    },
+    {
+      "id": "e08-preco", "tipo_momento": "numero_dado", "inicio": 35.2, "fim": 37.8,
+      "bloco": "card-numero", "nivel": 1, "zona": null,
+      "parametros": { "valor": 1100000, "prefixo": "R$", "rotulo": "a partir de" },
+      "fala": "A partir de 1 milhão e 100"
+    },
+    {
+      "id": "e09-botox", "tipo_momento": "comparacao", "inicio": 39.6, "fim": 43.8,
+      "bloco": "antes-depois", "nivel": 1, "zona": null,
+      "parametros": { "rotulo_antes": "MITO", "texto_antes": "Botox preenche rugas", "rotulo_depois": "VERDADE", "texto_depois": "Relaxa o músculo" },
+      "fala": "Botox não preenche rugas. Ele relaxa o músculo que faz a ruga."
+    },
+    {
+      "id": "e10-frontal", "tipo_momento": "enfase_palavra", "inicio": 44.2, "fim": 47.4,
+      "bloco": "callout-rosto", "nivel": 1, "zona": null,
+      "parametros": { "texto": "MÚSCULO FRONTAL" },
+      "fala": "Na testa, o frontal faz a linha horizontal", "nota": "Callout preso ao rosto."
+    },
+    {
+      "id": "e11-onze", "tipo_momento": "overlay_ambiente", "inicio": 48.7, "fim": 51.4,
+      "bloco": "spotlight-rosto", "nivel": 1, "zona": null,
+      "parametros": { "intensidade": "media" },
+      "fala": "O conjugador faz o famoso 11"
+    },
+    {
+      "id": "e12-flash", "tipo_momento": "transicao", "inicio": 51.8, "fim": 52.3,
+      "bloco": "flash-transicao", "nivel": 1, "zona": null,
+      "parametros": { "tom": "claro" },
+      "nota": "Flash no corte de 52,0 s, antes do fechamento."
+    },
+    {
+      "id": "e13-selo", "tipo_momento": "prova_social", "inicio": 52.4, "fim": 54.1,
+      "bloco": null, "nivel": 3, "cena": "cenas/selo-editado.html", "camada": "sobreposto", "zona": "terco-superior",
+      "parametros": { "texto": "EDITADO POR IA", "detalhe": "sem abrir o editor" },
+      "fala": "Eu só gravei e a IA editou tudo.", "nota": "Cena sob medida (nível 3)."
+    },
+    {
+      "id": "e14-cta", "tipo_momento": "cta", "inicio": 55.0, "fim": 58.8,
+      "bloco": "cta-arroba", "nivel": 1, "zona": "terco-superior",
+      "parametros": { "chamada": "Toque em Saiba Mais", "arroba": "@seueditor", "botao": "SAIBA MAIS" },
+      "fala": "toque em Saiba Mais", "nota": "No terço superior: o rosto fica baixo no quadro e a zona padrão cobriria os olhos."
+    }
+  ],
+  "extras": [
+    {
+      "id": "x01-print", "tipo": "print", "arquivo": "extras/print-aurora.png", "inicio": 22.3, "fim": 24.3,
+      "modo": "sobreposto", "zona": "terco-superior",
+      "descricao": "Anúncio do Residencial Aurora: prédio, Pinheiros, 18 andares, 72 m², R$ 1,1 mi."
+    },
+    {
+      "id": "x02-broll", "tipo": "broll", "arquivo": "extras/broll-apartamento.mp4", "inicio": 24.3, "fim": 26.9,
+      "modo": "tela_cheia", "midia_inicio": 0.5,
+      "descricao": "Apartamento reformado (outro vídeo do corpus), com o áudio original descartado."
+    }
+  ]
+}
