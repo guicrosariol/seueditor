@@ -48,6 +48,10 @@ runtime/whisper/whisper-cli                              whisper.cpp com Metal e
 runtime/modelos/ggml-large-v3-turbo-q5_0.bin             modelo de transcrição
 runtime/hyperframes/node_modules/hyperframes/...         HyperFrames (npm ci com o package-lock de instalador/hyperframes/)
 runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell   Chrome headless fixado pelo HyperFrames
+runtime/mediapipe/node_modules/@mediapipe/tasks-vision/  MediaPipe Tasks Vision 1.2.3 (JS + WASM; npm ci com o package-lock de instalador/mediapipe/)
+runtime/mediapipe/modelos/face_landmarker.task           modelos do rastreamento (T09; bucket oficial do MediaPipe, SHA-256 fixado)
+runtime/mediapipe/modelos/selfie_segmenter.tflite
+runtime/mediapipe/modelos/blaze_face_short_range.tflite
 runtime/.instalado/<componente>                          marcas de instalação (versão + checksum)
 ```
 
@@ -226,6 +230,41 @@ Monta o áudio editado com o ffmpeg do motor (`atrim` + `afade` de 10 ms + `conc
 Detalhes em `testes/saidas/t08/` (fora do git). Com o Dinâmico (400/120 ms) e as decisões do agente: clipe-01 67,64 → 57,57 s, clipe-02 36,83 → 33,93 s, clipe-03 25,67 → 15,40 s; total 130,13 → 106,90 s em 31 trechos. 62 bordas de corte, 61 abaixo do limiar; a outra é o retake marcado pelo agente, sem pausa entre "explicação" e a 1ª tentativa (vale de −38 dB, 17 dB abaixo da fala). Re-transcrição: 301/310 palavras iguais, nenhuma faltando nem sobrando; as 9 trocas são variação do reconhecimento ("Repare"/"Repara", "18"/"Dezoito", "EA"/"IA", "com"/"como"). `silencio_min_ms` 400 / 600 / 1000 → 106,90 / 110,13 / 112,87 s.
 
 **O whisper apaga repetições e hesitações**: no texto do T07 não há nenhum retake. A energia mostrou duas ilhas sem palavra no clipe-01: uma é respiração (−34 dB) e a outra é "Se você quer", que o whisper pôs 0,6 s depois. Mas a re-transcrição do áudio editado ouviu "vai aparecendo," entre "explicação" e a pausa, antes de "vai ser montada": era um retake que a transcrição tinha apagado, comprimindo as palavras vizinhas 1 s para trás. O script não o achou: as palavras deslocadas cobriram a ilha. O agente o marcou com `cortes adicionar --manter-palavras`. Por isso o `conferir` é parte do fluxo e não só um teste: as palavras sobrando apontam retakes engolidos.
+
+## Rastreamento de rosto e máscara (T09)
+
+```sh
+seueditor rastrear --projeto <p> [--clipe clipe-NN] [--refazer] [--debug [--saida <pasta>]] [--delegate cpu|gpu] [--json]
+```
+
+Para cada clipe normalizado: o ffmpeg do motor decodifica todos os quadros em JPEG 540×960 (temporários, em `trabalho/rastreamento/clipe-NN/quadros/`, apagados no fim); um servidor HTTP efêmero em `127.0.0.1` (porta aleatória, `node:http`) serve `rastreamento/pagina.html` + `rastreador.js`, o `@mediapipe/tasks-vision` e os modelos do motor e os quadros; o Chrome headless do motor (puppeteer-core que vem com o HyperFrames, aberto por `abrirChrome()` do `motor.ts`, com `--host-resolver-rules` que derruba qualquer host fora de 127.0.0.1) roda:
+
+- **Máscara**: Selfie Segmenter em todos os quadros (30 fps). A página reduz a confiança para 270×480, faz média temporal [1, 2, 1]/4 centrada e box blur 3×3 duas vezes e manda em RLE por POST; o Node decodifica e passa, em streaming, ao stdin de um ffmpeg que amplia (bicúbico), aplica o limiar suave 0,35–0,65, `gblur` sigma 1,5 e grava `rastreamento/clipe-NN.mascara.mp4` (contrato 2.6).
+- **Rosto**: Face Landmarker + BlazeFace (só para a confiança) a cada 3 quadros. As medidas cruas (caixa da malha, olhos, nariz, boca, queixo, testa, caixas dos olhos e da boca, rotação da matriz facial) vão para `trabalho/rastreamento/clipe-NN.bruto.json`; `rastreamento.ts` preenche lacunas de até 0,5 s, suaviza com One Euro bidirecional (minCutoff 0,6 Hz, beta 6; ângulos com a velocidade ÷ 100), deriva as zonas e grava `rastreamento/clipe-NN.rosto.json` (contrato 2.5).
+
+`projeto.json` ganha `clipes[].rastreamento`: `{ estado, rosto, mascara, amostragemHz, fpsMascara, quadros, modelos, fracaoComRosto, tempoS, tempos: { extracaoS, inicioS, mascaraS, rostoS, totalS }, rastreadoEm }` (ou `{ estado: 'falhou', erro }`). Clipe já rastreado com a mesma versão do MediaPipe é pulado (`ja-pronto`), salvo com `--refazer`. Erros: `projeto-ausente`, `clipe-inexistente`, `argumento-invalido` (saída 2); `clipe-nao-normalizado`, `binario-ausente` (motor sem Chrome/MediaPipe), `falha-extrair-quadros`, `falha-rastreamento`, `falha-codificar-mascara`, `falha-debug`, `rosto-invalido` (saída 1). Aviso: `pouco-rosto` (rosto em menos de 50% das amostras).
+
+**`--debug`** (padrão `trabalho/rastreamento/debug/`): `clipe-NN.rosto-debug.mp4` (540×960, caixas com `drawbox` + `sendcmd`, posicionadas quadro a quadro por `amostraEm`, como um consumidor veria: malha em verde, zona do rosto em amarelo, zonas dos olhos em ciano e da boca em azul, olhos em vermelho, centro dos olhos em branco, pessoa em magenta; quadrado no canto: verde = detectado, laranja = interpolado, vermelho = sem rosto), `clipe-NN.mascara-debug.mp4` (recorte sobre verde-limão ao lado da matte) e folhas 4×3 de 12 quadros espaçados de cada um (`*-folha.png`).
+
+Exports para T15/T16/T18: `rostoEm`, `amostraEm`, `lerRosto`, `validarRosto`, `montarAmostras`, `derivarZonas`, `suavizarSerie`, `FiltroOneEuro`, `quadrosAmostrados`, `resumir`, constantes `PARAMETROS_ONE_EURO`, `MARGENS_ZONAS`, `MAX_LACUNA_S`, `AMOSTRAGEM_HZ` (`rastreamento.ts`, puro); `rastrearVideo`, `renderDebug`, `filtroMascara`, `decodificarRle` (`rastreador.ts`); `lerRostoDoClipe` (`comandos/rastrear.ts`). Medição de tremor: `node ferramentas/medir-rastreamento.ts <rosto.json> <medidas.json> [minCutoff beta]`.
+
+### Escolhas e medição (corpus, Apple M4, motor de dev)
+
+- **CPU, não GPU**: no chrome-headless-shell o GPU delegate roda sobre WebGL por software (SwiftShader). 10 s de vídeo (máscara a 30 fps + rosto a 10 fps): CPU 3,4 s; GPU 18,8 s; GPU com `--enable-gpu --use-angle=metal` 11,4 s. Os resultados batem (mesmos landmarks a ±0,001). `--delegate gpu` existe só para medir de novo.
+- **Interceptação de requisições do Puppeteer: não.** Ela passa cada corpo pelo protocolo de depuração e dobrava o tempo da máscara; a rede fica cortada por `--host-resolver-rules`. Pelo mesmo motivo a máscara viaja em RLE (~20× menor).
+- **Máscara a 30 fps direto** (e não 10 fps interpolado): o Selfie Segmenter custa ~5 ms por quadro 540×960, então cabe no tempo e não deixa fantasma em mãos rápidas.
+- **Confiança**: o Face Landmarker não expõe score; ela vem do BlazeFace (mesmo detector que o Landmarker usa por dentro), casado pela sobreposição com a caixa da malha.
+- **Tempo** (`seueditor rastrear --refazer`, sem `--debug`; a máscara inclui a codificação H.264 em paralelo):
+
+  | Clipe | Duração | Decodificar | Máscara (30 fps) | Rosto (10 Hz) | Total | Total / duração |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | clipe-01 (iPhone) | 67,6 s | 2,2 s | 21,2 s | 8,2 s | 32,1 s | 0,47× |
+  | clipe-02 (iPhone) | 36,8 s | 1,7 s | 12,2 s | 4,5 s | 19,3 s | 0,52× |
+  | clipe-03 (WhatsApp) | 25,7 s | 0,7 s | 7,9 s | 3,1 s | 12,0 s | 0,47× |
+
+  Por minuto de vídeo: **máscara ~19 s, rosto ~7,3 s, total ~29 s** (abrir o Chrome e carregar os modelos: 0,3 s). O `--debug` soma ~10–20 s por clipe.
+- **Tremor** (`ferramentas/medir-rastreamento.ts`, centro dos olhos em px de 1080×1920): segunda diferença mediana a 10 Hz cru → suavizado: 6,9 → 2,7 (clipe-01), 4,0 → 1,6 (clipe-02), 6,3 → 2,9 (clipe-03). Na janela de 2 s mais parada de cada clipe, o desvio em torno da reta cai de 5,7 → 3,2 px, 3,1 → 2,2 px e 7,5 → 6,0 px (o clipe-03 não tem trecho realmente parado: a janela anda 49 px), e o deslocamento quadro a quadro consultado a 30 fps é de 0,42 / 0,44 / 0,82 px em média (máximo 1,3 / 1,0 / 1,8 px). Desvio médio suavizado × cru: 4–6 px. minCutoff menor (0,3) treme menos mas achata movimento (desvio 8,8 px); maior (1–1,5) segue mais e treme mais.
+- **Máscara**: variação média entre quadros seguidos (diferença absoluta da matte em 270×480, escala 0–255): 1,1 / 0,5 / 1,1 (p95 3,2 / 1,4 / 3,1); os picos (até 51) são o movimento de câmera do 1º segundo do clipe-01. As folhas mostram silhueta limpa (cabelo com contorno suave, sem buracos no tronco) nos três clipes, inclusive no do WhatsApp; o ponto fraco são mãos rápidas ou na borda do quadro (dedos cortados ou meio transparentes por alguns quadros, ex. clipe-01 aos ~11 s e clipe-03 aos ~4 s, com as mãos junto às orelhas).
 
 ## Estilos (T02)
 

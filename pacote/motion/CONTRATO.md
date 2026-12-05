@@ -203,54 +203,69 @@ Nada de cor, fonte ou duração escrita à mão fora do fallback: é isso que fa
 - Regras do HyperFrames: sem `Date.now()`, `Math.random()` sem semente, `setTimeout`/`requestAnimationFrame`, rede (`fetch`) ou `repeat: -1`; não anime `display`/`visibility` de um `.clip`; não ponha `transform` no CSS de um elemento que o GSAP transforma; sem `play()`/`pause()` em mídia.
 - Para consultar o rosto no tempo local `tl`: `SeuEditor.rostoEm(inicio_s + tl)`. Para ler o tempo atual dentro de uma animação, use `onUpdate` da própria timeline (`tl.time()`).
 
-### 2.5 `rosto.json` (formato provisório; produzido pelo T09)
+### 2.5 `rosto.json` (produzido pelo T09; formato da v1)
 
-MediaPipe Face Landmarker no Chrome headless, ~10 amostras/s, interpoladas e suavizadas (D18). Um arquivo por clipe, em `projetos/<p>/rastreamento/clipe-NN.rosto.json`, com tempo do clipe normalizado:
+MediaPipe Face Landmarker (malha de 478 pontos) no Chrome headless do motor, a cada 3 quadros (10 amostras/s em 30 fps), com lacunas curtas interpoladas e suavização One Euro bidirecional (D18). Um arquivo por clipe, em `projetos/<p>/rastreamento/clipe-NN.rosto.json`, no tempo do clipe normalizado. Gerado por `seueditor rastrear` (detalhes e medições em `scripts/LEIAME.md`, T09):
 
 ```jsonc
 {
   "versao": 1,
   "clipe": "clipe-01",
   "quadro": { "largura": 1080, "altura": 1920 },
-  "duracao_s": 67.635,
+  "duracao_s": 67.633,                 // quadros / fps
+  "fps": 30, "quadros": 2029,          // do clipe normalizado
   "amostragem_hz": 10,
-  "modelo": { "rosto": "face_landmarker", "mascara": "selfie_segmenter" },
-  "suavizacao": { "metodo": "one-euro", "parametros": {} },   // livre, documentado pelo T09
+  "modelo": { "rosto": "face_landmarker", "mascara": "selfie_segmenter", "detector": "blaze_face_short_range",
+              "tasksVision": "1.2.3", "delegate": "CPU" },
+  "suavizacao": { "metodo": "one-euro-bidirecional",
+                  "parametros": { "minCutoff": 0.6, "beta": 6, "dCutoff": 1, "escalaAngulos": 100 }, "maxLacuna_s": 0.5 },
+  "zonas": { "margens": { ... } },     // margens usadas nas zonas (abaixo)
+  "mascara": { "arquivo": "clipe-01.mascara.mp4", "fps": 30, "largura": 1080, "altura": 1920 },   // null sem máscara
+  "resumo": { "amostras": 677, "detectadas": 676, "interpoladas": 0, "fracaoComRosto": 0.999,
+              "uniaoZonaRosto": { "x", "y", "w", "h" }, "caixaMediana": { "x", "y", "w", "h" } },
   "amostras": [
     {
-      "t": 0.0,                        // segundos
-      "detectado": true,               // false: sem rosto (os campos abaixo vêm null)
-      "confianca": 0.97,
-      "interpolado": false,            // true: amostra preenchida entre detecções
-      "caixa": { "x": 0.31, "y": 0.22, "w": 0.38, "h": 0.24 },   // canto superior esquerdo + tamanho
+      "t": 0.0,                        // segundos = quadro / fps (quadros 0, 3, 6...)
+      "detectado": true,               // false: sem rosto (confianca, caixa, olhos, pontos, rotacao e zonas vêm null)
+      "confianca": 0.97,               // score do detector BlazeFace; null se só a malha seguiu o rosto
+      "interpolado": false,            // true: lacuna de até 0,5 s preenchida entre duas detecções
+      "caixa": { "x": 0.31, "y": 0.22, "w": 0.38, "h": 0.24 },   // caixa da malha: do meio da testa ao queixo, sem cabelo
       "olhos": {
-        "esquerdo": { "x": 0.42, "y": 0.31 },   // esquerdo NA IMAGEM (menor x)
+        "esquerdo": { "x": 0.42, "y": 0.31 },   // esquerdo NA IMAGEM (menor x); centro do contorno do olho
         "direito":  { "x": 0.58, "y": 0.31 },
         "centro":   { "x": 0.50, "y": 0.31 }    // alvo do punch-in (D18)
       },
       "pontos": {
-        "nariz": { "x": 0.50, "y": 0.36 },
-        "boca":  { "x": 0.50, "y": 0.41 },
+        "nariz": { "x": 0.50, "y": 0.36 },      // ponta do nariz
+        "boca":  { "x": 0.50, "y": 0.41 },      // meio dos lábios
         "queixo":{ "x": 0.50, "y": 0.46 },
-        "testa": { "x": 0.50, "y": 0.24 }
+        "testa": { "x": 0.50, "y": 0.24 }       // topo da malha (meio da testa)
       },
-      "rotacao": { "yaw": -4.0, "pitch": 2.5, "roll": 1.0 },      // graus
-      "pessoa": { "caixa": { "x": 0.12, "y": 0.18, "w": 0.76, "h": 0.82 } }  // da máscara; null sem pessoa
+      "rotacao": { "yaw": -4.0, "pitch": 2.5, "roll": 1.0 },      // graus, convenção abaixo
+      "zonas": {                                 // zonas proibidas para legenda e gráficos (T13, T15, T18)
+        "rosto": { "x", "y", "w", "h" },         // caixa expandida: +18% de w nos lados, +40% de h em cima (cabelo), +12% embaixo
+        "olhos": { "x", "y", "w", "h" },         // olhos e sobrancelhas, com folga
+        "boca":  { "x", "y", "w", "h" }
+      },
+      "pessoa": { "caixa": { "x": 0.12, "y": 0.18, "w": 0.76, "h": 0.82 } }  // da máscara no mesmo quadro (pixels ≥ 0,5); null sem pessoa ou sem máscara
     }
   ]
 }
 ```
 
-- Todas as coordenadas são **normalizadas 0–1** no quadro 1080×1920 do vídeo normalizado (multiplique por 1080 e 1920 para px). `y` cresce para baixo.
-- Amostras em ordem crescente de `t`, com passo ~0,1 s, cobrindo o clipe todo.
+- Todas as coordenadas são **normalizadas 0–1** no quadro do vídeo normalizado (multiplique por 1080 e 1920 para px). `y` cresce para baixo. Caixas e zonas ficam dentro do quadro (cortadas na borda); pontos podem sair um pouco dele.
+- Amostras em ordem crescente de `t`, com passo de 0,1 s, cobrindo o clipe todo (a última é a do último múltiplo de 3 quadros).
+- `pessoa` não depende do rosto: vem preenchida mesmo com `detectado: false`.
+- **Rotação** (imagem não espelhada; conferida no corpus contra a posição do nariz e a linha dos olhos, correlação ≥ 0,92): `yaw > 0` rosto virado para a direita da imagem; `pitch > 0` rosto virado para cima; `roll > 0` cabeça inclinada no sentido horário na imagem. É aproximada (matriz de transformação facial do MediaPipe).
+- **Consulta no tempo**: `rostoEm(rosto, t)` / `amostraEm(rosto, t)` em `scripts/rastreamento.ts` (Node, T15/T16) e `SeuEditor.rostoEm(t)` no bloco: interpolação linear entre as duas amostras vizinhas; se só uma delas tem rosto, vale a mais próxima; fora do intervalo, a amostra da ponta. Leitura com validação: `lerRosto(arquivo)` (erro `rosto-invalido`); `validarRosto(dados)` lista os problemas.
 
 **Rosto da edição.** O bloco nunca lê o arquivo por clipe. O compositor (T15) junta os clipes, aplica os cortes (tempo da composição) e as transformações de câmera (punch-in/zoom: coordenadas **na tela**, depois da transformação) e injeta o resultado no `index.html`, no mesmo formato, com `"clipe": null` e `"origem": [{ "clipe", "inicio_s", "fim_s", "deslocamento_s" }]`, dentro de `<script type="application/json" id="seueditor-rosto">` (o HyperFrames não deixa usar rede). Nos trechos de B-roll ou tela cheia sem a pessoa, as amostras vêm com `detectado: false`.
 
 `SeuEditor.rostoEm(t)` devolve a amostra interpolada no instante `t` da composição, ou `null` sem rosto.
 
-### 2.6 Máscara da pessoa (formato provisório; T09 e T15)
+### 2.6 Máscara da pessoa (T09; montagem na edição: T15)
 
-- **T09**, por clipe: `projetos/<p>/rastreamento/clipe-NN.mascara.mp4`, matte em tons de cinza (branco = pessoa, preto = fundo; luma = alfa), 1080×1920, 30 fps CFR, mesmos quadros e duração do `normalizados/clipe-NN.mp4`, H.264 `yuv420p` full range, sem áudio. MediaPipe Selfie Segmenter, ~10 fps, interpolado e suavizado.
+- **T09**, por clipe: `projetos/<p>/rastreamento/clipe-NN.mascara.mp4`, matte em tons de cinza (branco = pessoa, preto = fundo; luma = alfa), 1080×1920, 30 fps CFR, **os mesmos quadros** do `normalizados/clipe-NN.mp4` (contagem conferida no corpus), H.264 `yuv420p` faixa cheia (`color_range=pc`; o ffprobe mostra `yuvj420p`), sem áudio. MediaPipe Selfie Segmenter em **todos os quadros** (30 fps, sem interpolação no tempo: coube no tempo), com média temporal [1, 2, 1]/4 centrada, desfoque leve, limiar suave (confiança 0,35 → 0, 0,65 → 1, rampa linear) aplicado depois de ampliar e borda com `gblur` sigma 1,5. Para ler como alfa no ffmpeg: `scale=in_range=full:out_range=full,format=gray` e `alphamerge`.
 - **T15**, para a edição: aplica os mesmos cortes e transformações de câmera e gera `assets/pessoa.webm`: o vídeo editado com a matte como canal alfa (VP9 `yuva420p`), o **recorte da pessoa** alinhado à composição.
 - Um bloco com `usa_rastreamento: "mascara"` desenha só o que fica **atrás** da pessoa. O compositor monta logo acima dele (`z-index` maior), no mesmo intervalo, o recorte:
 
@@ -305,3 +320,4 @@ Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t)`. Área ú
 - **GSAP offline**: o `index.html` carrega `assets/gsap.min.js` (cópia local), que o T15 copia de `.motor/runtime/hyperframes/node_modules/hyperframes/dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js` (o HyperFrames 0.10.15 já traz o GSAP 3.15.0 embutido; T05).
 - ~~`getVariables()` por instância~~: resolvido no T05. Dentro do script do bloco, `window.__hyperframes.getVariables()` devolve os valores daquela instância (padrões + `data-variable-values`), inclusive com duas instâncias do mesmo bloco ao mesmo tempo. O atributo `data-composition-variables` some da raiz montada, por isso o ajudante recebe os valores como argumento (2.3).
 - ~~Alfa do WebM~~: resolvido no T05 (2.6).
+- ~~Formato do `rosto.json` e da máscara~~: fixado no T09 (2.5, 2.6). Mudou em relação ao provisório do T03: campos `fps`, `quadros`, `mascara`, `resumo`, `zonas` (por amostra e margens no topo) e `geradoEm`; `modelo` ganhou `detector`, `tasksVision` e `delegate`; com `detectado: false`, `confianca` e `zonas` também vêm `null`, e `pessoa` continua preenchida; a máscara sai a 30 fps direto (não 10 fps interpolado). O ajudante `SeuEditor.rostoEm` passou a usar a vizinha mais próxima quando só uma tem rosto (igual a `scripts/rastreamento.ts`).

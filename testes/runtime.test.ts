@@ -25,6 +25,7 @@ import type { ResultadoVerificacao } from '../pacote/scripts/comandos/motor.ts';
 import {
   CAMINHOS_RECURSOS,
   CAMINHOS_RUNTIME,
+  MODELOS_MEDIAPIPE,
   TAMANHO_MODELO,
   VERSOES_ESPERADAS,
   ambienteHyperframes,
@@ -67,6 +68,18 @@ function criarMotorFalso(pasta: string, opcoes: { sem?: Componente[]; versoes?: 
   const hf = join(runtime, ...CAMINHOS_RECURSOS.hyperframes);
   escrever(hf, '#!/usr/bin/env node\n');
   escrever(join(dirname(dirname(hf)), 'package.json'), JSON.stringify({ version: VERSOES_ESPERADAS.hyperframes }));
+  // MediaPipe: pacote npm (bundle, WASM, package.json) e modelos esparsos com o tamanho fixado
+  const mp = join(runtime, ...CAMINHOS_RECURSOS.mediapipe);
+  escrever(mp, '');
+  escrever(join(dirname(mp), 'wasm', 'vision_wasm_internal.wasm'), '');
+  escrever(join(dirname(mp), 'package.json'), JSON.stringify({ version: VERSOES_ESPERADAS.mediapipe }));
+  for (const m of Object.values(MODELOS_MEDIAPIPE)) {
+    const arquivo = join(runtime, 'mediapipe', 'modelos', m.arquivo);
+    mkdirSync(dirname(arquivo), { recursive: true });
+    const fdm = openSync(arquivo, 'w');
+    ftruncateSync(fdm, m.bytes);
+    closeSync(fdm);
+  }
   return runtime;
 }
 
@@ -97,7 +110,7 @@ describe('motor verificar (PATH vazio)', () => {
     assert.equal(dados.motor, motor);
     assert.deepEqual(
       dados.componentes.map((c) => c.nome),
-      ['node', 'ffmpeg', 'ffprobe', 'whisper-cli', 'modelo', 'hyperframes', 'chrome'],
+      ['node', 'ffmpeg', 'ffprobe', 'whisper-cli', 'modelo', 'hyperframes', 'chrome', 'mediapipe'],
     );
     for (const c of dados.componentes) {
       assert.equal(c.ok, true, `${c.nome}: ${c.erro}`);
@@ -118,7 +131,7 @@ describe('motor verificar (PATH vazio)', () => {
     const chrome = r.envelope.dados!.componentes.find((c) => c.nome === 'chrome')!;
     assert.equal(chrome.ok, false);
     assert.equal(chrome.erro, 'Não instalado.');
-    assert.equal(r.envelope.dados!.componentes.filter((c) => c.ok).length, 6);
+    assert.equal(r.envelope.dados!.componentes.filter((c) => c.ok).length, 7);
   });
 
   it('acusa versão diferente da fixada', () => {
@@ -202,13 +215,47 @@ describe('versões fixadas', () => {
     assert.equal(variavel('MODELO_NOME'), `${VERSOES_ESPERADAS.modelo}.bin`);
     assert.equal(variavel('HYPERFRAMES_VERSAO'), VERSOES_ESPERADAS.hyperframes);
     assert.equal(variavel('CHROME_VERSAO'), VERSOES_ESPERADAS.chrome);
+    assert.equal(variavel('MEDIAPIPE_VERSAO'), VERSOES_ESPERADAS.mediapipe);
+    assert.equal(variavel('MODELO_ROSTO_NOME'), MODELOS_MEDIAPIPE.rosto.arquivo);
+    assert.equal(variavel('MODELO_MASCARA_NOME'), MODELOS_MEDIAPIPE.mascara.arquivo);
+    assert.equal(variavel('MODELO_DETECTOR_NOME'), MODELOS_MEDIAPIPE.detector.arquivo);
     const whisper = readFileSync(join(RAIZ, 'ferramentas', 'compilar-whisper.sh'), 'utf8');
     assert.match(whisper, new RegExp(`^WHISPER_VERSAO=${VERSOES_ESPERADAS['whisper-cli']}$`, 'm'));
   });
 
   it('todo download do runtime.sh tem SHA-256 fixado', () => {
-    for (const nome of ['NODE_SHA256', 'FFMPEG_SHA256', 'FFPROBE_SHA256', 'MODELO_SHA256']) {
+    for (const nome of [
+      'NODE_SHA256',
+      'FFMPEG_SHA256',
+      'FFPROBE_SHA256',
+      'MODELO_SHA256',
+      'MODELO_ROSTO_SHA256',
+      'MODELO_MASCARA_SHA256',
+      'MODELO_DETECTOR_SHA256',
+    ]) {
       assert.match(variavel(nome) ?? '', /^[0-9a-f]{64}$/, nome);
+    }
+  });
+
+  it('os modelos do MediaPipe vêm do bucket oficial, com versão na URL', () => {
+    assert.equal(variavel('MEDIAPIPE_MODELOS_BASE'), 'https://storage.googleapis.com/mediapipe-models');
+    for (const nome of ['MODELO_ROSTO_URL', 'MODELO_MASCARA_URL', 'MODELO_DETECTOR_URL']) {
+      assert.match(variavel(nome) ?? '', /^\$MEDIAPIPE_MODELOS_BASE\/[a-z_]+\/[a-z_]+\/float16\/\d+\/\$MODELO_[A-Z]+_NOME$/, nome);
+    }
+  });
+
+  it('o package-lock do MediaPipe fixa a versão e só usa o registry do npm', () => {
+    const pasta = join(RAIZ, 'pacote', 'instalador', 'mediapipe');
+    const pkg = JSON.parse(readFileSync(join(pasta, 'package.json'), 'utf8'));
+    assert.equal(pkg.dependencies['@mediapipe/tasks-vision'], VERSOES_ESPERADAS.mediapipe);
+    const lock = JSON.parse(readFileSync(join(pasta, 'package-lock.json'), 'utf8')) as {
+      packages: Record<string, { version?: string; resolved?: string; integrity?: string }>;
+    };
+    assert.equal(lock.packages['node_modules/@mediapipe/tasks-vision']?.version, VERSOES_ESPERADAS.mediapipe);
+    for (const [nome, p] of Object.entries(lock.packages)) {
+      if (!nome) continue;
+      assert.match(p.resolved ?? '', /^https:\/\/registry\.npmjs\.org\//, nome);
+      assert.match(p.integrity ?? '', /^sha512-/, nome);
     }
   });
 

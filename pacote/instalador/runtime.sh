@@ -19,6 +19,8 @@
 #   runtime/hyperframes/node_modules/...        HyperFrames + puppeteer-core (registry.npmjs.org, npm ci)
 #   runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell
 #                                               Chrome headless da versão fixada pelo HyperFrames
+#   runtime/mediapipe/node_modules/@mediapipe/tasks-vision   MediaPipe Tasks Vision (WASM; registry.npmjs.org, npm ci)
+#   runtime/mediapipe/modelos/*.task|*.tflite    modelos de rosto e máscara (storage.googleapis.com/mediapipe-models)
 #
 # Variáveis opcionais:
 #   SEUEDITOR_WHISPER_CLI  caminho do whisper-cli a copiar (padrão: bin/whisper-cli ao lado deste script)
@@ -60,6 +62,22 @@ HYPERFRAMES_VERSAO=0.10.15
 CHROME_VERSAO=158.0.8127.88
 CHROME_URL=https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSAO/mac-arm64/chrome-headless-shell-mac-arm64.zip
 CHROME_SHA256=69320f6869c4defbbdac8b8fa83aef65dc63975e83bbd06899b75dbea5c464b3
+
+# MediaPipe (rastreamento de rosto e máscara da pessoa, T09/D18): o pacote npm
+# @mediapipe/tasks-vision (JS + WASM, fixado em mediapipe/package-lock.json) e
+# três modelos do bucket oficial do MediaPipe, cada um com URL versionada e
+# SHA-256. Rodam dentro do Chrome headless acima, sem rede.
+MEDIAPIPE_VERSAO=1.2.3
+MEDIAPIPE_MODELOS_BASE=https://storage.googleapis.com/mediapipe-models
+MODELO_ROSTO_NOME=face_landmarker.task
+MODELO_ROSTO_URL=$MEDIAPIPE_MODELOS_BASE/face_landmarker/face_landmarker/float16/1/$MODELO_ROSTO_NOME
+MODELO_ROSTO_SHA256=64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+MODELO_MASCARA_NOME=selfie_segmenter.tflite
+MODELO_MASCARA_URL=$MEDIAPIPE_MODELOS_BASE/image_segmenter/selfie_segmenter/float16/1/$MODELO_MASCARA_NOME
+MODELO_MASCARA_SHA256=191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b
+MODELO_DETECTOR_NOME=blaze_face_short_range.tflite
+MODELO_DETECTOR_URL=$MEDIAPIPE_MODELOS_BASE/face_detector/blaze_face_short_range/float16/1/$MODELO_DETECTOR_NOME
+MODELO_DETECTOR_SHA256=b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f
 
 # ------------------------------------------------------------------ pastas
 
@@ -167,9 +185,9 @@ msg "Seu Editor: instalando o motor em $MOTOR"
 NODE_BIN="$RUNTIME/node/bin/node"
 NODE_ID="$NODE_VERSAO $NODE_SHA256"
 if marca_ok node "$NODE_ID" && [ "$("$NODE_BIN" --version 2>/dev/null)" = "$NODE_VERSAO" ]; then
-  msg "[1/6] Node $NODE_VERSAO: já instalado."
+  msg "[1/7] Node $NODE_VERSAO: já instalado."
 else
-  msg "[1/6] Node $NODE_VERSAO"
+  msg "[1/7] Node $NODE_VERSAO"
   exigir_espaco 300 "o Node"
   exigir_rede
   baixar "$NODE_URL" "$BAIXANDO/node.tar.gz" "$NODE_SHA256"
@@ -192,9 +210,9 @@ ff_ok() {
     "$RUNTIME/ffmpeg/ffprobe" -hide_banner -version 2>/dev/null | head -1 | grep -q "^ffprobe version $FFMPEG_VERSAO-"
 }
 if marca_ok ffmpeg "$FF_ID" && ff_ok; then
-  msg "[2/6] ffmpeg $FFMPEG_VERSAO: já instalado."
+  msg "[2/7] ffmpeg $FFMPEG_VERSAO: já instalado."
 else
-  msg "[2/6] ffmpeg $FFMPEG_VERSAO"
+  msg "[2/7] ffmpeg $FFMPEG_VERSAO"
   exigir_espaco 400 "o ffmpeg"
   exigir_rede
   baixar "$FFMPEG_BASE/ffmpeg.zip" "$BAIXANDO/ffmpeg.zip" "$FFMPEG_SHA256"
@@ -218,9 +236,9 @@ WHISPER_ORIGEM=${SEUEDITOR_WHISPER_CLI:-"$AQUI/bin/whisper-cli"}
 WHISPER_DEST="$RUNTIME/whisper/whisper-cli"
 whisper_ok() { "$WHISPER_DEST" --version 2>&1 | grep -q "version: $WHISPER_VERSAO\$"; }
 if [ -f "$WHISPER_DEST" ] && { [ ! -f "$WHISPER_ORIGEM" ] || cmp -s "$WHISPER_ORIGEM" "$WHISPER_DEST"; } && whisper_ok; then
-  msg "[3/6] whisper-cli $WHISPER_VERSAO: já instalado."
+  msg "[3/7] whisper-cli $WHISPER_VERSAO: já instalado."
 else
-  msg "[3/6] whisper-cli $WHISPER_VERSAO"
+  msg "[3/7] whisper-cli $WHISPER_VERSAO"
   [ -f "$WHISPER_ORIGEM" ] ||
     falhar "o whisper-cli não veio no pacote (esperado em $WHISPER_ORIGEM)." \
       "Baixe o ZIP do Seu Editor de novo e refaça a instalação."
@@ -235,9 +253,9 @@ fi
 
 MODELO_DEST="$RUNTIME/modelos/$MODELO_NOME"
 if marca_ok modelo "$MODELO_SHA256" && [ -f "$MODELO_DEST" ] && [ "$(sha256 "$MODELO_DEST")" = "$MODELO_SHA256" ]; then
-  msg "[4/6] Modelo de transcrição: já instalado."
+  msg "[4/7] Modelo de transcrição: já instalado."
 else
-  msg "[4/6] Modelo de transcrição ($MODELO_NOME, ~550 MB)"
+  msg "[4/7] Modelo de transcrição ($MODELO_NOME, ~550 MB)"
   mkdir -p "$RUNTIME/modelos"
   if [ ! -f "$BAIXANDO/$MODELO_NOME" ] && [ ! -f "$BAIXANDO/$MODELO_NOME.parcial" ]; then
     exigir_espaco 1200 "o modelo de transcrição"
@@ -261,9 +279,9 @@ hf_ok() {
     [ "$("$NODE_BIN" -p "require('$HF_DIR/node_modules/hyperframes/package.json').version" 2>/dev/null)" = "$HYPERFRAMES_VERSAO" ]
 }
 if marca_ok hyperframes "$HF_ID" && hf_ok; then
-  msg "[5/6] HyperFrames $HYPERFRAMES_VERSAO: já instalado."
+  msg "[5/7] HyperFrames $HYPERFRAMES_VERSAO: já instalado."
 else
-  msg "[5/6] HyperFrames $HYPERFRAMES_VERSAO (npm)"
+  msg "[5/7] HyperFrames $HYPERFRAMES_VERSAO (npm)"
   exigir_espaco 800 "o HyperFrames"
   exigir_rede
   mkdir -p "$HF_DIR"
@@ -293,12 +311,12 @@ chrome_ok() {
     "$NODE_BIN" "$AQUI/conferir-chrome.ts" "$CHROME_BIN" >/dev/null 2>&1
 }
 if [ -z "$CHROME_SHA256" ]; then
-  msg "[6/6] Chrome headless $CHROME_VERSAO: PENDENTE (fonte do download ainda não aprovada: $CHROME_URL)."
+  msg "[6/7] Chrome headless $CHROME_VERSAO: PENDENTE (fonte do download ainda não aprovada: $CHROME_URL)."
   PENDENTES="$PENDENTES chrome"
 elif marca_ok chrome "$CHROME_ID" && chrome_ok; then
-  msg "[6/6] Chrome headless $CHROME_VERSAO: já instalado."
+  msg "[6/7] Chrome headless $CHROME_VERSAO: já instalado."
 else
-  msg "[6/6] Chrome headless $CHROME_VERSAO"
+  msg "[6/7] Chrome headless $CHROME_VERSAO"
   exigir_espaco 700 "o Chrome headless"
   exigir_rede
   baixar "$CHROME_URL" "$BAIXANDO/chrome-headless-shell.zip" "$CHROME_SHA256"
@@ -311,6 +329,47 @@ else
   chrome_ok || falhar "o Chrome headless instalado não é o build fixado pelo HyperFrames ou não abriu."
   marcar chrome "$CHROME_ID"
   rm -f "$BAIXANDO/chrome-headless-shell.zip"
+fi
+
+# ------------------------------------------------------------------ MediaPipe
+
+MP_DIR="$RUNTIME/mediapipe"
+MP_LOCK="$AQUI/mediapipe/package-lock.json"
+MP_PKG="$AQUI/mediapipe/package.json"
+[ -f "$MP_LOCK" ] && [ -f "$MP_PKG" ] || falhar "faltam os arquivos do MediaPipe no pacote ($AQUI/mediapipe)."
+MP_ID="$MEDIAPIPE_VERSAO $(sha256 "$MP_LOCK") $MODELO_ROSTO_SHA256 $MODELO_MASCARA_SHA256 $MODELO_DETECTOR_SHA256"
+MP_TV="$MP_DIR/node_modules/@mediapipe/tasks-vision"
+mp_ok() {
+  [ -f "$MP_TV/vision_bundle.mjs" ] && [ -f "$MP_TV/wasm/vision_wasm_internal.wasm" ] &&
+    [ "$("$NODE_BIN" -p "require('$MP_TV/package.json').version" 2>/dev/null)" = "$MEDIAPIPE_VERSAO" ] &&
+    [ "$(sha256 "$MP_DIR/modelos/$MODELO_ROSTO_NOME" 2>/dev/null)" = "$MODELO_ROSTO_SHA256" ] &&
+    [ "$(sha256 "$MP_DIR/modelos/$MODELO_MASCARA_NOME" 2>/dev/null)" = "$MODELO_MASCARA_SHA256" ] &&
+    [ "$(sha256 "$MP_DIR/modelos/$MODELO_DETECTOR_NOME" 2>/dev/null)" = "$MODELO_DETECTOR_SHA256" ]
+}
+if marca_ok mediapipe "$MP_ID" && mp_ok; then
+  msg "[7/7] MediaPipe $MEDIAPIPE_VERSAO: já instalado."
+else
+  msg "[7/7] MediaPipe $MEDIAPIPE_VERSAO (npm + modelos de rosto e máscara, ~35 MB)"
+  exigir_espaco 150 "o MediaPipe"
+  exigir_rede
+  mkdir -p "$MP_DIR/modelos"
+  cp "$MP_PKG" "$MP_LOCK" "$MP_DIR/"
+  ( cd "$MP_DIR" &&
+    PATH="$RUNTIME/node/bin:/usr/bin:/bin" "$NODE_BIN" "$RUNTIME/node/lib/node_modules/npm/bin/npm-cli.js" ci \
+      --ignore-scripts --omit=dev --no-audit --no-fund --no-update-notifier --loglevel=error \
+      --registry=https://registry.npmjs.org/ --cache="$BAIXANDO/npm-cache" ) ||
+    falhar "o npm não conseguiu instalar o MediaPipe." \
+      "Confira a internet e o espaço em disco e rode a instalação de novo."
+  baixar "$MODELO_ROSTO_URL" "$BAIXANDO/$MODELO_ROSTO_NOME" "$MODELO_ROSTO_SHA256"
+  baixar "$MODELO_MASCARA_URL" "$BAIXANDO/$MODELO_MASCARA_NOME" "$MODELO_MASCARA_SHA256"
+  baixar "$MODELO_DETECTOR_URL" "$BAIXANDO/$MODELO_DETECTOR_NOME" "$MODELO_DETECTOR_SHA256"
+  for m in "$MODELO_ROSTO_NOME" "$MODELO_MASCARA_NOME" "$MODELO_DETECTOR_NOME"; do
+    mv "$BAIXANDO/$m" "$MP_DIR/modelos/$m" || falhar "não consegui mover o modelo $m para $MP_DIR/modelos."
+  done
+  sem_quarentena "$MP_DIR"
+  mp_ok || falhar "o MediaPipe instalado não está íntegro."
+  marcar mediapipe "$MP_ID"
+  rm -rf "$BAIXANDO/npm-cache"
 fi
 
 # ------------------------------------------------------------------ fim

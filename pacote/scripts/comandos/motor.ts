@@ -13,8 +13,10 @@ import {
   executarBinario,
   pastaMotor,
   pastaRuntime,
+  resolverMediapipe,
   resolverRecurso,
   versaoHyperframes,
+  versaoMediapipe,
   type Componente,
   type Recurso,
 } from '../motor.ts';
@@ -101,6 +103,27 @@ function verificarHyperframes(): EstadoComponente {
   }
 }
 
+function verificarMediapipe(): EstadoComponente {
+  const base = {
+    nome: 'mediapipe' as const,
+    versaoEsperada: VERSOES_ESPERADAS.mediapipe,
+    caminho: caminhoRecurso('mediapipe'),
+  };
+  try {
+    resolverMediapipe();
+    const versao = versaoMediapipe();
+    if (versao !== base.versaoEsperada) {
+      return { ...base, ok: false, versao, erro: `Versão ${versao ?? 'desconhecida'}; esperada ${base.versaoEsperada}.` };
+    }
+    return { ...base, ok: true, versao };
+  } catch (erro) {
+    if (erro instanceof ErroMotor && erro.caminhoEsperado !== base.caminho) {
+      return { ...base, ok: false, versao: null, erro: `Falta ou está incompleto: ${erro.caminhoEsperado}.` };
+    }
+    return { ...base, ok: false, versao: null, erro: mensagemDe(erro) };
+  }
+}
+
 function mensagemDe(erro: unknown): string {
   if (erro instanceof ErroMotor && erro.motivo === 'ausente') return 'Não instalado.';
   if (erro instanceof ErroMotor) return 'Existe, mas não é executável.';
@@ -111,7 +134,13 @@ export async function verificarMotor(): Promise<ResultadoVerificacao> {
   const binarios = await Promise.all(
     (['node', 'ffmpeg', 'ffprobe', 'whisper-cli'] as const).map((c) => verificarBinario(c)),
   );
-  const componentes = [...binarios, verificarModelo(), verificarHyperframes(), await verificarBinario('chrome')];
+  const componentes = [
+    ...binarios,
+    verificarModelo(),
+    verificarHyperframes(),
+    await verificarBinario('chrome'),
+    verificarMediapipe(),
+  ];
   return {
     ok: componentes.every((c) => c.ok),
     motor: pastaMotor(),
@@ -135,7 +164,7 @@ function texto(r: ResultadoVerificacao): string {
 
 const verificar: Comando = {
   nome: 'verificar',
-  descricao: 'Confere os componentes do motor (node, ffmpeg, ffprobe, whisper-cli, modelo, hyperframes, chrome).',
+  descricao: 'Confere os componentes do motor (node, ffmpeg, ffprobe, whisper-cli, modelo, hyperframes, chrome, mediapipe).',
   async executar(ctx) {
     const resultado = await verificarMotor();
     if (!resultado.ok) {

@@ -70,6 +70,26 @@ export type TranscricaoInfo = {
   erro?: { codigo: string; mensagem: string };
 };
 
+/** Estado do rastreamento de rosto e máscara de um clipe (T09). */
+export type RastreamentoInfo = {
+  estado: 'pronto' | 'falhou';
+  /** Relativos à pasta do projeto (só com `estado: 'pronto'`). */
+  rosto?: string;
+  mascara?: string | null;
+  /** Amostras de rosto por segundo (10) e quadros por segundo da máscara (30). */
+  amostragemHz?: number;
+  fpsMascara?: number | null;
+  quadros?: number;
+  modelos?: { rosto: string; mascara: string; detector: string; tasksVision: string; delegate: 'CPU' | 'GPU' };
+  /** Fração das amostras com rosto. */
+  fracaoComRosto?: number;
+  /** Tempo total e por etapa, em segundos. */
+  tempoS?: number;
+  tempos?: { extracaoS: number; inicioS: number; mascaraS: number; rostoS: number; totalS: number };
+  rastreadoEm?: string;
+  erro?: { codigo: string; mensagem: string };
+};
+
 export type Clipe = {
   /** `clipe-01`, `clipe-02`... estável e único no projeto. */
   id: string;
@@ -90,6 +110,8 @@ export type Clipe = {
   normalizado: Normalizacao;
   /** Transcrição (T07). Ausente até `seueditor transcrever`. */
   transcricao?: TranscricaoInfo;
+  /** Rastreamento de rosto e máscara (T09). Ausente até `seueditor rastrear`. */
+  rastreamento?: RastreamentoInfo;
 };
 
 export type Projeto = {

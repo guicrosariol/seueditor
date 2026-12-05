@@ -1,0 +1,8 @@
+{
+  "name": "seueditor-runtime-mediapipe",
+  "private": true,
+  "description": "MediaPipe Tasks Vision (WASM) do runtime do Seu Editor, para o rastreamento de rosto e a máscara da pessoa (T09). Instalado em .motor/runtime/mediapipe com `npm ci` (versão fixada no package-lock.json).",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3"
+  }
+}

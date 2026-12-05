@@ -18,14 +18,18 @@
 //   runtime/modelos/ggml-large-v3-turbo-q5_0.bin            modelo de transcrição
 //   runtime/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs   HyperFrames (npm ci)
 //   runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell  Chrome headless
+//   runtime/mediapipe/node_modules/@mediapipe/tasks-vision/  MediaPipe Tasks Vision (JS + WASM, npm ci)
+//   runtime/mediapipe/modelos/<modelo>                       modelos de rosto e máscara (T09)
 //   runtime/.instalado/<componente>                         marcas de instalação (versão + checksum)
 //
 // Este é o ÚNICO módulo que pode criar processos (spawn). Todo o resto usa
-// `executarBinario()` ou `executarHyperframes()`.
+// `executarBinario()`, `executarHyperframes()` ou `abrirChrome()`.
 
 import { spawn, type SpawnOptions } from 'node:child_process';
 import { accessSync, constants, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { ErroSeuEditor } from './erros.ts';
 import { pastaSeuEditor, type Ambiente } from './pastas.ts';
 
@@ -37,9 +41,9 @@ export type Componente = 'node' | 'ffmpeg' | 'ffprobe' | 'whisper-cli' | 'chrome
 export const COMPONENTES: readonly Componente[] = ['node', 'ffmpeg', 'ffprobe', 'whisper-cli', 'chrome'];
 
 /** Arquivos do runtime que não são executáveis. */
-export type Recurso = 'modelo' | 'hyperframes';
+export type Recurso = 'modelo' | 'hyperframes' | 'mediapipe';
 
-export const RECURSOS: readonly Recurso[] = ['modelo', 'hyperframes'];
+export const RECURSOS: readonly Recurso[] = ['modelo', 'hyperframes', 'mediapipe'];
 
 /** Caminho de cada binário, relativo a `.motor/runtime/`. */
 export const CAMINHOS_RUNTIME: Readonly<Record<Componente, readonly string[]>> = {
@@ -54,7 +58,21 @@ export const CAMINHOS_RUNTIME: Readonly<Record<Componente, readonly string[]>> =
 export const CAMINHOS_RECURSOS: Readonly<Record<Recurso, readonly string[]>> = {
   modelo: ['modelos', 'ggml-large-v3-turbo-q5_0.bin'],
   hyperframes: ['hyperframes', 'node_modules', 'hyperframes', 'bin', 'hyperframes.mjs'],
+  mediapipe: ['mediapipe', 'node_modules', '@mediapipe', 'tasks-vision', 'vision_bundle.mjs'],
 };
+
+/**
+ * Modelos do MediaPipe (T09), em `runtime/mediapipe/modelos/`, com o tamanho
+ * exato em bytes (o SHA-256 é conferido pelo instalador). URLs e checksums em
+ * `instalador/runtime.sh`.
+ */
+export const MODELOS_MEDIAPIPE = {
+  rosto: { arquivo: 'face_landmarker.task', bytes: 3_758_596 },
+  mascara: { arquivo: 'selfie_segmenter.tflite', bytes: 249_537 },
+  detector: { arquivo: 'blaze_face_short_range.tflite', bytes: 229_746 },
+} as const;
+
+export type ModeloMediapipe = keyof typeof MODELOS_MEDIAPIPE;
 
 /**
  * Versões fixadas pelo instalador (`pacote/instalador/runtime.sh`). Um teste
@@ -68,6 +86,7 @@ export const VERSOES_ESPERADAS: Readonly<Record<Componente | Recurso, string>> =
   modelo: 'ggml-large-v3-turbo-q5_0',
   hyperframes: '0.10.15',
   chrome: '158.0.8127.88',
+  mediapipe: '1.2.3',
 };
 
 /** Tamanho exato do modelo, em bytes (o SHA-256 é conferido pelo instalador). */
@@ -172,6 +191,98 @@ export function versaoHyperframes(env: Ambiente = process.env): string | null {
   }
 }
 
+/** Pasta do pacote `@mediapipe/tasks-vision` (JS em `vision_bundle.mjs`, WASM em `wasm/`). */
+export function pastaTasksVision(env: Ambiente = process.env): string {
+  return join(pastaRuntime(env), 'mediapipe', 'node_modules', '@mediapipe', 'tasks-vision');
+}
+
+/** Pasta dos modelos do MediaPipe. */
+export function pastaModelosMediapipe(env: Ambiente = process.env): string {
+  return join(pastaRuntime(env), 'mediapipe', 'modelos');
+}
+
+/** Versão do `@mediapipe/tasks-vision` instalado, ou `null`. */
+export function versaoMediapipe(env: Ambiente = process.env): string | null {
+  try {
+    const versao = (JSON.parse(readFileSync(join(pastaTasksVision(env), 'package.json'), 'utf8')) as { version?: unknown })
+      .version;
+    return typeof versao === 'string' ? versao : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Confere o MediaPipe (pacote + modelos com o tamanho fixado) e devolve as
+ * pastas. Lança `ErroMotor` (`binario-ausente`) com o primeiro arquivo que falta.
+ */
+export function resolverMediapipe(env: Ambiente = process.env): { tasksVision: string; modelos: string } {
+  resolverRecurso('mediapipe', env);
+  const tasksVision = pastaTasksVision(env);
+  const wasm = join(tasksVision, 'wasm', 'vision_wasm_internal.wasm');
+  if (!ehArquivo(wasm)) throw new ErroMotor('mediapipe', wasm, 'ausente');
+  const modelos = pastaModelosMediapipe(env);
+  for (const m of Object.values(MODELOS_MEDIAPIPE)) {
+    const arquivo = join(modelos, m.arquivo);
+    let tamanho = -1;
+    try {
+      tamanho = statSync(arquivo).size;
+    } catch {
+      tamanho = -1;
+    }
+    if (tamanho !== m.bytes) throw new ErroMotor('mediapipe', arquivo, 'ausente');
+  }
+  return { tasksVision, modelos };
+}
+
+/** Página do Chrome aberta por `abrirChrome()` (só o que o Seu Editor usa do Puppeteer). */
+export type PaginaChrome = {
+  goto(url: string, opcoes?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
+  evaluate<T>(funcao: string | ((...args: never[]) => T | Promise<T>), ...args: unknown[]): Promise<T>;
+  waitForFunction(funcao: string, opcoes?: { timeout?: number }): Promise<unknown>;
+  setRequestInterception(ligado: boolean): Promise<void>;
+  on(evento: string, ouvinte: (valor: never) => void): unknown;
+  close(): Promise<void>;
+};
+
+export type NavegadorChrome = {
+  newPage(): Promise<PaginaChrome>;
+  close(): Promise<void>;
+};
+
+/**
+ * Abre o Chrome headless do motor com o puppeteer-core que vem junto do
+ * HyperFrames (`runtime/hyperframes/node_modules/puppeteer-core`). O filho
+ * roda com `PATH` vazio. Feche sempre com `close()` (em `finally`).
+ */
+export async function abrirChrome(
+  opcoes: { args?: readonly string[]; timeoutMs?: number } = {},
+  env: Ambiente = process.env,
+): Promise<NavegadorChrome> {
+  const chrome = resolverBinario('chrome', env);
+  const pastaHf = join(pastaRuntime(env), 'hyperframes');
+  let caminhoPuppeteer: string;
+  try {
+    caminhoPuppeteer = createRequire(join(pastaHf, 'package.json')).resolve('puppeteer-core');
+  } catch {
+    throw new ErroMotor('hyperframes', join(pastaHf, 'node_modules', 'puppeteer-core'), 'ausente');
+  }
+  const modulo = (await import(pathToFileURL(caminhoPuppeteer).href)) as {
+    default: { launch(o: Record<string, unknown>): Promise<NavegadorChrome> };
+  };
+  return await modulo.default.launch({
+    executablePath: chrome,
+    headless: 'shell',
+    args: [...(opcoes.args ?? [])],
+    env: { ...process.env, PATH: '' },
+    timeout: opcoes.timeoutMs ?? 60_000,
+    protocolTimeout: 600_000,
+    handleSIGINT: true,
+    handleSIGTERM: true,
+    handleSIGHUP: true,
+  });
+}
+
 /**
  * Variáveis que fazem o HyperFrames usar só o runtime: o Chrome headless e o
  * ffmpeg/ffprobe de `.motor/runtime` e o cache dentro de `.motor/cache`.
@@ -205,8 +316,8 @@ export type OpcoesExecucao = {
   cwd?: string;
   /** Variáveis extras. Por padrão o filho herda o ambiente com `PATH` vazio. */
   env?: Ambiente;
-  /** Texto ou bytes enviados ao stdin. */
-  entrada?: string | Buffer;
+  /** Texto ou bytes enviados ao stdin, ou um stream ligado ao stdin (ex.: quadros da máscara, T09). */
+  entrada?: string | Buffer | NodeJS.ReadableStream;
   /** Encerra o processo depois desse tempo (ms). */
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -292,6 +403,11 @@ async function executarCaminho(
       }),
     );
     filho.stdin?.on('error', () => {}); // o filho pode sair antes de ler o stdin
-    filho.stdin?.end(opcoes.entrada);
+    const entrada = opcoes.entrada;
+    if (entrada !== undefined && typeof entrada !== 'string' && !Buffer.isBuffer(entrada)) {
+      if (filho.stdin) entrada.pipe(filho.stdin);
+    } else {
+      filho.stdin?.end(entrada);
+    }
   });
 }

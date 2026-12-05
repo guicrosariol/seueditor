@@ -7,8 +7,9 @@ import { cortes } from './cortes.ts';
 import { estilo } from './estilo.ts';
 import { motor } from './motor.ts';
 import { normalizar } from './normalizar.ts';
+import { rastrear } from './rastrear.ts';
 import { receber } from './receber.ts';
 import { transcrever } from './transcrever.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao, motor, receber, normalizar, transcrever, cortes, estilo, catalogo];
+export const comandos: Comando[] = [versao, motor, receber, normalizar, transcrever, cortes, rastrear, estilo, catalogo];

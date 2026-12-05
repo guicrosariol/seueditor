@@ -144,10 +144,11 @@
       if (a[meio].t <= t) lo = meio; else hi = meio;
     }
     var p = a[lo], q = a[hi];
-    if (!p.detectado && !q.detectado) return null;
-    if (!p.detectado) return q;
-    if (!q.detectado) return p;
-    return mistura(p, q, (t - p.t) / (q.t - p.t));
+    var f = (t - p.t) / (q.t - p.t);
+    if (p.detectado && q.detectado) return mistura(p, q, f);
+    // Só uma vizinha com rosto: vale a mais próxima (igual a rastreamento.ts).
+    var perto = f < 0.5 ? p : q;
+    return perto.detectado ? perto : null;
   }
 
   // ------------------------------------------------------------ zonas

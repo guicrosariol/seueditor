@@ -14,7 +14,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T06](T06-entrada-e-normalizacao.md) entrada/normalização | feito | T01, T04 | — | Decisões provisórias: só aceita altura > largura (quadrado é rejeitado); proporção a até 2% de 9:16 → corte central, senão barras pretas; áudio AAC 256k na cópia de trabalho; GOP fixo de 30. Comparação HDR em `testes/saidas/t06/`. |
 | [T07](T07-transcricao.md) transcrição | feito | T04, T06 | — | **Decisão do dono (2026-12-05):** aceitar ±0,1–0,3 s nas bordas das palavras; os cortes seguem os `silencios` medidos, não as bordas. Reabrir só se a legenda parecer fora de tempo no T24 (opção: alinhador forçado). Amostra em `testes/saidas/t07/amostra.md` (erro médio de 88 ms). |
 | [T08](T08-decupagem-tecnica-e-cortes.md) cortes | feito | T02, T07 | — | O corpus vai de 130,1 s para 106,9 s, sem nenhuma palavra cortada no meio (confirmado pela re-transcrição: 301/310 iguais, e as diferenças são só de reconhecimento). Limite: o whisper apagou o único retake do corpus. Ele só aparece no `cortes conferir` (palavras sobrando) e é marcado pelo agente com `cortes adicionar`. O T19 precisa ensinar esse passo na skill. Formato do `aprendizado.md`: seção `## Cortes` com `- chave: valor`. |
-| [T09](T09-rastreamento-mediapipe.md) rastreamento | em andamento | T04, T06 | downloads (MediaPipe) | |
+| [T09](T09-rastreamento-mediapipe.md) rastreamento | feito | T04, T06 | downloads (MediaPipe) | `@mediapipe/tasks-vision` 1.2.3 (npm, travado no lock) e 3 modelos de `storage.googleapis.com/mediapipe-models` com SHA-256 no `runtime.sh`: face_landmarker, selfie_segmenter (`.tflite`, não existe `.task`) e blaze_face_short_range (para ter a confiança). Decisões provisórias: CPU (a GPU no headless é WebGL por software, mais lenta); máscara direto em 30 fps; rosto a 10 Hz com One Euro nos dois sentidos; lacunas de até 0,5 s interpoladas. Tempo ≈ 0,5× a duração. Ponto fraco: mãos rápidas ou na borda do quadro. Evidências em `testes/saidas/t09/`. |
 | [T10](T10-folhas-de-quadros-e-extras.md) folhas/extras | pendente | T06 | — | |
 | [T11](T11-analise-de-musica.md) análise de música | pendente | T03, T04 | — | |
 | [T12](T12-acervo-de-som.md) acervo de som | pendente | T03, T11 | **aprovar** a lista de faixas e licenças antes de baixar | |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T09 — feito: `rastrear` gera `rosto.json` (zonas proibidas) e `mascara.mp4` nos 3 clipes, a ≈0,5× a duração.
 - 2026-12-05 — T05 — feito: o dono aprovou o spike; seguimos com o HyperFrames.
 - 2026-12-05 — T08 — feito: `cortes sugerir|decidir|adicionar|timeline|conferir`, mapa de tempo e `timeline.json`.
 - 2026-12-05 — T05 — aguardando você: spike concluído e recomendação de seguir com o HyperFrames; corrigido o `variaveis()` dos blocos.
