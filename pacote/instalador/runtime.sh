@@ -53,12 +53,13 @@ HYPERFRAMES_VERSAO=0.10.15
 
 # Chrome headless shell: a versão é a que o HyperFrames 0.10.15 fixa
 # (CHROME_VERSION em dist/chunk-*.js). A única fonte oficial do binário é o
-# bucket do Chrome for Testing (storage.googleapis.com), que AINDA NÃO foi
-# aprovado como fonte. Enquanto CHROME_SHA256 estiver vazio, este passo é
+# bucket do Chrome for Testing (storage.googleapis.com), aprovado pelo dono em
+# 2026-12-05. Além do SHA-256 do zip, conferir-chrome.ts compara o digest da
+# pasta com o que o HyperFrames fixa. Com CHROME_SHA256 vazio, o passo é
 # pulado e o runtime fica incompleto (saída 3).
 CHROME_VERSAO=158.0.8127.88
 CHROME_URL=https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSAO/mac-arm64/chrome-headless-shell-mac-arm64.zip
-CHROME_SHA256=
+CHROME_SHA256=69320f6869c4defbbdac8b8fa83aef65dc63975e83bbd06899b75dbea5c464b3
 
 # ------------------------------------------------------------------ pastas
 
