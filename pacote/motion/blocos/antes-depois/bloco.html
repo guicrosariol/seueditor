@@ -1,0 +1,207 @@
+<!--
+  Bloco 6 (D22): comparação antes/depois. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Dois cards lado a lado. O "antes" entra seco da esquerda (etiqueta na cor de alerta) e é riscado;
+  em t = 0,80 o "depois" bate da direita com sobra (etiqueta na cor de sucesso, borda de acento) e
+  a seta entre os dois aparece. Sai descendo no fim.
+  Picos (catálogo): t = 0 (antes, whoosh-curto) e t = 0,80 (depois, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .par {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--espaco-lg, 56px);
+      width: 100%;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+      box-sizing: border-box;
+      padding: var(--espaco-md, 32px) var(--espaco-md, 32px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .card.depois {
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)), inset 0 0 0 4px var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .etiqueta {
+      align-self: flex-start;
+      padding: 6px 16px;
+      border-radius: var(--raio-pilula, 999px);
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-rotulo, 36px);
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: var(--cor-fundo, #0A0A0F);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .antes .etiqueta {
+      background: var(--cor-alerta, #FF4545);
+    }
+    #__BLOCO__ .depois .etiqueta {
+      background: var(--cor-sucesso, #2BE38B);
+    }
+    #__BLOCO__ .texto {
+      position: relative;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.12;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .antes .texto {
+      color: var(--cor-texto-suave, #C9CCD6);
+    }
+    #__BLOCO__ .risco {
+      position: absolute;
+      left: var(--espaco-md, 32px);
+      right: var(--espaco-md, 32px);
+      top: 58%;
+      height: 8px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-alerta, #FF4545);
+      transform-origin: 0% 50%;
+      opacity: 0;
+    }
+    #__BLOCO__ .seta {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 76px;
+      height: 76px;
+      margin: -38px 0 0 -38px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+      box-shadow: var(--sombra-brilho, 0 0 36px rgba(255, 225, 77, 0.45));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .seta svg {
+      width: 44px;
+      height: 44px;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="antes-depois"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":2,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"rotulo_antes","type":"string","label":"Etiqueta do antes","default":"ANTES","maxLength":10},
+      {"id":"texto_antes","type":"string","label":"Antes","default":"Editava 4 horas por vídeo","maxLength":28},
+      {"id":"rotulo_depois","type":"string","label":"Etiqueta do depois","default":"DEPOIS","maxLength":10},
+      {"id":"texto_depois","type":"string","label":"Depois","default":"Edito em 15 minutos","maxLength":28}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-par" class="par">
+        <div id="__BLOCO__-antes" class="card antes" data-qa-caixa="card">
+          <span id="__BLOCO__-et-antes" class="etiqueta"></span>
+          <span id="__BLOCO__-tx-antes" class="texto"></span>
+          <span id="__BLOCO__-risco" class="risco"></span>
+        </div>
+        <div id="__BLOCO__-depois" class="card depois" data-qa-caixa="card">
+          <span id="__BLOCO__-et-depois" class="etiqueta"></span>
+          <span id="__BLOCO__-tx-depois" class="texto"></span>
+        </div>
+        <div id="__BLOCO__-seta" class="seta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="var(--cor-sobre-acento, #0A0A0F)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      var antes = document.getElementById(ID + '-antes');
+      var depois = document.getElementById(ID + '-depois');
+      var risco = document.getElementById(ID + '-risco');
+      var seta = document.getElementById(ID + '-seta');
+      var par = document.getElementById(ID + '-par');
+      var txAntes = document.getElementById(ID + '-tx-antes');
+      var txDepois = document.getElementById(ID + '-tx-depois');
+      document.getElementById(ID + '-et-antes').textContent = v.rotulo_antes || 'ANTES';
+      document.getElementById(ID + '-et-depois').textContent = v.rotulo_depois || 'DEPOIS';
+      txAntes.textContent = v.texto_antes;
+      txDepois.textContent = v.texto_depois;
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // Cada texto em até 3 linhas dentro do card; os dois ficam com o menor tamanho que couber.
+      var largCard = (z.w - 56) / 2 - 64;
+      var altTexto = z.h - 64 - 60 - 16;
+      function igualar() {
+        var a = parseFloat(txAntes.style.fontSize || '0');
+        var b = parseFloat(txDepois.style.fontSize || '0');
+        if (a && b) txAntes.style.fontSize = txDepois.style.fontSize = Math.min(a, b) + 'px';
+      }
+      SE.caber(txAntes, largCard, altTexto, 28, igualar);
+      SE.caber(txDepois, largCard, altTexto, 28, igualar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_RISCO = 0.5;
+      var T_DEPOIS = 0.8; // pico: pop-seco
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_DEPOIS + enfase, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o "antes" aparece seco vindo da esquerda (pico: whoosh-curto).
+      tl.set(antes, { opacity: 1 }, 0);
+      tl.fromTo(antes, { x: -80 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // t = 0,50: risco sobre o "antes", que apaga um pouco.
+      tl.set(risco, { opacity: 1 }, T_RISCO);
+      tl.fromTo(risco, { scaleX: 0 }, { scaleX: 1, duration: enfase, ease: eEntrada, immediateRender: false }, T_RISCO);
+      tl.to(antes, { opacity: 0.7, duration: entrada, ease: eEntrada }, T_RISCO);
+      // t = 0,80: o "depois" bate da direita com sobra, e a seta aparece (pico: pop-seco).
+      tl.set(depois, { opacity: 1 }, T_DEPOIS);
+      tl.fromTo(depois, { x: 50, scale: 1.14 }, { x: 0, scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_DEPOIS);
+      tl.set(seta, { opacity: 1 }, T_DEPOIS);
+      tl.fromTo(seta, { scale: 0.3, rotation: -45 }, { scale: 1, rotation: 0, duration: enfase, ease: eEnfase, immediateRender: false }, T_DEPOIS);
+      // Saída: desce e some, um quadro antes do fim.
+      tl.fromTo(par, { y: 0, opacity: 1 }, { y: 60, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

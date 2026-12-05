@@ -1,0 +1,103 @@
+<!--
+  Bloco 7 (D22): punch-in / zoom suave centrado nos olhos (camada "camera"). Escrito do zero (nível 3)
+  segundo motion/CONTRATO.md (2.10). Não desenha nada: transforma os vídeos da pessoa
+  (SeuEditor.camera(), os elementos com data-seueditor-camera) quadro a quadro, com a escala do estilo
+  (--punch-in-escala) em torno do ponto entre os olhos do rosto da edição (SeuEditor.rostoEm), puxando
+  os olhos um pouco para o centro e o terço superior, sem nunca mostrar borda (o quadro fica coberto).
+  - modo "seco": salta para a escala no 1º quadro (corte) e respira +3% até o fim;
+  - modo "suave": aproxima de 1 até a escala ao longo do bloco (--easing-padrao).
+  Volta a 1 no fim do bloco. Sem rosto, usa o centro do quadro no terço superior.
+  Pico (catálogo): t = 0 (salto do modo seco, whoosh-curto discreto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="punch-in-olhos"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":0.8,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"modo","type":"enum","label":"Modo","default":"seco","options":[{"value":"seco","label":"Seco (no corte)"},{"value":"suave","label":"Suave (aproxima devagar)"}]},
+      {"id":"intensidade","type":"enum","label":"Intensidade","default":"estilo","options":[{"value":"estilo","label":"A do estilo"},{"value":"leve","label":"Leve"},{"value":"forte","label":"Forte"}]}
+    ]'
+  ></div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+
+      // Escala-alvo: a do estilo, ou 60% / 160% do excedente dela.
+      var base = Math.max(1.01, SE.numero('--punch-in-escala', 1.12));
+      var fator = { estilo: 1, leve: 0.6, forte: 1.6 }[v.intensidade] || 1;
+      var S = 1 + (base - 1) * fator;
+      var seco = v.modo !== 'suave';
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+
+      // Escala no tempo local t.
+      function escala(t) {
+        if (seco) return S * (1 + 0.03 * Math.min(1, t / dur));
+        return 1 + (S - 1) * ePadrao(Math.min(1, t / Math.max(Q, dur - Q)));
+      }
+
+      // Olhos (px) no tempo local t; sem rosto, repete o último ou usa o centro no terço superior.
+      var ultimo = { x: W / 2, y: H * 0.4 };
+      function olhos(t) {
+        var r = SE.rostoEm(inicio + t);
+        if (r && r.olhos && r.olhos.centro) ultimo = { x: r.olhos.centro.x * W, y: r.olhos.centro.y * H };
+        return ultimo;
+      }
+
+      // Deslocamento que leva os olhos para perto do centro (x) e do terço superior (y), limitado
+      // para a imagem ampliada sempre cobrir o quadro (x em [W(1-s), 0], y em [H(1-s), 0]).
+      var ALVO = { x: W / 2, y: H * 0.4 };
+      var PUXAO = 0.5;
+      function transformacao(t) {
+        var s = escala(t);
+        var o = olhos(t);
+        var p = Math.min(1, Math.max(0, (s - 1) / (S - 1 || 1)));
+        var tx = o.x + (ALVO.x - o.x) * PUXAO * p;
+        var ty = o.y + (ALVO.y - o.y) * PUXAO * p;
+        var x = Math.min(0, Math.max(W * (1 - s), tx - o.x * s));
+        var y = Math.min(0, Math.max(H * (1 - s), ty - o.y * s));
+        return { scale: s, x: x, y: y };
+      }
+
+      var alvos = SE.camera();
+      var tl = gsap.timeline({ paused: true });
+      if (alvos.length) {
+        tl.set(alvos, { transformOrigin: '0px 0px' }, 0);
+        // t = 0: primeiro quadro já na escala (seco) ou em 1 (suave) (pico do modo seco: whoosh-curto).
+        tl.set(alvos, transformacao(0), 0);
+        // Um trecho linear por quadro, seguindo os olhos do rosto da edição.
+        var n = Math.max(1, Math.round(dur / Q));
+        for (var q = 1; q < n; q++) {
+          tl.to(alvos, Object.assign({ duration: Q, ease: 'none' }, transformacao(q * Q)), (q - 1) * Q);
+        }
+        // Fim do bloco: volta a 1 no primeiro quadro depois dele (o último quadro do bloco ainda está ampliado).
+        tl.set(alvos, { scale: 1, x: 0, y: 0 }, dur);
+      }
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -12,6 +12,9 @@
  *   lista(valor)                     parâmetro string_list → array (um item por linha)
  *   rostoEm(t)                       rosto no instante t (segundos da composição), interpolado, ou null
  *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
+ *   caber(el, largura, altura, min, aoAjustar)
+ *                                    reduz a fonte de el até o texto caber na caixa (refaz quando a fonte carrega)
+ *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
  *   qa.caixas(t)                     caixas ocupadas no quadro atual (usado pelo QA de colisão, T18)
  *
  * Determinístico: nada de Date.now(), Math.random(), timers nem rede (regras do HyperFrames).
@@ -185,6 +188,45 @@
     return null;
   }
 
+  // ------------------------------------------------------------ texto que cabe
+
+  // Reduz a fonte de `el` (de 2 em 2 px, a partir do tamanho do CSS) até o texto
+  // caber em largura × altura (px), sem passar de `min` px. A medida depende da
+  // fonte: o ajuste roda agora e de novo quando a fonte do elemento termina de
+  // carregar (document.fonts.load; o HyperFrames espera as fontes antes de
+  // capturar). Só muda font-size: nunca mexa em algo que o GSAP anima.
+  // `aoAjustar(el)`, opcional, roda depois de cada ajuste (ex.: fixar a largura).
+  function caber(el, largura, altura, min, aoAjustar) {
+    if (!el) return;
+    var base = parseFloat(getComputedStyle(el).fontSize);
+    var minimo = min || 24;
+    function ajustar() {
+      var tamanho = base;
+      el.style.fontSize = tamanho + 'px';
+      while ((el.scrollWidth > largura || (altura && el.scrollHeight > altura)) && tamanho > minimo) {
+        tamanho -= 2;
+        el.style.fontSize = tamanho + 'px';
+      }
+      if (aoAjustar) aoAjustar(el);
+    }
+    ajustar();
+    if (document.fonts && document.fonts.load) {
+      var cs = getComputedStyle(el);
+      document.fonts.load(cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily, el.textContent || 'A').then(ajustar, function () {});
+    }
+  }
+
+  // ------------------------------------------------------------ câmera
+
+  // Elementos que os blocos de camada "camera" (punch-in, zoom) transformam: o
+  // compositor marca com data-seueditor-camera cada <video> da pessoa (um por
+  // trecho da edição). Devolve uma lista (pode ser vazia), que o GSAP aceita
+  // como alvo. Procurado no documento da página: dentro do script do bloco, o
+  // HyperFrames restringe `document` à cena do bloco.
+  function camera() {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-seueditor-camera]'));
+  }
+
   // ------------------------------------------------------------ QA (T18)
 
   function opacidadeEfetiva(el) {
@@ -254,6 +296,8 @@
     lista: lista,
     rostoEm: rostoEm,
     zona: zona,
+    caber: caber,
+    camera: camera,
     qa: { caixas: caixas },
   };
 })();

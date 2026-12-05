@@ -1,0 +1,478 @@
+// Vitrine dos blocos de motion (T14).
+//
+// Monta uma composição do HyperFrames por marca (Dinâmico/Creator e uma marca
+// de teste), com os blocos do catálogo em sequência sobre um vídeo real do
+// corpus, renderiza as duas, junta lado a lado num único vídeo (com marcadores
+// sonoros sintéticos nos instantes de SFX declarados) e gera as folhas de
+// quadros e a prova de que o pico visual de cada SFX cai no quadro declarado.
+//
+// Uso (na raiz do repositório, com o motor de desenvolvimento):
+//   SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/vitrine/vitrine.ts [opções]
+//
+// Opções:
+//   --saida <pasta>     Padrão: testes/saidas/t14
+//   --rascunho          Render --quality draft (padrão: final, --crf 18)
+//   --sem-render        Só monta as composições (para abrir no preview)
+//   --marcas a,b        Padrão: creator,teste
+//   --reaproveitar      Não renderiza de novo os MP4 que já existem (só refaz folhas e provas)
+//
+// Saídas em <saida>/: comp-<marca>/ (composição), vitrine-<marca>.mp4,
+// vitrine.mp4 (as duas lado a lado, com os marcadores de SFX no áudio),
+// folhas/<bloco>.png, provas/<bloco>-sfxN.png, provas/sfx.json e vitrine.html.
+
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { parseArgs } from 'node:util';
+import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
+import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
+import { amostraEm, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
+import { catalogo, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
+
+const FPS = 30;
+const Q = 1 / FPS;
+const PROJETO = join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-04-corpus-t06');
+const VIDEO = join(PROJETO, 'normalizados', 'clipe-01.mp4');
+const ROSTO = join(PROJETO, 'rastreamento', 'clipe-01.rosto.json');
+
+/** Roteiro da vitrine: cada cena é uma instância de bloco com os parâmetros de exemplo do catálogo. */
+type Cena = { bloco: string; duracao: number; extra?: Record<string, unknown>; nota?: string };
+const ROTEIRO: Cena[] = [
+  { bloco: 'gancho-cinetico', duracao: 2.4 },
+  { bloco: 'enfase-palavra', duracao: 1.6 },
+  { bloco: 'card-numero', duracao: 2.8 },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
+  { bloco: 'antes-depois', duracao: 3.0 },
+  { bloco: 'punch-in-olhos', duracao: 2.4, extra: { modo: 'seco' }, nota: 'modo seco' },
+  { bloco: 'punch-in-olhos', duracao: 2.4, extra: { modo: 'suave' }, nota: 'modo suave' },
+  { bloco: 'flash-transicao', duracao: 0.5, nota: 'no corte' },
+  { bloco: 'barra-progresso', duracao: 4.0 },
+  // O rosto deste vídeo fica baixo no quadro: a zona padrão do CTA (acima da legenda) cobriria os olhos.
+  { bloco: 'cta-arroba', duracao: 3.0, extra: { zona: 'terco-superior' }, nota: 'no terço superior' },
+];
+const INTERVALO = 0.6; // só vídeo entre as cenas
+/** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
+const MIDIA_1 = 8.0;
+const MIDIA_2 = 41.0;
+
+/**
+ * Os hosts começam meio milissegundo antes do quadro (decisão provisória para o T15): o
+ * HyperFrames posiciona a cena em quadro/30 e, com a divisão em ponto flutuante, o tempo local
+ * do 1º quadro pode sair −1e−15 e o evento em t = 0 (ou em qualquer instante exato) só aparecer
+ * no quadro seguinte. Com o adianto, o quadro N mostra os eventos marcados para o instante N/30.
+ */
+const ADIANTO = 0.0005;
+const arred = (t: number) => Math.round(t * FPS) / FPS;
+const fmt = (t: number, casas = 3) => t.toFixed(casas).replace('.', ',');
+
+type Instancia = {
+  id: string;
+  cena: Cena;
+  bloco: BlocoMotion;
+  inicio: number;
+  duracao: number;
+  valores: Record<string, unknown>;
+  sfx: { j: number; t: number; tComp: number; quadro: number; familia: string; ganho_db: number }[];
+};
+
+function planejar(): { instancias: Instancia[]; total: number; corte: number } {
+  const cat = catalogo();
+  const porId = new Map(cat.blocos.map((b) => [b.id, b]));
+  const instancias: Instancia[] = [];
+  let t = INTERVALO;
+  let corte = 0;
+  ROTEIRO.forEach((cena, i) => {
+    const bloco = porId.get(cena.bloco);
+    if (!bloco) throw new Error(`Bloco "${cena.bloco}" não está no catálogo.`);
+    const inicio = arred(t);
+    const duracao = arred(cena.duracao);
+    const id = `b${String(i + 1).padStart(2, '0')}-${bloco.id}`;
+    const valores = valoresExemplo(bloco, { duracao_s: duracao, inicio_s: inicio, zona: bloco.zona_padrao, ...cena.extra });
+    const sfx = bloco.sfx.map((x, j) => {
+      const tLocal = x.ancora === 'fim' ? duracao - x.t : x.t;
+      const tComp = arred(inicio + tLocal);
+      return { j, t: tLocal, tComp, quadro: Math.round(tComp * FPS), familia: x.familia, ganho_db: x.ganho_db };
+    });
+    if (bloco.id === 'flash-transicao') corte = inicio;
+    instancias.push({ id, cena, bloco, inicio, duracao, valores, sfx });
+    t = inicio + duracao + INTERVALO;
+  });
+  return { instancias, total: arred(t), corte };
+}
+
+/** Rosto da composição (contrato 2.5): o do clipe, levado ao tempo da composição pelos dois trechos. */
+function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
+  // JSON direto, sem lerRosto(): o rosto.json do corpus tem 2 amostras (t = 1,3 e 1,4 s, fora do
+  // trecho usado) com a zona da boca um fio fora do quadro, que a validação recusa.
+  const r = JSON.parse(readFileSync(ROSTO, 'utf8')) as ArquivoRosto;
+  const amostras = [];
+  for (let k = 0; k * 0.1 <= total + 1e-9; k++) {
+    const t = Number((k * 0.1).toFixed(3));
+    const tClipe = t < corte ? MIDIA_1 + t : MIDIA_2 + (t - corte);
+    const a = amostraEm(r, tClipe);
+    if (a) amostras.push({ ...a, t });
+  }
+  return {
+    ...r,
+    clipe: null,
+    duracao_s: total,
+    quadros: Math.round(total * FPS),
+    mascara: null,
+    origem: [
+      { clipe: 'clipe-01', inicio_s: 0, fim_s: corte, deslocamento_s: MIDIA_1 },
+      { clipe: 'clipe-01', inicio_s: corte, fim_s: total, deslocamento_s: MIDIA_2 - corte },
+    ],
+    amostras,
+  } as unknown as ArquivoRosto;
+}
+
+const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** `fundo: 'liso'` monta sem o vídeo (cinza liso), para medir o movimento só dos blocos. */
+function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>, fundo: 'video' | 'liso' = 'video'): void {
+  rmSync(pasta, { recursive: true, force: true });
+  mkdirSync(join(pasta, 'assets'), { recursive: true });
+  gravarAssets(marca, join(pasta, 'assets'));
+  if (fundo === 'video') symlinkSync(VIDEO, join(pasta, 'assets', 'base.mp4'));
+  const { instancias, total, corte } = plano;
+
+  const hosts: string[] = [];
+  const rotulos: string[] = [];
+  for (const [i, inst] of instancias.entries()) {
+    const dir = join(pasta, 'blocos', inst.id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'bloco.html'), htmlDoBloco(inst.bloco, inst.id));
+    hosts.push(
+      `      <div id="${inst.id}" data-composition-id="${inst.id}" data-composition-src="blocos/${inst.id}/bloco.html" class="clip" style="z-index: ${inst.bloco.camada === 'camera' ? 5 : 30}"` +
+        ` data-start="${(inst.inicio - ADIANTO).toFixed(4)}" data-duration="${(inst.duracao + ADIANTO).toFixed(4)}" data-track-index="${2 + (i % 2)}" data-width="1080" data-height="1920"\n` +
+        `           data-variable-values='${attr(JSON.stringify(inst.valores))}'></div>`,
+    );
+    const nome = `${inst.bloco.nome}${inst.cena.nota ? ` (${inst.cena.nota})` : ''}`;
+    rotulos.push(
+      `      <div id="rot-${i}" class="clip rotulo-cena" style="z-index: 100" data-start="${(inst.inicio - ADIANTO).toFixed(4)}" data-duration="${(inst.duracao + ADIANTO).toFixed(4)}" data-track-index="9">` +
+        `<b>${html(nome)}</b> <span>${inst.bloco.id}</span></div>`,
+    );
+  }
+
+  // Linha do tempo da página: código de tempo quadro a quadro e marcador de SFX no quadro declarado.
+  const sets: string[] = [];
+  const quadros = Math.round(total * FPS);
+  for (let q = 0; q < quadros; q++) {
+    const t = q / FPS;
+    const ativa = instancias.find((x) => t >= x.inicio - 1e-6 && t < x.inicio + x.duracao - 1e-6);
+    const local = ativa ? ` · bloco ${fmt(t - ativa.inicio)} s` : '';
+    sets.push(`tl.set(tc, { textContent: ${JSON.stringify(`q ${q} · ${fmt(t)} s${local}`)} }, ${Math.max(0, t - ADIANTO).toFixed(5)});`);
+  }
+  for (const inst of instancias) {
+    for (const x of inst.sfx) {
+      const texto = `♪ ${x.familia} · bloco ${fmt(x.t, 2)} s · q ${x.quadro}`;
+      sets.push(`tl.set(sfx, { textContent: ${JSON.stringify(texto)}, opacity: 1 }, ${(x.tComp - ADIANTO).toFixed(5)});`);
+      sets.push(`tl.set(sfx, { opacity: 0 }, ${(x.tComp + 4 * Q - ADIANTO).toFixed(5)});`);
+    }
+  }
+
+  const videos = `      <video id="base-1" class="clip base" data-seueditor-camera src="assets/base.mp4" data-start="0" data-duration="${(corte - ADIANTO).toFixed(4)}" data-media-start="${MIDIA_1}" data-track-index="0" muted playsinline></video>
+      <video id="base-2" class="clip base" data-seueditor-camera src="assets/base.mp4" data-start="${(corte - ADIANTO).toFixed(4)}" data-duration="${(total - corte + ADIANTO).toFixed(4)}" data-media-start="${MIDIA_2}" data-track-index="1" muted playsinline></video>`;
+  const rosto = JSON.stringify(rostoDaComposicao(total, corte)).replace(/</g, '\\u003c');
+  const indice = `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="assets/estilo.css" />
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/seueditor-bloco.js"></script>
+    <script type="application/json" id="seueditor-rosto">${rosto}</script>
+    <style>
+      html, body { margin: 0; background: #000; }
+      #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: ${fundo === 'liso' ? '#4A4A52' : '#000'}; }
+      .base { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; }
+      /* Moldura da vitrine: só na faixa de cima (safe area da interface do app), fora da área dos blocos. */
+      #faixa { position: absolute; left: 0; top: 0; width: 1080px; height: 200px; z-index: 90;
+        background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.55)); }
+      .vitrine { position: absolute; z-index: 100; font-family: "Inter", sans-serif; color: #FFFFFF; white-space: nowrap; }
+      #marca { left: 32px; top: 20px; font-size: 30px; font-weight: 800; letter-spacing: 0.02em; }
+      #tc { left: 32px; top: 138px; font-size: 28px; font-weight: 500; color: #C9CCD6; font-variant-numeric: tabular-nums; }
+      #sfx { right: 32px; top: 132px; font-size: 30px; font-weight: 800; color: #0A0A0F; background: #FF3B30; padding: 4px 14px; border-radius: 10px; opacity: 0; }
+      .rotulo-cena { position: absolute; left: 32px; top: 70px; z-index: 100; font-family: "Inter", sans-serif; font-size: 40px; color: #FFFFFF; white-space: nowrap; }
+      .rotulo-cena span { font-size: 26px; font-weight: 500; color: #C9CCD6; margin-left: 12px; }
+    </style>
+  </head>
+  <body>
+    <div id="main" data-composition-id="main" data-start="0" data-duration="${total.toFixed(4)}" data-width="1080" data-height="1920" data-fps="30">
+${fundo === 'video' ? videos : ''}
+      <div id="faixa"></div>
+      <div id="marca" class="vitrine">SEU EDITOR · VITRINE T14 · ${html(marca.nome)}</div>
+      <div id="tc" class="vitrine"></div>
+      <div id="sfx" class="vitrine"></div>
+${rotulos.join('\n')}
+${hosts.join('\n')}
+    </div>
+    <script>
+      (function () {
+        var tc = document.getElementById('tc');
+        var sfx = document.getElementById('sfx');
+        var tl = gsap.timeline({ paused: true });
+        ${sets.join('\n        ')}
+        window.__timelines = window.__timelines || {};
+        window.__timelines['main'] = tl;
+      })();
+    </script>
+  </body>
+</html>
+`;
+  writeFileSync(join(pasta, 'index.html'), indice);
+}
+
+// ------------------------------------------------------------ ffmpeg
+
+/** ffmpeg do motor, sem ler o stdin. */
+async function ffmpeg(args: string[]): Promise<void> {
+  const r = await executarBinario('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args]);
+  if (r.codigo !== 0) throw new Error(`ffmpeg falhou (${args.join(' ')}):\n${r.stderr}`);
+}
+
+/** Quadros (pelo número) de um vídeo, lado a lado, cada um em largura × altura. */
+async function folha(video: string, quadros: number[], destino: string, largura = 270, colunas = quadros.length): Promise<void> {
+  const sel = quadros.map((q) => `eq(n\\,${q})`).join('+');
+  const linhas = Math.ceil(quadros.length / colunas);
+  await ffmpeg([
+    '-i', video,
+    '-vf', `select='${sel}',scale=${largura}:-2,tile=${colunas}x${linhas}:padding=6:color=0x202020`,
+    '-fps_mode', 'passthrough', '-frames:v', '1', destino,
+  ]);
+}
+
+/** Diferença média (0–255) entre quadros vizinhos, fora da faixa da moldura, para q-6..q+6. */
+async function diferencas(video: string, quadro: number, temp: string): Promise<{ q: number; d: number }[]> {
+  const ini = Math.max(0, quadro - 7);
+  const fim = quadro + 6;
+  const w = 216;
+  const h = 340;
+  const raw = join(temp, `dif-${quadro}.gray`);
+  await ffmpeg([
+    '-i', video,
+    '-vf', `select='between(n\\,${ini}\\,${fim})',crop=1080:1700:0:220,scale=${w}:${h},format=gray`,
+    '-fps_mode', 'passthrough', '-f', 'rawvideo', raw,
+  ]);
+  const buf = readFileSync(raw);
+  rmSync(raw);
+  const tam = w * h;
+  const n = Math.floor(buf.length / tam);
+  const out: { q: number; d: number }[] = [];
+  for (let k = 1; k < n; k++) {
+    let soma = 0;
+    for (let p = 0; p < tam; p++) soma += Math.abs(buf[k * tam + p]! - buf[(k - 1) * tam + p]!);
+    out.push({ q: ini + k, d: Number((soma / tam).toFixed(3)) });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ marcadores sonoros sintéticos
+
+/** WAV mono 48 kHz com um som curto sintético por SFX declarado, com o pico no instante do SFX. */
+function wavMarcadores(eventos: { t: number; familia: string; ganho_db: number }[], total: number, destino: string): void {
+  const sr = 48000;
+  const n = Math.ceil(total * sr);
+  const amostras = new Float32Array(n);
+  let semente = 12345;
+  const ruido = () => {
+    semente = (semente * 1103515245 + 12345) & 0x7fffffff;
+    return (semente / 0x7fffffff) * 2 - 1;
+  };
+  for (const e of eventos) {
+    const ganho = Math.pow(10, (e.ganho_db + 10) / 20);
+    const i0 = Math.round(e.t * sr);
+    const dur = { 'pop-seco': 0.07, 'whoosh-curto': 0.2, 'impacto-grave': 0.3, 'tick-sutil': 0.03 }[e.familia] ?? 0.08;
+    for (let k = 0; k < dur * sr && i0 + k < n; k++) {
+      const s = k / sr;
+      let v: number;
+      switch (e.familia) {
+        case 'pop-seco': v = Math.sin(2 * Math.PI * 1300 * s) * Math.exp(-s * 60); break;
+        case 'whoosh-curto': v = ruido() * Math.exp(-s * 18) * 0.7; break;
+        case 'impacto-grave': v = (Math.sin(2 * Math.PI * 62 * s) + 0.3 * ruido() * Math.exp(-s * 80)) * Math.exp(-s * 12); break;
+        case 'tick-sutil': v = Math.sin(2 * Math.PI * 3600 * s) * Math.exp(-s * 150); break;
+        default: v = Math.sin(2 * Math.PI * 900 * s) * Math.exp(-s * 40);
+      }
+      amostras[i0 + k]! += v * ganho;
+    }
+  }
+  const dados = Buffer.alloc(44 + n * 2);
+  dados.write('RIFF', 0);
+  dados.writeUInt32LE(36 + n * 2, 4);
+  dados.write('WAVEfmt ', 8);
+  dados.writeUInt32LE(16, 16);
+  dados.writeUInt16LE(1, 20);
+  dados.writeUInt16LE(1, 22);
+  dados.writeUInt32LE(sr, 24);
+  dados.writeUInt32LE(sr * 2, 28);
+  dados.writeUInt16LE(2, 32);
+  dados.writeUInt16LE(16, 34);
+  dados.write('data', 36);
+  dados.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) dados.writeInt16LE(Math.round(Math.max(-1, Math.min(1, amostras[i]!)) * 32000), 44 + i * 2);
+  writeFileSync(destino, dados);
+}
+
+// ------------------------------------------------------------ principal
+
+async function principal(): Promise<void> {
+  const { values } = parseArgs({
+    options: {
+      saida: { type: 'string', default: join(RAIZ, 'testes', 'saidas', 't14') },
+      rascunho: { type: 'boolean', default: false },
+      'sem-render': { type: 'boolean', default: false },
+      marcas: { type: 'string', default: 'creator,teste' },
+      reaproveitar: { type: 'boolean', default: false },
+    },
+  });
+  const saida = values.saida!;
+  const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
+  mkdirSync(saida, { recursive: true });
+  const plano = planejar();
+  console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
+
+  const videos: Record<string, string> = {};
+  const lisos: Record<string, string> = {};
+  const renderizar = async (comp: string, destino: string, nome: string, qualidade: string[]) => {
+    if (values.reaproveitar && existsSync(destino)) return;
+    const inicio = Date.now();
+    const r = await executarHyperframes(['render', comp, '-o', destino, ...qualidade], { cwd: saida });
+    writeFileSync(join(saida, `render-${nome}.log`), r.stdout + '\n' + r.stderr);
+    if (r.codigo !== 0) throw new Error(`Render ${nome} falhou: veja render-${nome}.log`);
+    console.log(`Render ${nome}: ${relative(RAIZ, destino)} (${((Date.now() - inicio) / 1000).toFixed(1)} s)`);
+  };
+  for (const marca of marcas) {
+    const comp = join(saida, `comp-${marca.id}`);
+    montar(marca, comp, plano);
+    console.log(`Composição: ${relative(RAIZ, comp)}/index.html`);
+    if (values['sem-render']) continue;
+    videos[marca.id] = join(saida, `vitrine-${marca.id}.mp4`);
+    await renderizar(comp, videos[marca.id]!, marca.id, values.rascunho ? ['--quality', 'draft'] : ['--crf', '18']);
+    // Mesma composição sobre fundo liso, só para medir o movimento dos blocos (prova do SFX).
+    const compLiso = join(saida, 'medicao', `comp-${marca.id}`);
+    if (!(values.reaproveitar && existsSync(join(saida, 'medicao', `liso-${marca.id}.mp4`)))) montar(marca, compLiso, plano, 'liso');
+    lisos[marca.id] = join(saida, 'medicao', `liso-${marca.id}.mp4`);
+    await renderizar(compLiso, lisos[marca.id]!, `liso-${marca.id}`, ['--crf', '18']);
+  }
+  if (values['sem-render']) return;
+
+  // Marcadores sonoros e vídeo lado a lado.
+  const eventos = plano.instancias.flatMap((i) => i.sfx.map((x) => ({ t: x.tComp, familia: x.familia, ganho_db: x.ganho_db })));
+  const wav = join(saida, 'marcadores-sfx.wav');
+  wavMarcadores(eventos, plano.total, wav);
+  const ids = Object.keys(videos);
+  if (ids.length === 2) {
+    // AAC no bitrate padrão: com `-b:a 192k`, o ffmpeg 9.1 do motor fica preso a 100% de CPU ao
+    // codificar este WAV mono (quase todo em silêncio), sem progresso e sem responder ao SIGTERM.
+    await ffmpeg([
+      '-i', videos[ids[0]!]!, '-i', videos[ids[1]!]!, '-i', wav,
+      '-filter_complex', '[0:v]scale=810:1440[a];[1:v]scale=810:1440[b];[a][b]hstack=inputs=2[v]',
+      '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
+      '-movflags', '+faststart', '-shortest', join(saida, 'vitrine.mp4'),
+    ]);
+    console.log(`Vitrine lado a lado: ${relative(RAIZ, join(saida, 'vitrine.mp4'))}`);
+  }
+
+  // Folhas de quadros: por bloco, uma linha por marca.
+  const pastaFolhas = join(saida, 'folhas');
+  const pastaProvas = join(saida, 'provas');
+  mkdirSync(pastaFolhas, { recursive: true });
+  mkdirSync(pastaProvas, { recursive: true });
+  for (const inst of plano.instancias) {
+    const q0 = Math.round(inst.inicio * FPS);
+    const n = Math.round(inst.duracao * FPS);
+    const marcos = [0, 0.04, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1].map((f) => q0 + Math.min(n - 1, Math.round(f * (n - 1))));
+    const unicos = [...new Set(marcos)];
+    const linhas: string[] = [];
+    for (const id of ids) {
+      const arq = join(pastaFolhas, `.${inst.id}-${id}.png`);
+      await folha(videos[id]!, unicos, arq, 240);
+      linhas.push(arq);
+    }
+    const destino = join(pastaFolhas, `${inst.id}.png`);
+    if (linhas.length === 2) await ffmpeg(['-i', linhas[0]!, '-i', linhas[1]!, '-filter_complex', 'vstack=inputs=2', destino]);
+    else await ffmpeg(['-i', linhas[0]!, destino]);
+    for (const l of linhas) rmSync(l);
+  }
+
+  // Prova do SFX: quadro anterior × quadro do pico, e diferença entre quadros vizinhos ao redor.
+  const relatorio: unknown[] = [];
+  for (const inst of plano.instancias) {
+    for (const x of inst.sfx) {
+      const partes: string[] = [];
+      const medidas: Record<string, unknown> = {};
+      for (const id of ids) {
+        const arq = join(pastaProvas, `.${inst.id}-${x.j}-${id}.png`);
+        await folha(videos[id]!, [x.quadro - 1, x.quadro], arq, 540);
+        partes.push(arq);
+        const dif = await diferencas(lisos[id]!, x.quadro, saida);
+        const max = dif.reduce((a, b) => (b.d > a.d ? b : a));
+        const noPico = dif.find((d) => d.q === x.quadro)?.d ?? 0;
+        const antes = dif.find((d) => d.q === x.quadro - 1)?.d ?? 0;
+        // Ataque no quadro declarado: a mudança começa nele (≥ 2× a do quadro anterior) e é
+        // grande na janela (≥ 25% da maior mudança de q−6 a q+6). O SFX é percussivo: o
+        // pico_s do som (o ataque) cai no quadro em que o movimento bate.
+        const ataque = noPico >= 0.3 && noPico >= 2 * antes && noPico >= 0.25 * max.d;
+        medidas[id] = { ataqueNoQuadro: ataque, mudancaNoQuadro: noPico, mudancaNoQuadroAnterior: antes, quadroMaiorMudanca: max.q, maiorMudanca: max.d, janela: dif };
+      }
+      const destino = join(pastaProvas, `${inst.id}-sfx${x.j}.png`);
+      if (partes.length === 2) await ffmpeg(['-i', partes[0]!, '-i', partes[1]!, '-filter_complex', 'vstack=inputs=2', destino]);
+      else await ffmpeg(['-i', partes[0]!, destino]);
+      for (const p of partes) rmSync(p);
+      const ok = Object.values(medidas).every((m) => (m as { ataqueNoQuadro: boolean }).ataqueNoQuadro);
+      relatorio.push({ instancia: inst.id, bloco: inst.bloco.id, sfx: x.j, familia: x.familia, t_bloco: x.t, t_composicao: x.tComp, quadro: x.quadro, picoNoQuadro: ok, medidas });
+      const resumo = Object.entries(medidas).map(([k, m]) => {
+        const y = m as { mudancaNoQuadroAnterior: number; mudancaNoQuadro: number; quadroMaiorMudanca: number };
+        return `${k}: ${y.mudancaNoQuadroAnterior.toFixed(1)} → ${y.mudancaNoQuadro.toFixed(1)} (maior em q ${y.quadroMaiorMudanca})`;
+      });
+      console.log(`SFX ${inst.id} #${x.j} (${x.familia}, q ${x.quadro}): ${ok ? 'ataque no quadro' : 'FORA'} · ${resumo.join(' · ')}`);
+    }
+  }
+  writeFileSync(join(pastaProvas, 'sfx.json'), JSON.stringify(relatorio, null, 2) + '\n');
+  writeFileSync(join(saida, 'vitrine.html'), paginaVitrine(plano, relatorio as Relatorio[]));
+  console.log(`Página: ${relative(RAIZ, join(saida, 'vitrine.html'))}`);
+}
+
+type Relatorio = { instancia: string; sfx: number; familia: string; t_bloco: number; quadro: number; picoNoQuadro: boolean };
+
+function paginaVitrine(plano: ReturnType<typeof planejar>, rel: Relatorio[]): string {
+  const linhas = plano.instancias
+    .map((inst) => {
+      const sfx = inst.sfx.length
+        ? inst.sfx
+            .map((x) => {
+              const r = rel.find((y) => y.instancia === inst.id && y.sfx === x.j);
+              return `<li>${x.familia} em ${fmt(x.t, 2)} s (q ${x.quadro}) ${r?.picoNoQuadro ? '✓ ataque no quadro' : '✗'} · <a href="provas/${inst.id}-sfx${x.j}.png">prova</a></li>`;
+            })
+            .join('')
+        : '<li>sem SFX (ambiente)</li>';
+      const params = Object.entries(inst.valores)
+        .filter(([k]) => !['inicio_s'].includes(k))
+        .map(([k, v]) => `<code>${html(k)}</code>: ${html(String(v)).replace(/\n/g, ' ⏎ ')}`)
+        .join('<br>');
+      return `<section><h2>${html(inst.bloco.nome)}${inst.cena.nota ? ` <small>(${html(inst.cena.nota)})</small>` : ''} <small><code>${inst.bloco.id}</code> · ${fmt(inst.inicio, 2)}–${fmt(inst.inicio + inst.duracao, 2)} s</small></h2>
+<p>${html(inst.bloco.descricao)}</p>
+<div class="grade"><div><h3>Parâmetros</h3><p>${params}</p><h3>SFX declarados</h3><ul>${sfx}</ul></div>
+<a href="folhas/${inst.id}.png"><img src="folhas/${inst.id}.png" alt="Folha de quadros de ${html(inst.bloco.id)}"></a></div></section>`;
+    })
+    .join('\n');
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Seu Editor · vitrine dos blocos (T14)</title>
+<style>
+body { font-family: -apple-system, "Helvetica Neue", sans-serif; background: #111; color: #eee; margin: 0 auto; max-width: 1400px; padding: 24px; }
+video { width: 100%; max-width: 1100px; display: block; margin: 0 auto 16px; background: #000; }
+section { border-top: 1px solid #333; padding: 12px 0; }
+.grade { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+.grade img { width: 100%; }
+code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
+</style></head><body>
+<h1>Vitrine dos 9 blocos base (T14)</h1>
+<p>Esquerda: estilo Dinâmico/Creator. Direita: marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>), que troca só cores, fonte de display e logo. Mesmo movimento nos dois lados. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<video src="vitrine.mp4" controls playsinline></video>
+<p>Vídeos separados em 1080×1920: <a href="vitrine-creator.mp4">Creator</a> · <a href="vitrine-teste.mp4">marca de teste</a>. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
+${linhas}
+</body></html>
+`;
+}
+
+await principal();

@@ -1,0 +1,325 @@
+// Blocos de motion base (T14): catálogo, parâmetros, SFX e, no Chrome do motor,
+// safe zones, ataque do movimento no instante de cada SFX e cobertura do punch-in.
+// A parte no Chrome é pulada se o motor de desenvolvimento não tiver o Chrome e o
+// HyperFrames (de onde vêm o puppeteer-core e o GSAP).
+
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { lerCatalogoMotion, PASTA_MOTION, validarCatalogoMotion, type BlocoMotion } from '../pacote/scripts/catalogo.ts';
+import { carregarEstilo } from '../pacote/scripts/estilo.ts';
+import { abrirChrome, binarioDisponivel, pastaMotor, type NavegadorChrome, type PaginaChrome } from '../pacote/scripts/motor.ts';
+import { caminhoGsap, gravarAssets, MARCAS, RAIZ } from '../ferramentas/vitrine/montagem.ts';
+
+const MOTOR_DEV = join(RAIZ, 'testes', 'saidas', '.motor');
+if (!process.env.SEUEDITOR_MOTOR?.trim() && existsSync(MOTOR_DEV)) process.env.SEUEDITOR_MOTOR = MOTOR_DEV;
+
+const Q = 1 / 30;
+const cat = lerCatalogoMotion();
+const porId = new Map(cat.blocos.map((b) => [b.id, b]));
+const html = (b: BlocoMotion) => readFileSync(join(PASTA_MOTION, b.caminho, 'bloco.html'), 'utf8');
+type VarHf = { id: string; type: string; default: unknown; maxLength?: number; options?: { value: string }[] };
+const variaveisHtml = (b: BlocoMotion): VarHf[] => JSON.parse(/data-composition-variables='([^']*)'/.exec(html(b))![1]!) as VarHf[];
+
+/** Os 9 blocos do T14 (D22, blocos 2 a 10) com função, camada e rastreamento do CONTRATO.md. */
+const ESPERADOS: [string, string, string, string | null][] = [
+  ['gancho-cinetico', 'gancho', 'sobreposto', null],
+  ['enfase-palavra', 'enfase_palavra', 'sobreposto', null],
+  ['card-numero', 'numero_dado', 'sobreposto', null],
+  ['lista-progressiva', 'lista_passos', 'sobreposto', null],
+  ['antes-depois', 'comparacao', 'sobreposto', null],
+  ['punch-in-olhos', 'enquadramento', 'camera', 'rosto'],
+  ['flash-transicao', 'transicao', 'tela_cheia', null],
+  ['barra-progresso', 'overlay_ambiente', 'sobreposto', null],
+  ['cta-arroba', 'cta', 'sobreposto', null],
+];
+
+// ------------------------------------------------------------ catálogo e arquivos
+
+describe('blocos base (T14): catálogo', () => {
+  it('o catálogo valida e tem os 9 blocos com função, camada e rastreamento do contrato', () => {
+    assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
+    assert.equal(cat.blocos.length, 9);
+    for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
+      const b = porId.get(id);
+      assert.ok(b, `falta o bloco ${id}`);
+      assert.equal(b.funcao, funcao, id);
+      assert.equal(b.camada, camada, id);
+      assert.equal(b.usa_rastreamento, rastreamento, id);
+      assert.deepEqual(b.formatos, ['9:16'], id);
+      assert.match(html(b), new RegExp(`data-seueditor-bloco="${id}"`), `${id}: data-seueditor-bloco`);
+    }
+  });
+
+  it('todo texto tem max_chars, e o HTML declara o mesmo limite (maxLength) e o mesmo padrão', () => {
+    for (const b of cat.blocos) {
+      const vars = new Map(variaveisHtml(b).map((v) => [v.id, v]));
+      for (const [id, p] of Object.entries(b.parametros)) {
+        const v = vars.get(id)!;
+        if (p.tipo === 'string') {
+          assert.ok(Number.isInteger(p.max_chars) && p.max_chars! > 0, `${b.id}.${id}: max_chars`);
+          assert.equal(v.maxLength, p.max_chars, `${b.id}.${id}: maxLength do HTML`);
+          assert.ok([...String(p.exemplo)].length <= p.max_chars!, `${b.id}.${id}: exemplo cabe`);
+        }
+        if (p.tipo === 'string_list') {
+          assert.ok(p.max_chars! > 0 && p.max_itens! > 0, `${b.id}.${id}: max_chars e max_itens`);
+          assert.equal(v.maxLength, p.max_itens! * (p.max_chars! + 1) - 1, `${b.id}.${id}: maxLength = itens × (max_chars + 1) − 1`);
+        }
+        if (p.tipo === 'enum') assert.deepEqual(v.options!.map((o) => o.value), p.opcoes, `${b.id}.${id}: opções`);
+        if (!p.obrigatorio) assert.equal(v.default, p.padrao, `${b.id}.${id}: padrão igual no HTML`);
+      }
+      // A zona padrão do catálogo é o padrão e uma das opções da variável zona.
+      const zona = vars.get('zona')!;
+      assert.equal(zona.default, b.zona_padrao, `${b.id}: zona padrão`);
+      assert.ok(zona.options!.some((o) => o.value === b.zona_padrao), `${b.id}: zona padrão entre as opções`);
+      const d = vars.get('duracao_s') as VarHf & { min: number; max: number };
+      assert.deepEqual([d.min, d.max], b.duracao_recomendada_s, `${b.id}: limites de duracao_s`);
+    }
+  });
+
+  it('SFX: dentro da menor duração, alinhados ao quadro, em ordem e só das famílias do Dinâmico/Creator', () => {
+    const familias = carregarEstilo('dinamico-creator').estilo.som.sfx.familias;
+    for (const b of cat.blocos) {
+      const [min] = b.duracao_recomendada_s;
+      let anterior = -1;
+      for (const x of b.sfx) {
+        assert.ok(x.t >= 0 && x.t < min, `${b.id}: sfx em ${x.t} s fora da menor duração (${min} s)`);
+        assert.ok(Math.abs(x.t * 30 - Math.round(x.t * 30)) < 1e-6, `${b.id}: sfx em ${x.t} s não cai num quadro de 30 fps`);
+        assert.ok(x.ancora !== 'fim', `${b.id}: os blocos base não usam SFX ancorado no fim`);
+        assert.ok(x.t > anterior, `${b.id}: sfx fora de ordem`);
+        assert.ok(familias.includes(x.familia), `${b.id}: família ${x.familia} fora do Creator`);
+        anterior = x.t;
+      }
+    }
+    // Ambientes e câmera não têm picos; os demais declaram pelo menos um.
+    for (const b of cat.blocos) {
+      if (b.id === 'barra-progresso' || b.id === 'punch-in-olhos') assert.equal(b.sfx.length, 0, b.id);
+      else assert.ok(b.sfx.length >= 1, b.id);
+    }
+  });
+
+  it('variáveis do estilo: sempre com fallback, todas declaradas, e sem fontes do sistema', () => {
+    const sistema = /Impact|Arial|Helvetica|system-ui|-apple-system|Segoe|Roboto/;
+    for (const b of cat.blocos) {
+      const h = html(b).replace(/<!--[\s\S]*?-->/g, '');
+      for (const m of h.matchAll(/var\(\s*(--[a-z0-9-]+)\s*([,)])/g)) {
+        assert.equal(m[2], ',', `${b.id}: var(${m[1]}) sem fallback`);
+      }
+      for (const m of h.matchAll(/SE\.(?:token|numero|segundos|easing)\('(--[a-z0-9-]+)'/g)) {
+        assert.ok(b.tokens_consumidos.includes(m[1]!), `${b.id}: ${m[1]} lido no JS e fora de tokens_consumidos`);
+      }
+      assert.doesNotMatch(h, sistema, `${b.id}: fonte do sistema numa pilha de reserva (o render buscaria no Google Fonts)`);
+      assert.doesNotMatch(h, /Date\.now|Math\.random|setTimeout|setInterval|requestAnimationFrame|fetch\(|repeat:\s*-1|\.play\(\)/, `${b.id}: API proibida pelo HyperFrames`);
+      assert.doesNotMatch(h, /cdn\.|https?:\/\//, `${b.id}: acesso à rede`);
+      if (b.zona_padrao !== 'tela-cheia') for (const s of ['--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita']) assert.ok(b.tokens_consumidos.includes(s), `${b.id}: ${s}`);
+    }
+  });
+});
+
+// ------------------------------------------------------------ no Chrome do motor
+
+function falta(): string | false {
+  if (!binarioDisponivel('chrome')) return `sem chrome em ${pastaMotor()}/runtime`;
+  try {
+    caminhoGsap();
+  } catch {
+    return `sem HyperFrames (GSAP) em ${pastaMotor()}/runtime`;
+  }
+  if (!existsSync(join(pastaMotor(), 'runtime', 'hyperframes', 'node_modules', 'puppeteer-core', 'package.json'))) return 'sem puppeteer-core';
+  return false;
+}
+const FALTA = falta();
+const PULAR = FALTA ? `${FALTA}. Instale o motor de desenvolvimento (veja pacote/scripts/LEIAME.md) ou defina SEUEDITOR_MOTOR.` : false;
+
+/** Página de teste: estilo, GSAP e ajudante; monta um bloco como o HyperFrames (variáveis por instância). */
+const PAGINA = `<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="assets/estilo.css"><script src="assets/gsap.min.js"></script><script src="assets/seueditor-bloco.js"></script>
+<style>html,body{margin:0;background:#333}#main{position:relative;width:1080px;height:1920px;overflow:hidden}
+#cam{position:absolute;left:0;top:0;width:1080px;height:1920px;background:#777}</style></head>
+<body><div id="main" data-composition-id="main"></div>
+<script>
+window.montar = function (texto, inst, valores, rosto) {
+  var main = document.getElementById('main');
+  main.innerHTML = '';
+  window.__timelines = {};
+  window.__seueditorRosto = rosto || null;
+  var cam = document.createElement('div'); cam.id = 'cam'; cam.setAttribute('data-seueditor-camera', ''); main.appendChild(cam);
+  var t = document.createElement('template'); t.innerHTML = texto.split('__BLOCO__').join(inst);
+  var conteudo = t.content.querySelector('template').content;
+  var host = document.createElement('div'); host.id = inst + '-host'; host.style.cssText = 'position:absolute;inset:0;z-index:30';
+  main.appendChild(host);
+  var scripts = [];
+  Array.prototype.forEach.call(conteudo.childNodes, function (n) {
+    if (n.nodeName === 'SCRIPT') scripts.push(n.textContent); else host.appendChild(n.cloneNode(true));
+  });
+  window.__hyperframes = { getVariables: function () { return valores; } };
+  scripts.forEach(function (c) { var s = document.createElement('script'); s.textContent = c; host.appendChild(s); });
+  return !!window.__timelines[inst];
+};
+// Estado do bloco no instante t (tempo local; +0,5 ms como o compositor): caixa e opacidade efetiva de cada elemento.
+window.estado = function (inst, t) {
+  var tl = window.__timelines[inst];
+  tl.seek(t + 0.0005, false);
+  var raiz = document.getElementById(inst);
+  var els = [raiz].concat(Array.prototype.slice.call(raiz.querySelectorAll('*')));
+  return els.map(function (e) {
+    var r = e.getBoundingClientRect();
+    var o = 1;
+    for (var p = e; p && p.nodeType === 1; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (cs.display === 'none') { o = 0; break; }
+      o *= parseFloat(cs.opacity);
+    }
+    return [o, r.left, r.top, r.width, r.height];
+  });
+};
+window.caixas = function (inst, t) {
+  window.__timelines[inst].seek(t + 0.0005, false);
+  return SeuEditor.qa.caixas(t);
+};
+// Texto que não coube na largura: elementos com texto próprio cujo conteúdo passa da caixa (o
+// getBoundingClientRect não mostra). Na altura, a caixa do contêiner já cresce com as linhas.
+window.transborda = function (inst) {
+  var raiz = document.getElementById(inst);
+  return Array.prototype.slice.call(raiz.querySelectorAll('*')).filter(function (e) {
+    var temTexto = Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    if (!temTexto || getComputedStyle(e).display === 'none') return false;
+    return e.scrollWidth > e.clientWidth + 2;
+  }).map(function (e) { return e.id + ' ' + e.scrollWidth + ' > ' + e.clientWidth; });
+};
+window.camera = function (inst, t) {
+  window.__timelines[inst].seek(t + 0.0005, false);
+  var r = document.getElementById('cam').getBoundingClientRect();
+  var m = document.getElementById('main').getBoundingClientRect();
+  return { x: r.left - m.left, y: r.top - m.top, w: r.width, h: r.height };
+};
+</script></body></html>`;
+
+/** Mudança entre dois estados: área visível que muda + deslocamento das caixas visíveis (px). */
+function mudanca(a: number[][], b: number[][]): number {
+  let d = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const [o1, x1, y1, w1, h1] = a[i]!;
+    const [o2, x2, y2, w2, h2] = b[i]!;
+    d += Math.abs(o1! * w1! * h1! - o2! * w2! * h2!) / 1000;
+    d += Math.max(o1!, o2!) * (Math.abs(x1! - x2!) + Math.abs(y1! - y2!) + Math.abs(w1! - w2!) + Math.abs(h1! - h2!));
+  }
+  return d;
+}
+
+/** Valores de exemplo (formato do HyperFrames) mais os reservados. */
+function valores(b: BlocoMotion, dur: number, zona: string, troca: Record<string, unknown> = {}): Record<string, unknown> {
+  const v: Record<string, unknown> = { duracao_s: dur, inicio_s: 0, zona };
+  for (const [id, p] of Object.entries(b.parametros)) v[id] = Array.isArray(p.exemplo) ? p.exemplo.join('\n') : p.exemplo;
+  return { ...v, ...troca };
+}
+
+/** Textos no limite: palavras largas até max_chars (o pior caso de largura). */
+function noLimite(b: BlocoMotion): Record<string, unknown> {
+  const t: Record<string, unknown> = {};
+  const largo = (n: number) => Array.from({ length: n }, (_, i) => ((i + 1) % 7 === 0 ? ' ' : 'M')).join('').trimEnd().padEnd(n, 'M');
+  for (const [id, p] of Object.entries(b.parametros)) {
+    if (p.tipo === 'string') t[id] = largo(p.max_chars!);
+    if (p.tipo === 'string_list') t[id] = Array.from({ length: p.max_itens! }, () => largo(p.max_chars!)).join('\n');
+    if (p.tipo === 'number' && p.max !== undefined && id === 'valor') t[id] = p.max;
+  }
+  return t;
+}
+
+describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
+  let pasta: string;
+  let nav: NavegadorChrome;
+  let pagina: PaginaChrome;
+  const safe = { esq: 64, dir: 1080 - 150, topo: 240, base: 1920 - 440 };
+
+  before(async () => {
+    pasta = mkdtempSync(join(tmpdir(), 'seueditor-blocos-'));
+    gravarAssets(MARCAS[0]!, join(pasta, 'assets'));
+    writeFileSync(join(pasta, 'pagina.html'), PAGINA);
+    nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });
+    pagina = await nav.newPage();
+    await pagina.goto(pathToFileURL(join(pasta, 'pagina.html')).href, { waitUntil: 'load' });
+  });
+  after(async () => {
+    await nav?.close();
+    rmSync(pasta, { recursive: true, force: true });
+  });
+
+  async function montar(b: BlocoMotion, v: Record<string, unknown>, rosto: unknown = null): Promise<void> {
+    const ok = await pagina.evaluate<boolean>(`window.montar(${JSON.stringify(html(b))}, 'inst', ${JSON.stringify(v)}, ${JSON.stringify(rosto)})`);
+    assert.ok(ok, `${b.id}: o bloco não registrou a timeline em window.__timelines`);
+    await pagina.evaluate('document.fonts.ready.then(() => true)');
+  }
+
+  it('safe zones: com o exemplo e com os textos no limite, em toda zona permitida, as caixas ficam na área útil', async () => {
+    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto')) {
+      const zonas = variaveisHtml(b).find((v) => v.id === 'zona')!.options!.map((o) => o.value);
+      const dur = Math.min(b.duracao_recomendada_s[1], 5);
+      const ultimoPico = Math.max(0, ...b.sfx.map((x) => x.t));
+      // Instantes em repouso: depois do último pico e da sobra dele, antes da saída.
+      const instantes = [ultimoPico + 0.5, (ultimoPico + 0.5 + dur - 0.3) / 2, dur - 0.3];
+      for (const zona of zonas) {
+        for (const [nome, troca] of [['exemplo', {}], ['no limite', noLimite(b)]] as const) {
+          await montar(b, valores(b, dur, zona, troca));
+          const sobra = await pagina.evaluate<string[]>(`window.transborda('inst')`);
+          assert.deepEqual(sobra, [], `${b.id} (${zona}, ${nome}): texto não coube`);
+          for (const t of instantes) {
+            const cx = await pagina.evaluate<{ papel: string; x: number; y: number; w: number; h: number }[]>(`window.caixas('inst', ${t})`);
+            assert.ok(cx.length > 0, `${b.id} (${zona}, ${nome}): nenhuma caixa de QA em ${t} s`);
+            for (const c of cx) {
+              const onde = `${b.id} (${zona}, ${nome}, ${t.toFixed(2)} s, ${c.papel}): ${JSON.stringify([Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h)])}`;
+              assert.ok(c.x >= safe.esq - 1 && c.x + c.w <= safe.dir + 1, `${onde} sai da safe area na horizontal`);
+              assert.ok(c.y >= safe.topo - 1 && c.y + c.h <= safe.base + 1, `${onde} sai da safe area na vertical`);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('SFX: o movimento bate no quadro de cada SFX declarado (ataque no quadro, não no anterior)', async () => {
+    for (const b of cat.blocos.filter((x) => x.sfx.length)) {
+      const dur = b.duracao_recomendada_s[1] > 4 ? Math.max(b.duracao_recomendada_s[0], 3) : b.duracao_recomendada_s[1];
+      await montar(b, valores(b, dur, b.zona_padrao));
+      for (const x of b.sfx) {
+        const antes2 = x.t >= 2 * Q ? await pagina.evaluate<number[][]>(`window.estado('inst', ${x.t - 2 * Q})`) : null;
+        const antes = x.t >= Q ? await pagina.evaluate<number[][]>(`window.estado('inst', ${x.t - Q})`) : null;
+        const agora = await pagina.evaluate<number[][]>(`window.estado('inst', ${x.t})`);
+        // Antes do início, o host está escondido: tudo com opacidade 0.
+        const vazio = agora.map((e) => [0, e[1]!, e[2]!, e[3]!, e[4]!]);
+        const dNoPico = mudanca(antes ?? vazio, agora);
+        const dAntes = antes ? mudanca(antes2 ?? vazio, antes) : 0;
+        assert.ok(dNoPico > 5, `${b.id}: nada muda no quadro do SFX em ${x.t} s (${dNoPico.toFixed(1)})`);
+        assert.ok(dNoPico >= 2 * dAntes, `${b.id}: em ${x.t} s a mudança (${dNoPico.toFixed(1)}) não é um ataque: o quadro anterior já mudava ${dAntes.toFixed(1)}`);
+      }
+    }
+  });
+
+  it('punch-in: cobre o quadro inteiro o tempo todo, usa --punch-in-escala no modo seco e volta a 1 no fim', async () => {
+    const b = porId.get('punch-in-olhos')!;
+    const dur = 2;
+    // Rosto sintético: olhos andando do centro até perto dos cantos (o pior caso para a cobertura).
+    const amostras = Array.from({ length: 31 }, (_, k) => {
+      const t = k * 0.1;
+      const ex = 0.5 + 0.45 * Math.sin(k / 3);
+      const ey = 0.5 + 0.45 * Math.cos(k / 4);
+      const p = { x: ex, y: ey };
+      return { t, detectado: true, confianca: 0.9, interpolado: false, caixa: { x: ex - 0.1, y: ey - 0.1, w: 0.2, h: 0.2 }, olhos: { esquerdo: p, direito: p, centro: p }, pontos: null, rotacao: null, zonas: null, pessoa: null };
+    });
+    const rosto = { versao: 1, clipe: null, amostras };
+    for (const modo of ['seco', 'suave']) {
+      await montar(b, valores(b, dur, 'tela-cheia', { modo }), rosto);
+      for (let t = 0; t < dur - 1e-9; t += Q) {
+        const r = await pagina.evaluate<{ x: number; y: number; w: number; h: number }>(`window.camera('inst', ${t})`);
+        assert.ok(r.x <= 0.5 && r.y <= 0.5 && r.x + r.w >= 1079.5 && r.y + r.h >= 1919.5, `${modo} ${t.toFixed(3)} s: borda aparecendo ${JSON.stringify(r)}`);
+        if (modo === 'seco' && t === 0) assert.ok(Math.abs(r.w / 1080 - 1.12) < 0.002, `seco: escala inicial ${r.w / 1080}`);
+        if (modo === 'suave' && t === 0) assert.ok(Math.abs(r.w / 1080 - 1) < 0.002, `suave: começa em 1 (${r.w / 1080})`);
+      }
+      const fim = await pagina.evaluate<{ x: number; y: number; w: number; h: number }>(`window.camera('inst', ${dur})`);
+      assert.deepEqual([Math.round(fim.x), Math.round(fim.y), Math.round(fim.w), Math.round(fim.h)], [0, 0, 1080, 1920], `${modo}: não voltou a 1 no fim`);
+    }
+  });
+});

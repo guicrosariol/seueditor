@@ -1,0 +1,167 @@
+<!--
+  Bloco 4 (D22): card de número com contador. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  O card entra seco subindo, o número conta de 0 até o valor (de 0,20 a 1,20 s) e, ao chegar, bate com sobra
+  e um brilho na cor de acento. O rótulo fica embaixo. Sai descendo no fim.
+  Picos (catálogo): t = 0 (card entra, whoosh-curto) e t = 1,20 (número chega, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--espaco-xs, 8px);
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .brilho {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-brilho, 0 0 36px rgba(255, 225, 77, 0.45)), inset 0 0 0 4px var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .numero {
+      position: relative;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-numero, 240px);
+      line-height: 1;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    #__BLOCO__ .rotulo {
+      position: relative;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 36px);
+      line-height: 1.15;
+      color: var(--cor-texto-suave, #C9CCD6);
+      text-align: center;
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="card-numero"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.8,"min":2,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"valor","type":"number","label":"Valor","default":12000,"min":0,"max":999999999},
+      {"id":"casas_decimais","type":"number","label":"Casas decimais","default":0,"min":0,"max":2},
+      {"id":"prefixo","type":"string","label":"Prefixo","default":"","maxLength":4},
+      {"id":"sufixo","type":"string","label":"Sufixo","default":"","maxLength":5},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":32}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card">
+        <div id="__BLOCO__-brilho" class="brilho"></div>
+        <div id="__BLOCO__-numero" class="numero"></div>
+        <div id="__BLOCO__-rotulo" class="rotulo"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var valor = Math.max(0, Number(v.valor) || 0);
+      var casas = Math.max(0, Math.min(2, Math.round(Number(v.casas_decimais) || 0)));
+      var prefixo = v.prefixo ? String(v.prefixo) + ' ' : '';
+      var sufixo = v.sufixo ? String(v.sufixo) : '';
+
+      // Formato brasileiro: 12.000 · 2,5 · 1.234,56 (sem Intl, para não depender da localidade do Chrome).
+      function formatar(n) {
+        var fixo = n.toFixed(casas);
+        var partes = fixo.split('.');
+        var inteiro = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return prefixo + inteiro + (casas ? ',' + partes[1] : '') + sufixo;
+      }
+
+      var card = document.getElementById(ID + '-card');
+      var numero = document.getElementById(ID + '-numero');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var brilho = document.getElementById(ID + '-brilho');
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) rotulo.style.display = 'none';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // Mede com o valor final (o mais largo) para o tamanho não mudar durante a contagem.
+      numero.textContent = formatar(valor);
+      var folga = 2 * 56 + 24;
+      SE.caber(numero, z.w - folga, z.h * 0.62, 72, function (el) {
+        // Largura fixa no valor final: o card não muda de tamanho enquanto conta.
+        el.style.width = '';
+        el.style.width = Math.ceil(el.scrollWidth) + 'px';
+      });
+      SE.caber(rotulo, z.w - folga, 0, 24);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_CONTA = 0.2;
+      var T_CHEGA = 1.2; // pico: impacto-grave
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_CHEGA + enfase, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o card aparece seco e assenta subindo (pico: whoosh-curto).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 90, scale: 0.92 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // Contagem quadro a quadro (texto definido em cada quadro: determinístico e reversível).
+      tl.set(numero, { textContent: formatar(0) }, 0);
+      for (var q = 1; T_CONTA + q * Q < T_CHEGA - 1e-6; q++) {
+        var f = ePadrao((q * Q) / (T_CHEGA - T_CONTA));
+        tl.set(numero, { textContent: formatar(valor * f) }, T_CONTA + q * Q);
+      }
+      // t = 1,20: chega no valor e bate com sobra, com brilho no contorno (pico: impacto-grave).
+      tl.set(numero, { textContent: formatar(valor) }, T_CHEGA);
+      tl.fromTo(numero, { scale: 1.22 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
+      tl.fromTo(brilho, { opacity: 1 }, { opacity: 0, duration: 0.5, ease: eEntrada, immediateRender: false }, T_CHEGA);
+      // Saída: desce e some, um quadro antes do fim.
+      tl.fromTo(card, { y: 0, opacity: 1 }, { y: 70, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

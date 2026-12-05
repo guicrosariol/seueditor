@@ -1,0 +1,143 @@
+<!--
+  Bloco 3 (D22): ênfase tipográfica de palavra-chave. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  A palavra bate seca, grande e com sobra; um marca-texto na cor de acento corre por trás dela e uma
+  frase de apoio opcional entra por cima. Sai encolhendo no fim.
+  Pico (catálogo): t = 0 (a palavra bate, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .apoio {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .grupo {
+      position: relative;
+      display: inline-block;
+      padding: 0 var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .marca-texto {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 46%;
+      bottom: 4%;
+      background: var(--cor-acento, #FFE14D);
+      border-radius: var(--raio-pequeno, 12px);
+      box-shadow: var(--sombra-brilho, 0 0 36px rgba(255, 225, 77, 0.45));
+      transform-origin: 0% 50%;
+      opacity: 0;
+    }
+    #__BLOCO__ .palavra {
+      position: relative;
+      display: block;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-destaque, 168px);
+      line-height: 1.04;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: 6px var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="enfase-palavra"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":1.6,"min":0.8,"max":2.5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"palavra","type":"string","label":"Palavra","default":"DE GRAÇA","maxLength":14},
+      {"id":"apoio","type":"string","label":"Frase de apoio","default":"","maxLength":26}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <span id="__BLOCO__-apoio" class="apoio" data-qa-caixa="texto"></span>
+      <span id="__BLOCO__-grupo" class="grupo" data-qa-caixa="texto">
+        <span id="__BLOCO__-marca" class="marca-texto"></span>
+        <span id="__BLOCO__-palavra" class="palavra"></span>
+      </span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      var palavra = document.getElementById(ID + '-palavra');
+      var apoio = document.getElementById(ID + '-apoio');
+      var grupo = document.getElementById(ID + '-grupo');
+      var marca = document.getElementById(ID + '-marca');
+      palavra.textContent = v.palavra;
+      apoio.textContent = v.apoio || '';
+      if (!v.apoio) apoio.style.display = 'none';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // A palavra tem folga para a sobra da batida (escala até ~1,1) sem sair da zona.
+      SE.caber(palavra, z.w * 0.88 - 32, z.h * 0.62, 64);
+      SE.caber(apoio, z.w * 0.9, 0, 28);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a palavra bate grande e assenta com sobra (pico: pop-seco).
+      tl.set(palavra, { opacity: 1 }, 0);
+      tl.fromTo(palavra, { scale: 1.55 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);
+      // t = 0,10: o marca-texto corre da esquerda para a direita, por trás da palavra.
+      tl.set(marca, { opacity: 1 }, 0.1);
+      tl.fromTo(marca, { scaleX: 0 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
+      // t = 0,17: a frase de apoio entra descendo.
+      tl.set(apoio, { opacity: 1 }, 0.17);
+      tl.fromTo(apoio, { y: 18 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0.17);
+      // Saída: encolhe e some, um quadro antes do fim.
+      tl.fromTo(grupo, { scale: 1, opacity: 1 }, { scale: 0.86, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      tl.fromTo(apoio, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

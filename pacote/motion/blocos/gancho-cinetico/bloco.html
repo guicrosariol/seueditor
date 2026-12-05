@@ -1,0 +1,165 @@
+<!--
+  Bloco 2 (D22): título cinético de gancho. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  As palavras entram uma a uma, secas, de baixo para cima; em t = 0,50 s a palavra de destaque
+  ganha uma tarja na cor de acento que bate com sobra (impacto). Sai subindo no fim.
+  Picos (catálogo): t = 0 (primeira palavra, whoosh-curto) e t = 0,50 (tarja, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .titulo {
+      margin: 0;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-gancho, 150px);
+      line-height: 1.02;
+      text-transform: uppercase;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      overflow-wrap: normal;
+    }
+    #__BLOCO__ .palavra {
+      position: relative;
+      display: inline-block;
+      opacity: 0;
+    }
+    #__BLOCO__ .palavra.destaque {
+      padding: 0 0.08em;
+    }
+    #__BLOCO__ .tarja {
+      position: absolute;
+      left: -0.04em;
+      right: -0.04em;
+      top: 0.06em;
+      bottom: 0.02em;
+      background: var(--cor-acento, #FFE14D);
+      border-radius: var(--raio-pequeno, 12px);
+      box-shadow: var(--sombra-brilho, 0 0 36px rgba(255, 225, 77, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo-palavra {
+      position: relative;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="gancho-cinetico"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.5,"max":4},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Gancho","default":"NINGUÉM TE CONTA ISSO SOBRE DINHEIRO","maxLength":40},
+      {"id":"destaque","type":"string","label":"Palavra em destaque","default":"","maxLength":16}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <h1 id="__BLOCO__-titulo" class="titulo" data-qa-caixa="texto"></h1>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      // Palavras; a de destaque é a que bate com `destaque` (sem caixa e sem acento), ou a última.
+      var normal = function (s) {
+        return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]/g, '').toUpperCase();
+      };
+      var palavras = String(v.texto || '').trim().split(/\s+/).filter(Boolean);
+      var alvo = normal(v.destaque);
+      var iDestaque = palavras.length - 1;
+      if (alvo) {
+        var achou = palavras.findIndex(function (p) { return normal(p) === alvo; });
+        if (achou >= 0) iDestaque = achou;
+      }
+
+      var titulo = document.getElementById(ID + '-titulo');
+      var spans = [];
+      var tarja = null;
+      var textoDestaque = null;
+      palavras.forEach(function (p, i) {
+        var s = document.createElement('span');
+        s.className = 'palavra' + (i === iDestaque ? ' destaque' : '');
+        s.id = ID + '-p' + i;
+        if (i === iDestaque) {
+          tarja = document.createElement('span');
+          tarja.className = 'tarja';
+          tarja.id = ID + '-tarja';
+          textoDestaque = document.createElement('span');
+          textoDestaque.className = 'rotulo-palavra';
+          textoDestaque.id = ID + '-tdest';
+          textoDestaque.textContent = p;
+          s.appendChild(tarja);
+          s.appendChild(textoDestaque);
+        } else {
+          s.textContent = p;
+        }
+        titulo.appendChild(s);
+        if (i < palavras.length - 1) titulo.appendChild(document.createTextNode(' '));
+        spans.push(s);
+      });
+
+      // Posição: a zona pedida (px do quadro 1080×1920), definida uma vez.
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      titulo.style.width = z.w + 'px';
+      // Até 3 linhas dentro da zona; nenhuma palavra quebrada no meio.
+      SE.caber(titulo, z.w, z.h, 56);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var passo = Math.max(SE.segundos('--stagger', 0.05), 0.05);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_DESTAQUE = 0.5; // pico: sfx impacto-grave
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_DESTAQUE + enfase, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // Palavras: cada uma aparece seca no seu quadro e assenta subindo (pico t = 0: whoosh-curto).
+      spans.forEach(function (s, i) {
+        var t = Math.round((i * passo) / Q) * Q;
+        tl.set(s, { opacity: 1 }, t);
+        tl.fromTo(s, { y: 70, scale: 1.18 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+      });
+      // Tarja do destaque: bate em t = 0,50 com sobra (pico: impacto-grave).
+      if (tarja) {
+        tl.set(tarja, { opacity: 1 }, T_DESTAQUE);
+        tl.set(textoDestaque, { color: SE.token('--cor-sobre-acento', '#0A0A0F'), textShadow: 'none' }, T_DESTAQUE);
+        tl.fromTo(tarja, { scaleX: 1.35, scaleY: 1.6 }, { scaleX: 1, scaleY: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+        tl.fromTo(spans[iDestaque], { scale: 1.22 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+      }
+      // Saída: sobe e some, terminando um quadro antes do fim.
+      tl.fromTo(titulo, { y: 0, opacity: 1 }, { y: -60, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

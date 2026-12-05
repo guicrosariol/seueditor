@@ -1,0 +1,80 @@
+<!--
+  Bloco 8 (D22): transição seca com flash (camada "tela_cheia"). Escrito do zero (nível 3) segundo
+  motion/CONTRATO.md. Monte o bloco começando no quadro do corte: o 1º quadro é o flash cheio
+  (cor do texto, ou de acento no tom "acento") e ele se apaga em ~2× --duracao-transicao, com um
+  núcleo mais forte no centro que some primeiro.
+  Pico (catálogo): t = 0 (flash cheio no corte, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .flash {
+      position: absolute;
+      inset: 0;
+      background: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+    #__BLOCO__ .flash.acento {
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .nucleo {
+      position: absolute;
+      inset: -20%;
+      background: radial-gradient(closest-side, var(--cor-texto, #FFFFFF) 0%, var(--cor-texto, #FFFFFF) 35%, transparent 100%);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="flash-transicao"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":0.5,"min":0.3,"max":1},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"tom","type":"enum","label":"Tom","default":"claro","options":[{"value":"claro","label":"Claro (cor do texto)"},{"value":"acento","label":"Cor de acento"}]}
+    ]'
+  >
+    <div id="__BLOCO__-flash" class="flash"></div>
+    <div id="__BLOCO__-nucleo" class="nucleo"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      var flash = document.getElementById(ID + '-flash');
+      var nucleo = document.getElementById(ID + '-nucleo');
+      if (v.tom === 'acento') flash.classList.add('acento');
+
+      var transicao = SE.segundos('--duracao-transicao', 0.12);
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      // Decaimento: 2× a transição do estilo, sem passar do fim do bloco.
+      var decai = Math.min(Math.max(2 * transicao, 0.12), dur - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: flash cheio no quadro do corte (pico: whoosh-curto), e apaga rápido.
+      tl.set([flash, nucleo], { opacity: 1 }, 0);
+      tl.fromTo(flash, { opacity: 1 }, { opacity: 0, duration: decai, ease: ePadrao, immediateRender: false }, Q);
+      tl.fromTo(nucleo, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.25, duration: decai * 0.7, ease: eEntrada, immediateRender: false }, Q);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

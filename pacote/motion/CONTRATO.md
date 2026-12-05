@@ -9,12 +9,12 @@ Arquivos desta pasta (no ZIP: `.motor/motion/`):
 
 | Arquivo | O que é |
 | --- | --- |
-| `catalogo.json` | Catálogo de verdade. Vazio (`blocos: []`) até o T14. |
+| `catalogo.json` | Catálogo de verdade: os 9 blocos base do T14 (D22, blocos 2 a 10). |
 | `catalogo.exemplo.json` | Catálogo de **exemplo** (`exemplo: true`), com o bloco `exemplo-destaque`. Nunca entra numa edição. |
 | `catalogo.schema.json` | JSON Schema do catálogo, lido por `scripts/esquema.ts`. |
 | `seueditor-bloco.js` | Ajudante de runtime (`window.SeuEditor`): tokens, parâmetros, rosto, zonas e coleta das caixas de QA. |
 | `exemplo/bloco.html` | Bloco mínimo que segue este contrato. |
-| `<caminho>/bloco.html` | Cada bloco curado (T14), ex.: `blocos/card-numero/bloco.html`. |
+| `blocos/<id>/bloco.html` | Cada bloco curado (T14): `gancho-cinetico`, `enfase-palavra`, `card-numero`, `lista-progressiva`, `antes-depois`, `punch-in-olhos`, `flash-transicao`, `barra-progresso`, `cta-arroba`. Vitrine para revisão visual: `ferramentas/vitrine/vitrine.ts`. |
 
 Validação: `seueditor catalogo validar motion [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
 
@@ -167,7 +167,7 @@ O `index.html` inclui o `:root { ... }` gerado por `seueditor estilo css`. O blo
 
 ```css
 background: var(--cor-acento, #FFE14D);
-font-family: var(--fonte-display, "Anton", Impact, sans-serif);
+font-family: var(--fonte-display, "Anton", sans-serif);   /* reserva: só a família e uma genérica (sem fontes do sistema: T05) */
 font-size: var(--tamanho-destaque, 168px);
 ```
 
@@ -199,6 +199,8 @@ Nada de cor, fonte ou duração escrita à mão fora do fallback: é isso que fa
 
 - O bloco cria **uma** timeline GSAP pausada e a registra no fim do script: `window.__timelines["__BLOCO__"] = tl`.
 - Tempo **local**: `0` = `data-start` do host; o bloco termina em `duracao_s`. Use posições absolutas (`tl.fromTo(el, de, para, 0.3)`) e `fromTo` (nunca `from`), e deixe o estado final um quadro antes do fim (`duracao_s - 1/30`).
+- **Instantes no quadro (T14):** todo evento que tem SFX acontece num múltiplo de 1/30 s (0,40; 0,80; 1,20...), e o elemento aparece **seco** nesse instante (`tl.set(el, { opacity: 1 }, t)` e depois o `fromTo` de transformação), para que o quadro do pico já mostre o evento e o anterior não. `sfx[].t` é esse mesmo instante.
+- **Adianto do host (T14, para o T15):** o compositor monta o host com `data-start` = início do quadro **menos 0,5 ms** e `data-duration` + 0,5 ms (ex.: quadro 492 → `data-start="16.3995"`). O HyperFrames posiciona a cena em `quadro/30` e, pela conta em ponto flutuante, o tempo local do 1º quadro pode sair −1e−15: sem o adianto, o evento em `t = 0` (e um em qualquer instante exato) às vezes só aparece no quadro seguinte (visto na vitrine: o punch-in do quadro 492 só entrava no 493).
 - Os instantes de pico (`sfx[].t`) são os da timeline: se a animação muda, o catálogo muda junto.
 - Regras do HyperFrames: sem `Date.now()`, `Math.random()` sem semente, `setTimeout`/`requestAnimationFrame`, rede (`fetch`) ou `repeat: -1`; não anime `display`/`visibility` de um `.clip`; não ponha `transform` no CSS de um elemento que o GSAP transforma; sem `play()`/`pause()` em mídia.
 - Para consultar o rosto no tempo local `tl`: `SeuEditor.rostoEm(inicio_s + tl)`. Para ler o tempo atual dentro de uma animação, use `onUpdate` da própria timeline (`tl.time()`).
@@ -305,17 +307,36 @@ Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t)`. Área ú
 | `acima-da-legenda` | Faixa de ¼ da altura útil que termina `--espaco-md` acima da legenda (`--legenda-linha-base`, `--legenda-max-linhas` × `--legenda-tamanho` × 1,1). | 64, 871, 866, 310 |
 | `ancorado-rosto` | Caixa do rosto no instante `t` (o bloco se posiciona em relação a ela, sem cobri-la). | varia; `null` sem rosto |
 
-### 2.9 Checklist de um bloco
+### 2.9 Camada `camera` (punch-in, zoom)
+
+Um bloco de camada `camera` não desenha nada: transforma os vídeos da pessoa.
+
+- O compositor marca com `data-seueditor-camera` **cada** `<video>` da pessoa (um por trecho da edição). O bloco pega a lista com `SeuEditor.camera()` (procurada no documento da página: dentro do script do bloco, o HyperFrames restringe `document` à cena do bloco) e anima `scale`, `x` e `y` com `transformOrigin: "0px 0px"`. Validado no render do HyperFrames 0.10.15 (T14): o `<video>` com transformação sai ampliado.
+- A transformação começa no 1º quadro do bloco e volta a 1 em `t = duracao_s` (o primeiro quadro depois do bloco); o último quadro do bloco ainda está ampliado, para não piscar antes do corte.
+- A imagem ampliada cobre sempre o quadro (`x` em `[1080(1−s), 0]`, `y` em `[1920(1−s), 0]`).
+- O host de um bloco `camera` não precisa de `z-index` alto (não há nada para pintar).
+- O rosto da edição (2.5) já deve vir com as coordenadas **na tela** depois do punch-in: é o compositor quem refaz as zonas com a transformação, não o bloco.
+
+### 2.10 Ajudantes de layout
+
+- `SeuEditor.caber(el, largura, altura, min, aoAjustar)`: reduz a fonte de `el` de 2 em 2 px até o texto caber em largura × altura (altura 0 = sem limite), sem passar de `min`. Roda na montagem e de novo quando a fonte do elemento termina de carregar (a medida depende dela). `aoAjustar(el)` roda depois de cada ajuste (ex.: fixar a largura do número do contador no valor final).
+- Os blocos do T14 cabem com os textos **no limite** de `max_chars` em todas as zonas permitidas (conferido em `testes/blocos.test.ts`).
+
+### 2.11 Checklist de um bloco
 
 - [ ] `bloco.html` com tudo dentro de `<template>`; raiz `id` e `data-composition-id` = `__BLOCO__`, `data-seueditor-bloco` = id do catálogo, `data-width="1080" data-height="1920"`, `position: absolute; inset: 0`.
 - [ ] `data-composition-variables` com os parâmetros do catálogo + `duracao_s`, `inicio_s`, `zona`.
 - [ ] Só variáveis de `TOKENS.md`, com fallback, listadas em `tokens_consumidos`.
 - [ ] Uma timeline pausada em tempo local, registrada em `window.__timelines["__BLOCO__"]`; sem relógio, acaso, timers ou rede.
-- [ ] `sfx[].t` batem com os picos da timeline.
+- [ ] `sfx[].t` batem com os picos da timeline, num múltiplo de 1/30 s e menores que `duracao_recomendada_s[0]`.
 - [ ] Elementos que não podem colidir com `data-qa-caixa`.
 - [ ] `seueditor catalogo validar motion` sem problemas.
 
 ### Pendências conhecidas
+
+- **SFX de itens que faltam** (T17): a `lista-progressiva` declara um SFX por item (até 4). Com menos itens, os SFX dos itens que não existem não têm imagem. O contrato não tem SFX condicional; até lá, o mixer descarta os SFX de item além de `itens.length` (o 1º SFX é o do painel).
+- **Pilhas de fonte do estilo** (T02/T15): o `dinamico-creator.json` ainda traz reservas do sistema (`Impact`, `Arial`, `system-ui`...). A vitrine troca todas por `sans-serif` antes de gerar o CSS (`ferramentas/vitrine/montagem.ts`); o compositor (T15) precisa fazer o mesmo, ou o estilo mudar, senão o render acessa fonts.googleapis.com.
+- **Logo da marca**: `--marca-logo` sai como `url("file:///...")`, que o render não lê. A vitrine troca por um data URI; o compositor (T15) precisa fazer o mesmo (ou copiar o logo para `assets/` e usar um caminho relativo ao documento).
 
 - **GSAP offline**: o `index.html` carrega `assets/gsap.min.js` (cópia local), que o T15 copia de `.motor/runtime/hyperframes/node_modules/hyperframes/dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js` (o HyperFrames 0.10.15 já traz o GSAP 3.15.0 embutido; T05).
 - ~~`getVariables()` por instância~~: resolvido no T05. Dentro do script do bloco, `window.__hyperframes.getVariables()` devolve os valores daquela instância (padrões + `data-variable-values`), inclusive com duas instâncias do mesmo bloco ao mesmo tempo. O atributo `data-composition-variables` some da raiz montada, por isso o ajudante recebe os valores como argumento (2.3).

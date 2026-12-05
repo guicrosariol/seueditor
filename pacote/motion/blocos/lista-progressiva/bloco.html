@@ -1,0 +1,175 @@
+<!--
+  Bloco 5 (D22): lista progressiva. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Um painel com título opcional entra seco; os itens (até 4) aparecem um a um, a cada 0,40 s,
+  com o número batendo na cor de acento; o item anterior fica mais apagado. Sai descendo no fim.
+  Picos (catálogo): t = 0 (painel, whoosh-curto) e t = 0,40 / 0,80 / 1,20 / 1,60 (item 1 a 4, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .painel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+      box-sizing: border-box;
+      max-width: 100%;
+      max-height: 100%;
+      padding: var(--espaco-md, 32px);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 92%, transparent);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 64px;
+      line-height: 1.05;
+      text-transform: uppercase;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .itens {
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+      font-size: var(--tamanho-corpo, 46px);
+    }
+    #__BLOCO__ .item {
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      opacity: 0;
+    }
+    #__BLOCO__ .num {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5em;
+      height: 1.5em;
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 0.9em;
+      line-height: 1;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 1em;
+      line-height: 1.12;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="lista-progressiva"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":2.2,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"titulo","type":"string","label":"Título","default":"","maxLength":28},
+      {"id":"itens","type":"string","label":"Itens (um por linha)","default":"Primeiro passo\nSegundo passo\nTerceiro passo","maxLength":115}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-painel" class="painel" data-qa-caixa="card">
+        <div id="__BLOCO__-titulo" class="titulo"></div>
+        <div id="__BLOCO__-itens" class="itens"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var itens = SE.lista(v.itens).slice(0, 4);
+
+      var painel = document.getElementById(ID + '-painel');
+      var titulo = document.getElementById(ID + '-titulo');
+      var lista = document.getElementById(ID + '-itens');
+      titulo.textContent = v.titulo || '';
+      if (!v.titulo) titulo.style.display = 'none';
+      var linhas = itens.map(function (texto, i) {
+        var item = document.createElement('div');
+        item.className = 'item';
+        item.id = ID + '-item' + i;
+        var num = document.createElement('span');
+        num.className = 'num';
+        num.id = ID + '-num' + i;
+        num.textContent = String(i + 1);
+        var t = document.createElement('span');
+        t.className = 'texto';
+        t.textContent = texto;
+        item.appendChild(num);
+        item.appendChild(t);
+        lista.appendChild(item);
+        return { item: item, num: num };
+      });
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var folga = 2 * 32;
+      SE.caber(titulo, z.w - folga, 0, 32);
+      // Os itens encolhem juntos (mesmo tamanho para todos) até caber na zona.
+      SE.caber(lista, z.w - folga, z.h - folga - (v.titulo ? titulo.offsetHeight + 16 : 0), 26);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_ITEM = [0.4, 0.8, 1.2, 1.6]; // picos: pop-seco
+      var ultimo = T_ITEM[Math.max(0, linhas.length - 1)];
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(ultimo + enfase, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o painel aparece seco e assenta (pico: whoosh-curto).
+      tl.set(painel, { opacity: 1 }, 0);
+      tl.fromTo(painel, { y: 60, scale: 0.94 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // Itens: cada um aparece seco no seu instante; o número bate com sobra (picos: pop-seco).
+      linhas.forEach(function (l, i) {
+        var t = T_ITEM[i];
+        tl.set(l.item, { opacity: 1 }, t);
+        tl.fromTo(l.item, { x: -36 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+        tl.fromTo(l.num, { scale: 1.6 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t);
+        // O item anterior fica mais apagado quando o próximo chega.
+        if (i > 0) tl.to(linhas[i - 1].item, { opacity: 0.55, duration: entrada, ease: eEntrada }, t);
+      });
+      // Saída: desce e some, um quadro antes do fim.
+      tl.fromTo(painel, { y: 0, opacity: 1 }, { y: 50, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

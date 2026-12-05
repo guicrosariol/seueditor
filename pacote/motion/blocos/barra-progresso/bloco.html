@@ -1,0 +1,130 @@
+<!--
+  Bloco 9 (D22): barra de progresso ambiente. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Uma barra fina em pílula no topo da zona (logo abaixo da interface do app no terço superior) que
+  enche em ritmo constante de inicio_pct a fim_pct ao longo do bloco, com marcos opcionais e um
+  rótulo pequeno. Entra e sai com fade curto. Ambiente: sem picos, sem SFX.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-xs, 8px);
+      opacity: 0;
+    }
+    #__BLOCO__ .trilho {
+      position: relative;
+      height: 14px;
+      border-radius: var(--raio-pilula, 999px);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 28%, transparent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    #__BLOCO__ .preenchido {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+      box-shadow: var(--sombra-brilho, 0 0 36px rgba(255, 225, 77, 0.45));
+    }
+    #__BLOCO__ .marco {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      margin-left: -2px;
+      background: var(--cor-contorno, #000000);
+      opacity: 0.55;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 28px;
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="barra-progresso"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":3,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior (topo)"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"inicio_pct","type":"number","label":"Começa em (%)","default":0,"min":0,"max":100},
+      {"id":"fim_pct","type":"number","label":"Termina em (%)","default":100,"min":0,"max":100},
+      {"id":"marcos","type":"number","label":"Marcos (divisões)","default":0,"min":0,"max":8},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":24}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao" data-qa-caixa="grafico">
+      <div id="__BLOCO__-trilho" class="trilho">
+        <div id="__BLOCO__-preenchido" class="preenchido"></div>
+      </div>
+      <div id="__BLOCO__-rotulo" class="rotulo"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var de = Math.max(0, Math.min(100, Number(v.inicio_pct) || 0)) / 100;
+      var ate = Math.max(0, Math.min(100, v.fim_pct === undefined ? 100 : Number(v.fim_pct))) / 100;
+      var marcos = Math.max(0, Math.min(8, Math.round(Number(v.marcos) || 0)));
+
+      var pos = document.getElementById(ID + '-posicao');
+      var trilho = document.getElementById(ID + '-trilho');
+      var preenchido = document.getElementById(ID + '-preenchido');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) rotulo.style.display = 'none';
+      for (var i = 1; i <= marcos; i++) {
+        var m = document.createElement('div');
+        m.className = 'marco';
+        m.style.left = (100 * i) / (marcos + 1) + '%';
+        trilho.appendChild(m);
+      }
+
+      // No topo da zona, com a largura útil (safe area dos dois lados).
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + SE.numero('--espaco-sm', 16) + 'px';
+      pos.style.width = z.w + 'px';
+      SE.caber(rotulo, z.w, 0, 20);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var fimSaida = dur - Q;
+      var inicioSaida = fimSaida - saida;
+
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(pos, { opacity: 0 }, { opacity: 1, duration: entrada, ease: 'none' }, 0);
+      // Enche em ritmo constante (sem easing: é um relógio). Largura, não escala: as pontas ficam redondas.
+      tl.fromTo(preenchido, { width: de * 100 + '%' }, { width: ate * 100 + '%', duration: fimSaida, ease: 'none' }, 0);
+      tl.to(pos, { opacity: 0, duration: saida, ease: 'none' }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
