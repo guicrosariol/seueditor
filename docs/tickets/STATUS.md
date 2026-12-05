@@ -10,9 +10,9 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T02](T02-contrato-estilo.md) `estilo.json` | feito | T01 | — | Fontes Anton, Inter e Montserrat (OFL). O cache de fontes fica em `.motor/cache/fontes/`, que é substituída a cada atualização: o `seueditor-instalar` deve rodar `estilo fontes` de novo. O texto da licença OFL não é baixado (fica no GitHub); o manifesto registra o nome da licença. |
 | [T03](T03-contratos-catalogos.md) catálogos | feito | T01 | — | `catalogo.json` vazios; exemplos em `catalogo.exemplo.json`. Contrato em `pacote/motion/CONTRATO.md` (formato provisório do `rosto.json` e da máscara, caixa de QA). Pendências para T13/T15: GSAP local em `assets/` (o runtime não traz o pacote), conferir `getVariables()` por instância e o alfa do WebM no render. |
 | [T04](T04-runtime-portatil.md) runtime portátil | feito | T01 | downloads (lista no MAESTRO) | Chrome headless 158.0.8127.88 baixado de `storage.googleapis.com/chrome-for-testing-public` (fonte autorizada pelo dono em 2026-12-05), sha256 `69320f68…64b3`. Ainda vale revisar: o modelo vem pelo redirecionamento do huggingface para `us.aws.cdn.hf.co` (SHA-256 conferido), e o whisper.cpp v1.9.6 vem por `git clone` (commit conferido). |
-| [T05](T05-spike-hyperframes.md) spike HyperFrames | pendente | T04, T06 | **aprovar** o resultado do spike | |
+| [T05](T05-spike-hyperframes.md) spike HyperFrames | em andamento | T04, T06 | **aprovar** o resultado do spike | |
 | [T06](T06-entrada-e-normalizacao.md) entrada/normalização | feito | T01, T04 | — | Decisões provisórias: só aceita altura > largura (quadrado é rejeitado); proporção a até 2% de 9:16 → corte central, senão barras pretas; áudio AAC 256k na cópia de trabalho; GOP fixo de 30. Comparação HDR em `testes/saidas/t06/`. |
-| [T07](T07-transcricao.md) transcrição | aguardando você | T04, T06 | — | **Decidir a tolerância de borda.** Os 3 vídeos foram transcritos em PT-BR (7,9 s, 5,7 s e 3,5 s), mas o critério de ~80 ms não foi atingido: numa amostra de 60 bordas o erro médio ficou em 88 ms, com máximo de 270 ms (veja `testes/saidas/t07/amostra.md`). A causa é a heurística de tempos por token do whisper.cpp; DTW, `-wt` e janelas por pausa foram medidos e ficaram piores (`pacote/scripts/LEIAME.md`, seção T07). Opções: (a) aceitar ±0,1–0,3 s, cortando pelos `silencios` medidos e não pelas bordas das palavras; (b) autorizar um alinhador forçado (novo componente no runtime). Decisão provisória: (a), e T08/T13 seguem cortando pelos silêncios. O realinhamento com pausas fica ligado por padrão (melhorou 5 bordas e piorou 1). |
+| [T07](T07-transcricao.md) transcrição | feito | T04, T06 | — | **Decisão do dono (2026-12-05):** aceitar ±0,1–0,3 s nas bordas das palavras; os cortes seguem os `silencios` medidos, não as bordas. Reabrir só se a legenda parecer fora de tempo no T24 (opção: alinhador forçado). Amostra em `testes/saidas/t07/amostra.md` (erro médio de 88 ms). |
 | [T08](T08-decupagem-tecnica-e-cortes.md) cortes | pendente | T02, T07 | — | |
 | [T09](T09-rastreamento-mediapipe.md) rastreamento | pendente | T04, T06 | downloads (MediaPipe) | |
 | [T10](T10-folhas-de-quadros-e-extras.md) folhas/extras | pendente | T06 | — | |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T07 — feito: o dono aceitou a tolerância de borda de ±0,1–0,3 s.
 - 2026-12-05 — T03 — feito: schemas de motion e som, `catalogo validar`, contrato de runtime do bloco.
 - 2026-12-05 — T04 — feito: fonte do Chrome autorizada; `motor verificar` mostra os 7 componentes OK e a reinstalação não baixa nada.
 - 2026-12-05 — T02 — feito: schema, estilo `dinamico-creator`, `estilo validar|css|fontes`, merge com `perfil.md`.
