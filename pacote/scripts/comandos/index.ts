@@ -10,6 +10,7 @@ import { estilo } from './estilo.ts';
 import { extras } from './extras.ts';
 import { folha } from './folha.ts';
 import { marca } from './marca.ts';
+import { mixar } from './mixar.ts';
 import { motor } from './motor.ts';
 import { musica } from './musica.ts';
 import { normalizar } from './normalizar.ts';
@@ -21,4 +22,4 @@ import { renderizar } from './renderizar.ts';
 import { transcrever } from './transcrever.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao, motor, receber, normalizar, transcrever, cortes, rastrear, folha, extras, estilo, perfil, marca, catalogo, musica, compor, previa, renderizar, autoteste];
+export const comandos: Comando[] = [versao, motor, receber, normalizar, transcrever, cortes, rastrear, folha, extras, estilo, perfil, marca, catalogo, musica, compor, mixar, previa, renderizar, autoteste];

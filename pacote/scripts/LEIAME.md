@@ -489,6 +489,45 @@ O agente escreve `projetos/<p>/decupagem.json`, validado por `motion/decupagem.s
   - O agente escreve só o `decupagem.json` e, no nível 3, a cena em `cenas/<nome>.html`.
   - Com o envelope `--json`, `avisos` traz o que corrigir antes do render.
 
+## Mixagem (T17)
+
+```sh
+seueditor mixar <projeto> [--estilo <id>] [--catalogo <catalogo.json>] [--semente <texto>] [--stems] [--json]
+```
+
+Grava `projetos/<p>/audio-final.wav` (PCM s16 48 kHz estéreo, exatamente `quadros × 1600` amostras, em tempo editado a partir de 0, já em −14 LUFS e pico abaixo de −1 dBTP) e o relatório `projetos/<p>/audio-final.json`. Depois: `compor` (liga o arquivo em `composicao/assets/`) e `renderizar` (usa como está). Código: `mixagem.ts` (funções puras + processos) e `comandos/mixar.ts`.
+
+### Etapas
+
+1. **Voz** (ffmpeg): os trechos da timeline com o crossfade de cada junção (`grafoAudioTimeline` de `composicao.ts`, o mesmo do áudio da timeline) → `highpass` em `som.voz.passa_alta_hz` → `afftdn=nr=8:tn=1` (redução leve, com rastreio do ruído; `nf` = menor `limiarDb` do `cortes.json` − 8 dB, entre −80 e −35) → medição → ganho até −20 LUFS → `acompressor` da `som.voz.compressao` (suave 2:1 em −18 dB; média 3:1 em −22 dB; forte 4:1 em −26 dB) → `deesser=i=0.3`.
+2. **Trilha:** a música do usuário (`projeto.json.musica` → `musica/faixa.json`, D17) ou, sem ela, a faixa do catálogo com mais pontos: 3 por clima em comum com `som.musica.climas`, −1 por nível de distância entre `energia` e a energia-alvo do estilo (`som.sfx.intensidade`: sutil 3, moderada 4, forte 5). Empate: hash da semente. Faixas `exemplo` não entram.
+   - **Alinhamento:** escolhe o começo na faixa para um drop (3 pontos) ou virada (1) cair no gancho (+1) ou no CTA (+1,5) do plano (`tipo_momento` ou `funcao` do bloco), na 1ª passagem ou numa repetição (−0,25 por repetição); empate: o começo mais cedo.
+   - **Loop/corte:** se a faixa acaba antes, repete a partir do primeiro drop (ou virada) depois de 1 s, com crossfade de potência constante de 0,4 s que termina no ponto de loop; se sobra, corta no fim da edição (com o fade de saída).
+   - **Nível:** a trilha montada é medida e posta no loudness da voz tratada; a envoltória soma `volume_fala_db` nas regiões de fala e `volume_pausa_db` fora (rampas de `ataque_ms` antes da fala e `liberacao_ms` depois), com correção por região (onde o LUFS momentâneo da música passa da média dela, desce até 10 dB), mini-silêncio de 200 ms (rampas de 15 ms) antes dos eventos `virada`/`transicao`/`comparacao` e do ponto alinhado (no máximo um por segundo), e os fades do estilo.
+   - **Regiões de fala:** as palavras da transcrição remapeada (`timeline.transcricao.palavras`), com 50 ms antes e 80 ms depois, unidas quando o vão é menor que `ataque + liberação + 50 ms` (mínimo 0,35 s).
+3. **SFX:** cada `sfx[].t` dos blocos do plano vira um disparo em `quadro_inicial/30 − 0,5 ms + t` (o adianto do host, CONTRATO 2.4), ou `quadro_final/30 − t` com `ancora: "fim"`; transições (junção de clipes, entrada de extra ou cena de nível 3 em tela cheia) ganham a primeira de `whoosh-curto`/`whoosh-longo`/`flash-estalo`/`glitch` que o estilo usa, a −18 dB. O `pico_s` do arquivo é alinhado ao instante (à amostra). Nível relativo à voz: `ganho_db + (som.sfx.volume_db − (−16)) + intensidade` (sutil −4, moderada 0, forte +3; `nenhuma` desliga), contra o `loudness.integrado_lufs` do SFX no catálogo. Fora: família fora de `som.sfx.familias`, família sem som no catálogo, depois do fim do bloco, fora da edição e o `intervalo_min_ms` (no conflito fica o de maior `ganho_db`; empate, o primeiro). Arquivo: `hash(semente | id do disparo) % n` dentro da família, sem repetir o anterior da mesma família.
+4. **Master:** soma em PCM float (TS) → ganho até −14 LUFS → limitador com sobreamostragem 4× (`aresample=192000,alimiter=limit=-2dB:level=0:latency=1`) → `loudnorm` em duas passadas (alvo −14 LUFS, TP −1,5, LRA 20, linear) → s16 48 kHz com `apad`+`atrim` na duração exata. Se o pico verdadeiro final não ficar abaixo de `som.loudness.pico_dbtp`, repete com o limitador em −3,5 dB. A medição final usa `ebur128` e `silencedetect` (−60 dB, 0,25 s) para o silêncio no fim.
+
+Todo ffmpeg roda com `-nostdin` e limite de tempo (proporcional à duração; `OpcoesMixar.timeoutMs` troca todos). Intermediários em `trabalho/mixagem/` (apagados no fim; com `--stems` ficam `stems/voz.wav`, `trilha.wav` e `sfx.wav`, float, no ganho do master, antes do limitador).
+
+### `audio-final.json`
+
+`{ versao, mixador, projeto, geradoEm, arquivo, estilo, semente, duracaoS, quadros, alvo, entradas, voz: { filtros, brutaLufs, tratadaLufs, tratadaPicoDbtp, ruidoDb, ganhoInicialDb }, trilha: null | { origem, id, titulo, arquivo, escolha, inicioNaFaixaS, loopIniS, repeticoes, segmentos[], alinhamento: { ancora, ponto, passagem, tEdicaoS } | null, lufsBase, ganhoBaseDb, envoltoria, regioesFala[{ inicio, fim, correcaoDb }], miniSilencios[{ t, motivo }] }, sfx: { disparos[{ id, origem, evento, t, familia, sfx, arquivo, pico_s, inicioS, nivelDb, ganhoDb }], descartados[{ id, evento, t, familia, motivo }], familiasSemSom }, master: { mixLufs, ganhoInicialDb, limitadorDb, tentativas, loudnorm, normalizacao }, medicoes: { integradoLufs, picoDbtp, lraLu, duracaoS, amostras, silencioFinalS, ducking: { regioesS, vozFalaLufs, trilhaFalaLufs, diferencaDb } | null }, stems, tempos }`.
+
+- **Erros:** `projeto-ausente`, `argumento-inesperado`, `argumento-invalido` (uso, saída 2); `projeto-inexistente`, `timeline-ausente`, `timeline-invalida`, `clipe-nao-normalizado`, `decupagem-invalida`, `estilo-inexistente`, `catalogo-inexistente`, `catalogo-invalido`, `musica-ausente`, `musica-invalida`, `tempo-esgotado`, `ffmpeg-falhou` (saída 1).
+- **Avisos:** `sem-decupagem`, `sem-trilha` (catálogo sem faixas e sem música do usuário), `sem-sfx` (o plano pede SFX e o catálogo não tem nenhum), `sfx-familia-ausente`, `trilha-curta`, `trilha-sem-alinhamento`, `voz-muda`, `audio-mudo`, `mixagem-fora-do-alvo`, `silencio-no-fim`, `normalizacao-dinamica`, `trilha-alta-na-fala`.
+- **Tempo** (M4, motor de dev): ~4,4 s para 59 s de vídeo com trilha e 22 SFX; ~7,9 s para 107 s (3 clipes, 31 trechos).
+
+### Corpus (T17, catálogo de som sintético)
+
+O acervo (T12) ainda não foi aprovado: as medições usam `testes/sintese-sfx.ts` (8 SFX do `aevalsrc` com transiente em `pico_s` conhecido, faixas de `sintese-musica.ts`) e uma música de usuário sintética. Gerador: `ferramentas/t17/evidencias.ts`; saída em `testes/saidas/t17/` (`criterios.json`, `resumo.txt`, `saidas-cli.json`).
+
+### Interfaces para os próximos tickets
+
+- **T12 (acervo):** só o `som/catalogo.json` muda. O mixer usa de cada faixa `clima`, `energia`, `duracao_s`, `viradas_s`, `drops_s` (revisados à mão) e o arquivo; de cada SFX `familia`, `pico_s` (instante do transiente, alinhado ao quadro) e `loudness.integrado_lufs` (maior momentâneo em sons curtos: é a base do nível). Confira `pico_s` e o loudness com o ebur128 antes de catalogar; famílias do Dinâmico: `pop-seco`, `whoosh-curto`, `impacto-grave`, `tick-sutil`. Os avisos `sem-trilha`/`sem-sfx` somem sozinhos.
+- **T18 (QA):** `audio-final.json` → `medicoes` (LUFS, pico, `silencioFinalS`, `ducking.diferencaDb` ≥ 18), `sfx.disparos[].t` (instante do pico de cada SFX, para conferir contra o quadro do evento) e `trilha.miniSilencios`. `conferirD20` mede o MP4.
+- **T19 (skill):** a sequência fica `compor` → `previa` → ajustes → `mixar` → `compor` → `renderizar`. Depois de mudar o `decupagem.json` ou a timeline, mixe de novo (o `renderizar` avisa `composicao-desatualizada` se o `audio-final.wav` for mais novo que a composição). Para trocar a trilha: `musica receber` e `mixar`. Os avisos do `mixar` (`sem-trilha`, `sem-sfx`, `trilha-curta`) viram frases para o usuário.
+
 ## Autoteste, perfil e prévia da marca (T21)
 
 ```sh
@@ -505,9 +544,10 @@ seueditor estilo listar [--json]
 - Roda numa pasta temporária, `<pasta de trabalho>/.autoteste/<id>/`, que faz as vezes da pasta de trabalho durante o teste (`SEUEDITOR_PASTA` trocada no próprio processo; o motor é o mesmo). `perfil.md`, `aprendizado.md`, `estilos/` e os projetos do usuário não são lidos nem tocados. A pasta é apagada no fim (com `--manter`, fica para o suporte); restos de execuções interrompidas com mais de 6 h são removidos.
 - Cada passo chama o subcomando da CLI no mesmo processo (`executarCli` com `--json`) e lê o envelope: `motor` (`motor verificar`), `amostra`, `receber`, `normalizar`, `transcrever`, `cortes` (`sugerir` + `timeline`), `rastrear`, `compor` (grava um `decupagem.json` mínimo: `enfase-palavra` + legenda; `--sem-perfil`; lint), `mixar`, `renderizar`, `conferir` (D20 sobre a `conformidade` do render), `qa`.
 - **Vídeo:** `pacote/autoteste/amostra.mp4`, se existir (no ZIP: `.motor/autoteste/`; veja o `LEIAME.md` da pasta); nesse caso o autoteste exige palavras transcritas e rosto em ≥ 50% das amostras. Sem ele, o ffmpeg do motor gera 6 s de `testsrc2` 1080×1920 com rajadas de tom de 220 Hz (0,9 s) e pausas (0,6 s): exercita todos os passos, mas o whisper devolve zero palavras ou uma alucinação curta ("Thank you.") e o rastreamento não acha rosto (aviso `pouco-rosto`, não é falha).
-- **`conferir`:** cobra H.264 High, 1080×1920, 30/1 e AAC 48 kHz estéreo. Loudness (-14 LUFS, pico < -1 dBTP) e taxa do áudio (192 kb/s) só são cobrados quando o render usou o `audio-final.wav` (mixagem do T17); antes disso vão em `detalhes.naoConferido` (o tom sintético sai a ~150 kb/s e -26 LUFS).
+- **`mixar` (T17):** `mixar` e depois `compor --sem-perfil --sem-lint` (liga o `audio-final.wav` na composição). Com o catálogo do pacote vazio, a mixagem sai só com a voz tratada e normalizada (avisos `sem-trilha` e `sem-sfx`).
+- **`conferir`:** cobra H.264 High, 1080×1920, 30/1 e AAC 48 kHz estéreo e, com o `audio-final.wav` (sempre, desde o T17), -14 ±1 LUFS e pico < -1 dBTP. A taxa do áudio (192 kb/s) só é cobrada com a amostra embutida: no tom sintético o AAC do ffmpeg fica em ~160 kb/s (vai em `detalhes.naoConferido`).
 - **Saída:** `dados = { ok, versao, motor, pasta, mantida, amostra: { origem: 'embutida'|'sintetica', duracaoS }, passos[], tempoTotalS, resumo }`, `passos[] = { nome, titulo, ok: true|false|null, estado: 'ok'|'falhou'|'pulado'|'indisponivel', tempoS, erro?, codigo?, dica?, detalhes? }`. Com falha: `ok: false`, erro `autoteste-falhou` (saída 1) com a dica do passo e `dados` completo; os passos seguintes ficam `pulado`. Aviso `passos-indisponiveis`. O progresso (`Autoteste [n/12] ...`) vai para o stderr.
-- **Pontos de extensão (T17, T18):** em `PASSOS_AUTOTESTE`, os passos `mixar` e `qa` têm `pendente: 'T17'`/`'T18'` e aparecem como `indisponivel`. Para ligar, troque `pendente` por `executar` (o comentário de cada um traz a chamada: `c.cli(['mixar', c.projeto!])` e `c.cli(['qa', c.projeto!, '--final'])`). Com a mixagem ligada, o `renderizar` usa o `audio-final.wav` e o `conferir` passa a cobrar o loudness sozinho.
+- **Ponto de extensão (T18):** em `PASSOS_AUTOTESTE`, o passo `qa` tem `pendente: 'T18'` e aparece como `indisponivel`. Para ligar, troque `pendente` por `executar` (o comentário traz a chamada: `c.cli(['qa', c.projeto!, '--final'])`).
 - **Tempo:** 13,6–15,4 s no M4 com o motor de dev (render ~6 s, transcrição ~3 s, rastreamento ~3 s).
 
 ### `perfil` e `marca previa` (`marca.ts`)

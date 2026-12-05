@@ -366,9 +366,9 @@ function lerManifesto(arquivo: string): Manifesto {
 }
 
 /** Trechos da timeline com o arquivo normalizado e os quadros na edição. */
-type TrechoMidia = { clipe: string; video: string; mascara: string | null; midiaQ: number; edQ0: number; edQ1: number };
+export type TrechoMidia = { clipe: string; video: string; mascara: string | null; midiaQ: number; edQ0: number; edQ1: number };
 
-function trechosMidia(pasta: string, projeto: Projeto, tl: Timeline): TrechoMidia[] {
+export function trechosMidia(pasta: string, projeto: Projeto, tl: Timeline): TrechoMidia[] {
   const porId = new Map(projeto.clipes.map((c) => [c.id, c]));
   return tl.trechos.map((x) => {
     const clipe = porId.get(x.clipe);
@@ -425,8 +425,12 @@ async function gerarBase(trechos: readonly TrechoMidia[], destino: string): Prom
   rmSync(tmp, { force: true });
 }
 
-/** Áudio da timeline: os trechos em sequência, com fade de `crossfade_ms` em cada junção (sem sobrepor). */
-async function gerarAudioTimeline(trechos: readonly TrechoMidia[], tl: Timeline, destino: string): Promise<void> {
+/**
+ * Entradas e grafo do ffmpeg do áudio da timeline: os trechos em sequência, com
+ * fade de `crossfade_ms` em cada junção (sem sobrepor), a 48 kHz estéreo no
+ * formato de amostra dado. A saída do grafo é `[a]`. Também usado pela mixagem (T17).
+ */
+export function grafoAudioTimeline(trechos: readonly TrechoMidia[], tl: Pick<Timeline, 'trechos' | 'crossfade_ms'>, formato: 's16' | 'flt' = 's16'): { entradas: string[]; filtros: string[] } {
   const entradas: string[] = [];
   const filtros: string[] = [];
   const n = trechos.length;
@@ -439,9 +443,15 @@ async function gerarAudioTimeline(trechos: readonly TrechoMidia[], tl: Timeline,
     const fades: string[] = [];
     if (cf > 0 && i > 0) fades.push(`afade=t=in:st=0:d=${cf}`);
     if (cf > 0 && i < n - 1) fades.push(`afade=t=out:st=${(dur - cf).toFixed(6)}:d=${cf}`);
-    filtros.push(`[${i}:a]aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,atrim=end_sample=${amostras},asetpts=PTS-STARTPTS${fades.length ? ',' + fades.join(',') : ''}[a${i}]`);
+    filtros.push(`[${i}:a]aresample=48000,aformat=sample_fmts=${formato}:channel_layouts=stereo,atrim=end_sample=${amostras},asetpts=PTS-STARTPTS${fades.length ? ',' + fades.join(',') : ''}[a${i}]`);
   });
   filtros.push(n > 1 ? `${trechos.map((_, i) => `[a${i}]`).join('')}concat=n=${n}:v=0:a=1[a]` : '[a0]anull[a]');
+  return { entradas, filtros };
+}
+
+/** Áudio da timeline: os trechos em sequência, com fade de `crossfade_ms` em cada junção (sem sobrepor). */
+async function gerarAudioTimeline(trechos: readonly TrechoMidia[], tl: Timeline, destino: string): Promise<void> {
+  const { entradas, filtros } = grafoAudioTimeline(trechos, tl);
   const tmp = destino + '.tmp.wav';
   await ffmpeg([...entradas, '-filter_complex', filtros.join(';'), '-map', '[a]', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', tmp], 180_000, 'o áudio da timeline');
   rmSync(destino, { force: true });

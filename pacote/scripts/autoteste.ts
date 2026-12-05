@@ -16,9 +16,9 @@
 //     qualidade da transcrição nem do rastreamento: o whisper pode devolver
 //     zero palavras (ou uma alucinação curta) e o rastreamento não acha rosto.
 //
-// Pontos de extensão: `PASSOS_AUTOTESTE`. Os passos `mixar` (T17) e `qa` (T18)
-// já estão na lista, marcados como ainda não disponíveis (`pendente`). Para
-// ligá-los, troque `pendente` por `executar` (veja os comentários em cada um).
+// Pontos de extensão: `PASSOS_AUTOTESTE`. O passo `qa` (T18) já está na lista,
+// marcado como ainda não disponível (`pendente`). Para ligá-lo, troque
+// `pendente` por `executar` (veja o comentário). O `mixar` foi ligado no T17.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -260,10 +260,19 @@ export const PASSOS_AUTOTESTE: readonly DefinicaoPasso[] = [
     nome: 'mixar',
     titulo: 'Mixar o áudio (voz, trilha e efeitos)',
     dica: 'Rode o autoteste com --manter e mande a pasta para o suporte.',
-    // T17: troque `pendente` por
-    //   async executar(c) { return exigirOk(await c.cli(['mixar', c.projeto!]), 'mixar'); }
-    // e confira `audio-final.wav`. O `renderizar` passa a usá-lo e o passo `conferir` mede o loudness.
-    pendente: 'T17',
+    // T17: mixa (com o catálogo de som do pacote; vazio até o acervo, o que dá
+    // só a voz, com avisos) e recompõe para ligar o `audio-final.wav` na
+    // composição: o `renderizar` passa a usá-lo e o `conferir` cobra o loudness.
+    async executar(c) {
+      const d = exigirOk(await c.cli(['mixar', c.projeto!]), 'mixar');
+      if (!existsSync(join(c.projeto!, 'audio-final.wav'))) {
+        throw new ErroSeuEditor('mixagem-ausente', 'A mixagem terminou sem gravar o audio-final.wav.');
+      }
+      const comp = exigirOk(await c.cli(['compor', c.projeto!, '--sem-perfil', '--sem-lint']), 'compor');
+      const audio = comp.audio as { origem: string } | undefined;
+      if (audio?.origem !== 'audio-final') throw new ErroSeuEditor('mixagem-nao-ligada', 'A composição não pegou o audio-final.wav.');
+      return { loudness: d.loudness, trilha: d.trilha, sfx: d.sfx };
+    },
   },
   {
     nome: 'renderizar',
@@ -281,7 +290,7 @@ export const PASSOS_AUTOTESTE: readonly DefinicaoPasso[] = [
     async executar(c) {
       const r = c.anteriores.renderizar as { audio: string; conformidade: ConformidadeLida } | undefined;
       if (!r) throw new ErroSeuEditor('sem-render', 'Não há MP4 para conferir.');
-      return conferirMp4(r.conformidade, r.audio === 'audio-final');
+      return conferirMp4(r.conformidade, r.audio === 'audio-final', c.amostraEmbutida);
     },
   },
   {
@@ -303,30 +312,31 @@ type ConformidadeLida = {
 };
 
 /**
- * Confere o MP4 contra a D20. Sem mixagem (até o T17), o loudness e a taxa do
- * áudio dependem do áudio bruto do vídeo de teste e não são cobrados.
+ * Confere o MP4 contra a D20. Sem mixagem, o loudness e a taxa do áudio
+ * dependem do áudio bruto do vídeo de teste e não são cobrados. Com a mixagem
+ * (T17), o loudness é cobrado sempre; a taxa (192 kb/s) só com a amostra
+ * embutida (fala de verdade): no tom sintético, o AAC do ffmpeg não precisa
+ * de todos os bits e fica em ~160 kb/s.
  */
-export function conferirMp4(c: ConformidadeLida, mixado: boolean): Record<string, unknown> {
+export function conferirMp4(c: ConformidadeLida, mixado: boolean, conteudoReal = true): Record<string, unknown> {
   const problemas: string[] = [];
   if (c.video.codec !== 'h264' || c.video.perfil !== 'High') problemas.push(`vídeo ${c.video.codec} ${c.video.perfil} (esperado H.264 High)`);
   if (c.video.largura !== 1080 || c.video.altura !== 1920) problemas.push(`resolução ${c.video.largura}×${c.video.altura} (esperado 1080×1920)`);
   if (c.video.fps !== '30/1') problemas.push(`fps ${c.video.fps} (esperado 30/1)`);
   if (c.audio.codec !== 'aac' || c.audio.taxa !== 48000 || c.audio.canais !== 2) problemas.push(`áudio ${c.audio.codec} ${c.audio.taxa} Hz ${c.audio.canais} canais (esperado AAC 48 kHz estéreo)`);
+  const naoConferido: string[] = [];
   if (mixado) {
-    if (Math.abs(c.audio.kbps - 192) > 12) problemas.push(`áudio a ${c.audio.kbps} kb/s (esperado 192)`);
+    if (!conteudoReal) naoConferido.push(`taxa do áudio (${c.audio.kbps} kb/s): o tom sintético não usa os 192 kb/s do AAC`);
+    else if (Math.abs(c.audio.kbps - 192) > 12) problemas.push(`áudio a ${c.audio.kbps} kb/s (esperado 192)`);
     if (!c.loudness || Math.abs(c.loudness.lufs + 14) > 1) problemas.push(`loudness ${c.loudness?.lufs ?? '?'} LUFS (esperado -14)`);
     if (!c.loudness || !(c.loudness.picoDbtp < -1)) problemas.push(`pico ${c.loudness?.picoDbtp ?? '?'} dBTP (esperado abaixo de -1)`);
+  } else {
+    naoConferido.push('loudness (-14 LUFS, pico abaixo de -1 dBTP) e taxa do áudio: dependem da mixagem (T17)');
   }
   if (problemas.length) {
     throw new ErroSeuEditor('fora-da-d20', `O MP4 de teste saiu fora do padrão: ${problemas.join('; ')}.`, { detalhes: { problemas } });
   }
-  return {
-    video: c.video,
-    audio: c.audio,
-    loudness: c.loudness,
-    duracaoS: c.duracaoS,
-    naoConferido: mixado ? [] : ['loudness (-14 LUFS, pico abaixo de -1 dBTP) e taxa do áudio: dependem da mixagem (T17)'],
-  };
+  return { video: c.video, audio: c.audio, loudness: c.loudness, duracaoS: c.duracaoS, naoConferido };
 }
 
 // ------------------------------------------------------------ execução

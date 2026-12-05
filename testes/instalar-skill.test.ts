@@ -250,7 +250,7 @@ describe('autoteste', { skip: semMotor }, () => {
       ['motor', 'amostra', 'receber', 'normalizar', 'transcrever', 'cortes', 'rastrear', 'compor', 'mixar', 'renderizar', 'conferir', 'qa'],
     );
     for (const p of d.passos) {
-      if (p.nome === 'mixar' || p.nome === 'qa') {
+      if (p.nome === 'qa') {
         assert.equal(p.estado, 'indisponivel');
         assert.equal(p.ok, null);
       } else {
@@ -260,6 +260,11 @@ describe('autoteste', { skip: semMotor }, () => {
       }
     }
     assert.equal(r.env.avisos[0]?.codigo, 'passos-indisponiveis');
+    // Com a mixagem (T17), o render usa o audio-final.wav e o conferir cobra o loudness.
+    assert.equal((d.passos.find((p) => p.nome === 'renderizar')!.detalhes as { audio: string }).audio, 'audio-final');
+    const conferido = d.passos.find((p) => p.nome === 'conferir')!.detalhes as { loudness: { lufs: number; picoDbtp: number }; naoConferido: string[] };
+    assert.ok(Math.abs(conferido.loudness.lufs + 14) <= 1 && conferido.loudness.picoDbtp < -1, JSON.stringify(conferido.loudness));
+    assert.ok(conferido.naoConferido.every((x) => !/loudness/.test(x)), JSON.stringify(conferido.naoConferido));
     assert.equal(existsSync(d.pasta), false, 'a pasta temporária ficou');
     assert.equal(existsSync(join(pasta, '.autoteste')), false);
     assert.equal(existsSync(join(pasta, 'projetos')), false, 'o autoteste escreveu na pasta de trabalho de verdade');

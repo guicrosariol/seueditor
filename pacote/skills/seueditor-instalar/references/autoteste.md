@@ -24,9 +24,9 @@ Confere que o editor funciona de ponta a ponta neste computador: um vídeo curto
 | 6 | `cortes` | Achar as pausas e montar a linha do tempo. |
 | 7 | `rastrear` | O Chrome e o detector de rosto abrem e rodam. |
 | 8 | `compor` | A montagem da edição com um bloco animado e a legenda. |
-| 9 | `mixar` | Ainda não disponível nesta versão (aparece como `indisponivel`). |
+| 9 | `mixar` | A mixagem do áudio (voz tratada e normalizada; sem trilha nem efeitos enquanto o acervo de som não estiver instalado) e a nova montagem com esse áudio. |
 | 10 | `renderizar` | O MP4 final sai. |
-| 11 | `conferir` | O MP4 está no padrão (H.264, 1080×1920, 30 fps, áudio AAC 48 kHz). |
+| 11 | `conferir` | O MP4 está no padrão (H.264, 1080×1920, 30 fps, áudio AAC 48 kHz, -14 LUFS e pico abaixo de -1 dBTP). |
 | 12 | `qa` | Ainda não disponível nesta versão (aparece como `indisponivel`). |
 
 O vídeo de teste não tem fala de verdade: é normal a transcrição sair vazia ou com uma ou duas palavras soltas, e o rastreamento não achar rosto. O autoteste só cobra palavras e rosto quando o pacote traz um vídeo gravado (`dados.amostra.origem` igual a `embutida`).
@@ -47,5 +47,6 @@ O vídeo de teste não tem fala de verdade: é normal a transcrição sair vazia
 | `transcrever` | Modelo de transcrição incompleto ou danificado. |
 | `rastrear` | Chrome ou MediaPipe bloqueados ou danificados (o macOS pode pedir permissão para o `chrome-headless-shell`). |
 | `compor` | HyperFrames incompleto ou fontes do estilo fora do computador: rode `"$CLI" estilo fontes dinamico-creator --json` (precisa de internet). |
+| `mixar` | ffmpeg danificado ou disco cheio. |
 | `renderizar` | Disco cheio, ou Chrome/HyperFrames com problema. |
 | `conferir` | MP4 fora do padrão: caso de suporte. |
