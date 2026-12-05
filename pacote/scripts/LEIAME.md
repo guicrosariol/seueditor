@@ -74,3 +74,49 @@ seueditor normalizar --projeto <nome-ou-pasta> [--refazer] [--json]
 - `receber` valida tudo antes de copiar: arquivo inexistente (`arquivo-inexistente`), ilegível (`arquivo-invalido`), sem áudio (`sem-audio`), horizontal ou quadrado já considerando a rotação (`video-horizontal`/`video-quadrado`, mensagem da D12). Copia cada arquivo intocado para `recebidos/` (SHA-256 conferido) e registra os clipes, na ordem de envio, em `projetos/<AAAA-MM-DD>-<slug>/projeto.json`. Se o projeto já existe, adiciona ao fim; um arquivo já presente no projeto é ignorado com o aviso `clipe-repetido`.
 - `normalizar` gera, um por um, `normalizados/clipe-NN.mp4`: rotação aplicada, HDR (HLG/PQ/Dolby Vision 8.4) convertido para SDR BT.709, 30 fps CFR, 1080×1920, H.264 High yuv420p CRF 18 com keyframe a cada 30 quadros, AAC 48 kHz estéreo 256 kbps, sem metadados nem side data. O progresso vai para o stderr. Avisos: `baixa-resolucao` (ampliado com lanczos) e `proporcao-diferente` (encaixado com barras pretas).
 - `probe.ts` (`sondar()`) é o probe reutilizável: dimensões efetivas com rotação, fps, VFR, duração, codec, bit depth, cor, HDR, Dolby Vision e áudio.
+
+## Transcrição (T07)
+
+```sh
+seueditor transcrever --projeto <nome-ou-pasta> [--idioma <código>|auto] [--clipe clipe-02] [--sem-realinhar] [--refazer] [--json]
+```
+
+Para cada clipe normalizado: extrai o áudio em WAV PCM 16 kHz mono (`projetos/<p>/trabalho/transcricao/clipe-NN.wav`, guardado para o T08), roda o `whisper-cli` do motor com `-m <modelo> -f <wav> -l <idioma> -ojf` (JSON cru em `trabalho/transcricao/clipe-NN.whisper.json`), junta os tokens em palavras, mede as pausas na envoltória RMS e realinha as bordas. `--idioma` padrão `auto` (o whisper detecta nos primeiros 30 s); o idioma do resultado é gravado. Clipes já transcritos com as mesmas opções são pulados (`ja-pronto`), a não ser com `--refazer`. Erros: `projeto-ausente`, `idioma-invalido`, `opcoes-conflitantes`, `clipe-inexistente` (uso, saída 2); `clipe-nao-normalizado`, `falha-extrair-audio`, `falha-whisper`, `transcricao-invalida` (saída 1). Avisos: `baixa-confianca`, `idiomas-diferentes`.
+
+### Arquivos
+
+Um arquivo por clipe, `projetos/<p>/transcricoes/clipe-NN.json` (dá para refazer um clipe sem reescrever os outros), e um índice leve `projetos/<p>/transcricao.json` com `{ versao, projeto, clipes: [{ clipe, ordem, arquivo, idioma, duracaoS, palavras, texto }] }` (o `texto` corrido serve para o agente ler a fala sem abrir as palavras). Formato por clipe (`TranscricaoClipe` em `transcricao.ts`):
+
+```jsonc
+{
+  "versao": 1, "clipe": "clipe-01", "idioma": "pt", "duracaoS": 67.635,
+  "modelo": "ggml-large-v3-turbo-q5_0", "realinhado": true,
+  "realinhamento": { "bordas": 35, "dentroDePausa": 37 },   // null com --sem-realinhar
+  "limiarBaixaConfianca": 0.5,
+  "palavras": [
+    { "texto": "horrível,", "inicio": 11.01, "fim": 11.56, "confianca": 0.987, "segmento": 0,
+      "original": { "inicio": 11.02, "fim": 11.52 } }        // só quando o realinhamento mexeu
+    // "baixaConfianca": true aparece quando confianca < 0.5
+  ],
+  "segmentos": [ { "inicio": 5.0, "fim": 24.74, "texto": "Bom, o Cloud Code ...", "palavras": [0, 42] } ],
+  "silencios": [ { "inicio": 0, "fim": 4.48 } ],             // pausas ≥ 0,15 s medidas na envoltória
+  "ruido": { "pisoDb": -67.6, "limiarDb": -55.6 },
+  "geradoEm": "..."
+}
+```
+
+- Tempos em segundos, relativos ao início do clipe normalizado (o áudio normalizado começa em 0).
+- **Palavras**: token com espaço inicial abre palavra; token só de pontuação cola na anterior sem esticar o tempo dela; pontuação de abertura (`"`, `(`, `¿`) cola na seguinte; os bytes dos tokens são unidos antes de decodificar (o whisper pode partir um caractere UTF-8 em dois tokens: o JSON dele é lido como latin1 por isso). O texto nunca é corrigido.
+- **Confiança**: média geométrica das probabilidades dos tokens com letra ou número. Abaixo de 0,5 (`LIMIAR_BAIXA_CONFIANCA`) a palavra ganha `baixaConfianca: true`. No corpus, 12 de 313 palavras (ex.: "EA" onde a fala é "IA", "precisa ter 30" onde provavelmente é "precisava de 30").
+- **Silêncios**: janela de 10 ms abaixo de `piso + 12 dB` (piso = percentil 10 da envoltória; limitado a 35 dB abaixo do percentil 99), por ao menos 0,15 s. Limiar relativo, e não o dB fixo do `silencedetect`, porque o nível de gravação muda muito entre celular e app de mensagem.
+- `projeto.json` ganha `clipes[].transcricao`: `{ estado, caminho, idioma, modelo, opcoes: { idioma, realinhado, whisper }, palavras, baixaConfianca, tempoS, tempoWhisperS, transcritoEm }` (ou `{ estado: 'falhou', erro }`).
+
+### Medição e escolhas
+
+Corpus (3 clipes, PT-BR). Detalhes e tabela em `testes/saidas/t07/amostra.md` (fora do git); ferramentas em `ferramentas/amostra-transcricao.ts` e `ferramentas/amostra-tabela.ts`.
+
+- **Tempo** (M-series, Metal): clipe de 68 s em 7,9 s, 37 s em 5,7 s, 26 s em 3,5 s (quase tudo é o whisper; extração e análise < 0,3 s).
+- **Opções do whisper**: só `-ojf`. Comparadas pela distância entre as bordas das palavras e as pausas medidas: `-dtw large.v3.turbo -nfa` (tempos por DTW) foi bem pior (mediana 155–210 ms contra 85–105 ms; no clipe-03 colocou "o Cloud" 2 s depois da fala); `-ml 1 -sow` não muda os tempos (só divide segmentos); `-wt 0.05…0.5`, `-mc 0` e busca gulosa (`-bs 1 -bo 1`) não melhoraram de forma consistente (`-wt 0.1` pôs as cinco primeiras palavras do clipe-03 dentro dos 4,5 s de silêncio inicial). Transcrever janelas cortadas nas pausas também foi testado: pedaços curtos alucinam ("Obrigado.", "E aí") e o tempo triplica.
+- **Precisão**: os tempos do whisper.cpp vêm de heurística e erram 100–300 ms com frequência, sobretudo na primeira palavra de cada segmento (que nasce colada ao fim do segmento anterior, às vezes com duração zero) e em segmentos longos. Na amostra de 60 bordas, contra a borda de energia, o realinhado tem erro médio de 88 ms (mediana 80 ms, máximo 270 ms; 32/60 a até 80 ms). **O alvo de ~80 ms não é garantido**: quem usa os tempos (T08, T13) deve tratar a borda de palavra como ±0,1–0,3 s e se apoiar em `silencios` para cortar.
+- **Realinhamento (ligado por padrão; `--sem-realinhar` desliga)**: conservador. Para cada palavra e cada pausa medida: início dentro da pausa vai para o fim dela; fim dentro da pausa vai para o começo; palavra que atravessa a pausa perde a sobra pequena (< 0,15 s); início até 0,2 s depois de uma pausa (com a palavra anterior antes dela) vai para o fim da pausa, e o fim até 0,2 s antes de uma pausa vai para o começo dela. Nunca leva palavra para o outro lado de uma pausa; se aparar deixaria menos de 40% da palavra (ou menos de 80 ms), não mexe e conta em `realinhamento.dentroDePausa` (sinal de que o whisper errou o lugar da palavra). Na amostra: 5 bordas melhores, 1 pior (+30 ms), 54 iguais; no clipe inteiro, o tempo de palavra sobre pausa medida caiu de 9,7 → 7,7 s, 2,2 → 1,1 s e 1,7 → 0,2 s. Melhora e não estraga, por isso fica ligado.
+- **Descartado**: um realinhamento agressivo (programação dinâmica que redistribui as palavras pelas "ilhas" de som entre pausas, pelo ritmo de letras, e encaixa as fronteiras internas nos vales de energia) acertava casos em que o whisper erra de lugar, mas errava feio em outros (até 0,7 s, ex.: "testa," levada para antes da pausa) e confundia consoante fricativa fraca com vale entre palavras. A re-transcrição dos recortes não mostrou ganho, então ficou fora.

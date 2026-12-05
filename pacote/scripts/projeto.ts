@@ -43,6 +43,33 @@ export type Normalizacao = {
   erro?: { codigo: string; mensagem: string };
 };
 
+export type EstadoTranscricao = 'pronto' | 'falhou';
+
+/** Estado da transcrição de um clipe (T07). O conteúdo fica em `transcricoes/<id>.json`. */
+export type TranscricaoInfo = {
+  estado: EstadoTranscricao;
+  /** Relativo à pasta do projeto (ex.: `transcricoes/clipe-01.json`; só com `estado: 'pronto'`). */
+  caminho?: string;
+  /** Idioma do resultado (`pt`, `en`...), detectado ou forçado. */
+  idioma?: string;
+  modelo?: string;
+  opcoes?: {
+    /** Idioma pedido: `auto` ou um código. */
+    idioma: string;
+    realinhado: boolean;
+    /** Argumentos do whisper-cli (sem modelo e arquivos). */
+    whisper: string[];
+  };
+  palavras?: number;
+  baixaConfianca?: number;
+  /** Tempo total do clipe (extração + whisper + análise), em segundos. */
+  tempoS?: number;
+  /** Só o whisper, em segundos. */
+  tempoWhisperS?: number;
+  transcritoEm?: string;
+  erro?: { codigo: string; mensagem: string };
+};
+
 export type Clipe = {
   /** `clipe-01`, `clipe-02`... estável e único no projeto. */
   id: string;
@@ -61,6 +88,8 @@ export type Clipe = {
   /** Probe do original. */
   probe: ProbeVideo;
   normalizado: Normalizacao;
+  /** Transcrição (T07). Ausente até `seueditor transcrever`. */
+  transcricao?: TranscricaoInfo;
 };
 
 export type Projeto = {
