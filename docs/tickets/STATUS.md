@@ -6,7 +6,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 | Ticket | Estado | Depende de | Ponto que precisa de você | Notas |
 | --- | --- | --- | --- | --- |
-| [T01](T01-repositorio-e-cli-base.md) repo e CLI | pendente | — | — | |
+| [T01](T01-repositorio-e-cli-base.md) repo e CLI | feito | — | — | TypeScript 7 (nativo); `pacote/versao.json` guarda a versão do ZIP |
 | [T02](T02-contrato-estilo.md) `estilo.json` | pendente | T01 | — | |
 | [T03](T03-contratos-catalogos.md) catálogos | pendente | T01 | — | |
 | [T04](T04-runtime-portatil.md) runtime portátil | pendente | T01 | downloads (lista no MAESTRO) | |
@@ -34,3 +34,4 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-04 — T01 — feito: CLI `seueditor` com envelope JSON, `motor.ts` e testes (25 passam).

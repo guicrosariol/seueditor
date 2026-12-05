@@ -1,0 +1,21 @@
+{
+  // Só para type-check. A execução usa o type stripping nativo do Node 22.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true
+  },
+  "include": ["pacote/**/*.ts", "ferramentas/**/*.ts", "testes/**/*.ts"],
+  "exclude": ["node_modules", "testes/saidas", "testes/corpus"]
+}
