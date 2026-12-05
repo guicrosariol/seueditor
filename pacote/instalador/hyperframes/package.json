@@ -1,0 +1,8 @@
+{
+  "name": "seueditor-runtime-hyperframes",
+  "private": true,
+  "description": "HyperFrames do runtime do Seu Editor. Instalado em .motor/runtime/hyperframes com `npm ci` (versões fixadas no package-lock.json).",
+  "dependencies": {
+    "hyperframes": "0.10.15"
+  }
+}

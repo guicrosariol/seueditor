@@ -15,7 +15,7 @@ Todo subcomando aceita `--json` e escreve **uma linha** de JSON no stdout, inclu
 { "ok": true, "dados": { }, "erros": [], "avisos": [] }
 ```
 
-Itens de `erros` e `avisos`: `{ "codigo": "binario-ausente", "mensagem": "...", "dica": "...", "detalhes": { } }` (`dica` e `detalhes` são opcionais). Sem `--json`, a saída é texto em PT-BR, e erros e avisos vão para o stderr.
+Itens de `erros` e `avisos`: `{ "codigo": "binario-ausente", "mensagem": "...", "dica": "...", "detalhes": { } }` (`dica` e `detalhes` são opcionais). Com `ok: false`, `dados` é `null`, exceto quando o erro traz um resultado parcial útil (ex.: `motor verificar` devolve o estado de cada componente). Sem `--json`, a saída é texto em PT-BR, e erros e avisos vão para o stderr.
 
 ## Códigos de saída
 
@@ -35,4 +35,27 @@ Subcomandos aninhados (`motor verificar`) são um `Comando` de grupo, com `subco
 
 ## Binários
 
-Nunca use binários do PATH. Use `resolverBinario()` e `executarBinario()` de `motor.ts`, que procuram em `Documentos/Seu Editor/.motor/runtime/` (ou em `$SEUEDITOR_MOTOR/runtime/`).
+Nunca use binários do PATH. Use `resolverBinario()` e `executarBinario()` de `motor.ts`, que procuram em `Documentos/Seu Editor/.motor/runtime/` (ou em `$SEUEDITOR_MOTOR/runtime/`). Para o HyperFrames, use `executarHyperframes()`, que roda o CLI dele com o Node do runtime e já aponta o Chrome, o ffmpeg e o cache para dentro do `.motor` (`ambienteHyperframes()`). Só o `motor.ts` pode criar processos: um teste falha se outro módulo de `pacote/` importar `child_process`.
+
+## Runtime (`.motor/runtime/`)
+
+Instalado por `pacote/instalador/runtime.sh` (sem sudo, sem Homebrew, com PATH mínimo do sistema, idempotente, com SHA-256 fixado e retomada de download). Saída: 0 completo, 1 erro, 3 incompleto.
+
+```
+runtime/node/bin/node                                    Node 22 LTS (tarball oficial)
+runtime/ffmpeg/ffmpeg, runtime/ffmpeg/ffprobe            ffmpeg estático (ffmpeg.martin-riedl.de)
+runtime/whisper/whisper-cli                              whisper.cpp com Metal embutido (compilado por nós)
+runtime/modelos/ggml-large-v3-turbo-q5_0.bin             modelo de transcrição
+runtime/hyperframes/node_modules/hyperframes/...         HyperFrames (npm ci com o package-lock de instalador/hyperframes/)
+runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell   Chrome headless fixado pelo HyperFrames
+runtime/.instalado/<componente>                          marcas de instalação (versão + checksum)
+```
+
+As versões ficam em `runtime.sh` e em `VERSOES_ESPERADAS` (`motor.ts`); um teste garante que concordam. `seueditor motor verificar --json` confere cada componente (versão e caminho) e devolve `ok: false` se algum faltar.
+
+O `whisper-cli` não é baixado: `ferramentas/compilar-whisper.sh` o compila (sem cmake) em `ferramentas/saida/whisper-cli`, o gerador do ZIP o copia para `instalador/bin/whisper-cli` e o `runtime.sh` o instala. Em desenvolvimento, aponte `SEUEDITOR_WHISPER_CLI` para `ferramentas/saida/whisper-cli`:
+
+```sh
+SEUEDITOR_WHISPER_CLI=ferramentas/saida/whisper-cli sh pacote/instalador/runtime.sh testes/saidas/.motor
+SEUEDITOR_MOTOR=testes/saidas/.motor node pacote/scripts/seueditor.ts motor verificar
+```

@@ -2,6 +2,7 @@
 // do módulo e inclua-o na lista (a ordem é a da ajuda).
 
 import type { Comando } from '../cli.ts';
+import { motor } from './motor.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao];
+export const comandos: Comando[] = [versao, motor];

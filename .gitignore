@@ -6,3 +6,7 @@ testes/corpus/*
 # saídas de build e testes
 dist/
 testes/saidas/
+# saídas de ferramentas (binários compilados, fontes baixadas)
+ferramentas/saida/
+# whisper-cli compilado (vem de ferramentas/saida; o gerador do ZIP copia para cá)
+pacote/instalador/bin/

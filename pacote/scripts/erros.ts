@@ -18,6 +18,8 @@ export type OpcoesErro = {
   saida?: CodigoSaida;
   /** Dados extras, repassados ao envelope em `erros[].detalhes`. */
   detalhes?: Record<string, unknown>;
+  /** Dados parciais, repassados ao envelope em `dados` mesmo com `ok: false` (ex.: `motor verificar`). */
+  dados?: unknown;
   cause?: unknown;
 };
 
@@ -27,6 +29,7 @@ export class ErroSeuEditor extends Error {
   readonly dica: string | undefined;
   readonly saida: CodigoSaida;
   readonly detalhes: Record<string, unknown> | undefined;
+  readonly dados: unknown;
 
   constructor(codigo: string, mensagem: string, opcoes: OpcoesErro = {}) {
     super(mensagem, opcoes.cause === undefined ? undefined : { cause: opcoes.cause });
@@ -35,6 +38,7 @@ export class ErroSeuEditor extends Error {
     this.dica = opcoes.dica;
     this.saida = opcoes.saida ?? SAIDA_ERRO;
     this.detalhes = opcoes.detalhes;
+    this.dados = opcoes.dados;
   }
 }
 

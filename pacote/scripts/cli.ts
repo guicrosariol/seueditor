@@ -206,7 +206,8 @@ function falhar(erro: unknown, json: boolean, saida: Saida): CodigoSaida {
   const mensagem = paraMensagem(erro);
   const codigo = erro instanceof ErroSeuEditor ? erro.saida : SAIDA_ERRO;
   if (json) {
-    escreverEnvelope({ ok: false, dados: null, erros: [mensagem], avisos: [] }, saida);
+    const dados = erro instanceof ErroSeuEditor && erro.dados !== undefined ? erro.dados : null;
+    escreverEnvelope({ ok: false, dados, erros: [mensagem], avisos: [] }, saida);
   } else {
     saida.stderr(formatarMensagem('Erro', mensagem));
   }

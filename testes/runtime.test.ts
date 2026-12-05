@@ -1,0 +1,241 @@
+// Runtime portátil (T04): `motor verificar`, ausência de dependência do PATH
+// e coerência entre as versões fixadas no instalador e no motor.ts.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  ftruncateSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import type { Envelope } from '../pacote/scripts/cli.ts';
+import type { ResultadoVerificacao } from '../pacote/scripts/comandos/motor.ts';
+import {
+  CAMINHOS_RECURSOS,
+  CAMINHOS_RUNTIME,
+  TAMANHO_MODELO,
+  VERSOES_ESPERADAS,
+  ambienteHyperframes,
+  type Componente,
+} from '../pacote/scripts/motor.ts';
+
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const CLI = join(RAIZ, 'pacote', 'scripts', 'seueditor.ts');
+const RUNTIME_SH = join(RAIZ, 'pacote', 'instalador', 'runtime.sh');
+
+/** Saída de `--version` de cada binário falso. */
+const VERSOES_STUB: Record<Componente, string> = {
+  node: `v${VERSOES_ESPERADAS.node}`,
+  ffmpeg: `ffmpeg version ${VERSOES_ESPERADAS.ffmpeg}-teste Copyright (c) 2000-2026 the FFmpeg developers`,
+  ffprobe: `ffprobe version ${VERSOES_ESPERADAS.ffprobe}-teste Copyright (c) 2000-2026 the FFmpeg developers`,
+  'whisper-cli': `whisper.cpp version: ${VERSOES_ESPERADAS['whisper-cli']}`,
+  chrome: `Google Chrome for Testing ${VERSOES_ESPERADAS.chrome}`,
+};
+
+function escrever(caminho: string, conteudo: string, modo = 0o644) {
+  mkdirSync(dirname(caminho), { recursive: true });
+  writeFileSync(caminho, conteudo);
+  chmodSync(caminho, modo);
+}
+
+/** Cria um `.motor` falso, com binários-stub que só usam builtins do sh (funcionam com PATH vazio). */
+function criarMotorFalso(pasta: string, opcoes: { sem?: Componente[]; versoes?: Partial<Record<Componente, string>> } = {}) {
+  const runtime = join(pasta, 'runtime');
+  for (const [nome, partes] of Object.entries(CAMINHOS_RUNTIME) as [Componente, readonly string[]][]) {
+    if (opcoes.sem?.includes(nome)) continue;
+    const versao = opcoes.versoes?.[nome] ?? VERSOES_STUB[nome];
+    escrever(join(runtime, ...partes), `#!/bin/sh\necho "${versao}"\n`, 0o755);
+  }
+  // modelo: arquivo esparso com o tamanho exato (não ocupa disco)
+  const modelo = join(runtime, ...CAMINHOS_RECURSOS.modelo);
+  mkdirSync(dirname(modelo), { recursive: true });
+  const fd = openSync(modelo, 'w');
+  ftruncateSync(fd, TAMANHO_MODELO);
+  closeSync(fd);
+  const hf = join(runtime, ...CAMINHOS_RECURSOS.hyperframes);
+  escrever(hf, '#!/usr/bin/env node\n');
+  escrever(join(dirname(dirname(hf)), 'package.json'), JSON.stringify({ version: VERSOES_ESPERADAS.hyperframes }));
+  return runtime;
+}
+
+function verificar(motor: string, path: string) {
+  const r = spawnSync(process.execPath, [CLI, 'motor', 'verificar', '--json'], {
+    encoding: 'utf8',
+    env: { SEUEDITOR_MOTOR: motor, PATH: path, HOME: tmpdir() },
+  });
+  const envelope = JSON.parse(r.stdout.trim()) as Envelope<ResultadoVerificacao>;
+  return { codigo: r.status, envelope, stderr: r.stderr };
+}
+
+let temp: string;
+before(() => {
+  temp = mkdtempSync(join(tmpdir(), 'seueditor-runtime-'));
+});
+after(() => rmSync(temp, { recursive: true, force: true }));
+
+describe('motor verificar (PATH vazio)', () => {
+  it('com todos os componentes, devolve ok:true com versão e caminho de cada um', () => {
+    const motor = join(temp, 'completo');
+    criarMotorFalso(motor);
+    const r = verificar(motor, '');
+    assert.equal(r.codigo, 0, r.stderr);
+    assert.equal(r.envelope.ok, true);
+    const dados = r.envelope.dados!;
+    assert.equal(dados.ok, true);
+    assert.equal(dados.motor, motor);
+    assert.deepEqual(
+      dados.componentes.map((c) => c.nome),
+      ['node', 'ffmpeg', 'ffprobe', 'whisper-cli', 'modelo', 'hyperframes', 'chrome'],
+    );
+    for (const c of dados.componentes) {
+      assert.equal(c.ok, true, `${c.nome}: ${c.erro}`);
+      assert.equal(c.versao, VERSOES_ESPERADAS[c.nome]);
+      assert.ok(c.caminho.startsWith(join(motor, 'runtime')), c.caminho);
+      assert.ok(existsSync(c.caminho));
+    }
+  });
+
+  it('com um componente faltando, devolve ok:false, sai com 1 e diz qual falta', () => {
+    const motor = join(temp, 'sem-chrome');
+    criarMotorFalso(motor, { sem: ['chrome'] });
+    const r = verificar(motor, '');
+    assert.equal(r.codigo, 1);
+    assert.equal(r.envelope.ok, false);
+    assert.equal(r.envelope.erros[0]?.codigo, 'motor-incompleto');
+    assert.deepEqual(r.envelope.erros[0]?.detalhes, { componentes: ['chrome'] });
+    const chrome = r.envelope.dados!.componentes.find((c) => c.nome === 'chrome')!;
+    assert.equal(chrome.ok, false);
+    assert.equal(chrome.erro, 'Não instalado.');
+    assert.equal(r.envelope.dados!.componentes.filter((c) => c.ok).length, 6);
+  });
+
+  it('acusa versão diferente da fixada', () => {
+    const motor = join(temp, 'versao-errada');
+    criarMotorFalso(motor, { versoes: { ffmpeg: 'ffmpeg version 6.0-velho' } });
+    const r = verificar(motor, '');
+    assert.equal(r.envelope.ok, false);
+    const ffmpeg = r.envelope.dados!.componentes.find((c) => c.nome === 'ffmpeg')!;
+    assert.equal(ffmpeg.versao, '6.0');
+    assert.match(ffmpeg.erro ?? '', /esperada 9\.1/);
+  });
+
+  it('nunca executa binários do PATH, mesmo quando existem lá', () => {
+    // PATH aponta para binários "envenenados" que deixam um rastro se forem executados.
+    const veneno = join(temp, 'veneno');
+    const rastro = join(temp, 'rastro.txt');
+    for (const nome of ['node', 'ffmpeg', 'ffprobe', 'whisper-cli', 'chrome', 'chrome-headless-shell', 'sh']) {
+      escrever(join(veneno, nome), `#!/bin/sh\necho ${nome} >> "${rastro}"\necho "${VERSOES_STUB.node}"\n`, 0o755);
+    }
+    const motor = join(temp, 'vazio');
+    mkdirSync(motor, { recursive: true });
+    const r = verificar(motor, veneno);
+    assert.equal(r.envelope.ok, false);
+    assert.ok(r.envelope.dados!.componentes.every((c) => !c.ok));
+    assert.equal(existsSync(rastro), false, 'algum binário do PATH foi executado');
+  });
+});
+
+describe('nenhum script usa binário do PATH', () => {
+  function arquivos(pasta: string): string[] {
+    return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
+      const caminho = join(pasta, e.name);
+      if (e.isDirectory()) return e.name === 'node_modules' ? [] : arquivos(caminho);
+      return /\.(ts|mjs|js|cjs)$/.test(e.name) ? [caminho] : [];
+    });
+  }
+
+  it('só pacote/scripts/motor.ts cria processos (child_process)', () => {
+    const permitido = join(RAIZ, 'pacote', 'scripts', 'motor.ts');
+    const violacoes = arquivos(join(RAIZ, 'pacote')).filter((arquivo) => {
+      if (arquivo === permitido) return false;
+      const codigo = readFileSync(arquivo, 'utf8');
+      return /child_process|(?<![.\w])(spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\(/.test(codigo);
+    });
+    assert.deepEqual(
+      violacoes.map((v) => relative(RAIZ, v)),
+      [],
+      'crie processos só por executarBinario()/executarHyperframes() do motor.ts',
+    );
+  });
+
+  it('motor.ts executa sem shell e com PATH vazio', () => {
+    const codigo = readFileSync(join(RAIZ, 'pacote', 'scripts', 'motor.ts'), 'utf8');
+    assert.match(codigo, /shell: false/);
+    assert.match(codigo, /PATH: ''/);
+    assert.doesNotMatch(codigo, /process\.env\.PATH/);
+  });
+
+  it('os scripts de shell fixam um PATH mínimo do sistema', () => {
+    for (const script of [RUNTIME_SH, join(RAIZ, 'ferramentas', 'compilar-whisper.sh')]) {
+      const codigo = readFileSync(script, 'utf8');
+      assert.match(codigo, /^export PATH=\/usr\/bin:\/bin:\/usr\/sbin:\/sbin$/m, script);
+      assert.doesNotMatch(codigo, /\b(brew|sudo)\s/, script);
+    }
+  });
+
+  it('runtime.sh é sh válido', () => {
+    const r = spawnSync('/bin/sh', ['-n', RUNTIME_SH], { encoding: 'utf8', env: { PATH: '' } });
+    assert.equal(r.status, 0, r.stderr);
+  });
+});
+
+describe('versões fixadas', () => {
+  const sh = readFileSync(RUNTIME_SH, 'utf8');
+  const variavel = (nome: string) => new RegExp(`^${nome}=(.*)$`, 'm').exec(sh)?.[1];
+
+  it('runtime.sh e motor.ts concordam', () => {
+    assert.equal(variavel('NODE_VERSAO'), `v${VERSOES_ESPERADAS.node}`);
+    assert.equal(variavel('FFMPEG_VERSAO'), VERSOES_ESPERADAS.ffmpeg);
+    assert.equal(variavel('WHISPER_VERSAO'), VERSOES_ESPERADAS['whisper-cli']);
+    assert.equal(variavel('MODELO_NOME'), `${VERSOES_ESPERADAS.modelo}.bin`);
+    assert.equal(variavel('HYPERFRAMES_VERSAO'), VERSOES_ESPERADAS.hyperframes);
+    assert.equal(variavel('CHROME_VERSAO'), VERSOES_ESPERADAS.chrome);
+    const whisper = readFileSync(join(RAIZ, 'ferramentas', 'compilar-whisper.sh'), 'utf8');
+    assert.match(whisper, new RegExp(`^WHISPER_VERSAO=${VERSOES_ESPERADAS['whisper-cli']}$`, 'm'));
+  });
+
+  it('todo download do runtime.sh tem SHA-256 fixado', () => {
+    for (const nome of ['NODE_SHA256', 'FFMPEG_SHA256', 'FFPROBE_SHA256', 'MODELO_SHA256']) {
+      assert.match(variavel(nome) ?? '', /^[0-9a-f]{64}$/, nome);
+    }
+  });
+
+  it('o package-lock do HyperFrames fixa a versão e só usa o registry do npm', () => {
+    const pasta = join(RAIZ, 'pacote', 'instalador', 'hyperframes');
+    const pkg = JSON.parse(readFileSync(join(pasta, 'package.json'), 'utf8'));
+    assert.equal(pkg.dependencies.hyperframes, VERSOES_ESPERADAS.hyperframes);
+    const lock = JSON.parse(readFileSync(join(pasta, 'package-lock.json'), 'utf8')) as {
+      packages: Record<string, { version?: string; resolved?: string; integrity?: string }>;
+    };
+    assert.equal(lock.packages['node_modules/hyperframes']?.version, VERSOES_ESPERADAS.hyperframes);
+    for (const [nome, p] of Object.entries(lock.packages)) {
+      if (!nome) continue;
+      assert.match(p.resolved ?? '', /^https:\/\/registry\.npmjs\.org\//, nome);
+      assert.match(p.integrity ?? '', /^sha512-/, nome);
+    }
+  });
+
+  it('o HyperFrames é apontado para o Chrome, o ffmpeg e o cache do motor', () => {
+    const env = { SEUEDITOR_MOTOR: '/m' };
+    const amb = ambienteHyperframes(env);
+    const chrome = '/m/runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+    assert.equal(amb.HYPERFRAMES_BROWSER_PATH, chrome);
+    assert.equal(amb.PRODUCER_HEADLESS_SHELL_PATH, chrome);
+    assert.equal(amb.PUPPETEER_EXECUTABLE_PATH, chrome);
+    assert.equal(amb.HYPERFRAMES_FFMPEG_PATH, '/m/runtime/ffmpeg/ffmpeg');
+    assert.equal(amb.HYPERFRAMES_FFPROBE_PATH, '/m/runtime/ffmpeg/ffprobe');
+    assert.equal(amb.HYPERFRAMES_CACHE_DIR, '/m/cache/hyperframes');
+  });
+});

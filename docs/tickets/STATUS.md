@@ -9,7 +9,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T01](T01-repositorio-e-cli-base.md) repo e CLI | feito | — | — | TypeScript 7 (nativo); `pacote/versao.json` guarda a versão do ZIP |
 | [T02](T02-contrato-estilo.md) `estilo.json` | pendente | T01 | — | |
 | [T03](T03-contratos-catalogos.md) catálogos | pendente | T01 | — | |
-| [T04](T04-runtime-portatil.md) runtime portátil | pendente | T01 | downloads (lista no MAESTRO) | |
+| [T04](T04-runtime-portatil.md) runtime portátil | aguardando você | T01 | downloads (lista no MAESTRO) | **Falta só o Chrome headless.** O HyperFrames 0.10.15 fixa o `chrome-headless-shell` 158.0.8127.88, que só existe em `https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/mac-arm64/chrome-headless-shell-mac-arm64.zip` (fora da lista autorizada; um `curl -I` foi negado pelo sistema de permissões). Autorize essa fonte para eu preencher `CHROME_SHA256` em `pacote/instalador/runtime.sh`. Revise também: o modelo vem de `huggingface.co` com redirecionamento para `us.aws.cdn.hf.co` (CDN do HF, SHA-256 conferido), e o whisper.cpp v1.9.6 vem por `git clone` (commit conferido). Node, ffmpeg 9.1 (martin-riedl), whisper-cli (compilado sem cmake, Metal embutido), modelo e HyperFrames OK. Decisão provisória: T06, T07, T11 e T20 seguem, porque só precisam dos componentes já instalados. |
 | [T05](T05-spike-hyperframes.md) spike HyperFrames | pendente | T04, T06 | **aprovar** o resultado do spike | |
 | [T06](T06-entrada-e-normalizacao.md) entrada/normalização | pendente | T01, T04 | — | |
 | [T07](T07-transcricao.md) transcrição | pendente | T04, T06 | — | |
@@ -34,4 +34,5 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-04 — T04 — aguardando você: runtime instalado e idempotente, menos o Chrome headless (fonte não autorizada). Commit parcial.
 - 2026-12-04 — T01 — feito: CLI `seueditor` com envelope JSON, `motor.ts` e testes (25 passam).
