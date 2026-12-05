@@ -9,11 +9,12 @@ Arquivos desta pasta (no ZIP: `.motor/motion/`):
 
 | Arquivo | O que é |
 | --- | --- |
-| `catalogo.json` | Catálogo de verdade: os 9 blocos base do T14 (D22, blocos 2 a 10). |
+| `catalogo.json` | Catálogo de verdade: a legenda palavra-ativa (T13, D22 bloco 1) e os 9 blocos base do T14 (blocos 2 a 10). |
 | `catalogo.exemplo.json` | Catálogo de **exemplo** (`exemplo: true`), com o bloco `exemplo-destaque`. Nunca entra numa edição. |
 | `catalogo.schema.json` | JSON Schema do catálogo, lido por `scripts/esquema.ts`. |
-| `seueditor-bloco.js` | Ajudante de runtime (`window.SeuEditor`): tokens, parâmetros, rosto, zonas e coleta das caixas de QA. |
+| `seueditor-bloco.js` | Ajudante de runtime (`window.SeuEditor`): tokens, parâmetros, rosto, plano da legenda, zonas e coleta das caixas de QA. |
 | `exemplo/bloco.html` | Bloco mínimo que segue este contrato. |
+| `blocos/legenda-palavra-ativa/bloco.html` | Legenda palavra-ativa (T13): desenha o plano de `scripts/legenda.ts` (seção 2.12). Ferramenta de render e medida: `ferramentas/legenda/legenda.ts`. |
 | `blocos/<id>/bloco.html` | Cada bloco curado (T14): `gancho-cinetico`, `enfase-palavra`, `card-numero`, `lista-progressiva`, `antes-depois`, `punch-in-olhos`, `flash-transicao`, `barra-progresso`, `cta-arroba`. Vitrine para revisão visual: `ferramentas/vitrine/vitrine.ts`. |
 
 Validação: `seueditor catalogo validar motion [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
@@ -331,6 +332,21 @@ Um bloco de camada `camera` não desenha nada: transforma os vídeos da pessoa.
 - [ ] `sfx[].t` batem com os picos da timeline, num múltiplo de 1/30 s e menores que `duracao_recomendada_s[0]`.
 - [ ] Elementos que não podem colidir com `data-qa-caixa`.
 - [ ] `seueditor catalogo validar motion` sem problemas.
+
+### 2.12 Legenda palavra-ativa (T13)
+
+A legenda é um bloco como os outros (sub-composição própria, host com `z-index` acima dos blocos, ex.: 40), mas **não recebe o texto por parâmetro**: o compositor gera o plano no Node e o injeta no `index.html`, como o rosto da edição:
+
+```html
+<script type="application/json" id="seueditor-legenda">{ ...planejarLegenda(...)... }</script>
+<div id="legenda" data-composition-id="legenda" data-composition-src="blocos/legenda/bloco.html" class="clip" style="z-index: 40"
+     data-start="0" data-duration="57.5667" data-track-index="4" data-width="1080" data-height="1920"
+     data-variable-values='{"duracao_s":57.5667,"inicio_s":0,"zona":"terco-inferior"}'></div>
+```
+
+- **Plano** (`scripts/legenda.ts`, puro e determinístico): `planejarLegenda({ palavras, duracaoS, config: configDoEstilo(estilo), zonasEm, blocos, quebras })`. Redistribui as palavras de duração zero do whisper, agrupa em frases (`--legenda-max-chars`, `--legenda-max-palavras`, `--legenda-max-linhas`; quebra na pontuação final, na vírgula, em pausa > 0,45 s e na troca de clipe; `R$` fica com o número; palavra com mais de 22 caracteres vira frase própria, partida em linhas), dá a cada palavra o quadro em que ela fica ativa (estritamente crescente) e escolhe a faixa de cada frase: a linha-base do estilo (`terco-inferior-safe`) se estiver livre; senão, a posição mais próxima que não cruza a safe area, a boca e os olhos (`rosto.json`, quadro a quadro) nem os `blocos` ativos, preferindo não cobrir a zona do rosto e sem ficar pulando entre frases seguidas (escolha conjunta, programação dinâmica).
+- **Bloco**: lê o plano com `SeuEditor.legenda()` e mostra as frases do intervalo `[inicio_s, inicio_s + duracao_s)` (a legenda pode ser dividida em instâncias de até 60 s). Cada evento do quadro `q` entra em `q/30 − 0,5 ms` do tempo local (o mesmo adianto do T14, sem mexer no `data-start`); o do 1º quadro da instância é aplicado na montagem. A palavra ativa troca seca, com a cor (ou caixa, ou sublinhado: `--legenda-destaque-ativa`) e a escala do estilo. Contraste: contorno, sombra e halo escuro.
+- **QA**: cada frase visível tem uma caixa `data-qa-caixa="legenda"`, sempre dentro da faixa planejada (`frases[].caixa`). A variável `zona` existe só pelo contrato: a posição vem do plano.
 
 ### Pendências conhecidas
 

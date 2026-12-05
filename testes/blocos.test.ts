@@ -24,8 +24,9 @@ const html = (b: BlocoMotion) => readFileSync(join(PASTA_MOTION, b.caminho, 'blo
 type VarHf = { id: string; type: string; default: unknown; maxLength?: number; options?: { value: string }[] };
 const variaveisHtml = (b: BlocoMotion): VarHf[] => JSON.parse(/data-composition-variables='([^']*)'/.exec(html(b))![1]!) as VarHf[];
 
-/** Os 9 blocos do T14 (D22, blocos 2 a 10) com função, camada e rastreamento do CONTRATO.md. */
+/** A legenda (T13, D22 bloco 1) e os 9 blocos do T14 (blocos 2 a 10) com função, camada e rastreamento do CONTRATO.md. */
 const ESPERADOS: [string, string, string, string | null][] = [
+  ['legenda-palavra-ativa', 'legenda', 'sobreposto', null],
   ['gancho-cinetico', 'gancho', 'sobreposto', null],
   ['enfase-palavra', 'enfase_palavra', 'sobreposto', null],
   ['card-numero', 'numero_dado', 'sobreposto', null],
@@ -40,9 +41,9 @@ const ESPERADOS: [string, string, string, string | null][] = [
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 9 blocos com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 10 blocos com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
-    assert.equal(cat.blocos.length, 9);
+    assert.equal(cat.blocos.length, 10);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -94,9 +95,9 @@ describe('blocos base (T14): catálogo', () => {
         anterior = x.t;
       }
     }
-    // Ambientes e câmera não têm picos; os demais declaram pelo menos um.
+    // Ambientes, câmera e legenda não têm picos; os demais declaram pelo menos um.
     for (const b of cat.blocos) {
-      if (b.id === 'barra-progresso' || b.id === 'punch-in-olhos') assert.equal(b.sfx.length, 0, b.id);
+      if (b.id === 'barra-progresso' || b.id === 'punch-in-olhos' || b.id === 'legenda-palavra-ativa') assert.equal(b.sfx.length, 0, b.id);
       else assert.ok(b.sfx.length >= 1, b.id);
     }
   });
@@ -255,7 +256,8 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
   }
 
   it('safe zones: com o exemplo e com os textos no limite, em toda zona permitida, as caixas ficam na área útil', async () => {
-    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto')) {
+    // A legenda não tem parâmetros de texto (desenha o plano injetado): testada em legenda.test.ts.
+    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto' && x.funcao !== 'legenda')) {
       const zonas = variaveisHtml(b).find((v) => v.id === 'zona')!.options!.map((o) => o.value);
       const dur = Math.min(b.duracao_recomendada_s[1], 5);
       const ultimoPico = Math.max(0, ...b.sfx.map((x) => x.t));

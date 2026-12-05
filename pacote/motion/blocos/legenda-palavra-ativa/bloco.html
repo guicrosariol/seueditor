@@ -1,0 +1,236 @@
+<!--
+  Bloco 1 (D22): legenda palavra-ativa (T13). Escrito do zero segundo motion/CONTRATO.md.
+  Não recebe o texto por parâmetro: desenha o plano de scripts/legenda.ts (planejarLegenda), que o
+  compositor injeta no index.html (script JSON com id "seueditor-legenda") e o bloco lê com
+  SeuEditor.legenda(). O plano já traz as frases (limite de caracteres, palavras e linhas), o quadro
+  em que cada palavra fica ativa e a faixa de cada frase, escolhida fora da safe area, da boca, dos
+  olhos e dos blocos ativos. Uma instância mostra as frases do intervalo [inicio_s, inicio_s + duracao_s):
+  o compositor pode dividir a legenda em várias instâncias (catálogo: no máximo 60 s cada).
+  Contraste sobre qualquer fundo: contorno (--legenda-contorno-*) colado à letra, sombra e um halo
+  escuro suave atrás da frase. A frase entra e sai seca; cada troca de palavra é seca, no quadro da palavra (sem SFX).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .frases {
+      position: absolute;
+      inset: 0;
+    }
+    #__BLOCO__ .frase {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .texto {
+      position: relative;
+      display: inline-block;
+      box-sizing: border-box;
+      padding: var(--_folga-y, 12px) var(--_folga-x, 20px);
+      text-align: center;
+      font-family: var(--legenda-fonte, "Montserrat", sans-serif);
+      font-weight: var(--legenda-peso, 900);
+      font-size: var(--legenda-tamanho, 84px);
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-transform: var(--legenda-caixa, uppercase);
+      color: var(--legenda-cor-inativa, #FFFFFF);
+    }
+    /* Halo escuro atrás da frase: garante leitura sobre fundo claro e muito texturizado. */
+    #__BLOCO__ .texto::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--raio-grande, 40px);
+      background: radial-gradient(closest-side, color-mix(in srgb, var(--legenda-contorno-cor, #000000) 34%, transparent), transparent);
+      z-index: -1;
+    }
+    #__BLOCO__ .linha {
+      display: block;
+      width: max-content;
+      margin: 0 auto;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .p {
+      display: inline-block;
+      white-space: pre;
+      padding: 0 0.08em;
+      border-radius: var(--raio-pequeno, 12px);
+      -webkit-text-stroke: var(--legenda-contorno-largura, 7px) var(--legenda-contorno-cor, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--legenda-sombra, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+    }
+    #__BLOCO__ .p[data-ativa="1"] {
+      /* --_escala: a do estilo, reduzida em palavras longas para não cobrir o espaço vizinho (JS). */
+      transform: scale(var(--_escala, var(--legenda-escala-ativa, 1.08)));
+    }
+    #__BLOCO__ .modo-cor .p[data-ativa="1"] {
+      color: var(--legenda-cor-ativa, #FFE14D);
+    }
+    #__BLOCO__ .modo-caixa .p[data-ativa="1"] {
+      background: var(--legenda-fundo-ativa, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      -webkit-text-stroke-width: 0;
+      text-shadow: none;
+    }
+    #__BLOCO__ .modo-sublinhado .p[data-ativa="1"] {
+      text-decoration: underline;
+      text-decoration-color: var(--legenda-cor-ativa, #FFE14D);
+      text-decoration-thickness: 0.12em;
+      text-underline-offset: 0.06em;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="legenda-palavra-ativa"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":10,"min":0.5,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-inferior","options":[{"value":"terco-inferior","label":"Terço inferior (posição do plano)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-frases" class="frases"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      // As frases vão num contêiner próprio: o HyperFrames pode renomear o id da raiz montada.
+      var frases = document.getElementById(ID + '-frases');
+      var inicio = Number(v.inicio_s) || 0;
+      var dur = Number(v.duracao_s) || 0;
+      var tl = gsap.timeline({ paused: true });
+      // Os eventos do quadro q entram 0,5 ms antes de q/fps (CONTRATO 2.4: adianto do T14).
+      var ADIANTO = 0.0005;
+
+      var modo = SE.token('--legenda-destaque-ativa', 'cor');
+      frases.classList.add('modo-' + (['cor', 'caixa', 'sublinhado'].indexOf(modo) >= 0 ? modo : 'cor'));
+
+      var plano = SE.legenda();
+      if (plano && plano.frases) {
+        var fps = plano.fps || 30;
+        var tip = plano.tipografia;
+        frases.style.setProperty('--_folga-x', tip.folgaX + 'px');
+        frases.style.setProperty('--_folga-y', tip.folgaY + 'px');
+        var q0 = Math.round(inicio * fps);
+        var q1 = q0 + Math.round(dur * fps);
+        var em = function (q) {
+          return (q - q0) / fps - ADIANTO;
+        };
+        // Estado no instante do quadro q. No 1º quadro da instância (t <= 0), aplica já na
+        // montagem: um tl.set em 0 não é desenhado quando a timeline é posicionada em 0.
+        var escalaAtiva = SE.numero('--legenda-escala-ativa', 1.08);
+        // Cabe na faixa: cada linha encolhe (de 2 em 2 px, até o mínimo) até caber na largura
+        // útil; as linhas normais ficam com o mesmo tamanho (o menor delas) e só uma linha
+        // muito menor (palavra enorme, URL) fica com o dela. A escala da palavra ativa cresce
+        // no máximo 0,1 em de cada lado, para não encostar na vizinha.
+        var ajustar = function (texto, linhas, spans, largura) {
+          var base = parseFloat(getComputedStyle(texto).fontSize);
+          var util = largura - 2 * tip.folgaX - 4; // folga para o arredondamento
+          var tam = linhas.map(function (l) {
+            var t = base;
+            l.style.fontSize = t + 'px';
+            while (l.scrollWidth > util && t > tip.minimoPx) {
+              t -= 2;
+              l.style.fontSize = t + 'px';
+            }
+            return t;
+          });
+          var normais = tam.filter(function (t) { return t >= 0.75 * base; });
+          var uniforme = normais.length ? Math.min.apply(null, normais) : base;
+          tam.forEach(function (t, i) {
+            linhas[i].style.fontSize = (t >= 0.75 * base ? uniforme : t) + 'px';
+          });
+          spans.forEach(function (s) {
+            var fs = parseFloat(getComputedStyle(s).fontSize);
+            var e = Math.min(escalaAtiva, 1 + (0.2 * fs) / Math.max(1, s.offsetWidth));
+            s.style.setProperty('--_escala', e.toFixed(4));
+          });
+        };
+        var ajustes = [];
+        var marcar = function (el, props, q) {
+          var t = em(q);
+          if (t <= 0) gsap.set(el, props);
+          else tl.set(el, props, t);
+        };
+
+        plano.frases.forEach(function (f) {
+          if (f.quadroFim <= q0 || f.quadroInicio >= q1) return;
+          var frase = document.createElement('div');
+          frase.id = ID + '-' + f.id;
+          frase.className = 'frase';
+          frase.setAttribute('data-frase', f.id);
+          frase.style.left = f.caixa.x + 'px';
+          frase.style.top = f.caixa.y + 'px';
+          frase.style.width = f.caixa.w + 'px';
+          frase.style.height = f.caixa.h + 'px';
+          var texto = document.createElement('div');
+          texto.className = 'texto';
+          texto.setAttribute('data-qa-caixa', 'legenda');
+          var linhas = [];
+          var spans = [];
+          f.palavras.forEach(function (p, n) {
+            var linha = linhas[p.linha];
+            if (!linha) {
+              linha = linhas[p.linha] = document.createElement('span');
+              linha.className = 'linha';
+              texto.appendChild(linha);
+            } else linha.appendChild(document.createTextNode(' '));
+            var s = document.createElement('span');
+            s.className = 'p';
+            s.id = ID + '-' + f.id + '-p' + n;
+            s.setAttribute('data-palavra', String(p.indice));
+            s.setAttribute('data-ativa', '0');
+            s.textContent = p.exibido;
+            linha.appendChild(s);
+            spans.push(s);
+          });
+          frase.appendChild(texto);
+          frases.appendChild(frase);
+          // Palavra longa ou número grande: a fonte encolhe até a frase caber na faixa.
+          var linhasVivas = linhas.filter(Boolean);
+          ajustar(texto, linhasVivas, spans, f.caixa.w);
+          ajustes.push(function () { ajustar(texto, linhasVivas, spans, f.caixa.w); });
+
+          var a = Math.max(f.quadroInicio, q0);
+          var b = Math.min(f.quadroFim, q1);
+          // Entra e sai seca (o pop é o da palavra ativa, --legenda-escala-ativa).
+          marcar(frase, { opacity: 1 }, a);
+          f.palavras.forEach(function (p, n) {
+            var wa = Math.max(p.quadro, q0);
+            var wb = Math.min(p.quadroFim, q1);
+            if (wb <= wa) return;
+            marcar(spans[n], { attr: { 'data-ativa': '1' } }, wa);
+            marcar(spans[n], { attr: { 'data-ativa': '0' } }, wb);
+          });
+          marcar(frase, { opacity: 0 }, b);
+        });
+        // A medida depende da fonte: refaz quando ela carrega (o HyperFrames espera as fontes antes de capturar).
+        if (document.fonts && document.fonts.load) {
+          var amostra = frases.querySelector('.texto');
+          var refazer = function () { ajustes.forEach(function (a) { a(); }); };
+          if (amostra) {
+            var cs = getComputedStyle(amostra);
+            document.fonts.load(cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, 'A').then(refazer, function () {});
+          }
+          document.fonts.ready.then(refazer, function () {});
+        }
+      }
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

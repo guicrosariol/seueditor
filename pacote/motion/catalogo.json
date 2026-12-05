@@ -1,8 +1,61 @@
 {
   "$schema": "./catalogo.schema.json",
   "versao": 1,
-  "descricao": "Blocos de motion do Seu Editor (D22). T14: blocos 2 a 10. Formato em CONTRATO.md; vitrine em ferramentas/vitrine.",
+  "descricao": "Blocos de motion do Seu Editor (D22). T13: bloco 1 (legenda). T14: blocos 2 a 10. Formato em CONTRATO.md; vitrine em ferramentas/vitrine.",
   "blocos": [
+    {
+      "id": "legenda-palavra-ativa",
+      "nome": "Legenda palavra-ativa",
+      "funcao": "legenda",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.5,
+        60.0
+      ],
+      "zona_padrao": "terco-inferior",
+      "descricao": "Legenda da fala em frases curtas (até --legenda-max-chars caracteres e --legenda-max-palavras palavras por linha, até --legenda-max-linhas linhas), com a palavra falada destacada (cor, caixa ou sublinhado do estilo, e escala) no quadro em que ela começa. Cada frase entra e sai seca, e a palavra ativa ganha a escala do estilo. A posição de cada frase vem do plano (scripts/legenda.ts): a linha-base do estilo (terco-inferior-safe) quando está livre; senão, a posição mais próxima fora da boca, dos olhos e dos blocos ativos, preferindo não cobrir o rosto. Palavras longas e números grandes encolhem a fonte até caber. Contraste por contorno, sombra e halo escuro.",
+      "quando_usar": "Em todo vídeo com fala, do começo ao fim (uma instância por trecho de até 60 s). O texto e as posições não são parâmetros: o compositor gera o plano com planejarLegenda() e o injeta em #seueditor-legenda.",
+      "parametros": {},
+      "sfx": [],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--legenda-fonte",
+        "--legenda-peso",
+        "--legenda-tamanho",
+        "--legenda-caixa",
+        "--legenda-cor-ativa",
+        "--legenda-cor-inativa",
+        "--legenda-destaque-ativa",
+        "--legenda-fundo-ativa",
+        "--legenda-escala-ativa",
+        "--legenda-contorno-cor",
+        "--legenda-contorno-largura",
+        "--legenda-sombra",
+        "--legenda-posicao",
+        "--legenda-linha-base",
+        "--legenda-max-palavras",
+        "--legenda-max-linhas",
+        "--legenda-max-chars",
+        "--cor-sobre-acento",
+        "--raio-pequeno",
+        "--raio-grande",
+        "--permanencia-min",
+        "--espaco-sm",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/legenda-palavra-ativa",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
     {
       "id": "gancho-cinetico",
       "nome": "Título cinético de gancho",

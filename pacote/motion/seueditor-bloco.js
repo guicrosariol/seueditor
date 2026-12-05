@@ -11,6 +11,7 @@
  *   variaveis(raiz, valores)         parâmetros do bloco; passe window.__hyperframes.getVariables() chamado no script do bloco
  *   lista(valor)                     parâmetro string_list → array (um item por linha)
  *   rostoEm(t)                       rosto no instante t (segundos da composição), interpolado, ou null
+ *   legenda()                        plano da legenda palavra-ativa (#seueditor-legenda, T13), ou null
  *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
  *   caber(el, largura, altura, min, aoAjustar)
  *                                    reduz a fonte de el até o texto caber na caixa (refaz quando a fonte carrega)
@@ -154,6 +155,30 @@
     return perto.detectado ? perto : null;
   }
 
+  // ------------------------------------------------------------ legenda (T13)
+
+  // Plano da legenda (scripts/legenda.ts, planejarLegenda), injetado pelo
+  // compositor em <script type="application/json" id="seueditor-legenda">.
+  // Lido aqui, no escopo da página: dentro do script do bloco o HyperFrames
+  // restringe `document` à cena do bloco.
+  var legendaCache;
+  function legenda() {
+    if (window.__seueditorLegenda) return window.__seueditorLegenda;
+    if (legendaCache !== undefined) return legendaCache;
+    legendaCache = null;
+    {
+      var el = document.getElementById('seueditor-legenda');
+      if (el) {
+        try {
+          legendaCache = JSON.parse(el.textContent || 'null');
+        } catch (e) {
+          legendaCache = null;
+        }
+      }
+    }
+    return legendaCache;
+  }
+
   // ------------------------------------------------------------ zonas
 
   function zona(nome, t) {
@@ -295,6 +320,7 @@
     variaveis: variaveis,
     lista: lista,
     rostoEm: rostoEm,
+    legenda: legenda,
     zona: zona,
     caber: caber,
     camera: camera,

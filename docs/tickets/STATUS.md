@@ -18,7 +18,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T10](T10-folhas-de-quadros-e-extras.md) folhas/extras | pendente | T06 | — | |
 | [T11](T11-analise-de-musica.md) análise de música | pendente | T03, T04 | — | |
 | [T12](T12-acervo-de-som.md) acervo de som | pendente | T03, T11 | **aprovar** a lista de faixas e licenças antes de baixar | |
-| [T13](T13-legenda-palavra-ativa.md) legenda | em andamento | T02, T03, T07 | — | |
+| [T13](T13-legenda-palavra-ativa.md) legenda | feito | T02, T03, T07 | — | Bloco `legenda-palavra-ativa` e `pacote/scripts/legenda.ts` (`planejarLegenda`). Medido no MP4 final: 310 de 310 trocas de palavra com erro de 0 quadros; 0 colisões com safe area e boca em 3.207 quadros. Evidências em `testes/saidas/t13/`. Decisões provisórias: frases quebram na pontuação, na vírgula, em pausa acima de 0,45 s e na troca de clipe; palavra com mais de 22 caracteres vira frase própria e é partida por sílaba ou separador de URL; palavras de duração zero são redistribuídas por número de caracteres; a posição é escolhida para o vídeo inteiro (evita pulos entre topo e base); a frase entra seca. Para o T16: legendas com mais de 60 s viram várias instâncias (limite do schema). Achados do HyperFrames registrados no CONTRATO 2.12. |
 | [T14](T14-blocos-base.md) 9 blocos | feito | T02, T03, T05 | **aprovar** a vitrine | **Vitrine aprovada pelo dono (2026-12-05).** `testes/saidas/t14/vitrine.mp4` (as duas marcas lado a lado, 31,7 s) ou `testes/saidas/t14/vitrine.html`; folhas em `testes/saidas/t14/folhas/`. Os 9 blocos foram escritos do zero (o registry do HyperFrames depende de raw.githubusercontent.com; o dono autorizou depois e decidiu usá-lo só como referência no polimento do T24). Os 16 SFX caem no quadro de ataque do movimento (`testes/saidas/t14/provas/`). Decisões provisórias: o host começa 0,5 ms antes do quadro; os tempos dos eventos são múltiplos de 1/30; o punch-in move o `<video data-seueditor-camera>` (CONTRATO 2.9); punch-in e barra de progresso sem SFX. Alerta para o T17: o AAC do ffmpeg 9.1 com `-b:a 192k` num WAV mono quase mudo trava com 100% de CPU. |
 | [T15](T15-blocos-com-rastreamento.md) 3 blocos com rastreamento | pendente | T09, T14 | **aprovar** a vitrine | |
 | [T16](T16-montador-composicao.md) composição/prévia/render | pendente | T05, T06, T08, T09, T13, T14 | — | |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T13 — feito: legenda palavra-ativa com troca no quadro exato e desvio da boca e das safe zones.
 - 2026-12-05 — T14 — feito: o dono aprovou os 9 blocos; o registry fica para o polimento do T24.
 - 2026-12-05 — T14 — o dono autorizou baixar o registry de blocos do HyperFrames (raw.githubusercontent.com) para comparar com os 9 blocos próprios; a vitrine continua aguardando aprovação.
 - 2026-12-05 — T09 — correção: zonas presas ao quadro (`limitarCaixa`); zona fora do quadro vira `null`; o `rosto.json` real do corpus valida.
