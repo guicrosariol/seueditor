@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+# corpus de vídeos de teste (grande, fora do git)
+testes/corpus/*
+!testes/corpus/LEIAME.md
+# saídas de build e testes
+dist/
+testes/saidas/
