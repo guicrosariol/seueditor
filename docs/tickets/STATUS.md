@@ -26,7 +26,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [T18](T18-qa-automatico.md) QA | pendente | T09, T10, T16, T17 | — | |
 | [T19](T19-skill-seueditor.md) skill `seueditor` | pendente | T06–T18 | — | |
 | [T20](T20-instalador-multi-host.md) instalador multi-host | feito | T01, T04 | — | `pacote/instalar.sh`, `pacote/LEIA-ME-AGENTE.md`, o adaptador de subagentes `pacote/instalador/agentes.ts` e `docs/hosts.md`, com fontes oficiais lidas em 2026-12-05. **Caminhos corrigidos em relação ao ticket:** no Codex as skills vão em `~/.agents/skills` e os agentes em TOML em `~/.codex/agents/`; no Antigravity, em `~/.gemini/config/skills` e `~/.gemini/config/agents/<nome>/agent.md` (o caminho legado também é aceito). A atualização preserva os dados do usuário byte a byte, a troca do `.motor` é atômica e se recupera de uma queda. Critério 1 só simulado (a conta limpa é do T23). Não confirmado: se os apps desktop leem as mesmas pastas do CLI. **Atenção para o T23/T25:** já existem `seueditor` e `seueditor-instalar` antigos (de 3/12) em `~/.agents/skills` e `~/.gemini/config/skills` desta máquina. |
-| [T21](T21-skill-seueditor-instalar.md) skill `seueditor-instalar` | pendente | T02, T04, T20 | — | |
+| [T21](T21-skill-seueditor-instalar.md) skill `seueditor-instalar` | feito | T02, T04, T20 | gravar o vídeo-amostra do autoteste (opcional) | Skill em `pacote/skills/seueditor-instalar/`, mais os comandos `autoteste`, `perfil validar\|salvar`, `marca previa` e `estilo listar`. Queda de rede testada com servidor local: a mensagem é clara e o download continua de onde parou (`Range`). O autoteste fica verde com 10 passos; `mixar` (T17) e `qa` (T18) aparecem como "ainda não disponível", com o ponto de extensão em `PASSOS_AUTOTESTE`. **Decisão provisória:** o autoteste usa um vídeo sintético sem fala, que prova que o pipeline roda mas não a qualidade. **Para você:** gravar `pacote/autoteste/amostra.mp4` (especificação em `pacote/autoteste/LEIAME.md`: vertical, 5 a 8 s, fala em PT com o rosto de frente); com ele, o autoteste passa a exigir transcrição e rosto. Critério 1 de verdade no T23. |
 | [T22](T22-empacotamento-zip.md) ZIP | pendente | T12, T14, T15, T19, T20, T21 | — | |
 | [T23](T23-teste-instalacao-limpa.md) instalação limpa | pendente | T22 | **você** cria a conta limpa e roda nos 3 hosts | |
 | [T24](T24-bateria-ponta-a-ponta.md) bateria com o corpus | pendente | T19, T22 | **aprovar** os vídeos | |
@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-05 — T21 — feito: skill de instalação, autoteste, entrevista da marca e retomada após queda de rede.
 - 2026-12-05 — T20 — feito: instalador multi-host com atualização atômica que preserva os dados do usuário.
 - 2026-12-05 — T10 — feito: folhas de quadros com grade e recebimento de extras (B-roll, PNG, JPG, HEIC).
 - 2026-12-05 — T12 — aguardando você: proposta de acervo (15 trilhas e 50 SFX, todos CC0) para aprovar antes de baixar.

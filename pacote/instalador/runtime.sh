@@ -79,6 +79,32 @@ MODELO_DETECTOR_NOME=blaze_face_short_range.tflite
 MODELO_DETECTOR_URL=$MEDIAPIPE_MODELOS_BASE/face_detector/blaze_face_short_range/float16/1/$MODELO_DETECTOR_NOME
 MODELO_DETECTOR_SHA256=b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f
 
+# Teste de conexão feito antes do primeiro download.
+REDE_URL=https://nodejs.org/dist/index.json
+PROTOCOLO='=https'
+
+# Só testes (testes/runtime-rede.test.ts): SEUEDITOR_TESTE_SERVIDOR aponta
+# todos os downloads para um servidor HTTP local (só 127.0.0.1), para simular
+# queda de rede e retomada sem baixar nada de verdade. O SHA-256 continua
+# sendo conferido; SEUEDITOR_TESTE_NODE_SHA256 troca o do Node pelo do
+# arquivo falso do teste.
+if [ -n "${SEUEDITOR_TESTE_SERVIDOR:-}" ]; then
+  porta_teste=${SEUEDITOR_TESTE_SERVIDOR#http://127.0.0.1:}
+  case $porta_teste in
+    ''|*[!0-9]*) printf 'ERRO: SEUEDITOR_TESTE_SERVIDOR só aceita http://127.0.0.1:<porta>.\n' >&2; exit 1 ;;
+  esac
+  PROTOCOLO='=http'
+  REDE_URL=$SEUEDITOR_TESTE_SERVIDOR/index.json
+  NODE_URL=$SEUEDITOR_TESTE_SERVIDOR/node.tar.gz
+  NODE_SHA256=${SEUEDITOR_TESTE_NODE_SHA256:-$NODE_SHA256}
+  FFMPEG_BASE=$SEUEDITOR_TESTE_SERVIDOR/ffmpeg
+  MODELO_URL=$SEUEDITOR_TESTE_SERVIDOR/$MODELO_NOME
+  CHROME_URL=$SEUEDITOR_TESTE_SERVIDOR/chrome.zip
+  MODELO_ROSTO_URL=$SEUEDITOR_TESTE_SERVIDOR/$MODELO_ROSTO_NOME
+  MODELO_MASCARA_URL=$SEUEDITOR_TESTE_SERVIDOR/$MODELO_MASCARA_NOME
+  MODELO_DETECTOR_URL=$SEUEDITOR_TESTE_SERVIDOR/$MODELO_DETECTOR_NOME
+fi
+
 # ------------------------------------------------------------------ pastas
 
 AQUI=$(cd "$(dirname "$0")" && pwd)
@@ -131,12 +157,15 @@ baixar() {
   while :; do
     if [ -s "$parcial" ]; then msg "  Continuando o download de $nome..."; else msg "  Baixando $nome..."; fi
     curl -fL --retry 3 --retry-delay 2 --connect-timeout 20 --speed-limit 1024 --speed-time 60 \
-      --proto '=https' --proto-redir '=https' -C - -o "$parcial" --progress-bar "$url"
+      --proto "$PROTOCOLO" --proto-redir "$PROTOCOLO" -C - -o "$parcial" --progress-bar "$url"
     codigo=$?
     case $codigo in
       0) ;;
       33|36) # o servidor não aceitou continuar: recomeça do zero
         rm -f "$parcial"; continue ;;
+      18)
+        falhar "a conexão caiu no meio do download de $nome (curl 18, $url)." \
+          "Confira a internet e rode a instalação de novo. O download continua de onde parou." ;;
       6|7|28|35|52|55|56|60)
         falhar "não consegui baixar $nome: sem conexão com a internet ou o site está fora do ar (curl $codigo, $url)." \
           "Confira a internet e rode a instalação de novo. O download continua de onde parou." ;;
@@ -171,7 +200,7 @@ sem_quarentena() { xattr -r -d com.apple.quarantine "$1" 2>/dev/null || true; }
 REDE_TESTADA=0
 exigir_rede() {
   [ $REDE_TESTADA = 1 ] && return 0
-  if ! curl -fsSI --connect-timeout 15 -o /dev/null https://nodejs.org/dist/index.json; then
+  if ! curl -fsSI --connect-timeout 15 --proto "$PROTOCOLO" -o /dev/null "$REDE_URL"; then
     falhar "sem conexão com a internet (não consegui acessar nodejs.org)." \
       "Confira o Wi-Fi ou o cabo de rede e rode a instalação de novo."
   fi

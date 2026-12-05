@@ -88,7 +88,7 @@ CODEX_DIR=${CODEX_HOME:-"$HOME/.codex"}
 # O que vem do pacote para dentro do .motor (D8). `skills`, `agentes` e o
 # próprio instalar.sh vão junto para que o motor possa se reinstalar sozinho
 # (por exemplo, num host instalado depois).
-ITENS_MOTOR="scripts estilos motion som rastreamento instalador skills agentes versao.json instalar.sh"
+ITENS_MOTOR="scripts estilos motion som rastreamento instalador skills agentes autoteste versao.json instalar.sh"
 # Estado do runtime que sobrevive à troca do .motor.
 ITENS_PRESERVADOS="runtime .baixando cache"
 

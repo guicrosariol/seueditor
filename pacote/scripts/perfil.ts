@@ -11,6 +11,7 @@
 //   - cor_fundo: #101014
 //   - fonte_display: Poppins (800, 900) (fonte_<papel> → tokens.fontes.<papel>; pesos opcionais)
 //   - fonte_corpo: Inter
+//   - estilo: dinamico-creator          (estilo escolhido; id de um estilo-base ou de estilos/)
 //
 // Vale só a primeira seção `Marca` (de qualquer nível de título). Itens sem
 // valor são ignorados, o resto do arquivo também. Veja
@@ -34,6 +35,8 @@ export type Marca = {
   nome?: string;
   arroba?: string;
   nicho?: string;
+  /** Id do estilo escolhido pelo usuário (T21). Não muda o estilo sozinho: quem compõe lê. */
+  estilo?: string;
   /** Caminho absoluto do logo. */
   logo?: string;
   /** Nome do token (sem `cor_`) → cor hexadecimal em maiúsculas. */
@@ -125,6 +128,9 @@ export function analisarPerfil(texto: string, opcoes: { arquivo?: string; pastaB
 
     if (chave === 'nome' || chave === 'nicho') {
       marca[chave] = valor;
+    } else if (chave === 'estilo') {
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(valor)) erros.push(`linha ${n}: \`estilo\` deve ser o id de um estilo, ex.: dinamico-creator (recebido: "${valor}").`);
+      else marca.estilo = valor;
     } else if (chave === 'arroba' || chave === 'usuario' || chave === 'instagram') {
       marca.arroba = valor.startsWith('@') ? valor : `@${valor}`;
     } else if (chave === 'logo') {

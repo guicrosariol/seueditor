@@ -17,6 +17,7 @@ import {
   erroEstiloInvalido,
   gerarCss,
   lerJsonEstilo,
+  listarEstilos,
   localizarEstilo,
   validarEstilo,
   variaveisCss,
@@ -163,8 +164,29 @@ const fontes: Comando = {
   },
 };
 
+const listar: Comando = {
+  nome: 'listar',
+  descricao: 'Lista os estilos disponíveis (os do usuário e os do pacote), com nome e descrição.',
+  executar() {
+    const estilos = listarEstilos().map(({ id, origem }) => {
+      const { caminho } = localizarEstilo(id);
+      try {
+        const e = lerJsonEstilo(caminho) as Partial<Estilo>;
+        const problemas = validarEstilo(e);
+        return { id, origem, nome: e.nome ?? id, descricao: e.descricao ?? '', valido: problemas.length === 0, caminho };
+      } catch {
+        return { id, origem, nome: id, descricao: '', valido: false, caminho };
+      }
+    });
+    return {
+      dados: { estilos },
+      texto: estilos.map((e) => `- ${e.nome} (${e.id}, ${e.origem === 'usuario' ? 'seu' : 'do pacote'})${e.valido ? '' : ' [inválido]'}: ${e.descricao}`).join('\n'),
+    };
+  },
+};
+
 export const estilo: Comando = {
   nome: 'estilo',
-  descricao: 'Estilos: validar o estilo.json, gerar as variáveis CSS e baixar as fontes.',
-  subcomandos: [validar, css, fontes],
+  descricao: 'Estilos: listar, validar o estilo.json, gerar as variáveis CSS e baixar as fontes.',
+  subcomandos: [listar, validar, css, fontes],
 };

@@ -488,3 +488,32 @@ O agente escreve `projetos/<p>/decupagem.json`, validado por `motion/decupagem.s
 - **T19 (skill):** a sequência é `compor` → `previa` (o usuário vê) → ajustes no `decupagem.json` ou nas cópias de nível 2 → `compor` → `renderizar`.
   - O agente escreve só o `decupagem.json` e, no nível 3, a cena em `cenas/<nome>.html`.
   - Com o envelope `--json`, `avisos` traz o que corrigir antes do render.
+
+## Autoteste, perfil e prévia da marca (T21)
+
+```sh
+seueditor autoteste [--manter] [--json]
+seueditor perfil validar [perfil.md] [--estilo <id>] [--json]
+seueditor perfil salvar [--perfil perfil.md] [--nome ..] [--arroba ..] [--nicho ..] [--logo arquivo] [--estilo id]
+                        [--cor-<nome> #hex]... [--fonte-<papel> "Família (pesos)"]... [--remover chave,chave] [--json]
+seueditor marca previa [--perfil perfil.md | --sem-perfil] [--estilo <id>] [--saida arquivo.png] [--momento 1.8] [--json]
+seueditor estilo listar [--json]
+```
+
+### `autoteste` (`autoteste.ts`)
+
+- Roda numa pasta temporária, `<pasta de trabalho>/.autoteste/<id>/`, que faz as vezes da pasta de trabalho durante o teste (`SEUEDITOR_PASTA` trocada no próprio processo; o motor é o mesmo). `perfil.md`, `aprendizado.md`, `estilos/` e os projetos do usuário não são lidos nem tocados. A pasta é apagada no fim (com `--manter`, fica para o suporte); restos de execuções interrompidas com mais de 6 h são removidos.
+- Cada passo chama o subcomando da CLI no mesmo processo (`executarCli` com `--json`) e lê o envelope: `motor` (`motor verificar`), `amostra`, `receber`, `normalizar`, `transcrever`, `cortes` (`sugerir` + `timeline`), `rastrear`, `compor` (grava um `decupagem.json` mínimo: `enfase-palavra` + legenda; `--sem-perfil`; lint), `mixar`, `renderizar`, `conferir` (D20 sobre a `conformidade` do render), `qa`.
+- **Vídeo:** `pacote/autoteste/amostra.mp4`, se existir (no ZIP: `.motor/autoteste/`; veja o `LEIAME.md` da pasta); nesse caso o autoteste exige palavras transcritas e rosto em ≥ 50% das amostras. Sem ele, o ffmpeg do motor gera 6 s de `testsrc2` 1080×1920 com rajadas de tom de 220 Hz (0,9 s) e pausas (0,6 s): exercita todos os passos, mas o whisper devolve zero palavras ou uma alucinação curta ("Thank you.") e o rastreamento não acha rosto (aviso `pouco-rosto`, não é falha).
+- **`conferir`:** cobra H.264 High, 1080×1920, 30/1 e AAC 48 kHz estéreo. Loudness (-14 LUFS, pico < -1 dBTP) e taxa do áudio (192 kb/s) só são cobrados quando o render usou o `audio-final.wav` (mixagem do T17); antes disso vão em `detalhes.naoConferido` (o tom sintético sai a ~150 kb/s e -26 LUFS).
+- **Saída:** `dados = { ok, versao, motor, pasta, mantida, amostra: { origem: 'embutida'|'sintetica', duracaoS }, passos[], tempoTotalS, resumo }`, `passos[] = { nome, titulo, ok: true|false|null, estado: 'ok'|'falhou'|'pulado'|'indisponivel', tempoS, erro?, codigo?, dica?, detalhes? }`. Com falha: `ok: false`, erro `autoteste-falhou` (saída 1) com a dica do passo e `dados` completo; os passos seguintes ficam `pulado`. Aviso `passos-indisponiveis`. O progresso (`Autoteste [n/12] ...`) vai para o stderr.
+- **Pontos de extensão (T17, T18):** em `PASSOS_AUTOTESTE`, os passos `mixar` e `qa` têm `pendente: 'T17'`/`'T18'` e aparecem como `indisponivel`. Para ligar, troque `pendente` por `executar` (o comentário de cada um traz a chamada: `c.cli(['mixar', c.projeto!])` e `c.cli(['qa', c.projeto!, '--final'])`). Com a mixagem ligada, o `renderizar` usa o `audio-final.wav` e o `conferir` passa a cobrar o loudness sozinho.
+- **Tempo:** 13,6–15,4 s no M4 com o motor de dev (render ~6 s, transcrição ~3 s, rastreamento ~3 s).
+
+### `perfil` e `marca previa` (`marca.ts`)
+
+- `perfil salvar` cria o `perfil.md` (modelo com "Como preencher" e "Notas") ou atualiza **só as chaves passadas** na seção `## Marca`, na ordem `nome, arroba, nicho, logo, estilo, cor_*, fonte_*`; o resto do arquivo (notas, prosa dentro da seção) fica intacto. O texto novo é validado por `analisarPerfil` antes de gravar (gravação atômica): valor inválido não estraga o perfil. `--logo` copia o arquivo para `<pasta do perfil>/marca/logo.<ext>` (PNG, SVG, JPG ou WEBP). `--estilo` precisa existir em `estilo listar`. Erros: `perfil-invalido`, `logo-inexistente`, `logo-formato`, `estilo-inexistente` (saída 1); `cor-desconhecida`, `chave-desconhecida`, `nada-a-gravar` (saída 2).
+- Chave nova no perfil: `estilo: <id>` (`Marca.estilo`), o estilo escolhido na skill. `perfil validar` e `marca previa` usam esse estilo quando não recebem `--estilo`.
+- `perfil validar` devolve `{ arquivo, valido, marca, faltando[], fontes: { emCache, faltando }, estilo }`; aviso `fontes-fora-do-cache` com o `estilo fontes` a rodar.
+- `marca previa` monta em `.motor/cache/marca-previa/composicao/` uma composição de 3 s com `gancho-cinetico` (o nome, com a última palavra em destaque) e `cta-arroba` (logo e @), sobre um degradê `--cor-superficie` → `--cor-fundo` e uma silhueta, e tira um quadro com `hyperframes snapshot --at 1.8 --no-end`. Saída padrão `.motor/cache/marca-previa/previa.png` (1080×1920). Sem `--perfil`, usa `<pasta>/perfil.md` se existir. Erros: `fontes-ausentes` (rode `estilo fontes`), `perfil-invalido`, `previa-falhou`, `momento-invalido`. ~1,3 s.
+- `estilo listar`: `dados.estilos[] = { id, origem: 'usuario'|'base', nome, descricao, valido, caminho }`.

@@ -65,3 +65,13 @@ Instruções do subagente em PT-BR.
 | `forte` | `opus` | `model_reasoning_effort = "high"` | `pro` |
 
 As ferramentas não são declaradas: o subagente herda as do host. No Antigravity, o adaptador grava `mainAgent: false` e `subagent: true`.
+
+## Frontmatter das skills (T21)
+
+As skills do pacote usam só `name` e `description`, numa linha cada, o mínimo comum aos três hosts:
+
+- **Codex** segue o padrão Agent Skills (<https://agentskills.io/specification>, lido em 2026-12-05): `name` com 1–64 caracteres, só `a-z`, `0-9` e hífen, sem hífen no começo, no fim ou duplicado, e **igual ao nome da pasta**; `description` com 1–1024 caracteres. Hífen é aceito em skill, então `seueditor-instalar` fica como está. A página do Codex não diz se ele rejeita algo fora disso; a dúvida do hífen continua só para os **subagentes** TOML (ver acima, T25).
+- **Claude**: `name` sem "claude"/"anthropic"; `description` sem tags XML.
+- **Antigravity**: `description` obrigatório; `name` opcional (padrão: a pasta).
+
+O teste `testes/instalar-skill.test.ts` confere essas regras e que todo `"$CLI" <comando> --opção` citado na skill existe na CLI.

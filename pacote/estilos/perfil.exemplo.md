@@ -20,6 +20,7 @@ Este arquivo guarda os fatos da sua marca. O Seu Editor lê a seção **Marca** 
 - `logo`: caminho do arquivo (PNG ou SVG com fundo transparente), relativo à pasta deste perfil.
 - `cor_<nome>`: troca uma cor do estilo. Nomes: `fundo`, `superficie`, `texto`, `texto_suave`, `acento` (ou `principal`), `acento_2` (ou `secundaria`), `sobre_acento`, `contorno`, `sucesso`, `alerta`. Use hexadecimal (`#FF5A36`). Se você trocar o `acento` e não disser o `sobre_acento`, o Seu Editor escolhe preto ou branco para o texto sobre ele.
 - `fonte_<papel>`: troca uma fonte do estilo. Papéis: `display` (títulos e destaques), `corpo` (textos) e `legenda`. Só fontes do Google Fonts. Os pesos entre parênteses são opcionais: sem eles, valem os do estilo.
+- `estilo`: o estilo escolhido (id de `seueditor estilo listar`). Padrão: `dinamico-creator`.
 - A marca troca só cores, fontes e logo. O ritmo, os movimentos, os cortes e o som continuam os do estilo.
 
 ## Notas
