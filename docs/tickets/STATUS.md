@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-06 — T23 e T25 — adiados pelo dono; a v2 começa antes deles.
 - 2026-12-06 — T24 — feito: ciclo de ajuste testado (atualizar, legenda menor gravada no aprendizado, v2, vale nos próximos, esquecer) e corrigido para reduzir todas as frases; versão 0.1.1.
 - 2026-12-06 — T24 — o dono aprovou os 5 vídeos da segunda rodada ("Eu gostei dos vídeos"). Falta o critério 2: um ciclo de ajuste pedido pelo dono, com `v2` e aprendizado gravado.
 - 2026-12-06 — T24 — corrigidas as lacunas da segunda rodada: print e cena em tela cheia medidos como fundo da legenda (foto da composição), lista, card de número e CTA escondem só as frases que repetem a fala, QA novo `texto-na-borda` e `alvo` do callout (cabeça, testa, olhos, boca).
