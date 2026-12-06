@@ -6,7 +6,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 | Ticket | Estado | Depende de | Ponto que precisa de você | Notas |
 | --- | --- | --- | --- | --- |
-| [V01](V01-banco-de-referencias.md) Banco de referências | pendente | T24 (v1 pronta) | **aprovar** o índice de técnicas | |
+| [V01](V01-banco-de-referencias.md) Banco de referências | em andamento | T24 (v1 pronta) | **aprovar** o índice de técnicas | |
 | [V02](V02-estilo-editorial.md) Estilo-base Editorial | pendente | V01 | **aprovar** a vitrine | |
 | [V03](V03-estilo-tech-mono.md) Estilo-base Tech/Mono | pendente | V01 | **aprovar** a vitrine | |
 | [V04](V04-curadoria-registry.md) Curadoria do registry do HyperFrames | pendente | V01, V02 | **aprovar** a vitrine | |
@@ -23,4 +23,5 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-06 — v2 — o dono aprovou DV1–DV6 (DV4 com limite de render; DV5 começa em `padrao`); T23 e T25 da v1 ficam para depois. V01 começou.
 - 2026-12-05 — v2 — planejamento e tickets V01–V14 criados a partir da análise de 5 Reels de referência; as decisões DV1–DV6 aguardam o aval do dono.

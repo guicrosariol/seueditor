@@ -1,6 +1,6 @@
 # Seu Editor — Planejamento da v2 ("nível referência")
 
-Rascunho de 2026-12-05. **Nada aqui vale antes de a v1 estar pronta** (T24 aprovado). As decisões da v1 em [`../decisoes.md`](../decisoes.md) continuam valendo. Este documento só acrescenta. As decisões marcadas como **proposta** precisam do aval do dono antes de virar regra.
+Rascunho de 2026-12-05. **Nada aqui vale antes de a v1 estar pronta** (T24 aprovado). As decisões da v1 em [`../decisoes.md`](../decisoes.md) continuam valendo. Este documento só acrescenta. As decisões DV1–DV6 foram aprovadas pelo dono em 2026-12-06. Na DV4, o limite de custo de render por vídeo é obrigatório; na DV5, o nível inicial é `padrao`.
 
 ## 1. Objetivo
 Levar a edição do nível "produtora competente" (v1) ao nível dos Reels de referência que o dono escolheu. Esses Reels têm:
@@ -37,7 +37,7 @@ Os vídeos, as folhas de quadros (1 quadro por segundo) e os espectrogramas est�
 6. **Sound design denso**, com um SFX para cada evento visual.
 7. **Gravação**, como locações, câmera de cima e luz. Não sai da edição, mas a v2 pode orientar o criador.
 
-## 4. Decisões propostas (aguardando o dono)
+## 4. Decisões (aprovadas pelo dono em 2026-12-06)
 - **DV1. Escopo:** os itens 1 a 6 da seção 3 entram na v2. O item 7 entra só como guia de gravação.
 - **DV2. Estilos:** a v2 traz mais dois estilos-base, **Editorial** (R2, R4) e **Tech/Mono** (R1), além do Dinâmico/Creator. Os outros estilos da D24 continuam fora.
 - **DV3. Registry do HyperFrames:** é fonte de nível 1 e 2. Cada bloco trazido passa por auditoria de licença e é adaptado ao contrato do T03. Download autorizado pelo dono em 2026-12-05 (raw.githubusercontent.com).
