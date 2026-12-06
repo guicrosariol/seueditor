@@ -63,7 +63,8 @@ export const mixar: Comando = {
       ducking: m.ducking,
       sfx: { disparos: x.sfx.disparos.length, descartados: x.sfx.descartados.length, familiasSemSom: x.sfx.familiasSemSom },
       master: { normalizacao: x.master.normalizacao, limitadorDb: x.master.limitadorDb },
-      aprendizado: x.aprendizado.aplicados.map((a) => ({ id: a.id, valor: a.valor, anterior: a.anterior })),
+      // Só os ajustes de áudio (os da legenda e do visual saem no `compor`).
+      aprendizado: x.aprendizado.aplicados.filter((a) => a.id.startsWith('audio/')).map((a) => ({ id: a.id, valor: a.valor, anterior: a.anterior })),
       tempos: x.tempos,
     };
     const linhas = [

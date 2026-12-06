@@ -6,6 +6,24 @@ Todas as mudanças do pacote ficam registradas aqui. A versão segue o [versiona
 - **MENOR:** recurso novo (bloco, estilo, comando) sem quebrar o que existe.
 - **CORREÇÃO:** conserto sem mudar o comportamento esperado.
 
+## [0.1.1] - 2026-12-06
+
+Correções da bateria de testes com vídeos reais (T24).
+
+### Corrigido
+- Legenda com contraste: ela procura sozinha um fundo em que dá para ler (sai de cima de roupa ou parede clara), também sobre prints e cenas em tela cheia, e o plano pode fixar a altura só de um vídeo.
+- Legenda que não repete a ênfase: enquanto um texto na tela repete o que a pessoa fala, a legenda some e volta quando ele sai. Em lista, card de número e CTA, somem só as palavras repetidas; o resto da frase continua na tela.
+- "Legenda menor" e "legenda maior" mudam todas as frases na mesma proporção, inclusive as compridas.
+- Tarja automática atrás dos textos sem fundo próprio quando o fundo do vídeo não dá contraste.
+- Trilha variada: a música muda entre as que combinam com o clima do vídeo, e o plano pode escolher uma.
+- Card de número não encosta na borda durante a contagem.
+- Gancho com destaque de várias palavras, pontuação certa ao corrigir a transcrição e callout apontando para cabeça, testa, olhos ou boca.
+
+### Adicionado
+- QA novo: contraste dos textos na tela e texto encostado na borda.
+- O `compor` mostra as preferências da legenda e do visual que aplicou; o `mixar` mostra só as de áudio.
+- Guia de quanto mudar a legenda ("um pouco", padrão, "muito") e aviso de que um vídeo feito antes de uma atualização pode ter pequenas diferenças quando é ajustado.
+
 ## [0.1.0] - 2026-12-06
 
 Primeira versão (v1, fatia vertical).

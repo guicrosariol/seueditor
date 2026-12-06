@@ -134,10 +134,14 @@
         var escalaAtiva = SE.numero('--legenda-escala-ativa', 1.08);
         // Cabe na faixa: cada linha encolhe (de 2 em 2 px, até o mínimo) até caber na largura
         // útil; as linhas normais ficam com o mesmo tamanho (o menor delas) e só uma linha
-        // muito menor (palavra enorme, URL) fica com o dela. A escala da palavra ativa cresce
-        // no máximo 0,1 em de cada lado, para não encostar na vizinha.
+        // muito menor (palavra enorme, URL) fica com o dela. O encaixe é feito no tamanho do
+        // estilo (o da fonte dividido por tip.escala) e o ajuste do usuário ("legenda menor")
+        // multiplica o resultado: todas as linhas mudam na mesma proporção, até as compridas.
+        // Com escala acima de 1, a linha comprida para no que cabe na largura.
+        // A escala da palavra ativa cresce no máximo 0,1 em de cada lado, para não encostar na vizinha.
+        var escalaUsuario = Number(tip.escala) > 0 ? Number(tip.escala) : 1;
         var ajustar = function (texto, linhas, spans, largura) {
-          var base = parseFloat(getComputedStyle(texto).fontSize);
+          var base = parseFloat(getComputedStyle(texto).fontSize) / escalaUsuario;
           var util = largura - 2 * tip.folgaX - 4; // folga para o arredondamento
           var tam = linhas.map(function (l) {
             var t = base;
@@ -148,11 +152,25 @@
             }
             return t;
           });
-          var normais = tam.filter(function (t) { return t >= 0.75 * base; });
+          var normal = function (t) { return t >= 0.75 * base; };
+          var normais = tam.filter(normal);
           var uniforme = normais.length ? Math.min.apply(null, normais) : base;
-          tam.forEach(function (t, i) {
-            linhas[i].style.fontSize = (t >= 0.75 * base ? uniforme : t) + 'px';
+          var finais = tam.map(function (t, i) {
+            var encaixe = normal(t) ? uniforme : t;
+            var f = encaixe * escalaUsuario;
+            linhas[i].style.fontSize = f + 'px';
+            // Maior que o estilo: a linha comprida não passa da largura (não desce abaixo do encaixe).
+            while (escalaUsuario > 1 && linhas[i].scrollWidth > util && f > encaixe) {
+              f = Math.max(encaixe, f - 1);
+              linhas[i].style.fontSize = f + 'px';
+            }
+            return f;
           });
+          if (escalaUsuario > 1) {
+            var fn = finais.filter(function (f, i) { return normal(tam[i]); });
+            var u = fn.length ? Math.min.apply(null, fn) : 0;
+            finais.forEach(function (f, i) { if (normal(tam[i])) linhas[i].style.fontSize = u + 'px'; });
+          }
           spans.forEach(function (s) {
             var fs = parseFloat(getComputedStyle(s).fontSize);
             var e = Math.min(escalaAtiva, 1 + (0.2 * fs) / Math.max(1, s.offsetWidth));

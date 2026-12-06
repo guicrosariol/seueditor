@@ -344,6 +344,12 @@ window.ativas = function (inst, t) {
   window.__timelines[inst].seek(t, false);
   return Array.prototype.map.call(document.querySelectorAll('#' + inst + ' .p[data-ativa="1"]'), function (e) { return +e.getAttribute('data-palavra'); });
 };
+window.tamanhos = function (inst) {
+  return Array.prototype.map.call(document.querySelectorAll('#' + inst + ' .frase'), function (f) {
+    var tx = f.querySelector('.texto');
+    return { frase: f.getAttribute('data-frase'), linhas: Array.prototype.map.call(f.querySelectorAll('.linha'), function (l) { return parseFloat(getComputedStyle(l).fontSize); }), largura: tx.scrollWidth, faixa: f.clientWidth };
+  });
+};
 window.estado = function (inst, t) {
   window.__timelines[inst].seek(t, false);
   var caixas = SeuEditor.qa.caixas(t).filter(function (c) { return c.papel === 'legenda'; });
@@ -428,6 +434,31 @@ describe('legenda (T13): bloco no Chrome do motor', { skip: FALTA ? `${FALTA}. D
     assert.deepEqual(await pagina.evaluate<number[]>(`window.ativas('leg', 0)`), [f.palavras[0]!.indice]);
     const ult = f.palavras.at(-1)!;
     assert.deepEqual(await pagina.evaluate<number[]>(`window.ativas('leg', ${(ult.quadro - f.quadroInicio) / 30})`), [ult.indice]);
+  });
+
+  it('legenda menor (T24): tamanho_px 76 sobre 84 reduz todas as linhas na mesma proporção, até as compridas', async () => {
+    const fala = falar('O problema era essa parede. Espaçamento parecer contínuo agora. Marcenaria até o teto. Só isso já trouxe luz. Pneumoultramicroscopico sim.', 0.5, 0.4);
+    const p84 = planejarLegenda({ palavras: fala, duracaoS: 12, config: cfg });
+    const cfg76: ConfigLegenda = { ...cfg, tamanhoPx: 76, tamanhoReferenciaPx: 84, folgaY: Math.ceil(76 * 0.14) };
+    const p76 = planejarLegenda({ palavras: fala, duracaoS: 12, config: cfg76 });
+    assert.deepEqual(p76.frases.map((f) => f.linhas), p84.frases.map((f) => f.linhas));
+    const valores = { duracao_s: 12, inicio_s: 0, zona: 'terco-inferior' };
+    type Medida = { frase: string; linhas: number[]; largura: number; faixa: number };
+    await montar(p84, valores);
+    const a = await pagina.evaluate<Medida[]>(`window.tamanhos('leg')`);
+    await pagina.evaluate(`document.documentElement.style.setProperty('--legenda-tamanho', '76px')`);
+    try {
+      await montar(p76, valores);
+      const b = await pagina.evaluate<Medida[]>(`window.tamanhos('leg')`);
+      // Há linhas que já encolhiam a 84 (as compridas) e linhas que não.
+      assert.ok(a.some((m) => m.linhas.some((t) => t < 84)) && a.some((m) => m.linhas.every((t) => t === 84)), JSON.stringify(a));
+      a.forEach((m, i) => {
+        m.linhas.forEach((t, k) => assert.ok(Math.abs(b[i]!.linhas[k]! / t - 76 / 84) < 0.005, `${m.frase} linha ${k}: ${t} → ${b[i]!.linhas[k]}`));
+        assert.ok(b[i]!.largura <= b[i]!.faixa + 1, `${m.frase}: não coube`);
+      });
+    } finally {
+      await pagina.evaluate(`document.documentElement.style.removeProperty('--legenda-tamanho')`);
+    }
   });
 
   it('destaque do estilo: cor, caixa ou sublinhado', async () => {

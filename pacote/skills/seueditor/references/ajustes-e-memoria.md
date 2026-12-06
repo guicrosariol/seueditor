@@ -22,6 +22,7 @@ Regras:
 - Ajuste que o usuário não pediu (ex.: o QA acusou `trilha-alta-na-fala`) entra só neste vídeo; não grave preferência.
 - **Ajuste só de um vídeo vai no plano (`decupagem.json`), não no aprendizado.** O aprendizado vale para todos os vídeos seguintes; gravar e esquecer depois ("gravar, compor, esquecer") é frágil: na ordem errada o ajuste some no próximo `compor`. Para a legenda: `legenda.linha_base_pct` no plano. Para os blocos: `zona` e parâmetros do evento. Para a trilha: `trilha` no plano. A única exceção é o volume da trilha, que ainda não tem campo no plano: siga o caso "só deste vídeo" do exemplo abaixo (gravar, `mixar`, esquecer logo depois do `mixar`).
 - Depois de qualquer ajuste, o QA de novo (`references/checklist-qa.md`).
+- **Projeto de antes de uma atualização do Seu Editor** (o `criadoEm` do `projeto.json` é anterior ao `instaladoEm` do `.motor/instalado.json`): o programa novo refaz a composição inteira, então a versão nova pode ter pequenas diferenças além do pedido. Avise o usuário em uma frase ao entregar.
 
 ### Exemplo: "a música tá alta"
 
@@ -47,12 +48,27 @@ Regras:
 
 Se o pedido for claramente só deste vídeo ("nesse vídeo a música tá alta porque eu falei baixo"), o volume muda só aqui: grave os dois ajustes, rode o `mixar` e, logo depois dele, esqueça os dois itens (`aprendizado esquecer audio/musica.volume_fala_db` e `aprendizado esquecer audio/musica.volume_pausa_db`). O `audio-final.wav` já ficou com o volume novo; siga com `compor` e `renderizar`.
 
+### Quanto mudar a legenda
+
+O `tamanho_px` muda **todas** as frases na mesma proporção, inclusive as compridas (que já encolhem para caber na largura): no Dinâmico (84 px), 8 px dá cerca de 10%, uma diferença que se vê sem estranhar.
+
+| Pedido | `--delta` do `tamanho_px` |
+| --- | --- |
+| "um pouco menor" | −4 |
+| "a legenda tá grande", "diminui a legenda" (padrão) | −8 |
+| "muito menor", "bem pequena" | −12 |
+| "um pouco maior" | +4 |
+| "a legenda tá pequena", "aumenta a legenda" (padrão) | +8 |
+| "muito maior", "bem grande" | +12 |
+
+Para maior, as frases curtas crescem na proporção, mas uma linha comprida para no que cabe na largura da tela. Se o usuário pedir de novo ("ainda tá grande"), aplique outro passo do mesmo tamanho. O `compor` mostra em `dados.aprendizado` as preferências da legenda e do visual que aplicou (id, valor e o valor do estilo em `anterior`).
+
 ### Outros exemplos
 
 | Pedido | Camada e mudança |
 | --- | --- |
 | "tira o texto que aparece no começo" | Plano: apague o evento do gancho (ou troque por um punch-in seco, para o QA do gancho continuar verde). |
-| "a legenda tá grande" | Legenda: `aprendizado gravar --secao legenda --chave tamanho_px --delta -8`. |
+| "a legenda tá grande" | Legenda: `aprendizado gravar --secao legenda --chave tamanho_px --delta -8` (gradação abaixo). |
 | "sem zoom" | Visual: `aprendizado gravar --secao visual --chave punch_in.ativo --valor não` e tire os `punch-in-olhos` do plano (agora e nos próximos). |
 | "corta menos, ficou picotado" | Corte: `aprendizado gravar --secao cortes --chave silencio_min_ms --valor 600` → `cortes sugerir` → `cortes timeline` → plano recalculado → sequência. |
 | "os efeitos estão altos" | Áudio: `aprendizado gravar --secao audio --chave sfx.volume_db --delta -4`. |

@@ -27,5 +27,6 @@ Quando o usuário mandar um ZIP novo e disser "atualize":
 4. Aja pelo código de saída do `instalar.sh` (tabela em `instalacao-e-retomada.md`): 3 → retome o motor; 4 → `--host`; 1 → leia `ERRO:` e `O que fazer:`. Se a atualização falhar, a versão anterior continua funcionando.
 5. Rode o autoteste (`autoteste.md`). Se ele ficar verde, diga que está pronto.
 6. Se o app não mostrar as skills novas, peça para ele fechar e abrir o app (ou abrir uma conversa nova).
+7. **Vídeos antigos depois da atualização:** quem pede um ajuste num vídeo feito antes da atualização pode ver pequenas mudanças além do que pediu (posição ou quebra da legenda, um texto que some ou volta), porque o programa novo refaz a composição inteira. O projeto é de antes da atualização quando o `criadoEm` do `projetos/<p>/projeto.json` é anterior ao `instaladoEm` do `"$MOTOR/instalado.json"`. Nesse caso, ao entregar o ajuste, avise em uma frase, por exemplo: "Como o Seu Editor foi atualizado depois desse vídeo, a nova versão pode ter pequenas diferenças além do que você pediu."
 
 Sem ZIP novo, "atualizar" não baixa versão nova: explique que a atualização chega como um ZIP novo, enviado pela equipe do Seu Editor.

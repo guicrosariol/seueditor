@@ -58,6 +58,7 @@ export const compor: Comando = {
       `Blocos: ${blocos.length} (${blocos.map((b) => `${b.id}${b.preservado ? ' [cópia mantida]' : ''}`).join(', ') || 'nenhum'})`,
       `Extras: ${extras.length}${extras.length ? ` (${extras.map((x) => x.id).join(', ')})` : ''}`,
       `Legenda: ${d.legenda ? `${d.legenda.frases} frases, ${d.legenda.desvios} desviadas${d.legenda.semSaida ? `, ${d.legenda.semSaida} sem posição livre` : ''}` : 'desligada'}`,
+      ...(d.aprendizado.length ? [`Preferências aplicadas: ${d.aprendizado.map((a) => `${a.id} = ${String(a.valor)} (estilo: ${String(a.anterior)})`).join(', ')}`] : []),
       `Áudio: ${d.audio.origem === 'audio-final' ? 'audio-final.wav (T17)' : 'áudio da timeline (sem mixagem)'}`,
       `Reaproveitado: vídeo base ${d.reaproveitados.base ? 'sim' : 'não'}, áudio ${d.reaproveitados.audio ? 'sim' : 'não'}, recortes ${d.reaproveitados.pessoa.filter((p) => p.reaproveitado).length}/${d.reaproveitados.pessoa.length}`,
       ...(d.lint ? [`Lint do HyperFrames: ${d.lint.erros} erro(s), ${d.lint.avisos} aviso(s)`] : []),

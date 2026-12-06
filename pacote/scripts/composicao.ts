@@ -23,6 +23,7 @@ import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, sta
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
+import type { ValorAprendizado } from './aprendizado.ts';
 import { lerCatalogoMotion } from './catalogo.ts';
 import { ARQUIVO_TIMELINE, type Timeline } from './cortes.ts';
 import {
@@ -834,6 +835,11 @@ export type DadosCompor = {
   audio: { origem: 'audio-final' | 'timeline'; arquivo: string };
   instancias: InstanciaMontada[];
   legenda: { frases: number; desvios: number; semSaida: number; ocultas: NonNullable<PlanoLegenda['ocultas']>; avisos: PlanoLegenda['avisos'] } | null;
+  /**
+   * Preferências do `aprendizado.md` que mudaram o visual e a legenda neste compor (como o
+   * `dados.aprendizado` do `mixar` para o áudio): id, valor efetivo e o valor do estilo.
+   */
+  aprendizado: { id: string; valor: ValorAprendizado; anterior: unknown }[];
   /** Reforço de legibilidade decidido para os blocos de texto com `fundo: "auto"`. */
   reforcos?: { evento: string; bloco: string; contrasteEstimado: number | null; fundo: 'tarja' | 'nenhum' }[];
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
@@ -1159,7 +1165,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
     }
     // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
-    const config = configDoEstilo(estilo.estilo, FPS);
+    // "Legenda menor/maior" (aprendizado `tamanho_px`) vira escala sobre o encaixe no tamanho do estilo.
+    const ajusteTamanho = estilo.aprendizado?.aplicados.find((a) => a.id === 'legenda/tamanho_px');
+    const config = configDoEstilo(estilo.estilo, FPS, typeof ajusteTamanho?.anterior === 'number' ? { tamanhoReferenciaPx: ajusteTamanho.anterior } : {});
     let contraste: ContrasteLegenda | null = null;
     if (plano.legendaLinhaBasePct !== null) {
       config.linhaBase = plano.legendaLinhaBasePct / 100;
@@ -1236,6 +1244,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
             avisos: planoLegenda.avisos,
           }
         : null,
+      aprendizado: ajustesDoCompor(estilo),
       reforcos,
       reaproveitados: { base: reaproveitouBase, audio: reaproveitouAudio, pessoa: pessoaInfo },
       lint,
@@ -1243,6 +1252,16 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     },
     avisos,
   };
+}
+
+/** Chaves do Visual que o `compor` aplica sozinho (as outras são do agente ou do QA). */
+const VISUAL_DO_COMPOR = new Set(['visual/punch_in.escala']);
+
+/** Ajustes do aprendizado aplicados que mexem no que o `compor` desenha: a legenda inteira e o punch-in. */
+export function ajustesDoCompor(e: Pick<EstiloComposicao, 'aprendizado'>): DadosCompor['aprendizado'] {
+  return (e.aprendizado?.aplicados ?? [])
+    .filter((a) => a.id.startsWith('legenda/') || VISUAL_DO_COMPOR.has(a.id))
+    .map((a) => ({ id: a.id, valor: a.valor, anterior: a.anterior }));
 }
 
 function arquivoLegenda(): string {

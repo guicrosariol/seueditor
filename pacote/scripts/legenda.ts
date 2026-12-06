@@ -39,6 +39,13 @@ export type ConfigLegenda = {
   maxLinhas: number;
   /** Tamanho da fonte em px e altura de linha (múltiplo da fonte, igual ao CSS do bloco). */
   tamanhoPx: number;
+  /**
+   * Tamanho do estilo antes do ajuste do usuário (`tamanho_px` do aprendizado). O encaixe na
+   * largura é calculado neste tamanho e o ajuste vira uma escala (`tamanhoPx / tamanhoReferenciaPx`)
+   * sobre o resultado: "legenda menor" reduz todas as linhas na mesma proporção, inclusive as
+   * compridas, que já encolhiam para caber. Padrão: `tamanhoPx` (escala 1).
+   */
+  tamanhoReferenciaPx?: number;
   alturaLinha: number;
   /** Folga interna da caixa da frase (px), que cobre o contorno e a escala da palavra ativa. */
   folgaX: number;
@@ -60,7 +67,7 @@ export type ConfigLegenda = {
 };
 
 /** Configuração a partir do estilo (`camera_e_legenda.legenda`, safe area, permanência mínima). */
-export function configDoEstilo(estilo: Estilo, fps = 30): ConfigLegenda {
+export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoReferenciaPx?: number } = {}): ConfigLegenda {
   const leg = estilo.camera_e_legenda.legenda;
   const sa = estilo.tokens.safe_area;
   const linhaBase = leg.posicao === 'centro' ? 0.5 : leg.linha_base_pct / 100;
@@ -73,6 +80,7 @@ export function configDoEstilo(estilo: Estilo, fps = 30): ConfigLegenda {
     maxPalavrasLinha: leg.max_palavras_por_linha,
     maxLinhas: leg.max_linhas,
     tamanhoPx: leg.tamanho_px,
+    tamanhoReferenciaPx: opcoes.tamanhoReferenciaPx ?? leg.tamanho_px,
     alturaLinha: ALTURA_LINHA,
     folgaX: 20,
     folgaY: Math.ceil(leg.tamanho_px * 0.14),
@@ -255,7 +263,11 @@ export type PlanoLegenda = {
   fps: number;
   duracaoS: number;
   quadros: number;
-  tipografia: { tamanhoPx: number; alturaLinha: number; folgaX: number; folgaY: number; larguraMax: number; minimoPx: number };
+  /**
+   * `escala`: ajuste do usuário sobre o tamanho do estilo (`tamanhoPx / tamanhoReferenciaPx`). O bloco
+   * encaixa cada linha na largura no tamanho do estilo e multiplica o resultado por ela (ausente = 1).
+   */
+  tipografia: { tamanhoPx: number; alturaLinha: number; folgaX: number; folgaY: number; larguraMax: number; minimoPx: number; escala?: number };
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
@@ -479,7 +491,8 @@ export function blocosQueRepetem(palavras: readonly PalavraLegenda[], blocos: re
     if (indices.length) {
       const ini = Math.min(...indices.map((i) => palavras[i]!.inicio));
       const fim = Math.max(...indices.map((i) => palavras[i]!.fim));
-      if (b.soFrases || b.fim - b.inicio > fim - ini + 2 * BURACO_S) tipo = 'frases';
+      // `ocultar` no plano força a janela (some tudo enquanto o bloco está na tela).
+      if (modo !== 'ocultar' && (b.soFrases || b.fim - b.inicio > fim - ini + 2 * BURACO_S)) tipo = 'frases';
     }
     out.push({
       evento: b.id,
@@ -599,11 +612,24 @@ export function estimadorContraste(c: ContrasteLegenda, q0: number, q1: number, 
   };
 }
 
-/** Caixa horizontal aproximada do texto de uma frase (centrada na faixa, como o CSS do bloco). */
-function caixaTexto(linhas: readonly string[], cfg: ConfigLegenda): { x: number; w: number } {
+/** Escala do ajuste do usuário sobre o tamanho do estilo (1 sem ajuste). */
+export function escalaLegenda(cfg: Pick<ConfigLegenda, 'tamanhoPx' | 'tamanhoReferenciaPx'>): number {
+  const ref = cfg.tamanhoReferenciaPx;
+  return ref && ref > 0 ? cfg.tamanhoPx / ref : 1;
+}
+
+/**
+ * Caixa horizontal aproximada do texto de uma frase (centrada na faixa, como o CSS do bloco):
+ * a linha mais comprida no tamanho do estilo, limitada à largura útil (o bloco encolhe a fonte
+ * até caber), vezes a escala do ajuste do usuário. Exportada para teste.
+ */
+export function caixaTexto(linhas: readonly string[], cfg: ConfigLegenda): { x: number; w: number } {
   const faixa = faixaX(cfg);
   const maior = Math.max(1, ...linhas.map((l) => tamanho(l)));
-  const w = Math.min(faixa.w, Math.ceil(maior * LARGURA_CARACTERE * cfg.tamanhoPx + 2 * cfg.folgaX));
+  const escala = escalaLegenda(cfg);
+  const ref = cfg.tamanhoPx / escala;
+  const texto = Math.min(maior * LARGURA_CARACTERE * ref, faixa.w - 2 * cfg.folgaX) * escala;
+  const w = Math.min(faixa.w, Math.ceil(texto + 2 * cfg.folgaX));
   return { x: faixa.x + (faixa.w - w) / 2, w };
 }
 
@@ -724,19 +750,44 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
 
   // Blocos de texto que repetem a fala: a legenda some no trecho do bloco e volta quando ele sai.
   // Modo `janela`: saem as palavras faladas dentro do bloco e as repetidas (mesmo um pouco antes);
-  // o que sobra de cada frase vira frase(s) menor(es). Modo `frases`: saem as frases inteiras que
-  // têm as palavras repetidas (o resto do bloco fica com legenda).
+  // o que sobra de cada frase vira frase(s) menor(es). Modo `frases`: saem só as palavras repetidas
+  // e as que ficam entre elas (mais as miúdas coladas nas pontas, dentro da frase, como "me" em
+  // "me manda uma mensagem"); o resto da frase fica (o resto do bloco tem legenda).
   const repeticoes = blocosQueRepetem(palavras, e.blocosTexto ?? []);
+  const chaves = chavesComparaveis(palavras.map((p) => p.texto));
+  // Modo `frases`: as palavras repetidas e as que ficam entre duas repetidas faladas a menos de
+  // 2 × BURACO_S uma da outra (a fala da lista inteira some, não só os itens).
+  const nucleos = repeticoes.map((r) => {
+    const out = new Set<number>();
+    const ids = [...r.indices].sort((x, y) => x - y);
+    ids.forEach((i, n) => {
+      out.add(i);
+      const prox = ids[n + 1];
+      if (prox !== undefined && palavras[prox]!.inicio - palavras[i]!.fim < 2 * BURACO_S) for (let j = i + 1; j < prox; j++) out.add(j);
+    });
+    return out;
+  });
   const ocultas: Ocultacao[] = repeticoes.map((r) => ({ evento: r.evento, modo: r.modo, motivo: r.motivo, inicio: r.inicio, fim: r.fim, palavras: r.palavras, frases: 0 }));
   const janelas = repeticoes.map((r) => [Math.round(r.inicio * fps), Math.round(r.fim * fps)] as [number, number]);
   const visiveis: FraseBruta[] = [];
+  /** Pedaços de frases partidas por um bloco no modo `frases` (para a regra da permanência mínima). */
+  const sobras = new Set<FraseBruta>();
   for (const b of brutas) {
     const sai = new Set<number>();
+    let partidaPorFrases = false;
     repeticoes.forEach((r, k) => {
       const [a, z] = janelas[k]!;
       const antes = sai.size;
       if (r.modo === 'frases') {
-        if (b.indices.some((i) => r.indices.includes(i))) b.indices.forEach((i) => sai.add(i));
+        const pos = b.indices.map((i, n) => (nucleos[k]!.has(i) ? n : -1)).filter((n) => n >= 0);
+        if (pos.length) {
+          let ini = pos[0]!;
+          let fim = pos[pos.length - 1]!;
+          while (ini > 0 && !significativa(chaves[b.indices[ini - 1]!]!)) ini--;
+          while (fim < b.indices.length - 1 && !significativa(chaves[b.indices[fim + 1]!]!)) fim++;
+          for (let n = ini; n <= fim; n++) sai.add(b.indices[n]!);
+          partidaPorFrases = true;
+        }
       } else {
         for (const i of b.indices) if (r.indices.includes(i) || (quadroPalavra[i]! >= a && quadroPalavra[i]! < z)) sai.add(i);
       }
@@ -751,7 +802,9 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     const fecharRun = () => {
       if (!run.length) return;
       const set = new Set(run);
-      visiveis.push({ indices: run, linhas: b.linhas.map((l) => l.filter((k) => set.has(k))).filter((l) => l.length) });
+      const sobra: FraseBruta = { indices: run, linhas: b.linhas.map((l) => l.filter((k) => set.has(k))).filter((l) => l.length) };
+      visiveis.push(sobra);
+      if (partidaPorFrases) sobras.add(sobra);
       run = [];
     };
     for (const i of b.indices) {
@@ -760,11 +813,20 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     }
     fecharRun();
   }
+  // Sobra de frase partida no modo `frases` (ex.: "JEITO," antes de "me manda uma mensagem"): fica
+  // na tela pelo menos a permanência mínima; se a próxima frase chega antes disso, sai também.
+  const minQuadros = Math.round(cfg.permanenciaMinS * fps);
+  for (let k = visiveis.length - 1; k >= 0; k--) {
+    if (!sobras.has(visiveis[k]!)) continue;
+    const q0 = quadroPalavra[visiveis[k]!.indices[0]!]!;
+    const prox = visiveis[k + 1];
+    const qProx = prox ? quadroPalavra[prox.indices[0]!]! : quadros;
+    if (Math.min(qProx, quadros) - q0 < minQuadros) visiveis.splice(k, 1);
+  }
   /** Fim da frase limitado pelo começo do próximo bloco que esconde a legenda. */
   const limiteJanela = (q0: number) => Math.min(Infinity, ...janelas.filter(([a], k) => repeticoes[k]!.modo === 'janela' && a > q0).map(([a]) => a));
   // Sobra que ficaria na tela menos que a permanência mínima antes de um bloco (ex.: "ALGUMAS"
   // piscando antes de "SKILLS"): sai também.
-  const minQuadros = Math.round(cfg.permanenciaMinS * fps);
   for (let k = visiveis.length - 1; k >= 0; k--) {
     const q0 = quadroPalavra[visiveis[k]!.indices[0]!]!;
     if (limiteJanela(q0) - q0 < minQuadros) visiveis.splice(k, 1);
@@ -860,6 +922,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       folgaY: cfg.folgaY,
       larguraMax: faixaX(cfg).w,
       minimoPx: 28,
+      ...(Math.abs(escalaLegenda(cfg) - 1) > 1e-9 ? { escala: Math.round(escalaLegenda(cfg) * 1e6) / 1e6 } : {}),
     },
     frases,
     ...(ocultas.length ? { ocultas } : {}),
