@@ -1,0 +1,1032 @@
+// QA automático (T18): tipos, limiares e regras puras (testáveis com casos
+// sintéticos). As medições (Chrome, ffmpeg) ficam em `qa-medicao.ts`; a
+// orquestração e o relatório, em `comandos/qa.ts`.
+//
+// Cada regra devolve itens `{ id, regra, categoria, estado, ... }`: um item
+// `ok` quando a regra passa inteira, ou um item `falha`/`aviso` por trecho com
+// problema (com tempo, camada a corrigir e instância).
+
+import type { Caixa, Zonas } from './rastreamento.ts';
+
+// ------------------------------------------------------------ tipos
+
+export type EstadoQa = 'ok' | 'falha' | 'aviso';
+export type CategoriaQa = 'visual' | 'ritmo' | 'sincronia' | 'audio' | 'mp4';
+/**
+ * Camada do pipeline onde a correção acontece (de onde recompor):
+ * `cortes` (timeline), `plano` (decupagem.json: eventos, zonas, parâmetros,
+ * extras), `legenda` (plano da legenda, recomposto pelo `compor`),
+ * `rastreamento`, `mixagem` (audio-final), `composicao` (recompor sem mudar
+ * nada) e `render` (renderizar de novo).
+ */
+export type CamadaQa = 'cortes' | 'plano' | 'legenda' | 'rastreamento' | 'mixagem' | 'composicao' | 'render';
+
+export type ItemQa = {
+  id: string;
+  regra: string;
+  categoria: CategoriaQa;
+  estado: EstadoQa;
+  /** Instante mais representativo (o pior quadro) em tempo editado (s). */
+  t?: number;
+  inicio?: number;
+  fim?: number;
+  camada?: CamadaQa;
+  instancia?: string;
+  bloco?: string | null;
+  mensagem: string;
+  dica?: string;
+  medidas?: Record<string, unknown>;
+};
+
+export type CaixaMedida = { instancia: string | null; bloco: string | null; papel: string; x: number; y: number; w: number; h: number; opacidade: number };
+export type QuadroMedido = { q: number; caixas: CaixaMedida[]; camera: { escala: number; x: number; y: number } | null };
+export type InstanciaMedida = { id: string; tipo: string; bloco: string | null; inicio: number; fim: number; z: number; fallback: string | null };
+export type MedicaoVisual = {
+  quadros: QuadroMedido[];
+  passo: number;
+  instancias: InstanciaMedida[];
+  avisosBlocos: { instancia: string; bloco: string; codigo: string; mensagem: string; fallback: string }[];
+  tokens: Record<string, string>;
+  erros: string[];
+  tempoS: number;
+};
+
+export type Safe = { topo: number; base: number; esquerda: number; direita: number };
+
+// ------------------------------------------------------------ limiares
+
+/**
+ * Limiares do QA (decisões provisórias do T18; documentados no LEIAME). Os de
+ * ritmo vêm do estilo quando ele tem o valor (`movimento.ritmo`).
+ */
+export const LIMIARES_QA = {
+  /** Safe area das plataformas (Reels/TikTok/Shorts), px no 1080×1920. O QA usa a maior entre esta e a do estilo. */
+  safePlataforma: { topo: 240, base: 440, esquerda: 64, direita: 150 } as Safe,
+  /** Quanto uma caixa pode passar da safe area (arredondamento do layout). */
+  toleranciaSafePx: 2,
+  /** Interseção mínima, nos dois eixos, para contar colisão ou sobreposição com o rosto (antisserrilhado). */
+  sobreposicaoMinPx: 4,
+  /** Duração mínima de uma invasão/colisão: acima da entrada do estilo (260 ms), para não acusar o deslize de entrada e saída. */
+  persistenciaMinS: 0.3,
+  /** Fração da zona do rosto coberta por um bloco que gera aviso (sem cobrir olhos nem boca). */
+  coberturaRostoAviso: 0.3,
+  /** Bloco "grande": área (caixa envolvente) de pelo menos 10% do quadro. */
+  blocoGrandeFracao: 0.1,
+  /** Dois blocos grandes juntos por mais que isso disputam atenção (a troca entre blocos seguidos dura menos). */
+  disputaMinS: 0.2,
+  /** Contraste mínimo (WCAG) entre a cor do texto da legenda e o fundo (percentil 90 da luminância), com contorno. */
+  contrasteMinComContorno: 1.5,
+  /** Sem contorno (ou contorno < `contornoMinPx`): o mínimo do WCAG para texto grande. */
+  contrasteMinSemApoio: 3,
+  contornoMinPx: 3,
+  /** Gancho: algum elemento visual (bloco, extra ou câmera) começa nos primeiros 3 s. */
+  ganchoS: 3,
+  /** Motion pesado seguido: aviso acima de `max_motion_seguido_s` do estilo, falha acima dele + 2 s (o "8–10 s" do planejamento). */
+  motionPesadoTolS: 2,
+  maxMotionPadraoS: 8,
+  /** Um respiro só conta se tiver pelo menos isso sem motion pesado. */
+  respiroMinS: 1,
+  /** Estático: sem corte, bloco, extra ou câmera por mais de 2× o maior `intervalo_corte_s` do estilo (falha) ou 1,5× (aviso). */
+  estaticoFalhaFator: 2,
+  estaticoAvisoFator: 1.5,
+  intervaloCortePadraoS: 4,
+  /** Borda de corte dentro de uma palavra por mais que isso (dos dois lados) = corte no meio da palavra. */
+  bordaPalavraTolS: 0.03,
+  /** A palavra ativa da legenda pode entrar até 0,1 s antes da palavra ou sair até 0,1 s depois. */
+  legendaJanelaTolS: 0.1,
+  /** Áudio (D20). */
+  lufsAlvo: -14,
+  lufsTol: 1,
+  picoMaxDbtp: -1,
+  /** Clipping: pelo menos 3 amostras seguidas com |x| ≥ 0,999 (−0,01 dBFS). */
+  clippingLimiar: 0.999,
+  clippingMinAmostras: 3,
+  /** Silêncio: RMS abaixo de −60 dBFS em janelas de 50 ms. */
+  silencioDb: -60,
+  silencioFinalAvisoS: 0.5,
+  silencioFinalFalhaS: 1,
+  /** Voz acima da trilha (T17). */
+  duckingMinDb: 18,
+  /** MP4: duração igual à da timeline (± 1 quadro). */
+  duracaoTolQuadros: 1,
+} as const;
+
+// ------------------------------------------------------------ utilidades
+
+export const arred = (x: number, casas = 3) => Number(x.toFixed(casas));
+
+function intersecao(a: Caixa, b: Caixa): { w: number; h: number } {
+  return {
+    w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)),
+    h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)),
+  };
+}
+
+/** Zona normalizada (0–1) em px na tela, com a transformação da câmera (punch-in). */
+export function zonaNaTela(z: Caixa | null, camera: QuadroMedido['camera'], quadro = { largura: 1080, altura: 1920 }): Caixa | null {
+  if (!z) return null;
+  const s = camera?.escala ?? 1;
+  return { x: z.x * quadro.largura * s + (camera?.x ?? 0), y: z.y * quadro.altura * s + (camera?.y ?? 0), w: z.w * quadro.largura * s, h: z.h * quadro.altura * s };
+}
+
+/** Safe area efetiva: a maior entre a das plataformas e a do estilo. */
+export function safeEfetiva(estilo: Partial<Safe> | null | undefined): Safe {
+  const p = LIMIARES_QA.safePlataforma;
+  return {
+    topo: Math.max(p.topo, estilo?.topo ?? 0),
+    base: Math.max(p.base, estilo?.base ?? 0),
+    esquerda: Math.max(p.esquerda, estilo?.esquerda ?? 0),
+    direita: Math.max(p.direita, estilo?.direita ?? 0),
+  };
+}
+
+const fmt = (t: number) => `${t.toFixed(2).replace('.', ',')} s`;
+
+// ------------------------------------------------------------ ocorrências → trechos
+
+type Ocorrencia = { q: number; valor: number; medidas: Record<string, unknown> };
+
+/** Agrupa quadros (com folga de 1 passo) em trechos contíguos. */
+export function agruparQuadros(quadros: readonly number[], passo = 1): [number, number][] {
+  const qs = [...new Set(quadros)].sort((a, b) => a - b);
+  const out: [number, number][] = [];
+  for (const q of qs) {
+    const ult = out.at(-1);
+    if (ult && q - ult[1] <= passo * 2) ult[1] = q;
+    else out.push([q, q]);
+  }
+  return out;
+}
+
+class Coletor {
+  private mapa = new Map<string, { base: Omit<ItemQa, 'id' | 'estado' | 'mensagem' | 't' | 'inicio' | 'fim'> & { estado: EstadoQa }; oc: Ocorrencia[] }>();
+  add(chave: string, base: Omit<ItemQa, 'id' | 'mensagem' | 't' | 'inicio' | 'fim'>, oc: Ocorrencia): void {
+    let g = this.mapa.get(chave);
+    if (!g) {
+      g = { base, oc: [] };
+      this.mapa.set(chave, g);
+    }
+    g.oc.push(oc);
+  }
+  /** Trechos com duração ≥ `minS`; `mensagem` monta o texto de cada um. */
+  trechos(
+    fps: number,
+    passo: number,
+    minS: number,
+    mensagem: (base: Omit<ItemQa, 'id' | 'mensagem'>, pior: Ocorrencia, ini: number, fim: number) => { mensagem: string; dica?: string },
+  ): ItemQa[] {
+    const itens: ItemQa[] = [];
+    for (const [chave, g] of this.mapa) {
+      for (const [q0, q1] of agruparQuadros(g.oc.map((o) => o.q), passo)) {
+        const durS = (q1 - q0 + passo) / fps;
+        if (durS + 1e-9 < minS) continue;
+        const dentro = g.oc.filter((o) => o.q >= q0 && o.q <= q1);
+        const pior = dentro.reduce((a, b) => (b.valor > a.valor ? b : a));
+        const ini = arred(q0 / fps);
+        const fim = arred((q1 + passo) / fps);
+        const base = { ...g.base, t: arred(pior.q / fps), inicio: ini, fim, medidas: { ...g.base.medidas, ...pior.medidas, quadros: dentro.length } };
+        const m = mensagem(base, pior, ini, fim);
+        itens.push({ id: `${chave}@${ini}`, ...base, ...m });
+      }
+    }
+    return itens.sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
+  }
+}
+
+function itemOk(regra: string, categoria: CategoriaQa, mensagem: string, medidas?: Record<string, unknown>): ItemQa {
+  return { id: regra, regra, categoria, estado: 'ok', mensagem, ...(medidas ? { medidas } : {}) };
+}
+
+// ------------------------------------------------------------ visual
+
+export type EntradaVisual = {
+  medicao: MedicaoVisual;
+  fps: number;
+  /** Zonas do rosto da edição (0–1, sem a câmera) no instante t. */
+  zonasEm: (t: number) => Zonas | null;
+  safe: Safe;
+  /** Frase da legenda visível no instante t (para o relatório). */
+  fraseEm?: (t: number) => string | null;
+};
+
+const ehLegenda = (c: CaixaMedida) => c.papel === 'legenda' || c.papel === 'legenda-texto';
+
+/** Instância de uma caixa: prints marcados na raiz (`main`) viram o extra ativo no instante. */
+function normalizarCaixas(m: MedicaoVisual, q: QuadroMedido, fps: number): (CaixaMedida & { instancia: string })[] {
+  const t = q.q / fps;
+  const extras = m.instancias.filter((i) => i.tipo === 'extra' && t >= i.inicio - 1e-6 && t < i.fim - 1e-6);
+  return q.caixas.map((c) => {
+    if (c.instancia && c.instancia !== 'main') return c as CaixaMedida & { instancia: string };
+    const x = extras.find((i) => i.bloco === c.papel) ?? extras[0];
+    return { ...c, instancia: x?.id ?? c.instancia ?? 'main', bloco: x ? `extra-${x.bloco}` : c.bloco };
+  });
+}
+
+/** Regras visuais sobre as caixas medidas quadro a quadro no Chrome. */
+export function analisarVisual(e: EntradaVisual): ItemQa[] {
+  const L = LIMIARES_QA;
+  const { medicao: m, fps, safe } = e;
+  const passo = m.passo;
+  const W = 1080;
+  const H = 1920;
+  const area = { x: safe.esquerda, y: safe.topo, w: W - safe.esquerda - safe.direita, h: H - safe.topo - safe.base };
+  const atras = new Set(
+    m.instancias.filter((i) => i.bloco === 'texto-atras-pessoa' && !i.fallback && !m.avisosBlocos.some((a) => a.instancia === i.id)).map((i) => i.id),
+  );
+  const callouts = new Set(m.instancias.filter((i) => i.bloco === 'callout-rosto').map((i) => i.id));
+  const blocoDe = new Map(m.instancias.map((i) => [i.id, i.bloco]));
+
+  const safeC = new Coletor();
+  const rostoC = new Coletor();
+  const cobertoC = new Coletor();
+  const colLeg = new Coletor();
+  const colBlo = new Coletor();
+  const disputa = new Coletor();
+  let ganchoQuadros = 0;
+
+  for (const q of m.quadros) {
+    const t = q.q / fps;
+    const caixas = normalizarCaixas(m, q, fps).filter((c) => c.papel !== 'tela-cheia');
+    const frase = e.fraseEm?.(t) ?? null;
+    if (t < L.ganchoS && (q.camera || caixas.some((c) => !ehLegenda(c)))) ganchoQuadros++;
+
+    // Safe zone (a faixa inteira da legenda, com a folga: a interface da plataforma cobre a caixa).
+    for (const c of caixas) {
+      if (c.papel === 'legenda-texto') continue;
+      const excesso = {
+        esquerda: area.x - c.x,
+        topo: area.y - c.y,
+        direita: c.x + c.w - (area.x + area.w),
+        base: c.y + c.h - (area.y + area.h),
+      };
+      const [lado, px] = Object.entries(excesso).reduce((a, b) => (b[1] > a[1] ? b : a));
+      if (px > L.toleranciaSafePx) {
+        const leg = ehLegenda(c);
+        safeC.add(
+          `safe-zone/${c.instancia}/${lado}`,
+          {
+            regra: 'safe-zone', categoria: 'visual', estado: 'falha', camada: leg ? 'legenda' : 'plano', instancia: c.instancia, bloco: c.bloco,
+            medidas: { lado, safe },
+          },
+          { q: q.q, valor: px, medidas: { excessoPx: arred(px, 1), caixa: caixaPx(c), ...(leg && frase ? { frase } : {}) } },
+        );
+      }
+    }
+
+    // Rosto: olhos e boca (com a câmera). Legenda pela tinta (linhas, sem a folga);
+    // texto atrás da pessoa (com o recorte) fica atrás dela e não conta.
+    const z = e.zonasEm(t);
+    if (z) {
+      const zonas = { olhos: zonaNaTela(z.olhos, q.camera), boca: zonaNaTela(z.boca, q.camera), rosto: zonaNaTela(z.rosto, q.camera) };
+      for (const c of caixas) {
+        if (c.papel === 'legenda' || atras.has(c.instancia)) continue;
+        const leg = c.papel === 'legenda-texto';
+        for (const alvo of ['olhos', 'boca'] as const) {
+          const zz = zonas[alvo];
+          if (!zz) continue;
+          const i = intersecao(c, zz);
+          if (i.w >= L.sobreposicaoMinPx && i.h >= L.sobreposicaoMinPx) {
+            rostoC.add(
+              `rosto/${c.instancia}/${alvo}`,
+              { regra: 'rosto', categoria: 'visual', estado: 'falha', camada: leg ? 'legenda' : 'plano', instancia: c.instancia, bloco: c.bloco, medidas: { zona: alvo } },
+              { q: q.q, valor: i.w * i.h, medidas: { sobreposicaoPx: { w: arred(i.w, 1), h: arred(i.h, 1) }, caixa: caixaPx(c), zonaPx: caixaPx(zz), ...(leg && frase ? { frase } : {}) } },
+            );
+          }
+        }
+        // Bloco cobrindo boa parte do rosto (aviso). O callout é ancorado ao rosto: pode encostar.
+        if (!leg && !callouts.has(c.instancia) && zonas.rosto) {
+          const i = intersecao(c, zonas.rosto);
+          const frac = (i.w * i.h) / Math.max(1, zonas.rosto.w * zonas.rosto.h);
+          if (frac >= L.coberturaRostoAviso) {
+            cobertoC.add(
+              `rosto-coberto/${c.instancia}`,
+              { regra: 'rosto-coberto', categoria: 'visual', estado: 'aviso', camada: 'plano', instancia: c.instancia, bloco: c.bloco },
+              { q: q.q, valor: frac, medidas: { fracaoRosto: arred(frac, 2), caixa: caixaPx(c) } },
+            );
+          }
+        }
+      }
+    }
+
+    // Colisões: legenda × bloco e bloco × bloco.
+    const legendas = caixas.filter((c) => c.papel === 'legenda');
+    const blocos = caixas.filter((c) => !ehLegenda(c));
+    for (const l of legendas) {
+      for (const b of blocos) {
+        const i = intersecao(l, b);
+        if (i.w >= L.sobreposicaoMinPx && i.h >= L.sobreposicaoMinPx) {
+          colLeg.add(
+            `colisao-legenda/${b.instancia}`,
+            { regra: 'colisao-legenda', categoria: 'visual', estado: 'falha', camada: 'plano', instancia: b.instancia, bloco: b.bloco, medidas: { legenda: l.instancia } },
+            { q: q.q, valor: i.w * i.h, medidas: { sobreposicaoPx: { w: arred(i.w, 1), h: arred(i.h, 1) }, caixaBloco: caixaPx(b), caixaLegenda: caixaPx(l), ...(frase ? { frase } : {}) } },
+          );
+        }
+      }
+    }
+    for (let a = 0; a < blocos.length; a++) {
+      for (let b = a + 1; b < blocos.length; b++) {
+        const A = blocos[a]!;
+        const B = blocos[b]!;
+        if (A.instancia === B.instancia) continue;
+        // O recorte da pessoa e o texto atrás dela se sobrepõem por definição.
+        const i = intersecao(A, B);
+        if (i.w >= L.sobreposicaoMinPx && i.h >= L.sobreposicaoMinPx) {
+          const [p, s] = [A.instancia, B.instancia].sort();
+          colBlo.add(
+            `colisao-blocos/${p}+${s}`,
+            { regra: 'colisao-blocos', categoria: 'visual', estado: 'falha', camada: 'plano', instancia: p, bloco: blocoDe.get(p!) ?? null, medidas: { outra: s } },
+            { q: q.q, valor: i.w * i.h, medidas: { sobreposicaoPx: { w: arred(i.w, 1), h: arred(i.h, 1) } } },
+          );
+        }
+      }
+    }
+
+    // Mais de um bloco grande ao mesmo tempo.
+    const env = new Map<string, Caixa>();
+    for (const b of blocos) {
+      const v = env.get(b.instancia);
+      if (!v) env.set(b.instancia, { x: b.x, y: b.y, w: b.w, h: b.h });
+      else {
+        const x0 = Math.min(v.x, b.x);
+        const y0 = Math.min(v.y, b.y);
+        env.set(b.instancia, { x: x0, y: y0, w: Math.max(v.x + v.w, b.x + b.w) - x0, h: Math.max(v.y + v.h, b.y + b.h) - y0 });
+      }
+    }
+    const grandes = [...env].filter(([, c]) => (c.w * c.h) / (W * H) >= L.blocoGrandeFracao).map(([id]) => id).sort();
+    if (grandes.length >= 2) {
+      disputa.add(
+        `disputa/${grandes.join('+')}`,
+        { regra: 'disputa-atencao', categoria: 'visual', estado: 'falha', camada: 'plano', instancia: grandes[0]!, bloco: blocoDe.get(grandes[0]!) ?? null, medidas: { instancias: grandes } },
+        { q: q.q, valor: grandes.length, medidas: {} },
+      );
+    }
+  }
+
+  const itens: ItemQa[] = [];
+  const quem = (b: Omit<ItemQa, 'id' | 'mensagem'>) => (b.camada === 'legenda' ? `A legenda${b.medidas?.frase ? ` (${b.medidas.frase})` : ''}` : `O bloco ${b.instancia}${b.bloco ? ` (${b.bloco})` : ''}`);
+  const sf = safeC.trechos(fps, passo, L.persistenciaMinS, (b, p, i, f) => ({
+    mensagem: `${quem({ ...b, medidas: { ...b.medidas, ...p.medidas } })} invade a safe zone (${b.medidas?.lado}) em ${arred(Number(p.medidas.excessoPx), 0)} px de ${fmt(i)} a ${fmt(f)}.`,
+    dica: b.camada === 'legenda'
+      ? 'Componha de novo (`seueditor compor`): o plano da legenda fica dentro da safe area. Se persistir, confira `tokens.safe_area` e `camera_e_legenda.legenda.linha_base_pct` do estilo.'
+      : 'No decupagem.json, troque a `zona` do evento (ou encurte o texto do parâmetro) e componha de novo.',
+  }));
+  const ro = rostoC.trechos(fps, passo, L.persistenciaMinS, (b, p, i, f) => ({
+    mensagem: `${quem({ ...b, medidas: { ...b.medidas, ...p.medidas } })} cobre ${b.medidas?.zona === 'boca' ? 'a boca' : 'os olhos'} de ${fmt(i)} a ${fmt(f)}.`,
+    dica: b.camada === 'legenda'
+      ? 'Componha de novo: o plano da legenda desvia da boca e dos olhos. Se não houver posição livre (aviso `legenda-sem-posicao-livre` do compor), libere espaço: mova ou encurte o bloco do mesmo trecho no decupagem.json.'
+      : 'No decupagem.json, mude a `zona` do evento para longe do rosto (ex.: `terco-superior`), mude o trecho ou troque o bloco, e componha de novo.',
+  }));
+  const co = cobertoC.trechos(fps, passo, L.persistenciaMinS, (b, p, i, f) => ({
+    mensagem: `O bloco ${b.instancia} cobre ${Math.round(Number(p.medidas.fracaoRosto) * 100)}% da zona do rosto de ${fmt(i)} a ${fmt(f)}.`,
+    dica: 'Confira na folha de risco; se tampar a pessoa, mude a `zona` do evento.',
+  }));
+  const cl = colLeg.trechos(fps, passo, L.persistenciaMinS, (b, _p, i, f) => ({
+    mensagem: `A legenda colide com o bloco ${b.instancia} de ${fmt(i)} a ${fmt(f)}.`,
+    dica: 'Componha de novo (a legenda desvia da zona dos blocos). Se o bloco sai da própria zona, reduza o texto ou mude a `zona` no decupagem.json.',
+  }));
+  const cb = colBlo.trechos(fps, passo, L.persistenciaMinS, (b, _p, i, f) => ({
+    mensagem: `Os blocos ${b.instancia} e ${b.medidas?.outra} se sobrepõem de ${fmt(i)} a ${fmt(f)}.`,
+    dica: 'No decupagem.json, separe os dois no tempo ou ponha cada um numa zona.',
+  }));
+  const di = disputa.trechos(fps, passo, L.disputaMinS, (b, _p, i, f) => ({
+    mensagem: `Mais de um bloco grande disputa a atenção (${(b.medidas?.instancias as string[]).join(', ')}) de ${fmt(i)} a ${fmt(f)}.`,
+    dica: 'No decupagem.json, deixe um bloco principal por vez: encurte um deles ou separe no tempo.',
+  }));
+  const grupos: [string, string, ItemQa[]][] = [
+    ['safe-zone', 'Nada essencial invade a safe zone.', sf],
+    ['rosto', 'Nenhum bloco nem legenda cobre olhos ou boca.', ro],
+    ['rosto-coberto', 'Nenhum bloco cobre boa parte do rosto.', co],
+    ['colisao-legenda', 'A legenda não colide com os blocos.', cl],
+    ['colisao-blocos', 'Os blocos não se sobrepõem.', cb],
+    ['disputa-atencao', 'Um bloco grande por vez.', di],
+  ];
+  for (const [regra, ok, lista] of grupos) itens.push(...(lista.length ? lista : [itemOk(regra, 'visual', ok)]));
+  const ganchoS = (ganchoQuadros * passo) / fps;
+  itens.push(
+    ganchoQuadros > 0
+      ? itemOk('gancho-medido', 'ritmo', `Há elemento visual nos primeiros ${L.ganchoS} s (${arred(ganchoS, 2)} s com bloco, extra ou câmera).`)
+      : {
+          id: 'gancho-medido', regra: 'gancho-medido', categoria: 'ritmo', estado: 'falha', t: 0, inicio: 0, fim: L.ganchoS, camada: 'plano',
+          mensagem: `Nenhum bloco, extra ou movimento de câmera aparece nos primeiros ${L.ganchoS} s.`,
+          dica: 'Ponha um evento de gancho (ex.: `gancho-cinetico`, punch-in seco) começando antes de 3 s no decupagem.json.',
+        },
+  );
+  if (m.erros.length) {
+    itens.push({ id: 'erros-pagina', regra: 'erros-pagina', categoria: 'visual', estado: 'aviso', camada: 'composicao', mensagem: `A página da composição teve erros de script: ${m.erros.slice(0, 3).join(' | ')}`, dica: 'Rode `seueditor compor` de novo e confira o lint.' });
+  }
+  for (const a of m.avisosBlocos) {
+    itens.push({
+      id: `fallback/${a.instancia}`, regra: 'fallback-rastreamento', categoria: 'visual', estado: 'aviso', camada: 'rastreamento', instancia: a.instancia, bloco: a.bloco,
+      ...trechoDaInstancia(m, a.instancia),
+      mensagem: `${a.instancia} (${a.bloco}) caiu na versão segura (${a.fallback}): ${a.mensagem}`,
+      dica: 'Escolha outro trecho (com o rosto estável) ou outro bloco no decupagem.json, ou aceite o fallback.',
+    });
+  }
+  return itens;
+}
+
+function trechoDaInstancia(m: MedicaoVisual, id: string): { inicio?: number; fim?: number; t?: number } {
+  const i = m.instancias.find((x) => x.id === id);
+  return i ? { inicio: arred(i.inicio), fim: arred(i.fim), t: arred(i.inicio) } : {};
+}
+
+const caixaPx = (c: Caixa) => ({ x: arred(c.x, 1), y: arred(c.y, 1), w: arred(c.w, 1), h: arred(c.h, 1) });
+
+// ------------------------------------------------------------ contraste
+
+/** Luminância relativa (WCAG) de uma cor `#RRGGBB`. */
+export function luminanciaHex(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 1;
+  const n = parseInt(m[1]!, 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(linear);
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+}
+
+/** Valor sRGB 0–255 → linear 0–1. Para luma (cinza) é a aproximação usada no fundo. */
+export function linear(v: number): number {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+export function razaoContraste(l1: number, l2: number): number {
+  const [a, b] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (a + 0.05) / (b + 0.05);
+}
+
+/** Percentil `p` (0–1) da luminância relativa dos pixels de `cinza` (w×h) dentro de `caixa` (px do quadro 1080×1920). */
+export function luminanciaFundo(cinza: Uint8Array, w: number, h: number, caixa: Caixa, p = 0.9): number | null {
+  const sx = w / 1080;
+  const sy = h / 1920;
+  const x0 = Math.max(0, Math.floor(caixa.x * sx));
+  const x1 = Math.min(w, Math.ceil((caixa.x + caixa.w) * sx));
+  const y0 = Math.max(0, Math.floor(caixa.y * sy));
+  const y1 = Math.min(h, Math.ceil((caixa.y + caixa.h) * sy));
+  const hist = new Array<number>(256).fill(0);
+  let n = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    hist[cinza[y * w + x]!]!++;
+    n++;
+  }
+  if (!n) return null;
+  const alvo = p * n;
+  let acc = 0;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v]!;
+    if (acc >= alvo) return linear(v);
+  }
+  return 1;
+}
+
+export type AmostraContraste = { frase: string; inicio: number; fim: number; t: number; luminanciaFundo: number; caixa?: Caixa };
+
+/** Contraste da legenda por frase, contra o pior instante amostrado (maior luminância do fundo). */
+export function analisarContraste(amostras: readonly AmostraContraste[], cores: { texto: string; ativa: string; contornoPx: number }): ItemQa[] {
+  const L = LIMIARES_QA;
+  const comApoio = cores.contornoPx >= L.contornoMinPx;
+  const minimo = comApoio ? L.contrasteMinComContorno : L.contrasteMinSemApoio;
+  const lt = luminanciaHex(cores.texto);
+  const la = luminanciaHex(cores.ativa);
+  const porFrase = new Map<string, AmostraContraste>();
+  for (const a of amostras) {
+    const v = porFrase.get(a.frase);
+    if (!v || a.luminanciaFundo > v.luminanciaFundo) porFrase.set(a.frase, a);
+  }
+  const itens: ItemQa[] = [];
+  let pior = Infinity;
+  for (const a of porFrase.values()) {
+    const c = razaoContraste(lt, a.luminanciaFundo);
+    pior = Math.min(pior, c);
+    if (c < minimo) {
+      itens.push({
+        id: `contraste-legenda/${a.frase}`, regra: 'contraste-legenda', categoria: 'visual', estado: 'falha', camada: 'legenda', instancia: a.frase,
+        t: arred(a.t), inicio: arred(a.inicio), fim: arred(a.fim),
+        mensagem: `A legenda ${a.frase} tem contraste ${c.toFixed(2)}:1 com o fundo (mínimo ${minimo}:1) perto de ${fmt(a.t)}.`,
+        dica: comApoio
+          ? 'O fundo é claro demais sob a legenda: mova a frase (recompondo depois de liberar outra posição) ou aumente o contorno/sombra do estilo (`camera_e_legenda.legenda.contorno`).'
+          : 'Ligue o contorno da legenda no estilo (`contorno.largura_px` ≥ 3) ou mude a cor do texto.',
+        medidas: { ...(a.caixa ? { caixa: caixaPx(a.caixa) } : {}), contraste: arred(c, 2), contrasteAtiva: arred(razaoContraste(la, a.luminanciaFundo), 2), luminanciaFundoP90: arred(a.luminanciaFundo, 3), minimo, comContorno: comApoio },
+      });
+    }
+  }
+  if (!itens.length) {
+    itens.push(itemOk('contraste-legenda', 'visual', porFrase.size ? `Contraste da legenda ok (pior ${pior.toFixed(2)}:1; mínimo ${minimo}:1).` : 'Sem legenda para medir.', {
+      frases: porFrase.size, piorContraste: Number.isFinite(pior) ? arred(pior, 2) : null, minimo, comContorno: comApoio,
+    }));
+  }
+  return itens;
+}
+
+// ------------------------------------------------------------ ritmo
+
+export type EventoRitmo = { id: string; inicio: number; fim: number; pesado: boolean; tipo: string };
+
+export type EntradaRitmo = {
+  duracaoS: number;
+  juncoes: readonly number[];
+  eventos: readonly EventoRitmo[];
+  /** `movimento.ritmo` do estilo. */
+  maxMotionSeguidoS?: number | null;
+  intervaloCorteMaxS?: number | null;
+};
+
+/** Gancho nos 3 primeiros segundos (pelo plano), motion pesado seguido e trecho estático. */
+export function analisarRitmo(e: EntradaRitmo): ItemQa[] {
+  const L = LIMIARES_QA;
+  const itens: ItemQa[] = [];
+  // Gancho (plano).
+  const gancho = e.eventos.filter((x) => x.inicio < L.ganchoS).sort((a, b) => a.inicio - b.inicio)[0];
+  itens.push(
+    gancho
+      ? itemOk('gancho', 'ritmo', `Gancho: ${gancho.id} começa em ${fmt(gancho.inicio)}.`, { evento: gancho.id })
+      : {
+          id: 'gancho', regra: 'gancho', categoria: 'ritmo', estado: 'falha', t: 0, inicio: 0, fim: L.ganchoS, camada: 'plano',
+          mensagem: `O plano não tem nenhum evento visual nos primeiros ${L.ganchoS} s.`,
+          dica: 'Abra o vídeo com um `gancho-cinetico`, um punch-in seco ou um texto atrás da pessoa começando antes de 3 s.',
+        },
+  );
+  // Motion pesado seguido.
+  const max = e.maxMotionSeguidoS ?? L.maxMotionPadraoS;
+  const pesados = e.eventos.filter((x) => x.pesado).sort((a, b) => a.inicio - b.inicio);
+  const blocos: { inicio: number; fim: number; ids: string[] }[] = [];
+  for (const x of pesados) {
+    const u = blocos.at(-1);
+    if (u && x.inicio - u.fim < L.respiroMinS) {
+      u.fim = Math.max(u.fim, x.fim);
+      u.ids.push(x.id);
+    } else blocos.push({ inicio: x.inicio, fim: x.fim, ids: [x.id] });
+  }
+  let maiorPesado = 0;
+  const motion: ItemQa[] = [];
+  for (const b of blocos) {
+    const d = b.fim - b.inicio;
+    maiorPesado = Math.max(maiorPesado, d);
+    if (d > max + 1e-6) {
+      const falha = d > max + L.motionPesadoTolS;
+      motion.push({
+        id: `motion-pesado@${arred(b.inicio)}`, regra: 'motion-pesado', categoria: 'ritmo', estado: falha ? 'falha' : 'aviso', camada: 'plano',
+        t: arred(b.inicio), inicio: arred(b.inicio), fim: arred(b.fim), instancia: b.ids[0],
+        mensagem: `${arred(d, 1)} s seguidos de motion pesado (${b.ids.join(', ')}), sem respiro de ${L.respiroMinS} s (máximo ${max} s).`,
+        dica: 'No decupagem.json, encurte ou tire um dos blocos do meio, ou abra um respiro de pelo menos 1 s (só a pessoa e a legenda).',
+        medidas: { duracaoS: arred(d, 2), maxS: max, eventos: b.ids },
+      });
+    }
+  }
+  itens.push(...(motion.length ? motion : [itemOk('motion-pesado', 'ritmo', `Motion pesado: o maior trecho seguido tem ${arred(maiorPesado, 1)} s (máximo ${max} s).`, { maiorS: arred(maiorPesado, 2), maxS: max })]));
+  // Estático: sem corte, bloco, extra ou câmera.
+  const ref = e.intervaloCorteMaxS ?? L.intervaloCortePadraoS;
+  const limFalha = ref * L.estaticoFalhaFator;
+  const limAviso = ref * L.estaticoAvisoFator;
+  const cobertos = e.eventos.map((x) => [x.inicio, x.fim] as [number, number]).sort((a, b) => a[0] - b[0]);
+  const marcas = [0, ...e.juncoes, e.duracaoS].sort((a, b) => a - b);
+  // Trechos livres = [0, dur] menos os eventos; dentro deles, as junções dividem.
+  const livres: [number, number][] = [];
+  let cursor = 0;
+  for (const [a, b] of cobertos) {
+    if (a > cursor) livres.push([cursor, a]);
+    cursor = Math.max(cursor, b);
+  }
+  if (cursor < e.duracaoS) livres.push([cursor, e.duracaoS]);
+  const estaticos: ItemQa[] = [];
+  let maiorEst = 0;
+  for (const [a, b] of livres) {
+    const cortes = marcas.filter((t) => t > a && t < b);
+    const pontos = [a, ...cortes, b];
+    for (let i = 1; i < pontos.length; i++) {
+      const s = pontos[i - 1]!;
+      const f = pontos[i]!;
+      const d = f - s;
+      maiorEst = Math.max(maiorEst, d);
+      if (d > limAviso + 1e-6) {
+        const falha = d > limFalha + 1e-6;
+        estaticos.push({
+          id: `estatico@${arred(s)}`, regra: 'estatico', categoria: 'ritmo', estado: falha ? 'falha' : 'aviso', camada: 'plano',
+          t: arred((s + f) / 2), inicio: arred(s), fim: arred(f),
+          mensagem: `${arred(d, 1)} s sem nenhuma variação visual (corte, bloco, extra ou câmera) de ${fmt(s)} a ${fmt(f)} (limite ${limFalha} s).`,
+          dica: 'Ponha um punch-in suave, uma ênfase ou um extra no meio do trecho (decupagem.json) e componha de novo.',
+          medidas: { duracaoS: arred(d, 2), limiteAvisoS: limAviso, limiteFalhaS: limFalha },
+        });
+      }
+    }
+  }
+  itens.push(...(estaticos.length ? estaticos : [itemOk('estatico', 'ritmo', `Nenhum trecho estático longo (o maior tem ${arred(maiorEst, 1)} s; limite ${limFalha} s).`, { maiorS: arred(maiorEst, 2), limiteFalhaS: limFalha })]));
+  return itens;
+}
+
+// ------------------------------------------------------------ sincronia
+
+/** Borda de corte: `candidato` é o id do cortes.json que a gerou (se achado). */
+export type BordaCorte = { t: number; clipe: string; lado: 'saida' | 'entrada'; tOriginal: number; candidato?: string };
+export type PalavraClipe = { clipe: string; indice: number; texto: string; inicio: number; fim: number };
+
+/** Corte no meio de palavra: borda de corte (tempo original) dentro de uma palavra ancorada. */
+export function analisarCortesPalavra(bordas: readonly BordaCorte[], palavras: readonly PalavraClipe[], cortadasNoMeio: readonly { clipe: string; indice: number; texto: string; tEditado: number | null }[] = []): ItemQa[] {
+  const tol = LIMIARES_QA.bordaPalavraTolS;
+  const itens: ItemQa[] = [];
+  const vistos = new Set<string>();
+  for (const b of bordas) {
+    const p = palavras.find((w) => w.clipe === b.clipe && b.tOriginal > w.inicio + tol && b.tOriginal < w.fim - tol);
+    if (!p) continue;
+    const chave = `${p.clipe}#${p.indice}`;
+    vistos.add(chave);
+    itens.push({
+      id: `corte-palavra/${chave}@${arred(b.t)}`, regra: 'corte-palavra', categoria: 'sincronia', estado: 'falha', camada: 'cortes',
+      t: arred(b.t), inicio: arred(b.t), fim: arred(b.t),
+      mensagem: `O corte em ${fmt(b.t)} corta a palavra "${p.texto}" no meio (${p.clipe} ${p.inicio.toFixed(2)}–${p.fim.toFixed(2)} s, borda de ${b.lado} em ${b.tOriginal.toFixed(2)} s).`,
+      dica: `Desfaça o corte (\`cortes decidir --candidato ${b.candidato ?? '<id>'} --acao manter\`) ou refaça-o com as bordas numa pausa (\`cortes adicionar\`); depois \`cortes timeline\`, \`compor\`, \`mixar\`, \`compor\`.`,
+      medidas: { palavra: p.texto, clipe: p.clipe, indice: p.indice, palavraS: [p.inicio, p.fim], bordaOriginalS: b.tOriginal, lado: b.lado, ...(b.candidato ? { candidato: b.candidato } : {}) },
+    });
+  }
+  for (const c of cortadasNoMeio) {
+    const chave = `${c.clipe}#${c.indice}`;
+    if (vistos.has(chave)) continue;
+    itens.push({
+      id: `corte-palavra/${chave}`, regra: 'corte-palavra', categoria: 'sincronia', estado: 'falha', camada: 'cortes',
+      ...(c.tEditado !== null ? { t: arred(c.tEditado), inicio: arred(c.tEditado), fim: arred(c.tEditado) } : {}),
+      mensagem: `A timeline marca a palavra "${c.texto}" (${c.clipe}) como cortada no meio.`,
+      dica: 'Revise o corte que atravessa a palavra e rode `cortes timeline` de novo.',
+    });
+  }
+  return itens.length ? itens : [itemOk('corte-palavra', 'sincronia', `Nenhum corte no meio de palavra (${bordas.length} bordas conferidas).`, { bordas: bordas.length })];
+}
+
+export type PalavraPlanoQa = { frase: string; texto: string; quadro: number; indice: number };
+export type PalavraFala = { texto: string; inicio: number; fim: number };
+
+/**
+ * A palavra ativa da legenda entra dentro da janela da palavra falada (± 0,1 s).
+ * Palavra sem duração na transcrição (o whisper não a cronometrou; o plano da
+ * legenda a redistribui, T13) tem como janela o fim da vizinha cronometrada
+ * anterior até o fim da seguinte: o whisper cola as palavras sem duração no
+ * começo da seguinte e a comprime (T07), então elas são faladas dentro dela.
+ */
+export function analisarLegendaSincronia(plano: readonly PalavraPlanoQa[], fala: readonly PalavraFala[], fps: number): ItemQa[] {
+  const tol = LIMIARES_QA.legendaJanelaTolS;
+  const cronometrada = (w: PalavraFala) => w.fim - w.inicio >= 0.02;
+  const janela = (i: number): [number, number] => {
+    const w = fala[i]!;
+    if (cronometrada(w)) return [w.inicio, w.fim];
+    let a = w.inicio;
+    let b = w.fim;
+    for (let k = i - 1; k >= 0; k--) if (cronometrada(fala[k]!)) { a = Math.min(a, fala[k]!.fim); break; }
+    for (let k = i + 1; k < fala.length; k++) if (cronometrada(fala[k]!)) { b = Math.max(b, fala[k]!.fim); break; }
+    return [a, b];
+  };
+  const ruins = new Map<string, { n: number; pior: number; t: number; palavra: string; janela: [number, number] }>();
+  let desalinhadas = 0;
+  for (const p of plano) {
+    const w = fala[p.indice];
+    if (!w || norm(w.texto) !== norm(p.texto)) {
+      desalinhadas++;
+      continue;
+    }
+    const t = p.quadro / fps;
+    const [ja, jb] = janela(p.indice);
+    const desvio = t < ja - tol ? ja - t : t > jb + tol ? t - jb : 0;
+    if (desvio > 0) {
+      const r = ruins.get(p.frase);
+      if (!r || desvio > r.pior) ruins.set(p.frase, { n: (r?.n ?? 0) + 1, pior: desvio, t, palavra: p.texto, janela: [ja, jb] });
+      else r.n++;
+    }
+  }
+  const itens: ItemQa[] = [];
+  for (const [frase, r] of ruins) {
+    itens.push({
+      id: `legenda-sincronia/${frase}`, regra: 'legenda-sincronia', categoria: 'sincronia', estado: 'falha', camada: 'legenda', instancia: frase,
+      t: arred(r.t), inicio: arred(Math.min(r.t, r.janela[0])), fim: arred(Math.max(r.t, r.janela[1])),
+      mensagem: `Na frase ${frase}, a palavra "${r.palavra}" acende em ${fmt(r.t)}, fora da fala (${r.janela[0].toFixed(2)}–${r.janela[1].toFixed(2)} s; ${r.n} palavra(s) fora).`,
+      dica: 'Componha de novo (o plano da legenda vem da timeline). Se a timeline mudou, rode `cortes timeline` antes.',
+      medidas: { desvioS: arred(r.pior), palavras: r.n },
+    });
+  }
+  if (desalinhadas) {
+    itens.push({
+      id: 'legenda-desatualizada', regra: 'legenda-sincronia', categoria: 'sincronia', estado: 'falha', camada: 'composicao',
+      mensagem: `${desalinhadas} palavra(s) da legenda não batem com a transcrição da timeline: o plano da legenda está desatualizado.`,
+      dica: 'Rode `seueditor compor` de novo.',
+    });
+  }
+  return itens.length ? itens : [itemOk('legenda-sincronia', 'sincronia', `As ${plano.length} palavras da legenda acendem dentro da fala (± ${tol} s).`, { palavras: plano.length })];
+}
+
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+export type DisparoSfx = { id: string; evento: string | null; t: number };
+
+/** SFX no quadro do evento (o pico cai num quadro, dentro do bloco). */
+export function analisarSfx(disparos: readonly DisparoSfx[], eventos: ReadonlyMap<string, { inicio: number; fim: number }>, fps: number): ItemQa[] {
+  const itens: ItemQa[] = [];
+  for (const d of disparos) {
+    const e = d.evento ? eventos.get(d.evento) : null;
+    const fora = e ? d.t < e.inicio - 1 / fps || d.t > e.fim + 1 / fps : false;
+    const q = (d.t + 0.0005) * fps;
+    const foraDoQuadro = Math.abs(q - Math.round(q)) > 0.05;
+    if (fora || foraDoQuadro) {
+      itens.push({
+        id: `sfx/${d.id}`, regra: 'sfx-sincronia', categoria: 'sincronia', estado: 'aviso', camada: 'mixagem', instancia: d.evento ?? undefined, t: arred(d.t),
+        mensagem: fora ? `O SFX ${d.id} toca em ${fmt(d.t)}, fora do evento ${d.evento}.` : `O SFX ${d.id} não cai num quadro (${fmt(d.t)}).`,
+        dica: 'Rode `seueditor mixar` de novo (o plano mudou depois da mixagem?).',
+      });
+    }
+  }
+  return itens.length ? itens : [itemOk('sfx-sincronia', 'sincronia', `${disparos.length} SFX no quadro do evento.`, { disparos: disparos.length })];
+}
+
+// ------------------------------------------------------------ áudio
+
+export type MedidasAudio = {
+  duracaoS: number;
+  picoAmostraDbfs: number;
+  /** Trechos com clipping (s). */
+  clipping: { inicio: number; fim: number; amostras: number }[];
+  /** Janelas (100 ms) com pico de amostra acima do limite de pico verdadeiro. */
+  acimaDoPico: { inicio: number; fim: number; picoDbfs: number }[];
+  silencioFinalS: number;
+};
+
+const db = (x: number) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
+
+/** Medidas em TS sobre o PCM float intercalado. */
+export function medirPcm(amostras: Float32Array, taxa: number, canais: number, picoMaxDbtp: number = LIMIARES_QA.picoMaxDbtp): MedidasAudio {
+  const L = LIMIARES_QA;
+  const n = Math.floor(amostras.length / canais);
+  let pico = 0;
+  const clip: { inicio: number; fim: number; amostras: number }[] = [];
+  let seguidas = 0;
+  let inicioRun = 0;
+  const fecharRun = (i: number) => {
+    if (seguidas >= L.clippingMinAmostras) {
+      const ini = inicioRun / taxa;
+      const fim = i / taxa;
+      const u = clip.at(-1);
+      if (u && ini - u.fim < 0.25) {
+        u.fim = fim;
+        u.amostras += seguidas;
+      } else clip.push({ inicio: ini, fim, amostras: seguidas });
+    }
+    seguidas = 0;
+  };
+  const janela = Math.round(taxa * 0.1);
+  const limite = 10 ** (picoMaxDbtp / 20);
+  const acima: MedidasAudio['acimaDoPico'] = [];
+  let picoJanela = 0;
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    for (let c = 0; c < canais; c++) m = Math.max(m, Math.abs(amostras[i * canais + c]!));
+    if (m > pico) pico = m;
+    if (m > picoJanela) picoJanela = m;
+    if (m >= L.clippingLimiar) {
+      if (seguidas === 0) inicioRun = i;
+      seguidas++;
+    } else if (seguidas) fecharRun(i);
+    if ((i + 1) % janela === 0 || i === n - 1) {
+      if (picoJanela > limite) {
+        const ini = (i + 1 - janela) / taxa;
+        const fim = (i + 1) / taxa;
+        const u = acima.at(-1);
+        if (u && ini - u.fim < 0.15) {
+          u.fim = fim;
+          u.picoDbfs = Math.max(u.picoDbfs, db(picoJanela));
+        } else acima.push({ inicio: Math.max(0, ini), fim, picoDbfs: db(picoJanela) });
+      }
+      picoJanela = 0;
+    }
+  }
+  if (seguidas) fecharRun(n);
+  // Silêncio no fim: janelas de 50 ms de trás para a frente.
+  const j = Math.round(taxa * 0.05);
+  const limSil = 10 ** (L.silencioDb / 20);
+  let silencio = 0;
+  for (let fim = n; fim - j >= 0; fim -= j) {
+    let s = 0;
+    for (let i = fim - j; i < fim; i++) for (let c = 0; c < canais; c++) s += amostras[i * canais + c]! ** 2;
+    if (Math.sqrt(s / (j * canais)) >= limSil) break;
+    silencio += j / taxa;
+  }
+  return {
+    duracaoS: n / taxa,
+    picoAmostraDbfs: arred(db(pico), 2),
+    clipping: clip.map((c) => ({ inicio: arred(c.inicio), fim: arred(c.fim), amostras: c.amostras })),
+    acimaDoPico: acima.map((a) => ({ inicio: arred(a.inicio), fim: arred(a.fim), picoDbfs: arred(a.picoDbfs, 2) })),
+    silencioFinalS: arred(silencio, 2),
+  };
+}
+
+export type EntradaAudio = {
+  fonte: string;
+  medidas: MedidasAudio;
+  loudness: { lufs: number; picoDbtp: number } | null;
+  alvoLufs?: number;
+  picoMaxDbtp?: number;
+  ducking?: { diferencaDb: number } | null;
+};
+
+export function analisarAudio(e: EntradaAudio): ItemQa[] {
+  const L = LIMIARES_QA;
+  const alvo = e.alvoLufs ?? L.lufsAlvo;
+  const picoMax = e.picoMaxDbtp ?? L.picoMaxDbtp;
+  const m = e.medidas;
+  const itens: ItemQa[] = [];
+  const dicaMix = 'Rode `seueditor mixar` de novo (ele normaliza em -14 LUFS e limita o pico), depois `compor` e `renderizar` uma nova versão.';
+  if (!e.loudness) {
+    itens.push({ id: 'loudness', regra: 'loudness', categoria: 'audio', estado: 'falha', camada: 'mixagem', mensagem: `Não consegui medir o loudness de ${e.fonte}.`, dica: dicaMix });
+  } else {
+    const ok = Math.abs(e.loudness.lufs - alvo) <= L.lufsTol;
+    itens.push(
+      ok
+        ? itemOk('loudness', 'audio', `Loudness integrado ${e.loudness.lufs} LUFS (alvo ${alvo} ± ${L.lufsTol}).`, { lufs: e.loudness.lufs })
+        : { id: 'loudness', regra: 'loudness', categoria: 'audio', estado: 'falha', camada: 'mixagem', t: 0, inicio: 0, fim: arred(m.duracaoS), mensagem: `Loudness integrado ${e.loudness.lufs} LUFS, fora do alvo ${alvo} ± ${L.lufsTol}.`, dica: dicaMix, medidas: { lufs: e.loudness.lufs } },
+    );
+    const pk = e.loudness.picoDbtp;
+    if (pk < picoMax) itens.push(itemOk('pico', 'audio', `Pico verdadeiro ${pk} dBTP (abaixo de ${picoMax}).`, { picoDbtp: pk }));
+    else if (m.acimaDoPico.length) {
+      for (const a of m.acimaDoPico) {
+        itens.push({
+          id: `pico@${a.inicio}`, regra: 'pico', categoria: 'audio', estado: 'falha', camada: 'mixagem', t: a.inicio, inicio: a.inicio, fim: a.fim,
+          mensagem: `Pico de ${a.picoDbfs} dBFS de ${fmt(a.inicio)} a ${fmt(a.fim)} (pico verdadeiro do arquivo ${pk} dBTP; limite ${picoMax}).`,
+          dica: dicaMix, medidas: { picoDbfs: a.picoDbfs, picoDbtp: pk },
+        });
+      }
+    } else {
+      itens.push({ id: 'pico', regra: 'pico', categoria: 'audio', estado: 'falha', camada: 'mixagem', mensagem: `Pico verdadeiro ${pk} dBTP (limite ${picoMax}).`, dica: dicaMix, medidas: { picoDbtp: pk } });
+    }
+  }
+  if (m.clipping.length) {
+    for (const c of m.clipping) {
+      itens.push({
+        id: `clipping@${c.inicio}`, regra: 'clipping', categoria: 'audio', estado: 'falha', camada: 'mixagem', t: c.inicio, inicio: c.inicio, fim: c.fim,
+        mensagem: `Clipping (áudio estourado) de ${fmt(c.inicio)} a ${fmt(c.fim)} (${c.amostras} amostras no teto).`,
+        dica: dicaMix, medidas: { amostras: c.amostras },
+      });
+    }
+  } else itens.push(itemOk('clipping', 'audio', `Sem clipping (pico de amostra ${m.picoAmostraDbfs} dBFS).`, { picoAmostraDbfs: m.picoAmostraDbfs }));
+  const s = m.silencioFinalS;
+  if (s > L.silencioFinalAvisoS) {
+    const falha = s > L.silencioFinalFalhaS;
+    itens.push({
+      id: 'silencio-final', regra: 'silencio-final', categoria: 'audio', estado: falha ? 'falha' : 'aviso', camada: 'cortes',
+      t: arred(m.duracaoS - s), inicio: arred(m.duracaoS - s), fim: arred(m.duracaoS),
+      mensagem: `${s} s de silêncio no fim do vídeo.`,
+      dica: 'Corte o fim (o último trecho da timeline) ou estique o fechamento da trilha; depois `cortes timeline`, `compor`, `mixar`.',
+      medidas: { silencioFinalS: s },
+    });
+  } else itens.push(itemOk('silencio-final', 'audio', `Sem silêncio no fim (${s} s).`, { silencioFinalS: s }));
+  if (e.ducking) {
+    const d = e.ducking.diferencaDb;
+    itens.push(
+      d >= L.duckingMinDb
+        ? itemOk('ducking', 'audio', `Voz ${d} dB acima da trilha na fala (do audio-final.json).`, { diferencaDb: d })
+        : { id: 'ducking', regra: 'ducking', categoria: 'audio', estado: 'aviso', camada: 'mixagem', mensagem: `A voz fica só ${d} dB acima da trilha na fala (mínimo ${L.duckingMinDb}; do audio-final.json).`, dica: 'Baixe `som.musica.volume_fala_db` no estilo e mixe de novo.', medidas: { diferencaDb: d } },
+    );
+  }
+  return itens;
+}
+
+// ------------------------------------------------------------ MP4
+
+export type EntradaMp4 = {
+  arquivo: string;
+  duracaoTimelineS: number;
+  fps: number;
+  sondagem: {
+    video: { codec: string; fpsNominal: string; fpsMedio: string; duracaoS: number; quadros: number } | null;
+    audio: { codec: string; taxa: number; canais: number; duracaoS: number } | null;
+    intervalos: number[];
+    pacotes: number;
+    decodificacao: { ok: boolean; erros: string };
+  };
+  d20: { ok: boolean; problemas: string[] } | null;
+};
+
+export function analisarMp4(e: EntradaMp4): ItemQa[] {
+  const s = e.sondagem;
+  const tol = LIMIARES_QA.duracaoTolQuadros / e.fps + 1e-3;
+  const itens: ItemQa[] = [];
+  const dicaRender = 'Renderize uma nova versão (`seueditor renderizar`). Se repetir, recomponha antes.';
+  const falha = (regra: string, mensagem: string, dica = dicaRender, medidas?: Record<string, unknown>): ItemQa => ({ id: regra, regra, categoria: 'mp4', estado: 'falha', camada: 'render', mensagem, dica, ...(medidas ? { medidas } : {}) });
+  // Duração.
+  const dv = s.video?.duracaoS ?? NaN;
+  const da = s.audio?.duracaoS ?? NaN;
+  const okDur = Math.abs(dv - e.duracaoTimelineS) <= tol && (!s.audio || Math.abs(da - e.duracaoTimelineS) <= tol);
+  itens.push(okDur
+    ? itemOk('mp4-duracao', 'mp4', `Duração ${dv.toFixed(3)} s = timeline (${e.duracaoTimelineS.toFixed(3)} s, ± 1 quadro).`, { videoS: dv, audioS: da })
+    : falha('mp4-duracao', `Duração do MP4 (vídeo ${dv.toFixed(3)} s, áudio ${da.toFixed(3)} s) diferente da timeline (${e.duracaoTimelineS.toFixed(3)} s).`, 'Componha de novo (a composição pode estar desatualizada) e renderize uma nova versão.', { videoS: dv, audioS: da, timelineS: e.duracaoTimelineS }));
+  // FPS constante.
+  const esperado = `${e.fps}/1`;
+  const passo = 1 / e.fps;
+  const intervalosOk = s.intervalos.length > 0 && s.intervalos.every((x) => Math.abs(x - passo) < 0.0006);
+  const quadrosOk = Math.abs(s.pacotes - Math.round(e.duracaoTimelineS * e.fps)) <= LIMIARES_QA.duracaoTolQuadros;
+  const fpsOk = s.video?.fpsNominal === esperado && s.video?.fpsMedio === esperado && intervalosOk && quadrosOk;
+  itens.push(fpsOk
+    ? itemOk('mp4-fps', 'mp4', `FPS constante ${esperado} (${s.pacotes} quadros, todos a ${(passo * 1000).toFixed(2)} ms).`, { quadros: s.pacotes })
+    : falha('mp4-fps', `FPS não é ${esperado} constante (nominal ${s.video?.fpsNominal}, médio ${s.video?.fpsMedio}, intervalos ${s.intervalos.slice(0, 5).join(', ')}; ${s.pacotes} quadros).`, dicaRender, { intervalos: s.intervalos.slice(0, 10), quadros: s.pacotes }));
+  // Áudio presente.
+  itens.push(s.audio
+    ? itemOk('mp4-audio', 'mp4', `Áudio presente (${s.audio.codec} ${s.audio.taxa} Hz, ${s.audio.canais} canais).`)
+    : falha('mp4-audio', 'O MP4 não tem áudio.', 'Confira o audio-final.wav, componha e renderize de novo.'));
+  // Integridade.
+  itens.push(s.decodificacao.ok && s.video
+    ? itemOk('mp4-integro', 'mp4', 'O arquivo decodifica até o fim sem erro.')
+    : falha('mp4-integro', `O arquivo não decodifica inteiro sem erro${s.decodificacao.erros ? `: ${s.decodificacao.erros.slice(0, 300)}` : '.'}`));
+  // D20.
+  if (e.d20) {
+    itens.push(e.d20.ok
+      ? itemOk('d20', 'mp4', 'Conforme a D20 (H.264 High 1080×1920 30 fps, AAC 48 kHz 192 kb/s, -14 LUFS, pico < -1 dBTP).')
+      : falha('d20', `Fora da D20: ${e.d20.problemas.join('; ')}.`, dicaRender, { problemas: e.d20.problemas }));
+  }
+  return itens;
+}
+
+// ------------------------------------------------------------ folhas de risco
+
+export type InstanteRisco = { t: number; motivo: string; itens: string[] };
+export type GrupoRisco = { nome: string; titulo: string; instantes: InstanteRisco[] };
+
+/**
+ * Instantes para as folhas de risco: cada falha e aviso (o pior quadro e,
+ * em trechos longos, o começo e o fim), os primeiros 3 s, as transições
+ * (cada junção e entrada de extra/tela cheia: o quadro antes e o depois) e os
+ * blocos com rastreamento (começo, meio e fim).
+ */
+export function instantesDeRisco(e: {
+  itens: readonly ItemQa[];
+  duracaoS: number;
+  fps: number;
+  juncoes: readonly number[];
+  transicoes: readonly { t: number; motivo: string }[];
+  rastreamento: readonly { id: string; inicio: number; fim: number; bloco: string }[];
+}): GrupoRisco[] {
+  const q = (t: number) => Math.min(Math.max(0, Math.round(t * e.fps) / e.fps), Math.max(0, e.duracaoS - 1 / e.fps));
+  const unir = (lista: InstanteRisco[]): InstanteRisco[] => {
+    const m = new Map<number, InstanteRisco>();
+    for (const x of lista) {
+      const k = arred(q(x.t), 4);
+      const v = m.get(k);
+      if (v) {
+        if (!v.motivo.includes(x.motivo)) v.motivo += `; ${x.motivo}`;
+        v.itens.push(...x.itens.filter((i) => !v.itens.includes(i)));
+      } else m.set(k, { t: k, motivo: x.motivo, itens: [...x.itens] });
+    }
+    return [...m.values()].sort((a, b) => a.t - b.t);
+  };
+  const problemas: InstanteRisco[] = [];
+  for (const it of e.itens) {
+    if (it.estado === 'ok') continue;
+    const rot = `${it.estado}: ${it.regra}${it.instancia ? ` ${it.instancia}` : ''}`;
+    if (it.t !== undefined) problemas.push({ t: it.t, motivo: rot, itens: [it.id] });
+    if (it.inicio !== undefined && it.fim !== undefined && it.fim - it.inicio > 1) {
+      problemas.push({ t: it.inicio + 0.1, motivo: `${rot} (início)`, itens: [it.id] });
+      problemas.push({ t: it.fim - 0.1, motivo: `${rot} (fim)`, itens: [it.id] });
+    }
+  }
+  const gancho: InstanteRisco[] = [];
+  for (let t = 0; t < Math.min(3, e.duracaoS); t += 0.5) gancho.push({ t, motivo: 'gancho (primeiros 3 s)', itens: [] });
+  const trans: InstanteRisco[] = [];
+  for (const t of e.juncoes) {
+    trans.push({ t: t - 1 / e.fps, motivo: 'antes do corte', itens: [] });
+    trans.push({ t, motivo: 'depois do corte', itens: [] });
+  }
+  for (const x of e.transicoes) {
+    trans.push({ t: x.t - 1 / e.fps, motivo: `antes: ${x.motivo}`, itens: [] });
+    trans.push({ t: x.t, motivo: x.motivo, itens: [] });
+  }
+  const rast: InstanteRisco[] = [];
+  for (const r of e.rastreamento) {
+    for (const [f, nome] of [[0.05, 'início'], [0.5, 'meio'], [0.95, 'fim']] as const) {
+      rast.push({ t: r.inicio + (r.fim - r.inicio) * f, motivo: `${r.id} (${r.bloco}) ${nome}`, itens: [] });
+    }
+  }
+  const grupos: GrupoRisco[] = [
+    { nome: 'problemas', titulo: 'Falhas e avisos', instantes: unir(problemas) },
+    { nome: 'gancho', titulo: 'Primeiros 3 s', instantes: unir(gancho) },
+    { nome: 'transicoes', titulo: 'Transições', instantes: unir(trans) },
+    { nome: 'rastreamento', titulo: 'Blocos com rastreamento', instantes: unir(rast) },
+  ];
+  return grupos.filter((g) => g.instantes.length);
+}
+
+// ------------------------------------------------------------ resumo
+
+export type ResumoQa = { aprovado: boolean; ok: number; falhas: number; avisos: number; porCategoria: Record<CategoriaQa, { ok: number; falhas: number; avisos: number }> };
+
+export function resumir(itens: readonly ItemQa[]): ResumoQa {
+  const cats: CategoriaQa[] = ['visual', 'ritmo', 'sincronia', 'audio', 'mp4'];
+  const porCategoria = Object.fromEntries(cats.map((c) => [c, { ok: 0, falhas: 0, avisos: 0 }])) as ResumoQa['porCategoria'];
+  let ok = 0;
+  let falhas = 0;
+  let avisos = 0;
+  for (const i of itens) {
+    const c = porCategoria[i.categoria];
+    if (i.estado === 'ok') {
+      ok++;
+      c.ok++;
+    } else if (i.estado === 'falha') {
+      falhas++;
+      c.falhas++;
+    } else {
+      avisos++;
+      c.avisos++;
+    }
+  }
+  return { aprovado: falhas === 0, ok, falhas, avisos, porCategoria };
+}

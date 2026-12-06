@@ -250,16 +250,14 @@ describe('autoteste', { skip: semMotor }, () => {
       ['motor', 'amostra', 'receber', 'normalizar', 'transcrever', 'cortes', 'rastrear', 'compor', 'mixar', 'renderizar', 'conferir', 'qa'],
     );
     for (const p of d.passos) {
-      if (p.nome === 'qa') {
-        assert.equal(p.estado, 'indisponivel');
-        assert.equal(p.ok, null);
-      } else {
-        assert.equal(p.estado, 'ok', `${p.nome}: ${p.erro}`);
-        assert.equal(p.ok, true);
-        assert.equal(typeof p.tempoS, 'number');
-      }
+      assert.equal(p.estado, 'ok', `${p.nome}: ${p.erro}`);
+      assert.equal(p.ok, true);
+      assert.equal(typeof p.tempoS, 'number');
     }
-    assert.equal(r.env.avisos[0]?.codigo, 'passos-indisponiveis');
+    // T18: o QA está ligado; nenhum passo fica indisponível.
+    assert.ok(r.env.avisos.every((a) => a.codigo !== 'passos-indisponiveis'), JSON.stringify(r.env.avisos));
+    const qa = d.passos.find((p) => p.nome === 'qa')!.detalhes as { resumo: { porCategoria: Record<string, { falhas: number }> } };
+    assert.equal(qa.resumo.porCategoria.audio!.falhas, 0, JSON.stringify(qa.resumo));
     // Com a mixagem (T17), o render usa o audio-final.wav e o conferir cobra o loudness.
     assert.equal((d.passos.find((p) => p.nome === 'renderizar')!.detalhes as { audio: string }).audio, 'audio-final');
     const conferido = d.passos.find((p) => p.nome === 'conferir')!.detalhes as { loudness: { lufs: number; picoDbtp: number }; naoConferido: string[] };

@@ -16,9 +16,8 @@
 //     qualidade da transcrição nem do rastreamento: o whisper pode devolver
 //     zero palavras (ou uma alucinação curta) e o rastreamento não acha rosto.
 //
-// Pontos de extensão: `PASSOS_AUTOTESTE`. O passo `qa` (T18) já está na lista,
-// marcado como ainda não disponível (`pendente`). Para ligá-lo, troque
-// `pendente` por `executar` (veja o comentário). O `mixar` foi ligado no T17.
+// Pontos de extensão: `PASSOS_AUTOTESTE`. Um passo marcado com `pendente`
+// aparece como ainda não disponível. O `mixar` foi ligado no T17 e o `qa` no T18.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -297,9 +296,28 @@ export const PASSOS_AUTOTESTE: readonly DefinicaoPasso[] = [
     nome: 'qa',
     titulo: 'Conferência automática (QA)',
     dica: 'Rode o autoteste com --manter e mande a pasta para o suporte.',
-    // T18: troque `pendente` por
-    //   async executar(c) { return exigirOk(await c.cli(['qa', c.projeto!, '--final']), 'qa'); }
-    pendente: 'T18',
+    // T18: o QA roda de ponta a ponta no MP4 final (Chrome, ffmpeg, ffprobe).
+    // O vídeo de teste não é um vídeo editado de verdade (o tom sintético não
+    // tem fala, o rastreamento pode não achar rosto, o plano é mínimo): falhas
+    // de visual, ritmo e sincronia são do conteúdo e não contam. O que conta é
+    // o QA terminar e o que ele mede do arquivo: MP4 (D20) e áudio. Como no
+    // `conferir`, a taxa do AAC só é cobrada com a amostra embutida (o tom
+    // sintético fica em ~160 kb/s).
+    async executar(c) {
+      const d = exigirOk(await c.cli(['qa', c.projeto!, '--final']), 'qa');
+      type Item = { categoria: string; estado: string; regra: string; mensagem: string; medidas?: { problemas?: string[] } };
+      const itens = (d.itens ?? []) as Item[];
+      const soTaxa = (i: Item) => i.regra === 'd20' && !!i.medidas?.problemas?.length && i.medidas.problemas.every((x) => /kb\/s/.test(x));
+      const graves = itens.filter(
+        (i) => i.estado === 'falha' && (i.categoria === 'mp4' || i.categoria === 'audio') && !(soTaxa(i) && !c.amostraEmbutida),
+      );
+      if (graves.length) {
+        throw new ErroSeuEditor('qa-reprovou', `O QA reprovou o MP4 de teste: ${graves.map((i) => i.mensagem).join(' ')}`, {
+          detalhes: { falhas: graves.map((i) => i.regra) },
+        });
+      }
+      return { resumo: d.resumo, folhas: ((d.folhas ?? []) as unknown[]).length };
+    },
   },
 ];
 

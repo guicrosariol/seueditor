@@ -1,0 +1,439 @@
+// `seueditor qa <projeto> [--final] [--versao vN]` (T18): QA automático.
+// Mede a composição no Chrome do motor (caixas quadro a quadro), o fundo da
+// legenda, o ritmo do plano, a sincronia (cortes × transcrição, legenda × fala,
+// SFX), o áudio (medido de novo no arquivo) e, com --final, o MP4. Gera folhas
+// de quadros nos instantes de risco e grava `qa.json` no projeto.
+
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import type { Comando, Mensagem } from '../cli.ts';
+import { lerCatalogoMotion } from '../catalogo.ts';
+import { ARQUIVO_AUDIO_FINAL, lerTimeline } from '../composicao.ts';
+import { ARQUIVO_CORTES, paraEditado, type Timeline } from '../cortes.ts';
+import { ARQUIVO_DECUPAGEM, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from '../decupagem.ts';
+import { ErroSeuEditor, ErroUso } from '../erros.ts';
+import { carregarEstilo, ESTILO_PADRAO } from '../estilo.ts';
+import { gerarFolha, type PlanoFolha } from '../folha.ts';
+import { palavrasDaTimeline, type PlanoLegenda } from '../legenda.ts';
+import { pastaProntos } from '../pastas.ts';
+import {
+  analisarAudio,
+  analisarContraste,
+  analisarCortesPalavra,
+  analisarLegendaSincronia,
+  analisarMp4,
+  analisarRitmo,
+  analisarSfx,
+  analisarVisual,
+  arred,
+  instantesDeRisco,
+  LIMIARES_QA,
+  luminanciaFundo,
+  medirPcm,
+  resumir,
+  safeEfetiva,
+  zonaNaTela,
+  type AmostraContraste,
+  type BordaCorte,
+  type EventoRitmo,
+  type ItemQa,
+  type MedicaoVisual,
+  type PalavraClipe,
+  type ResumoQa,
+} from '../qa.ts';
+import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
+import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
+import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
+import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
+import { gravarJson } from '../transcricao.ts';
+import { pastaDoProjeto } from './compor.ts';
+
+export const ARQUIVO_QA = 'qa.json';
+export const VERSAO_QA = 1;
+
+export type FolhaRisco = {
+  grupo: string;
+  titulo: string;
+  arquivo: string;
+  video: string;
+  instantes: { t: number; motivo: string; itens: string[]; x: number; y: number }[];
+};
+
+export type RelatorioQa = {
+  versao: typeof VERSAO_QA;
+  projeto: string;
+  geradoEm: string;
+  final: { arquivo: string; versao: string } | null;
+  aprovado: boolean;
+  resumo: ResumoQa;
+  itens: ItemQa[];
+  folhas: FolhaRisco[];
+  amostragem: { quadros: number; passo: number; fps: number; tempoChromeS: number };
+  limiares: typeof LIMIARES_QA & { safeEfetiva: ReturnType<typeof safeEfetiva> };
+  fontes: { video: string | null; audio: string };
+  tempos: { totalS: number };
+};
+
+const VERMELHO: Cor = [255, 40, 40];
+const LARANJA: Cor = [255, 150, 0];
+const CIANO: Cor = [0, 220, 255];
+const MAGENTA: Cor = [255, 0, 220];
+
+function contorno(img: ImagemRgb, x: number, y: number, w: number, h: number, cor: Cor, e = 2): void {
+  pintarRetangulo(img, x, y, w, e, cor);
+  pintarRetangulo(img, x, y + h - e, w, e, cor);
+  pintarRetangulo(img, x, y, e, h, cor);
+  pintarRetangulo(img, x + w - e, y, e, h, cor);
+}
+
+/** Versão final: a pedida (--versao) ou a última de `prontos/`. */
+function escolherFinal(projeto: string, versao: string | null): { arquivo: string; versao: string } {
+  const finais = finaisDoProjeto(pastaProntos(), projeto);
+  if (versao) {
+    const n = lerVersao(versao);
+    const f = finais.find((x) => x.versao === n);
+    if (!f) {
+      throw new ErroSeuEditor('final-inexistente', `Não existe prontos/${projeto}-v${n}.mp4.`, {
+        dica: finais.length ? `Versões existentes: ${finais.map((x) => `v${x.versao}`).join(', ')}.` : `Rode \`seueditor renderizar ${projeto}\` antes.`,
+      });
+    }
+    return { arquivo: f.arquivo, versao: `v${n}` };
+  }
+  const u = finais.at(-1);
+  if (!u) throw new ErroSeuEditor('final-ausente', `O projeto "${projeto}" ainda não tem MP4 final em prontos/.`, { dica: `Rode \`seueditor renderizar ${projeto}\` antes do QA com --final.` });
+  return { arquivo: u.arquivo, versao: `v${u.versao}` };
+}
+
+const mtime = (f: string) => {
+  try {
+    return statSync(f).mtimeMs;
+  } catch {
+    return -1;
+  }
+};
+
+export type OpcoesQa = { final: boolean; versao: string | null; folhas: boolean; aoProgresso?: (m: string) => void };
+
+/** Roda o QA do projeto e grava `qa.json`. */
+export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relatorio: RelatorioQa; avisos: Mensagem[] }> {
+  const t0 = performance.now();
+  const progresso = opcoes.aoProgresso ?? (() => {});
+  const projeto = basename(pasta);
+  const { comp, avisos } = exigirComposicao(pasta, projeto);
+  const itens: ItemQa[] = [];
+  for (const a of avisos) {
+    itens.push({ id: a.codigo, regra: a.codigo, categoria: 'visual', estado: 'aviso', camada: 'composicao', mensagem: a.mensagem, ...(a.dica ? { dica: a.dica } : {}) });
+  }
+  const final = opcoes.final ? escolherFinal(projeto, opcoes.versao) : null;
+  const tl: Timeline = lerTimeline(pasta, { pasta: projeto });
+  const fps = FPS_QA;
+  const quadros = Math.round(tl.duracaoS * fps);
+  const arqDec = join(pasta, ARQUIVO_DECUPAGEM);
+  const v = validarDecupagem(lerJsonDecupagem(arqDec), { catalogo: lerCatalogoMotion(), duracaoS: tl.duracaoS, pastaProjeto: pasta });
+  if (!v.plano) throw new ErroSeuEditor('decupagem-invalida', `${ARQUIVO_DECUPAGEM} tem problemas; rode \`seueditor compor ${projeto}\` para ver quais.`);
+  const plano: PlanoResolvido = v.plano;
+  let estilo: ReturnType<typeof carregarEstilo>['estilo'] | null = null;
+  try {
+    estilo = carregarEstilo(plano.estilo || ESTILO_PADRAO).estilo;
+  } catch {
+    estilo = null;
+  }
+  const index = readFileSync(join(comp, 'index.html'), 'utf8');
+  const rosto = jsonDoIndex<ArquivoRosto>(index, 'seueditor-rosto');
+  const legenda = jsonDoIndex<PlanoLegenda>(index, 'seueditor-legenda');
+  const safe = safeEfetiva(estilo?.tokens.safe_area);
+
+  // ---------------------------------------------------------------- visual
+  progresso(`QA: medindo a composição no Chrome (${quadros} quadros)...`);
+  const medicao: MedicaoVisual = await medirComposicao(comp, join(pasta, 'trabalho', 'qa', 'pagina'), { quadros });
+  const zonasEm = (t: number) => {
+    if (!rosto) return null;
+    const a = amostraEm(rosto, t);
+    return a && a.detectado ? a.zonas : null;
+  };
+  const frases = legenda?.frases ?? [];
+  const fraseEm = (t: number) => {
+    const q = Math.round(t * fps);
+    return frases.find((f) => q >= f.quadroInicio && q < f.quadroFim)?.id ?? null;
+  };
+  itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm }));
+
+  // Contraste: fundo (vídeo base ou B-roll em tela cheia) sob a caixa medida da frase.
+  progresso('QA: medindo o contraste da legenda...');
+  const brolls = plano.extras.filter((x) => x.tipo === 'broll' && x.modo === 'tela_cheia');
+  const pedidosBase: number[] = [];
+  const pedidosBroll = new Map<string, number[]>();
+  const amostrasFrase: { frase: string; inicio: number; fim: number; q: number; caixa: Caixa; fonte: string; qFonte: number }[] = [];
+  const caixaLegendaEm = new Map<number, Caixa>();
+  for (const q of medicao.quadros) {
+    const c = q.caixas.find((x) => x.papel === 'legenda');
+    if (c) caixaLegendaEm.set(q.q, c);
+  }
+  for (const f of frases) {
+    const qs = [...new Set([f.quadroInicio + 2, Math.floor((f.quadroInicio + f.quadroFim) / 2), f.quadroFim - 3].map((q) => Math.min(f.quadroFim - 1, Math.max(f.quadroInicio, q))))];
+    for (const q of qs) {
+      const caixa = caixaLegendaEm.get(q) ?? f.caixa;
+      const b = brolls.find((x) => q >= x.quadros[0] && q < x.quadros[1]);
+      if (b) {
+        const qf = Math.round((q - b.quadros[0]) + (b.midia_inicio ?? 0) * fps);
+        const lista = pedidosBroll.get(b.caminho) ?? [];
+        lista.push(qf);
+        pedidosBroll.set(b.caminho, lista);
+        amostrasFrase.push({ frase: f.id, inicio: f.inicio, fim: f.fim, q, caixa, fonte: b.caminho, qFonte: qf });
+      } else {
+        pedidosBase.push(q);
+        amostrasFrase.push({ frase: f.id, inicio: f.inicio, fim: f.fim, q, caixa, fonte: 'base', qFonte: q });
+      }
+    }
+  }
+  const base = join(comp, 'assets', 'base.mp4');
+  const cinzas = new Map<string, Map<number, Uint8Array>>();
+  if (pedidosBase.length && existsSync(base)) cinzas.set('base', await quadrosCinza(base, pedidosBase));
+  for (const [arq, qs] of pedidosBroll) if (existsSync(arq)) cinzas.set(arq, await quadrosCinza(arq, qs));
+  const amostrasContraste: AmostraContraste[] = [];
+  for (const a of amostrasFrase) {
+    const img = cinzas.get(a.fonte)?.get(a.qFonte);
+    if (!img) continue;
+    const l = luminanciaFundo(img, LARGURA_FUNDO, ALTURA_FUNDO, a.caixa);
+    if (l !== null) amostrasContraste.push({ frase: a.frase, inicio: a.inicio, fim: a.fim, t: a.q / fps, luminanciaFundo: l, caixa: a.caixa });
+  }
+  if (legenda) {
+    const tk = medicao.tokens;
+    itens.push(
+      ...analisarContraste(amostrasContraste, {
+        texto: tk['--legenda-cor-inativa'] || tk['--cor-texto'] || '#FFFFFF',
+        ativa: tk['--legenda-cor-ativa'] || tk['--cor-acento'] || '#FFE14D',
+        contornoPx: parseFloat(tk['--legenda-contorno-largura'] || '0') || 0,
+      }),
+    );
+  }
+
+  // ---------------------------------------------------------------- ritmo
+  const catalogo = new Map(lerCatalogoMotion().blocos.map((b) => [b.id, b]));
+  const LEVES = new Set(['legenda', 'overlay_ambiente', 'enquadramento']);
+  const eventos: EventoRitmo[] = [
+    ...plano.eventos.map((e) => {
+      const funcao = e.bloco ? catalogo.get(e.bloco)?.funcao ?? 'cena' : 'cena';
+      return { id: e.id, inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps, pesado: e.camadaFinal !== 'camera' && !LEVES.has(funcao), tipo: funcao };
+    }),
+    ...plano.extras.map((x) => ({ id: x.id, inicio: x.quadros[0] / fps, fim: x.quadros[1] / fps, pesado: true, tipo: `extra-${x.tipo}` })),
+  ];
+  const ritmoEstilo = estilo?.movimento.ritmo;
+  itens.push(
+    ...analisarRitmo({
+      duracaoS: tl.duracaoS,
+      juncoes: tl.juncoes.map((j) => j.t),
+      eventos,
+      maxMotionSeguidoS: ritmoEstilo?.max_motion_seguido_s ?? null,
+      intervaloCorteMaxS: ritmoEstilo?.intervalo_corte_s?.[1] ?? null,
+    }),
+  );
+
+  // ---------------------------------------------------------------- sincronia
+  const bordas: BordaCorte[] = tl.juncoes.flatMap((j) => [
+    { t: j.t, clipe: j.de.clipe, lado: 'saida' as const, tOriginal: j.de.t },
+    { t: j.t, clipe: j.para.clipe, lado: 'entrada' as const, tOriginal: j.para.t },
+  ]);
+  const palavrasClipe: PalavraClipe[] = [];
+  const arqCortes = join(pasta, ARQUIVO_CORTES);
+  if (existsSync(arqCortes)) {
+    const cortes = JSON.parse(readFileSync(arqCortes, 'utf8')) as {
+      clipes: { clipe: string; palavrasAncoradas: [number, number][] }[];
+      candidatos?: { id: string; clipe: string; corte?: { inicio: number; fim: number } }[];
+    };
+    // O candidato do cortes.json que gerou cada borda (para o agente desfazer o corte certo).
+    for (const b of bordas) {
+      const c = (cortes.candidatos ?? []).find((k) => k.clipe === b.clipe && k.corte && Math.abs((b.lado === 'saida' ? k.corte.inicio : k.corte.fim) - b.tOriginal) < 0.002);
+      if (c) b.candidato = c.id;
+    }
+    for (const c of cortes.clipes) {
+      let textos: string[] = [];
+      try {
+        textos = (JSON.parse(readFileSync(join(pasta, 'transcricoes', `${c.clipe}.json`), 'utf8')) as { palavras: { texto: string }[] }).palavras.map((p) => p.texto);
+      } catch {
+        textos = [];
+      }
+      c.palavrasAncoradas.forEach(([a, b], i) => palavrasClipe.push({ clipe: c.clipe, indice: i, texto: textos[i] ?? `#${i}`, inicio: a, fim: b }));
+    }
+  }
+  const cortadas = tl.transcricao.cortadasNoMeio.map((c) => ({ clipe: c.clipe, indice: c.indice, texto: c.texto, tEditado: paraEditado(tl, c.clipe, (c.inicio + c.fim) / 2, { encaixar: 'proximo' }) }));
+  itens.push(...analisarCortesPalavra(bordas, palavrasClipe, cortadas));
+  if (legenda) {
+    const planoPalavras = frases.flatMap((f) => f.palavras.map((p) => ({ frase: f.id, texto: p.texto, quadro: p.quadro, indice: p.indice })));
+    itens.push(...analisarLegendaSincronia(planoPalavras, palavrasDaTimeline(tl), fps));
+  }
+  const arqMix = join(pasta, 'audio-final.json');
+  const mix = existsSync(arqMix)
+    ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
+    : null;
+  if (mix?.sfx?.disparos) {
+    const ev = new Map(plano.eventos.map((e) => [e.id, { inicio: e.quadros[0] / fps - 0.0005, fim: e.quadros[1] / fps }]));
+    itens.push(...analisarSfx(mix.sfx.disparos, ev, fps));
+  }
+
+  // ---------------------------------------------------------------- áudio
+  const wavFinal = join(comp, 'assets', ARQUIVO_AUDIO_FINAL);
+  const fonteAudio = final ? final.arquivo : existsSync(wavFinal) ? wavFinal : join(comp, 'assets', 'audio-timeline.wav');
+  progresso(`QA: medindo o áudio (${basename(fonteAudio)})...`);
+  if (!final && !existsSync(wavFinal)) {
+    itens.push({ id: 'audio-sem-mixagem', regra: 'audio-sem-mixagem', categoria: 'audio', estado: 'aviso', camada: 'mixagem', mensagem: 'A composição usa o áudio da timeline, sem mixagem.', dica: `Rode \`seueditor mixar ${projeto}\` e \`seueditor compor ${projeto}\`.` });
+  }
+  const pcm = await decodificarAudio(fonteAudio);
+  const medidasAudio = medirPcm(pcm.amostras, pcm.taxa, pcm.canais, estilo?.som.loudness.pico_dbtp ?? LIMIARES_QA.picoMaxDbtp);
+  const loud = await medirLoudness(fonteAudio);
+  itens.push(
+    ...analisarAudio({
+      fonte: basename(fonteAudio),
+      medidas: medidasAudio,
+      loudness: loud,
+      alvoLufs: estilo?.som.loudness.alvo_lufs,
+      picoMaxDbtp: estilo?.som.loudness.pico_dbtp,
+      ducking: mix?.medicoes?.ducking ?? null,
+    }),
+  );
+  if (!final && Math.abs(medidasAudio.duracaoS - tl.duracaoS) > LIMIARES_QA.duracaoTolQuadros / fps + 1e-3) {
+    itens.push({ id: 'audio-duracao', regra: 'audio-duracao', categoria: 'audio', estado: 'falha', camada: 'mixagem', mensagem: `O áudio tem ${medidasAudio.duracaoS.toFixed(3)} s e a timeline ${tl.duracaoS.toFixed(3)} s.`, dica: `Rode \`seueditor mixar ${projeto}\` e \`seueditor compor ${projeto}\`.` });
+  }
+
+  // ---------------------------------------------------------------- MP4
+  if (final) {
+    progresso(`QA: conferindo ${basename(final.arquivo)}...`);
+    const sond = await sondarMp4(final.arquivo);
+    const d20 = await conferirD20(final.arquivo);
+    itens.push(...analisarMp4({ arquivo: final.arquivo, duracaoTimelineS: tl.duracaoS, fps, sondagem: sond, d20: { ok: d20.ok, problemas: d20.problemas } }));
+    if (mtime(final.arquivo) + 1 < mtime(join(comp, 'index.html'))) {
+      itens.push({ id: 'final-desatualizado', regra: 'final-desatualizado', categoria: 'mp4', estado: 'aviso', camada: 'render', mensagem: `${basename(final.arquivo)} é mais antigo que a composição: o QA visual mediu a composição atual, não esse MP4.`, dica: `Renderize uma nova versão (\`seueditor renderizar ${projeto}\`) e rode o QA de novo.` });
+    }
+  }
+
+  // ---------------------------------------------------------------- folhas de risco
+  const folhas: FolhaRisco[] = [];
+  let videoFolhas: string | null = null;
+  // Folhas de um QA anterior não valem mais (um grupo pode ter sumido).
+  rmSync(join(pasta, 'trabalho', 'qa', 'folhas'), { recursive: true, force: true });
+  if (opcoes.folhas) {
+    const tIndex = mtime(join(comp, 'index.html'));
+    const candidatos = [join(pasta, 'previa', 'rascunho.mp4'), ...finaisDoProjeto(pastaProntos(), projeto).map((f) => f.arquivo)].filter((f) => mtime(f) >= tIndex);
+    videoFolhas = final ? final.arquivo : candidatos.sort((a, b) => mtime(b) - mtime(a))[0] ?? (existsSync(base) ? base : null);
+    if (videoFolhas === base) {
+      itens.push({ id: 'folhas-sem-render', regra: 'folhas-sem-render', categoria: 'visual', estado: 'aviso', camada: 'render', mensagem: 'Sem render atualizado: as folhas de risco usam o vídeo base (sem blocos nem legenda; as caixas medidas vão desenhadas).', dica: `Gere o rascunho (\`seueditor previa ${projeto} --rascunho\`) e rode o QA de novo para ver o render.` });
+    }
+    if (videoFolhas) {
+      progresso('QA: gerando as folhas de risco...');
+      const rastreamento = plano.eventos.filter((e) => e.usaRastreamento).map((e) => ({ id: e.id, bloco: e.bloco ?? 'cena', inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps }));
+      const transicoes = [
+        ...plano.extras.map((x) => ({ t: x.quadros[0] / fps, motivo: `entrada ${x.id}` })),
+        ...plano.eventos.filter((e) => e.camadaFinal === 'tela_cheia').map((e) => ({ t: e.quadros[0] / fps, motivo: `entrada ${e.id}` })),
+      ];
+      const grupos = instantesDeRisco({ itens, duracaoS: tl.duracaoS, fps, juncoes: tl.juncoes.map((j) => j.t), transicoes, rastreamento });
+      const porId = new Map(itens.map((i) => [i.id, i]));
+      const quadroMedido = new Map(medicao.quadros.map((q) => [q.q, q]));
+      for (const g of grupos) {
+        const saida = join(pasta, 'trabalho', 'qa', 'folhas', `${g.nome}.png`);
+        const anotar = (img: ImagemRgb, p: PlanoFolha) => {
+          const esc = p.celula.largura / 1080;
+          for (const cel of p.quadros) {
+            const r = (c: Caixa, cor: Cor, e = 2) => {
+              const x = Math.round(cel.x + Math.max(0, c.x) * esc);
+              const y = Math.round(cel.y + Math.max(0, c.y) * esc);
+              const w = Math.max(e * 2, Math.round(Math.min(1080 - Math.max(0, c.x), c.w) * esc));
+              const h = Math.max(e * 2, Math.round(Math.min(1920 - Math.max(0, c.y), c.h) * esc));
+              contorno(img, x, y, Math.min(w, p.celula.largura - (x - cel.x)), Math.min(h, p.celula.altura - (y - cel.y)), cor, e);
+            };
+            // Safe area (ciano fino) em todas as células.
+            r({ x: safe.esquerda, y: safe.topo, w: 1080 - safe.esquerda - safe.direita, h: 1920 - safe.topo - safe.base }, CIANO, 1);
+            const inst = g.instantes.find((x) => Math.abs(x.t - cel.t) < 0.5 / fps);
+            if (!inst) continue;
+            // Zonas de olhos e boca (magenta) e caixas com problema (vermelho = falha, laranja = aviso).
+            const qm = quadroMedido.get(Math.round(cel.t * fps));
+            const z = zonasEm(cel.t);
+            if (z) for (const zz of [z.olhos, z.boca]) {
+              const c = zonaNaTela(zz, qm?.camera ?? null);
+              if (c) r(c, MAGENTA, 1);
+            }
+            for (const id of inst.itens) {
+              const it = porId.get(id);
+              const m = it?.medidas ?? {};
+              const cor = it?.estado === 'falha' ? VERMELHO : LARANJA;
+              for (const k of ['caixa', 'caixaBloco', 'caixaLegenda', 'zonaPx']) {
+                const c = m[k] as Caixa | undefined;
+                if (c && typeof c.x === 'number') r(c, k === 'zonaPx' ? MAGENTA : cor, 3);
+              }
+            }
+          }
+        };
+        const r = await gerarFolha(videoFolhas, saida, { instantes: g.instantes.map((x) => x.t), larguraCelula: 270, titulo: `${projeto} QA: ${g.titulo}`, anotar });
+        folhas.push({
+          grupo: g.nome,
+          titulo: g.titulo,
+          arquivo: r.arquivo,
+          video: videoFolhas,
+          instantes: r.quadros.map((qf) => {
+            const inst = g.instantes.find((x) => Math.abs(x.t - qf.t) < 0.5 / fps);
+            return { t: qf.t, motivo: inst?.motivo ?? '', itens: inst?.itens ?? [], x: qf.x, y: qf.y };
+          }),
+        });
+      }
+    }
+  }
+
+  const resumo = resumir(itens);
+  const relatorio: RelatorioQa = {
+    versao: VERSAO_QA,
+    projeto,
+    geradoEm: new Date().toISOString(),
+    final,
+    aprovado: resumo.aprovado,
+    resumo,
+    itens,
+    folhas,
+    amostragem: { quadros: medicao.quadros.length, passo: medicao.passo, fps, tempoChromeS: arred(medicao.tempoS, 2) },
+    limiares: { ...LIMIARES_QA, safeEfetiva: safe },
+    fontes: { video: videoFolhas, audio: fonteAudio },
+    tempos: { totalS: arred((performance.now() - t0) / 1000, 1) },
+  };
+  gravarJson(join(pasta, ARQUIVO_QA), relatorio);
+  const saidaAvisos: Mensagem[] = [];
+  if (!resumo.aprovado) {
+    saidaAvisos.push({
+      codigo: 'qa-reprovado',
+      mensagem: `O QA achou ${resumo.falhas} falha(s) e ${resumo.avisos} aviso(s).`,
+      dica: 'Corrija cada falha na camada indicada (veja references/checklist-qa.md da skill), recomponha a partir dela e rode o QA de novo.',
+      detalhes: { falhas: itens.filter((i) => i.estado === 'falha').map((i) => i.id) },
+    });
+  }
+  return { relatorio, avisos: saidaAvisos };
+}
+
+export const qa: Comando = {
+  nome: 'qa',
+  descricao: 'QA automático: visual (safe zone, rosto, colisões, contraste), ritmo, sincronia, áudio e, com --final, o MP4. Grava qa.json e folhas de risco.',
+  uso: '<projeto>',
+  opcoes: [
+    { nome: 'projeto', descricao: 'Nome ou pasta do projeto (alternativa ao argumento).', tipo: 'texto' },
+    { nome: 'final', descricao: 'Confere também o MP4 final (prontos/<projeto>-vN.mp4; padrão: a última versão).' },
+    { nome: 'versao', descricao: 'Versão do MP4 a conferir com --final (v1, v2...).', tipo: 'texto' },
+    { nome: 'sem-folhas', descricao: 'Não gera as folhas de risco.' },
+  ],
+  async executar(ctx) {
+    const versao = typeof ctx.opcoes.versao === 'string' ? ctx.opcoes.versao : null;
+    if (versao && !ctx.opcoes.final) {
+      throw new ErroUso('opcoes-conflitantes', '--versao só vale com --final.', { dica: 'Exemplo: seueditor qa <projeto> --final --versao v2' });
+    }
+    if (versao) lerVersao(versao);
+    const pasta = pastaDoProjeto(ctx);
+    const { relatorio: r, avisos } = await rodarQa(pasta, {
+      final: !!ctx.opcoes.final,
+      versao,
+      folhas: !ctx.opcoes['sem-folhas'],
+      aoProgresso: (m) => process.stderr.write(`${m}\n`),
+    });
+    const linhas = [
+      `QA de ${r.projeto}${r.final ? ` (${r.final.versao})` : ''}: ${r.aprovado ? 'APROVADO' : 'REPROVADO'} · ${r.resumo.ok} ok, ${r.resumo.falhas} falha(s), ${r.resumo.avisos} aviso(s)`,
+      ...r.itens.filter((i) => i.estado !== 'ok').map((i) => `  [${i.estado}] ${i.categoria}/${i.regra}${i.camada ? ` (camada ${i.camada})` : ''}: ${i.mensagem}`),
+      ...r.folhas.map((f) => `  folha: ${f.arquivo}`),
+      `  relatório: ${join(pasta, ARQUIVO_QA)}`,
+    ];
+    return { dados: { ...r, arquivo: join(pasta, ARQUIVO_QA) }, avisos, texto: linhas.join('\n') };
+  },
+};

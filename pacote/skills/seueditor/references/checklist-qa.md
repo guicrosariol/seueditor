@@ -1,0 +1,134 @@
+# Checklist de QA e autocorreção
+
+Use depois de cada `compor` que vai virar render e, sempre, antes de entregar o MP4.
+O QA mede a composição no Chrome (quadro a quadro), o áudio e o MP4. Ele não julga
+gosto: aponta o que quebra a regra, o instante e a camada onde corrigir.
+
+## 1. Rodar
+
+```sh
+seueditor qa <projeto> --json             # composição + audio-final.wav (antes do render)
+seueditor qa <projeto> --final --json     # + o MP4 de prontos/ (última versão; --versao vN para outra)
+```
+
+- O envelope sai com `ok: true` mesmo reprovado. Olhe `dados.aprovado` e o aviso `qa-reprovado`.
+- O relatório fica em `projetos/<p>/qa.json` (o mesmo que `dados`) e as folhas de risco em
+  `projetos/<p>/trabalho/qa/folhas/*.png`.
+- Leva de 10 a 20 s para um vídeo de 1 min. Use `--sem-folhas` só para conferir rápido no meio de um ajuste.
+
+## 2. Ler o `qa.json`
+
+Cada item de `itens[]`:
+
+| Campo | O que é |
+|---|---|
+| `regra` | o que foi conferido (tabela da seção 4) |
+| `categoria` | `visual`, `ritmo`, `sincronia`, `audio` ou `mp4` |
+| `estado` | `ok`, `falha` (tem que corrigir) ou `aviso` (olhe e decida) |
+| `t`, `inicio`, `fim` | instante e trecho no **tempo editado** (o da timeline e do vídeo final), em segundos |
+| `camada` | onde corrigir: `cortes`, `plano`, `legenda`, `rastreamento`, `mixagem`, `composicao` ou `render` |
+| `instancia` | o evento do `decupagem.json` (ex.: `e08-preco`), o extra ou `legenda-1` |
+| `mensagem`, `dica` | o problema em PT-BR e o caminho da correção |
+| `medidas` | os números (px de invasão, razão de contraste, LUFS, palavra, candidato do corte...) |
+
+Corrija as falhas em ordem de camada, **da mais de baixo para a mais de cima**: `cortes` →
+`plano` → `legenda` → `mixagem` → `render`. Uma mudança de corte muda todos os tempos depois
+dela, então corrigir o plano antes de corrigir o corte é trabalho perdido.
+
+## 3. Inspecionar as folhas de risco
+
+O QA não vê tudo. Abra as folhas (são imagens: leia cada uma) e confira com os próprios olhos:
+
+- `problemas.png`: cada falha e aviso (o pior quadro e, em trechos longos, o começo e o fim).
+  Retângulo **vermelho** = falha, **laranja** = aviso; **ciano** = safe area; **magenta** = olhos e boca.
+- `gancho.png`: os primeiros 2,5 s, de 0,5 em 0,5 s. O gancho prende? O texto é legível já no primeiro quadro?
+- `transicoes.png`: o quadro antes e o depois de cada junção, entrada de extra e cena em tela cheia.
+  Procure pulo de enquadramento, piscada preta, extra que entra fora de hora.
+- `rastreamento.png`: começo, meio e fim de cada bloco que segue o rosto. O bloco acompanha a pessoa?
+  Texto atrás da pessoa aparece recortado certo?
+
+O que só o olho pega (não vira item no `qa.json`): texto cortado ou com erro de digitação, bloco que
+não combina com a fala, máscara da pessoa vazando, B-roll que não tem a ver com o trecho, legenda
+legível mas feia. Se achar algo assim, corrija na camada certa como se fosse uma falha.
+
+Se as folhas vierem com o aviso `folhas-sem-render`, elas mostram o vídeo base (sem blocos nem legenda;
+as caixas medidas vão desenhadas). Gere o rascunho (`seueditor previa <p> --rascunho`) e rode o QA de novo.
+
+## 4. Como corrigir cada regra
+
+Depois de qualquer correção, siga a **sequência de recomposição** a partir da camada mexida
+(seção 5) e rode o QA de novo. Não afrouxe uma regra para passar; se achar que a regra está errada
+para o caso, explique ao usuário e registre no `aprendizado.md`.
+
+### Visual (camada `plano`, `legenda`, `rastreamento`, `composicao`)
+
+| Regra | Correção |
+|---|---|
+| `safe-zone` (bloco) | No `decupagem.json`, troque a `zona` do evento (`terco-superior`, `centro`, `acima-da-legenda`...) ou encurte o texto do parâmetro. |
+| `safe-zone` (legenda) | O `compor` sempre põe a legenda dentro da safe area: componha de novo. Se repetir, confira `tokens.safe_area` e `camera_e_legenda.legenda.linha_base_pct` do estilo. |
+| `rosto` (bloco cobre olhos/boca) | Mude a `zona` do evento para longe do rosto (normalmente `terco-superior`), mude o trecho ou troque o bloco. Callouts (`ancorado-rosto`) apontam para o rosto, não em cima dele: se cobrirem, escolha um trecho com o rosto mais estável. |
+| `rosto` (legenda cobre) | Componha de novo (a legenda desvia de olhos e boca). Se o `compor` avisou `legenda-sem-posicao-livre`, libere espaço: mova ou encurte o bloco do mesmo trecho. |
+| `rosto-coberto` (aviso) | Olhe na folha. Se a pessoa some atrás do bloco, mude a `zona`. |
+| `colisao-legenda` | Componha de novo. Se o bloco sai da própria zona (texto longo), encurte o texto ou mude a `zona`. |
+| `colisao-blocos` | Separe os dois no tempo ou ponha cada um numa zona. |
+| `disputa-atencao` | Um bloco principal por vez: encurte um deles ou separe no tempo. |
+| `contraste-legenda` | A legenda caiu num fundo da mesma cor (camisa branca, parede clara...). Mude o plano para ela achar outro lugar: tire ou troque o bloco que ocupa a posição boa (ex.: `texto-atras-pessoa` ocupa a área da cabeça), ou mude a `zona` dele. Só mexa nas cores/contorno do estilo se o problema se repetir em todo vídeo do usuário. |
+| `gancho-medido` | Nada visual começa nos primeiros 3 s: ponha `gancho-cinetico`, um punch-in seco ou texto atrás da pessoa antes de 3 s. |
+| `fallback-rastreamento` (aviso) | O bloco não achou o rosto e usou a posição fixa. Escolha um trecho com rosto estável, outro bloco, ou aceite. |
+| `erros-pagina` (aviso) | Componha de novo (com o lint). Se repetir, é bug: mande ao suporte. |
+| `folhas-sem-render` (aviso) | Gere o rascunho e rode o QA de novo (seção 3). |
+
+### Ritmo (camada `plano`)
+
+| Regra | Correção |
+|---|---|
+| `gancho` | Igual ao `gancho-medido`: o plano precisa de um evento visual antes de 3 s. |
+| `motion-pesado` | Motion pesado seguido além de `movimento.ritmo.max_motion_seguido_s` (+2 s para falha). Tire ou encurte um bloco do meio, ou abra um respiro de pelo menos 1 s só com a pessoa e a legenda. |
+| `estatico` | Trecho longo sem corte, bloco, extra nem câmera (falha acima de 2× o maior `intervalo_corte_s`). Ponha um punch-in suave, uma ênfase ou um extra no meio do trecho. |
+
+### Sincronia (camada `cortes`, `legenda`, `mixagem`)
+
+| Regra | Correção |
+|---|---|
+| `corte-palavra` | Uma borda de corte cai dentro de uma palavra. `medidas.candidato` diz qual corte: desfaça (`cortes decidir --projeto <p> --candidato <id> --acao manter`) ou refaça com as bordas numa pausa (`cortes adicionar`). Depois `cortes timeline` e a sequência inteira. |
+| `legenda-sincronia` | A palavra ativa fora da fala (> 0,1 s): componha de novo (a timeline mudou depois do último `compor`?). Se repetir, rode `cortes conferir` para ver se a transcrição remapeada bate. |
+| `legenda-sincronia` (`legenda-desatualizada`, camada `composicao`) | O texto da legenda não bate com a fala da timeline: componha de novo. |
+| `sfx-sincronia` (aviso) | O SFX não bate com o evento: mixe de novo depois do último ajuste de plano. |
+
+### Áudio (camada `mixagem`, às vezes `cortes`)
+
+| Regra | Correção |
+|---|---|
+| `loudness`, `pico`, `clipping` | Mixe de novo (`mixar` normaliza em −14 LUFS e limita o pico). Se o `audio-final.wav` foi editado à mão, não edite: mixe. Se a falha está no MP4 e não no `audio-final.wav`, renderize de novo. |
+| `silencio-final` | Silêncio no fim: corte o fim (o último trecho da timeline) ou estique o fechamento da trilha. |
+| `ducking` (aviso) | A trilha está alta na fala: baixe `som.musica.volume_fala_db` do estilo e mixe de novo. |
+| `audio-sem-mixagem` (aviso) | Não há `audio-final.wav`: rode `mixar` e `compor`. |
+| `audio-duracao` | A mixagem tem outra duração que a timeline (o plano ou os cortes mudaram depois): mixe de novo. |
+
+### MP4 (camada `render`, só com `--final`)
+
+| Regra | Correção |
+|---|---|
+| `mp4-duracao`, `mp4-fps`, `mp4-audio`, `mp4-integro`, `d20` | Renderize uma nova versão (`renderizar`). Se repetir, recomponha antes. Se ainda repetir, rode `autoteste` e mande ao suporte. |
+| `final-desatualizado` (aviso) | A composição mudou depois do MP4: renderize de novo antes de entregar. |
+
+## 5. Sequência de recomposição
+
+Comece da camada que você mexeu e vá até o fim:
+
+| Mexeu em | Rode |
+|---|---|
+| cortes (`cortes decidir`/`adicionar`) | `cortes timeline` → `compor` → `mixar` → `compor` → `renderizar` → `qa --final` |
+| plano (`decupagem.json`) | `compor` → `mixar` (os SFX seguem o plano) → `compor` → `renderizar` → `qa --final` |
+| legenda (só recompor) | `compor` → `renderizar` → `qa --final` |
+| estilo de som | `mixar` → `compor` → `renderizar` → `qa --final` |
+| render | `renderizar` → `qa --final` |
+
+Cada `renderizar` grava uma versão nova (`-v2`, `-v3`...). O `qa --final` sem `--versao` confere a última.
+
+## 6. Quando parar
+
+- Aprovado (`dados.aprovado: true`) e as folhas conferidas: entregue.
+- Avisos podem ficar se você olhou e eles não atrapalham; diga ao usuário quais ficaram e por quê.
+- Se a mesma falha voltar depois de **duas** correções, pare de insistir: explique ao usuário em uma
+  frase o que está acontecendo, mostre a folha e pergunte como prefere seguir.

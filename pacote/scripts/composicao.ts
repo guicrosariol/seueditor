@@ -19,7 +19,7 @@
 // rastreamento nem vídeo. O manifesto fica em `trabalho/composicao/manifesto.json`.
 
 import { createHash } from 'node:crypto';
-import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync, utimesSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
@@ -831,6 +831,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome });
   const arqIndex = join(comp, 'index.html');
   escreverSeMudou(arqIndex, indice);
+  // A data do index marca a composição como em dia com o plano, a timeline e o
+  // audio-final (`exigirComposicao`), mesmo quando o texto não mudou (T18: o
+  // áudio entra por link e o index fica igual depois de um `mixar`).
+  const agora = new Date();
+  utimesSync(arqIndex, agora, agora);
   gravarJson(arqManifesto, manifesto);
 
   // Lint do HyperFrames (os achados viram avisos).

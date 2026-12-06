@@ -339,6 +339,7 @@ seueditor extras listar --projeto <p> [--json]
 - **Timestamps:** `m:ss` (ou `m:ss.d` com intervalos fracionados), numa caixa escura no canto inferior esquerdo de cada quadro.
 - **Texto sem `drawtext`:** o filtro existe no ffmpeg 9.1 do motor, mas o fontconfig do build estático não acha configuração nem cache (`Cannot load default config file`), e `fontfile=` dependeria de uma fonte em disco (o cache do `estilo fontes` pode não existir). Os rótulos usam uma **fonte bitmap 5×7 embutida** (`texto-bitmap.ts`: dígitos, A–Z, `: . , - % / × _ ( ) + =`; acentos são removidos, minúsculas viram maiúsculas). Sai igual em qualquer máquina e os testes conferem os pixels.
 - **`--grade`:** linhas finas amarelas em cada quadro; colunas e linhas quase quadradas, com **9 divisões no lado curto** (9:16 → colunas **A–I** × linhas **1–16**, cada célula ≈120×120 px no 1080×1920; horizontal → A–P × 1–9). Os rótulos ficam numa margem em volta do quadro (nada cobre a imagem além das linhas); o timestamp vai para baixo do quadro. `regiaoDaCelula(grade, "C7")` devolve a região em frações 0–1.
+- **API (T18):** `OpcoesFolha.instantes` (instantes avulsos, ordenados e sem repetição, até 60; `intervaloS` vira 0 e o ffmpeg decodifica só do primeiro ao último) e `OpcoesFolha.anotar(img, plano)` (desenha no mosaico antes de gravar o PNG). O QA usa as duas nas folhas de risco.
 - **Saída padrão:** `projetos/<p>/trabalho/folhas/<nome>[-grade].png` quando o vídeo está num projeto (ou é `prontos/<p>-vN.mp4`); senão `.motor/cache/folhas/`.
 - **`dados`** (`ResultadoFolha`): `arquivo`, `largura`/`altura`, `celula`, `colunas`/`linhas`, `intervaloS`, `inicioS`/`fimS`, `quadros[] = { t, rotulo, x, y }` (posição do quadro no mosaico), `quadrosLidos`, `grade` (`colunas`, `linhas`, `rotulosColunas`, `rotulosLinhas`, `colunaPct`, `linhaPct`) ou `null`, `margem`, `video` (`duracaoS`, dimensões, `hdr`, `vfr`), `tempoS`.
 - **Erros:** `video-ausente`, `argumentos-demais`, `opcao-invalida`, `saida-invalida`, `trecho-vazio` (uso, saída 2); `arquivo-inexistente`, `arquivo-invalido`, `falha-folha`, `folha-vazia` (saída 1). Avisos: `intervalo-ajustado`, `quadros-faltando`.
@@ -528,6 +529,72 @@ O acervo (T12) ainda não foi aprovado: as medições usam `testes/sintese-sfx.t
 - **T18 (QA):** `audio-final.json` → `medicoes` (LUFS, pico, `silencioFinalS`, `ducking.diferencaDb` ≥ 18), `sfx.disparos[].t` (instante do pico de cada SFX, para conferir contra o quadro do evento) e `trilha.miniSilencios`. `conferirD20` mede o MP4.
 - **T19 (skill):** a sequência fica `compor` → `previa` → ajustes → `mixar` → `compor` → `renderizar`. Depois de mudar o `decupagem.json` ou a timeline, mixe de novo (o `renderizar` avisa `composicao-desatualizada` se o `audio-final.wav` for mais novo que a composição). Para trocar a trilha: `musica receber` e `mixar`. Os avisos do `mixar` (`sem-trilha`, `sem-sfx`, `trilha-curta`) viram frases para o usuário.
 
+## QA automático (T18)
+
+```sh
+seueditor qa <projeto> [--final [--versao vN]] [--sem-folhas] [--json]
+```
+
+Confere a composição (medida no Chrome), o áudio e, com `--final`, o MP4 de `prontos/` (a última versão, ou `--versao`). Grava `projetos/<p>/qa.json` e as folhas de risco em `projetos/<p>/trabalho/qa/folhas/` (as de um QA anterior são apagadas). O envelope sai `ok: true` mesmo reprovado: veja `dados.aprovado` e o aviso `qa-reprovado`. Código: `qa.ts` (regras puras, testáveis com medições sintéticas), `qa-medicao.ts` (Chrome, ffmpeg, ffprobe) e `comandos/qa.ts` (orquestra e grava). O checklist de autocorreção da skill fica em `pacote/skills/seueditor/references/checklist-qa.md`.
+
+### Medição
+
+- **Visual (Chrome):** `qa-medicao.ts` monta `trabalho/qa/pagina/qa.html` a partir do `index.html` (links simbólicos para `assets/` e `blocos/`; `src` de vídeo e áudio tirado). Cada host de bloco é montado no próprio documento (o HTML do bloco vai embutido num JSON, o id do host vira `<id>--qa-host`, os scripts rodam com `window.__hyperframes.getVariables`). Para cada quadro (30 fps, todos), os `.clip` ligam pelo `[início, fim)`, a timeline `main` e a de cada host já começado são posicionadas e o QA lê `SeuEditor.qa.caixas(t)`: blocos (`data-qa-caixa`), prints, a faixa da legenda (com a folga) e a **tinta** da legenda (`legenda-texto`, a união dos `.linha`). A câmera (punch-in) vem da matriz do `#base`; as zonas do rosto (`seueditor-rosto`, sem a câmera) são transformadas por ela. Chrome sem rede (`--host-resolver-rules`), lotes de 240 quadros. ~0,8 s para 1766 quadros.
+- **Contraste:** 3 instantes por frase da legenda; o fundo é o quadro do vídeo base (ou do B-roll em tela cheia) em cinza 270×480 (ffmpeg, lotes de 40 instantes); luminância = percentil 90 dentro da faixa da frase. Razão WCAG contra a cor do texto (`legenda.cor_inativa`).
+- **Ritmo:** pelo plano resolvido (`validarDecupagem`) e pelas junções da timeline. "Pesado" = bloco de nível 2/3 que não é câmera nem `funcao` `legenda`/`overlay_ambiente`/`enquadramento`; extras contam como pesados.
+- **Sincronia:** bordas das junções (`de`/`para`, tempo original) contra as palavras ancoradas do `cortes.json` (texto da transcrição); a borda leva o id do candidato do `cortes.json` que a gerou. Palavras do plano da legenda (`seueditor-legenda`, quadro de cada palavra) contra a transcrição remapeada da timeline. SFX: `audio-final.json` → `sfx.disparos`.
+- **Áudio:** do MP4 (`--final`) ou do `composicao/assets/audio-final.wav`, decodificado em float 48 kHz estéreo: loudness e pico verdadeiro pelo `ebur128`; clipping, pico por janela de 100 ms e silêncio no fim em TS (`medirPcm`). `ducking.diferencaDb` vem do `audio-final.json`.
+- **MP4:** `ffprobe` (streams e o `pts` de cada pacote de vídeo), decodificação completa (`-v error -f null`) e `conferirD20`.
+
+### Regras e limiares (decisões provisórias)
+
+| Regra | Categoria | Falha / aviso | Camada |
+|---|---|---|---|
+| `safe-zone` | visual | caixa (bloco ou faixa da legenda) passa > 2 px da safe area por ≥ 0,3 s. Safe = a maior entre a das plataformas (topo 240, base 440, esquerda 64, direita 150) e `tokens.safe_area` do estilo | `plano` / `legenda` |
+| `rosto` | visual | bloco ou **tinta** da legenda sobre olhos ou boca (interseção ≥ 4 px nos dois eixos) por ≥ 0,3 s. Não contam: texto atrás da pessoa com recorte (sem fallback), a folga da faixa da legenda, flash em tela cheia | `plano` / `legenda` |
+| `rosto-coberto` | visual | aviso: bloco cobre ≥ 30% da zona do rosto (callout ancorado não conta) | `plano` |
+| `colisao-legenda`, `colisao-blocos` | visual | interseção ≥ 4 px por ≥ 0,3 s | `plano` |
+| `disputa-atencao` | visual | 2+ blocos com ≥ 10% do quadro juntos por ≥ 0,2 s | `plano` |
+| `contraste-legenda` | visual | razão < 1,5:1 com contorno ≥ 3 px; < 3:1 sem | `legenda` |
+| `gancho`, `gancho-medido` | ritmo | nenhum evento no plano / nada medido além da legenda nos 3 primeiros s | `plano` |
+| `motion-pesado` | ritmo | trecho de pesados com vãos < 1 s: aviso acima de `movimento.ritmo.max_motion_seguido_s` (8), falha acima dele + 2 s | `plano` |
+| `estatico` | ritmo | sem corte, bloco, extra nem câmera: aviso > 1,5×, falha > 2× o maior `intervalo_corte_s` (4 → 6 e 8 s) | `plano` |
+| `corte-palavra` | sincronia | borda de corte a mais de 30 ms das duas pontas de uma palavra; ou palavra `cortadasNoMeio` da timeline | `cortes` |
+| `legenda-sincronia` | sincronia | palavra ativa fora de [início, fim] da palavra falada ± 0,1 s (sem duração no whisper: do fim da cronometrada anterior ao fim da seguinte); texto diferente = `legenda-desatualizada` | `legenda` / `composicao` |
+| `sfx-sincronia` | sincronia | aviso: SFX fora do evento (± 1 quadro) ou fora do quadro | `mixagem` |
+| `loudness` | audio | integrado fora de −14 ± 1 LUFS | `mixagem` |
+| `pico` | audio | pico verdadeiro ≥ −1 dBTP; localizado nas janelas de 100 ms com amostra acima do limite | `mixagem` |
+| `clipping` | audio | ≥ 3 amostras seguidas com \|x\| ≥ 0,999 (trechos a menos de 0,25 s se juntam) | `mixagem` |
+| `silencio-final` | audio | RMS < −60 dBFS em janelas de 50 ms no fim: aviso > 0,5 s, falha > 1 s | `cortes` |
+| `ducking` | audio | aviso: voz < 18 dB acima da trilha na fala | `mixagem` |
+| `mp4-duracao`, `mp4-fps`, `mp4-audio`, `mp4-integro`, `d20` | mp4 | duração ≠ timeline ± 1 quadro (vídeo e áudio); FPS nominal/médio ≠ 30/1, algum intervalo ≠ 1/30 s ou nº de quadros ≠ timeline ± 1; sem áudio; erro na decodificação; fora da D20 | `render` |
+
+Avisos de contexto: `audio-sem-mixagem`, `audio-duracao`, `final-desatualizado`, `folhas-sem-render`, `erros-pagina`, `fallback-rastreamento` (o bloco caiu na versão segura) e os de `exigirComposicao` (ex.: `composicao-desatualizada`).
+
+- **Persistência de 0,3 s:** a entrada de estilo dura 260 ms (o botox desliza 7 quadros por fora da safe, o print 4, o selo 3); 0,3 s não acusa entrada e saída e pega qualquer invasão que dá para ler.
+- **Contraste 1,5:1 com contorno:** o texto branco com contorno escuro de 6 px é legível sobre parede clara (1,64:1 no img-8415), mas não sobre a camisa branca (1,15–1,18:1, legenda ilegível na folha). O mínimo WCAG para texto grande (3:1) vale sem contorno.
+- **Ajuste no `compor`:** ele passa a atualizar o `mtime` do `index.html` mesmo quando o texto não muda; sem isso, um `compor` depois do `mixar` deixava a composição "mais velha" que o `audio-final.wav` e o QA e o `renderizar` acusavam `composicao-desatualizada` à toa.
+
+### `qa.json`
+
+`{ versao: 1, projeto, geradoEm, final: { arquivo, versao } | null, aprovado, resumo: { aprovado, ok, falhas, avisos, porCategoria }, itens[], folhas[], amostragem: { quadros, passo, fps, tempoChromeS }, limiares (LIMIARES_QA + safeEfetiva), fontes: { video, audio }, tempos: { totalS } }`.
+
+- `itens[] = { id, regra, categoria, estado: 'ok'|'falha'|'aviso', t?, inicio?, fim?, camada?, instancia?, bloco?, mensagem, dica?, medidas? }`. Tempos em segundos, **tempo editado**. `id` é estável entre execuções para o mesmo problema (`regra/instancia/...@início`). Itens `ok` trazem o número medido em `medidas` (pior contraste, maior trecho estático...).
+- `folhas[] = { grupo: 'problemas'|'gancho'|'transicoes'|'rastreamento', titulo, arquivo, video, instantes[{ t, motivo, itens[], x, y }] }` (`x`, `y` = célula no PNG; `itens` = ids do `qa.json`). Vídeo das folhas: o MP4 final com `--final`; senão o rascunho ou o final mais novo que o `index.html`; senão o vídeo base (aviso `folhas-sem-render`). Anotações: safe area em ciano, olhos e boca em magenta, caixa do item em vermelho (falha) ou laranja (aviso).
+- **Erros:** `projeto-ausente`, `opcoes-conflitantes` (`--versao` sem `--final`), `versao-invalida` (uso, saída 2); `projeto-inexistente`, `composicao-ausente`, `final-ausente`, `final-inexistente`, `decupagem-invalida`, `falha-medicao-visual`, `falha-medicao-fundo`, `falha-medicao-audio` (saída 1).
+- **Tempo** (M4, motor de dev, img-8415, 59 s): ~14 s com `--final` e folhas (Chrome ~1 s; contraste, áudio e 3–4 folhas no resto).
+
+### Corpus (T18)
+
+- `ferramentas/t18/plantar.ts` copia o projeto limpo para `2026-12-05-img-8415-defeitos` e planta: corte no meio de "sobrancelhas." (`cortes adicionar`), trecho estático (tira e04–e06 do plano), bloco sobre o rosto (`e08-preco` na zona `terco-inferior`), áudio estourado (+12 dB de 40 a 44 s no `audio-final.wav`) e legenda na safe zone (uma frase do plano da legenda em y = 1560). Grava `testes/saidas/t18/plantado-esperado.json`.
+- Evidências em `testes/saidas/t18/` (`qa-limpo.*`, `qa-plantado.*`, `folhas-*`, `criterio-1.json`, `criterio-2.json`).
+- O img-8415 limpo reprovou de verdade na primeira passada (v3): a legenda das frases f015/f016 caiu sobre a camisa branca (contraste 1,18 e 1,15:1). A causa era o plano: o `texto-atras-pessoa` de `e06-ia-faz` ocupava a área da cabeça e a legenda não tinha posição livre fora do rosto. Corrigido no plano (`e06` virou `enfase-palavra`), sem afrouxar a regra; v4 passa.
+
+### Interfaces para os próximos tickets
+
+- **T19 (skill):** depois do `compor` (e antes de entregar, com `--final`), rode `seueditor qa <p> --json`. Se `dados.aprovado` for falso, para cada item com `estado: 'falha'`, em ordem de camada (`cortes` → `plano` → `legenda` → `mixagem` → `render`): leia `regra`, `instancia`, `inicio`/`fim` e `medidas`, aplique a correção da tabela do `references/checklist-qa.md` (a `dica` do item diz o mesmo em uma frase), recomponha a partir da camada mexida e rode o QA de novo. Abra as folhas de `dados.folhas[].arquivo` e confira o que o QA não mede. Pare depois de duas tentativas na mesma falha e fale com o usuário. As mensagens já estão em PT-BR para repassar.
+- **Autoteste:** o passo `qa` roda `qa <p> --final` e só reprova por falha de `mp4` ou `audio` (o vídeo de teste não é editado de verdade; a taxa do AAC só é cobrada com a amostra embutida, como no `conferir`).
+
 ## Autoteste, perfil e prévia da marca (T21)
 
 ```sh
@@ -547,8 +614,8 @@ seueditor estilo listar [--json]
 - **`mixar` (T17):** `mixar` e depois `compor --sem-perfil --sem-lint` (liga o `audio-final.wav` na composição). Com o catálogo do pacote vazio, a mixagem sai só com a voz tratada e normalizada (avisos `sem-trilha` e `sem-sfx`).
 - **`conferir`:** cobra H.264 High, 1080×1920, 30/1 e AAC 48 kHz estéreo e, com o `audio-final.wav` (sempre, desde o T17), -14 ±1 LUFS e pico < -1 dBTP. A taxa do áudio (192 kb/s) só é cobrada com a amostra embutida: no tom sintético o AAC do ffmpeg fica em ~160 kb/s (vai em `detalhes.naoConferido`).
 - **Saída:** `dados = { ok, versao, motor, pasta, mantida, amostra: { origem: 'embutida'|'sintetica', duracaoS }, passos[], tempoTotalS, resumo }`, `passos[] = { nome, titulo, ok: true|false|null, estado: 'ok'|'falhou'|'pulado'|'indisponivel', tempoS, erro?, codigo?, dica?, detalhes? }`. Com falha: `ok: false`, erro `autoteste-falhou` (saída 1) com a dica do passo e `dados` completo; os passos seguintes ficam `pulado`. Aviso `passos-indisponiveis`. O progresso (`Autoteste [n/12] ...`) vai para o stderr.
-- **Ponto de extensão (T18):** em `PASSOS_AUTOTESTE`, o passo `qa` tem `pendente: 'T18'` e aparece como `indisponivel`. Para ligar, troque `pendente` por `executar` (o comentário traz a chamada: `c.cli(['qa', c.projeto!, '--final'])`).
-- **Tempo:** 13,6–15,4 s no M4 com o motor de dev (render ~6 s, transcrição ~3 s, rastreamento ~3 s).
+- **`qa` (T18):** `qa <p> --final`; o passo reprova só por falha de `mp4` ou `audio` (visual, ritmo e sincronia dependem do conteúdo: no tom sintético a legenda tem pouco contraste com o `testsrc2`). A taxa do AAC fica de fora sem a amostra embutida, como no `conferir`. `detalhes = { resumo, folhas }`. Um passo novo ainda sem implementação pode entrar com `pendente: 'Txx'` (aparece como `indisponivel`, aviso `passos-indisponiveis`).
+- **Tempo:** ~15–17 s no M4 com o motor de dev (render ~6 s, transcrição ~3 s, rastreamento ~3 s, QA ~1,6 s).
 
 ### `perfil` e `marca previa` (`marca.ts`)
 

@@ -16,10 +16,11 @@ import { musica } from './musica.ts';
 import { normalizar } from './normalizar.ts';
 import { perfil } from './perfil.ts';
 import { previa } from './previa.ts';
+import { qa } from './qa.ts';
 import { rastrear } from './rastrear.ts';
 import { receber } from './receber.ts';
 import { renderizar } from './renderizar.ts';
 import { transcrever } from './transcrever.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao, motor, receber, normalizar, transcrever, cortes, rastrear, folha, extras, estilo, perfil, marca, catalogo, musica, compor, mixar, previa, renderizar, autoteste];
+export const comandos: Comando[] = [versao, motor, receber, normalizar, transcrever, cortes, rastrear, folha, extras, estilo, perfil, marca, catalogo, musica, compor, mixar, previa, renderizar, qa, autoteste];

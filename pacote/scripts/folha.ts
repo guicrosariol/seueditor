@@ -44,6 +44,13 @@ export type OpcoesFolha = {
   fimS?: number;
   /** Texto do cabeçalho (padrão: nome do arquivo). */
   titulo?: string;
+  /**
+   * Instantes avulsos (s), no lugar de `início + k·intervalo` (T18: folhas de
+   * risco). Ordenados e sem repetição; acima de `MAX_QUADROS`, ficam os primeiros.
+   */
+  instantes?: number[];
+  /** Desenha por cima do mosaico antes de gravar (T18: caixas e safe zone). */
+  anotar?: (img: ImagemRgb, plano: PlanoFolha) => void;
 };
 
 export type Grade = {
@@ -164,12 +171,18 @@ export function planejarFolha(
   video: { duracaoS: number; largura: number; altura: number },
   opcoes: OpcoesFolha = {},
 ): PlanoFolha {
-  const inicioS = Math.max(0, opcoes.inicioS ?? 0);
-  const fimS = Math.min(video.duracaoS, opcoes.fimS ?? video.duracaoS);
+  let inicioS = Math.max(0, opcoes.inicioS ?? 0);
+  let fimS = Math.min(video.duracaoS, opcoes.fimS ?? video.duracaoS);
   if (!(fimS > inicioS)) {
     throw new ErroUso('trecho-vazio', `O trecho ${inicioS.toFixed(2)}–${fimS.toFixed(2)} s está vazio (o vídeo tem ${video.duracaoS.toFixed(2)} s).`, {
       dica: 'Confira --inicio e --fim.',
     });
+  }
+  const avulsos = opcoes.instantes
+    ? [...new Set(opcoes.instantes.filter((t) => Number.isFinite(t) && t >= inicioS && t < fimS).map((t) => Number(t.toFixed(3))))].sort((a, b) => a - b)
+    : null;
+  if (avulsos && !avulsos.length) {
+    throw new ErroUso('trecho-vazio', 'Nenhum dos instantes pedidos cai dentro do vídeo.', { dica: 'Confira os instantes (em segundos).' });
   }
   let intervaloS = opcoes.intervaloS ?? INTERVALO_PADRAO_S;
   if (!(intervaloS > 0)) throw new ErroUso('intervalo-invalido', 'O intervalo precisa ser maior que zero.', { dica: 'Exemplo: --intervalo 2s' });
@@ -179,8 +192,19 @@ export function planejarFolha(
     intervaloS = Math.ceil((span / MAX_QUADROS) * 2) / 2;
     intervaloAjustado = true;
   }
-  const n = Math.max(1, Math.ceil(span / intervaloS - 1e-9));
-  const tempos = Array.from({ length: n }, (_, k) => Number((inicioS + k * intervaloS).toFixed(3)));
+  let tempos: number[];
+  if (avulsos) {
+    intervaloAjustado = avulsos.length > MAX_QUADROS;
+    tempos = avulsos.slice(0, MAX_QUADROS);
+    intervaloS = 0;
+    // O ffmpeg decodifica só do primeiro ao último instante (mais 0,1 s).
+    inicioS = tempos[0]!;
+    fimS = Math.min(fimS, tempos.at(-1)! + 0.1);
+  } else {
+    const n0 = Math.max(1, Math.ceil(span / intervaloS - 1e-9));
+    tempos = Array.from({ length: n0 }, (_, k) => Number((inicioS + k * intervaloS).toFixed(3)));
+  }
+  const n = tempos.length;
 
   const lado = opcoes.larguraCelula ?? LARGURA_CELULA_PADRAO;
   const area = lado * lado * (16 / 9);
@@ -293,7 +317,8 @@ function tituloPadrao(arquivo: string, plano: PlanoFolha, duracaoS: number): str
   const s = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
   const trecho = plano.inicioS > 0 || plano.fimS < duracaoS - 0.01 ? `  ${formatarTempo(plano.inicioS, true)}-${formatarTempo(plano.fimS, true)}` : '';
   const grade = plano.grade ? `  GRADE ${plano.grade.rotulosColunas[0]}-${plano.grade.rotulosColunas.at(-1)} × 1-${plano.grade.linhas}` : '';
-  return `${basename(arquivo)}  ${s(Number(duracaoS.toFixed(1)))} s${trecho}  a cada ${s(plano.intervaloS)} s${grade}`;
+  const passo = plano.intervaloS > 0 ? `a cada ${s(plano.intervaloS)} s` : `${plano.quadros.length} instantes`;
+  return `${basename(arquivo)}  ${s(Number(duracaoS.toFixed(1)))} s${plano.intervaloS > 0 ? trecho : ''}  ${passo}${grade}`;
 }
 
 /**
@@ -326,8 +351,12 @@ export async function gerarFolha(video: string, saida: string, opcoes: OpcoesFol
   const { largura: cw, altura: ch } = plano.celula;
 
   const I = plano.intervaloS;
-  // Primeiro quadro em ou depois de cada k·I (relativo ao início do trecho).
-  const selecao = `select='isnan(prev_selected_t)+gte(floor((t+0.0005)/${I})\\,floor((prev_selected_t+0.0005)/${I})+1)'`;
+  // Primeiro quadro em ou depois de cada k·I (relativo ao início do trecho);
+  // com instantes avulsos, o quadro que começa em [tᵢ, tᵢ + 1/fps).
+  const passo = 1 / (v.fps > 0 ? v.fps : 30);
+  const selecao = opcoes.instantes
+    ? `select='${plano.tempos.map((t) => `between(t\\,${(t - plano.inicioS - 0.0005).toFixed(4)}\\,${(t - plano.inicioS + passo - 0.001).toFixed(4)})`).join('+')}'`
+    : `select='isnan(prev_selected_t)+gte(floor((t+0.0005)/${I})\\,floor((prev_selected_t+0.0005)/${I})+1)'`;
   const cadeia = [selecao, 'sidedata=mode=delete'];
   if (v.hdr) cadeia.push(filtroTonemap(v, v.hdr));
   const matriz = !v.hdr && !v.cor.matriz && Math.min(v.largura, v.altura) >= 720 ? ':in_color_matrix=bt709' : '';
@@ -356,6 +385,7 @@ export async function gerarFolha(video: string, saida: string, opcoes: OpcoesFol
       });
     }
     const img = montarMosaico(plano, rgb, opcoes.titulo ?? tituloPadrao(video, plano, p.duracaoS));
+    opcoes.anotar?.(img, plano);
     await salvarPng(img, saida);
     const { tempos: _t, ...resto } = plano;
     return {

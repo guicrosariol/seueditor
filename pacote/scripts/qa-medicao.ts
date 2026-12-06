@@ -1,0 +1,363 @@
+// Medições do QA (T18): tudo o que precisa de processo (Chrome do motor e
+// ffmpeg/ffprobe). As regras ficam em `qa.ts` (puro).
+//
+// - Visual: a composição (`composicao/index.html`) é montada numa página de
+//   QA, fora da pasta da composição (`trabalho/qa/`, com `assets/` e `blocos/`
+//   ligados), do jeito que o HyperFrames monta: cada host recebe o `<template>`
+//   do `bloco.html` com as variáveis da instância. Os vídeos ficam sem `src`
+//   (só a transformação da câmera importa). Para cada quadro, a página mostra
+//   os clipes do intervalo, posiciona as timelines (com o adianto de 0,5 ms do
+//   host) e devolve `SeuEditor.qa.caixas(t)` e a transformação do vídeo base.
+// - Fundo da legenda: luminância de quadros do vídeo base (ou do B-roll) em
+//   270×480, para o contraste.
+// - Áudio: PCM float do arquivo final (MP4 ou WAV), medido em TS, e o
+//   `ebur128` do ffmpeg para LUFS integrado e pico verdadeiro.
+// - MP4: ffprobe (streams e pacotes) e uma decodificação completa.
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ErroSeuEditor } from './erros.ts';
+import { abrirChrome, executarBinario } from './motor.ts';
+import type { CaixaMedida, InstanciaMedida, MedicaoVisual, QuadroMedido } from './qa.ts';
+
+export const FPS_QA = 30;
+export const LARGURA_FUNDO = 270;
+export const ALTURA_FUNDO = 480;
+
+// ------------------------------------------------------------ página de QA
+
+const SCRIPT_PAGINA = `
+(function () {
+  var erros = [];
+  window.addEventListener('error', function (e) { erros.push(String(e.message || e)); });
+  var blocos = JSON.parse(document.getElementById('qa-blocos').textContent);
+  var hosts = [];
+  var clipes = [];
+  window.__qaMontar = function () {
+    var main = document.getElementById('main');
+    Array.prototype.slice.call(main.querySelectorAll('[data-composition-src]')).forEach(function (host) {
+      var id = host.id;
+      var src = host.getAttribute('data-composition-src');
+      var texto = blocos[src];
+      if (texto == null) { erros.push('bloco ausente: ' + src); return; }
+      var tpl = document.createElement('template');
+      tpl.innerHTML = texto;
+      var interno = tpl.content.querySelector('template');
+      var conteudo = interno ? interno.content : tpl.content;
+      host.id = id + '--qa-host';
+      host.removeAttribute('data-composition-id');
+      host.style.position = 'absolute';
+      host.style.left = '0px';
+      host.style.top = '0px';
+      host.style.width = '1080px';
+      host.style.height = '1920px';
+      var vals = {};
+      try { vals = JSON.parse(host.getAttribute('data-variable-values') || '{}'); } catch (e) { erros.push('variáveis inválidas: ' + id); }
+      var scripts = [];
+      Array.prototype.forEach.call(conteudo.childNodes, function (n) {
+        if (n.nodeName === 'SCRIPT') scripts.push(n.textContent);
+        else host.appendChild(document.importNode(n, true));
+      });
+      window.__hyperframes = { getVariables: function () { return vals; } };
+      scripts.forEach(function (c) {
+        var s = document.createElement('script');
+        s.textContent = c;
+        host.appendChild(s);
+      });
+      var ini = parseFloat(host.getAttribute('data-start'));
+      var dur = parseFloat(host.getAttribute('data-duration'));
+      var raiz = document.getElementById(id);
+      hosts.push({ id: id, ini: ini, fim: ini + dur });
+    });
+    hosts.sort(function (a, b) { return a.ini - b.ini; });
+    Array.prototype.slice.call(main.querySelectorAll('.clip')).forEach(function (el) {
+      var ini = parseFloat(el.getAttribute('data-start'));
+      var dur = parseFloat(el.getAttribute('data-duration'));
+      if (isFinite(ini) && isFinite(dur)) clipes.push({ el: el, ini: ini, fim: ini + dur, vis: true });
+    });
+    return erros.slice();
+  };
+  window.__qaInstancias = function () {
+    var main = document.getElementById('main');
+    var out = [];
+    Array.prototype.slice.call(main.querySelectorAll('.clip')).forEach(function (el) {
+      var ini = parseFloat(el.getAttribute('data-start'));
+      var dur = parseFloat(el.getAttribute('data-duration'));
+      var id = el.id.replace(/--qa-host$/, '');
+      var raiz = el.getAttribute('data-composition-src') ? document.getElementById(id) : null;
+      var tipo = el.getAttribute('data-composition-src') ? 'bloco' : el.getAttribute('data-seueditor-extra') ? 'extra' : el.getAttribute('data-seueditor-pessoa') ? 'recorte' : el.tagName.toLowerCase();
+      out.push({
+        id: id,
+        tipo: tipo,
+        bloco: raiz ? raiz.getAttribute('data-seueditor-bloco') : el.getAttribute('data-seueditor-extra'),
+        inicio: ini,
+        fim: ini + dur,
+        z: parseFloat(getComputedStyle(el).zIndex) || 0,
+        fallback: raiz ? raiz.getAttribute('data-seueditor-fallback') : null,
+      });
+    });
+    return out;
+  };
+  window.__qaTokens = function () {
+    var cs = getComputedStyle(document.documentElement);
+    var nomes = ['--cor-texto', '--cor-acento', '--legenda-cor-inativa', '--legenda-cor-ativa', '--legenda-contorno-largura', '--legenda-contorno-cor',
+      '--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita'];
+    var out = {};
+    nomes.forEach(function (n) { out[n] = cs.getPropertyValue(n).trim(); });
+    return out;
+  };
+  window.__qaErros = function () { return erros.slice(); };
+  window.__qaMedir = function (q0, q1, fps) {
+    var base = document.getElementById('base');
+    var papeis = [];
+    var insts = [];
+    var out = [];
+    for (var q = q0; q < q1; q++) {
+      var t = q / fps;
+      for (var i = 0; i < clipes.length; i++) {
+        var c = clipes[i];
+        var vis = t >= c.ini - 1e-6 && t < c.fim - 1e-6;
+        if (vis !== c.vis) { c.el.style.display = vis ? '' : 'none'; c.vis = vis; }
+      }
+      var tls = window.__timelines || {};
+      if (tls.main) tls.main.seek(t, false);
+      for (var k = 0; k < hosts.length; k++) {
+        var h = hosts[k];
+        var tl = tls[h.id];
+        if (tl && t >= h.ini - 1e-6) tl.seek(t - h.ini, false);
+      }
+      var cx = window.SeuEditor.qa.caixas(t).map(function (b) {
+        return [b.instancia, b.bloco, b.papel, Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.w * 10) / 10, Math.round(b.h * 10) / 10, Math.round(b.opacidade * 100) / 100];
+      });
+      // Tinta da legenda: a união das linhas de texto (sem a folga da caixa), para a regra do rosto.
+      var raizRect = document.getElementById('main').getBoundingClientRect();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-qa-caixa="legenda"]'), function (el) {
+        var o = 1;
+        for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+          var cs = getComputedStyle(e);
+          if (cs.display === 'none') { o = 0; break; }
+          o *= parseFloat(cs.opacity);
+        }
+        if (o < 0.05) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        Array.prototype.forEach.call(el.querySelectorAll('.linha'), function (l) {
+          var r = l.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) return;
+          x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+        });
+        if (x1 <= x0) return;
+        var inst = el.closest('[data-composition-id]');
+        cx.push([inst ? inst.getAttribute('data-composition-id') : null, 'legenda-palavra-ativa', 'legenda-texto',
+          Math.round((x0 - raizRect.left) * 10) / 10, Math.round((y0 - raizRect.top) * 10) / 10, Math.round((x1 - x0) * 10) / 10, Math.round((y1 - y0) * 10) / 10, Math.round(o * 100) / 100]);
+      });
+      var cam = null;
+      if (base) {
+        var tr = getComputedStyle(base).transform;
+        if (tr && tr !== 'none') {
+          var m = new DOMMatrix(tr);
+          if (Math.abs(m.a - 1) > 1e-4 || Math.abs(m.e) > 0.05 || Math.abs(m.f) > 0.05) cam = [Math.round(m.a * 10000) / 10000, Math.round(m.e * 10) / 10, Math.round(m.f * 10) / 10];
+        }
+      }
+      out.push([q, cx, cam]);
+    }
+    return out;
+  };
+})();
+`;
+
+/** Extrai o JSON de um `<script type="application/json" id="...">` do index. */
+export function jsonDoIndex<T>(html: string, id: string): T | null {
+  const m = new RegExp(`<script type="application/json" id="${id}">([\\s\\S]*?)</script>`).exec(html);
+  if (!m) return null;
+  try {
+    return JSON.parse(m[1]!) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Monta a página de QA em `pastaQa` a partir de `comp/index.html`. */
+export function montarPaginaQa(comp: string, pastaQa: string): string {
+  const index = readFileSync(join(comp, 'index.html'), 'utf8');
+  rmSync(pastaQa, { recursive: true, force: true });
+  mkdirSync(pastaQa, { recursive: true });
+  for (const d of ['assets', 'blocos']) if (existsSync(join(comp, d))) symlinkSync(join(comp, d), join(pastaQa, d));
+  const srcs = [...new Set([...index.matchAll(/data-composition-src="([^"]+)"/g)].map((m) => m[1]!))];
+  const blocos: Record<string, string> = {};
+  for (const s of srcs) {
+    const arq = join(comp, s);
+    if (existsSync(arq)) blocos[s] = readFileSync(arq, 'utf8');
+  }
+  // Vídeo e áudio sem src: a página não decodifica mídia (só a câmera importa).
+  let html = index.replace(/<(video|audio)([^>]*?)\ssrc="[^"]*"/g, '<$1$2 data-qa-src=""');
+  const json = JSON.stringify(blocos).replace(/</g, '\\u003c');
+  html = html.replace('</body>', `<script type="application/json" id="qa-blocos">${json}</script>\n<script>${SCRIPT_PAGINA}</script>\n</body>`);
+  const arquivo = join(pastaQa, 'qa.html');
+  writeFileSync(arquivo, html);
+  return arquivo;
+}
+
+/**
+ * Mede as caixas de QA da composição quadro a quadro (passo = 1 quadro por
+ * padrão) no Chrome do motor. A rede fica cortada (`--host-resolver-rules`).
+ */
+export async function medirComposicao(comp: string, pastaQa: string, opcoes: { quadros: number; passo?: number }): Promise<MedicaoVisual> {
+  const t0 = performance.now();
+  const passo = Math.max(1, Math.round(opcoes.passo ?? 1));
+  const pagina = montarPaginaQa(comp, pastaQa);
+  const nav = await abrirChrome({ args: ['--allow-file-access-from-files', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+  try {
+    const p = await nav.newPage();
+    await p.goto(pathToFileURL(pagina).href, { waitUntil: 'load', timeout: 60_000 });
+    await p.evaluate('window.__qaMontar()');
+    await p.evaluate('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 400)))');
+    const instancias = await p.evaluate<InstanciaMedida[]>('window.__qaInstancias()');
+    const tokens = await p.evaluate<Record<string, string>>('window.__qaTokens()');
+    const avisosBlocos = await p.evaluate<MedicaoVisual['avisosBlocos']>('window.SeuEditor.qa.avisos()');
+    const quadros: QuadroMedido[] = [];
+    const lote = 240;
+    for (let q0 = 0; q0 < opcoes.quadros; q0 += lote) {
+      const q1 = Math.min(opcoes.quadros, q0 + lote);
+      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number][], [number, number, number] | null][]>(
+        `window.__qaMedir(${q0}, ${q1}, ${FPS_QA})`,
+      );
+      for (const [q, cx, cam] of bruto) {
+        if ((q - 0) % passo !== 0) continue;
+        const caixas: CaixaMedida[] = cx.map(([instancia, bloco, papel, x, y, w, h, opacidade]) => ({ instancia, bloco, papel, x, y, w, h, opacidade }));
+        quadros.push({ q, caixas, camera: cam ? { escala: cam[0], x: cam[1], y: cam[2] } : null });
+      }
+    }
+    const erros = await p.evaluate<string[]>('window.__qaErros()');
+    return { quadros, passo, instancias, avisosBlocos, tokens, erros, tempoS: (performance.now() - t0) / 1000 };
+  } catch (erro) {
+    if (erro instanceof ErroSeuEditor) throw erro;
+    throw new ErroSeuEditor('falha-medicao-visual', `Não consegui medir a composição no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {
+      dica: 'Rode `seueditor compor` de novo; se repetir, rode `seueditor motor verificar`.',
+    });
+  } finally {
+    await nav.close();
+  }
+}
+
+// ------------------------------------------------------------ fundo da legenda
+
+/**
+ * Luminância (cinza 0–255, 270×480) dos quadros pedidos de um vídeo, na
+ * ordem crescente de quadro. Devolve um mapa quadro → imagem.
+ */
+export async function quadrosCinza(video: string, quadros: number[]): Promise<Map<number, Uint8Array>> {
+  const lista = [...new Set(quadros.filter((q) => q >= 0))].sort((a, b) => a - b);
+  const mapa = new Map<number, Uint8Array>();
+  // A expressão do `select` tem limite de tamanho no ffmpeg: lotes de 40 quadros.
+  for (let i = 0; i < lista.length; i += 40) await lerLote(video, lista.slice(i, i + 40), mapa);
+  return mapa;
+}
+
+async function lerLote(video: string, lista: number[], mapa: Map<number, Uint8Array>): Promise<void> {
+  const tmp = mkdtempSync(join(tmpdir(), 'seueditor-qa-'));
+  try {
+    const bruto = join(tmp, 'cinza.raw');
+    const sel = lista.map((q) => `eq(n\\,${q})`).join('+');
+    const r = await executarBinario(
+      'ffmpeg',
+      ['-hide_banner', '-nostdin', '-y', '-v', 'error', '-i', video, '-map', '0:v:0', '-vf', `select='${sel}',scale=${LARGURA_FUNDO}:${ALTURA_FUNDO}:flags=area,format=gray`, '-fps_mode', 'passthrough', '-f', 'rawvideo', bruto],
+      { timeoutMs: 300_000 },
+    );
+    if (r.codigo !== 0 || !existsSync(bruto)) {
+      throw new ErroSeuEditor('falha-medicao-fundo', `Não consegui ler os quadros de ${video}.`, { detalhes: { ffmpeg: r.stderr.slice(-1500) } });
+    }
+    const buf = readFileSync(bruto);
+    const tam = LARGURA_FUNDO * ALTURA_FUNDO;
+    lista.forEach((q, i) => {
+      if ((i + 1) * tam <= buf.length) mapa.set(q, new Uint8Array(buf.subarray(i * tam, (i + 1) * tam)));
+    });
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// ------------------------------------------------------------ áudio
+
+export type AudioDecodificado = { taxa: number; canais: number; amostras: Float32Array; erros: string };
+
+/** Decodifica o primeiro áudio em PCM float estéreo 48 kHz (intercalado). */
+export async function decodificarAudio(arquivo: string): Promise<AudioDecodificado> {
+  const tmp = mkdtempSync(join(tmpdir(), 'seueditor-qa-'));
+  try {
+    const bruto = join(tmp, 'audio.f32');
+    const r = await executarBinario('ffmpeg', ['-hide_banner', '-nostdin', '-y', '-v', 'error', '-i', arquivo, '-map', '0:a:0', '-ac', '2', '-ar', '48000', '-f', 'f32le', bruto], { timeoutMs: 300_000 });
+    if (r.codigo !== 0 || !existsSync(bruto)) {
+      throw new ErroSeuEditor('falha-medicao-audio', `Não consegui decodificar o áudio de ${arquivo}.`, { detalhes: { ffmpeg: r.stderr.slice(-1500) } });
+    }
+    const b = readFileSync(bruto);
+    const amostras = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength - (b.byteLength % 4)));
+    return { taxa: 48000, canais: 2, amostras, erros: r.stderr.trim() };
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** LUFS integrado e pico verdadeiro (ebur128 do ffmpeg). */
+export async function medirLoudness(arquivo: string): Promise<{ lufs: number; picoDbtp: number } | null> {
+  const l = await executarBinario('ffmpeg', ['-nostdin', '-hide_banner', '-i', arquivo, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'], { timeoutMs: 300_000 });
+  const mi = /Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+) LUFS/.exec(l.stderr);
+  const mp = /True peak:\s*\n\s*Peak:\s*(-?[\d.]+|-inf) dBFS/.exec(l.stderr);
+  if (!mi) return null;
+  return { lufs: Number(mi[1]), picoDbtp: mp ? (mp[1] === '-inf' ? -Infinity : Number(mp[1])) : NaN };
+}
+
+// ------------------------------------------------------------ MP4
+
+export type SondagemMp4 = {
+  video: { codec: string; fpsNominal: string; fpsMedio: string; duracaoS: number; quadros: number } | null;
+  audio: { codec: string; taxa: number; canais: number; duracaoS: number } | null;
+  /** Intervalos entre pacotes de vídeo (s), distintos, arredondados a 0,1 ms. */
+  intervalos: number[];
+  pacotes: number;
+  decodificacao: { ok: boolean; erros: string };
+};
+
+export async function sondarMp4(arquivo: string): Promise<SondagemMp4> {
+  const r = await executarBinario('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', arquivo], { timeoutMs: 60_000 });
+  let j: { streams?: Record<string, string | number>[] } = {};
+  try {
+    j = JSON.parse(r.stdout);
+  } catch {
+    j = {};
+  }
+  const v = j.streams?.find((s) => s.codec_type === 'video');
+  const a = j.streams?.find((s) => s.codec_type === 'audio');
+  const p = await executarBinario('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', arquivo], { timeoutMs: 120_000 });
+  const pts = p.stdout
+    .split('\n')
+    .map((x) => x.trim().replace(/,$/, ''))
+    .filter((x) => x !== '' && x !== 'N/A')
+    .map(Number)
+    .filter((x) => Number.isFinite(x))
+    .sort((x, y) => x - y);
+  const intervalos = new Set<number>();
+  for (let i = 1; i < pts.length; i++) intervalos.add(Math.round((pts[i]! - pts[i - 1]!) * 10000) / 10000);
+  const d = await executarBinario('ffmpeg', ['-hide_banner', '-nostdin', '-v', 'error', '-i', arquivo, '-map', '0', '-f', 'null', '-'], { timeoutMs: 600_000 });
+  return {
+    video: v
+      ? { codec: String(v.codec_name ?? ''), fpsNominal: String(v.r_frame_rate ?? ''), fpsMedio: String(v.avg_frame_rate ?? ''), duracaoS: Number(v.duration ?? NaN), quadros: Number(v.nb_frames ?? pts.length) }
+      : null,
+    audio: a ? { codec: String(a.codec_name ?? ''), taxa: Number(a.sample_rate ?? 0), canais: Number(a.channels ?? 0), duracaoS: Number(a.duration ?? NaN) } : null,
+    intervalos: [...intervalos].sort((x, y) => x - y),
+    pacotes: pts.length,
+    decodificacao: { ok: d.codigo === 0 && !d.stderr.trim(), erros: d.stderr.trim().slice(-1500) },
+  };
+}
+
+/** Versões `prontos/<projeto>-vN.mp4` (para escolher a última). */
+export function finaisDoProjeto(prontos: string, projeto: string): { versao: number; arquivo: string }[] {
+  if (!existsSync(prontos)) return [];
+  const re = new RegExp(`^${projeto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-v([1-9][0-9]*)\\.mp4$`);
+  return readdirSync(prontos)
+    .map((f) => ({ m: re.exec(f), f }))
+    .filter((x) => x.m)
+    .map((x) => ({ versao: Number(x.m![1]), arquivo: join(prontos, x.f) }))
+    .sort((a, b) => a.versao - b.versao);
+}

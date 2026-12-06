@@ -38,9 +38,9 @@
     },
     {
       "id": "e06-ia-faz", "tipo_momento": "gancho", "inicio": 18.0, "fim": 20.4,
-      "bloco": "texto-atras-pessoa", "nivel": 1, "zona": null,
-      "parametros": { "texto": "A IA FAZ", "cor": "acento" },
-      "fala": "E hoje, a IA faz. Quer ver?", "nota": "Texto atrás da pessoa (máscara): virada do vídeo."
+      "bloco": "enfase-palavra", "nivel": 1, "zona": null,
+      "parametros": { "palavra": "A IA FAZ", "apoio": "e hoje" },
+      "fala": "E hoje, a IA faz. Quer ver?", "nota": "Virada do vídeo. Era texto-atrás-da-pessoa até o T18: com o rosto baixo no quadro, o título ocupa até a cabeça e a legenda não tinha lugar fora da boca e dos olhos (aviso legenda-sem-posicao-livre); caía na camiseta branca, com contraste 1,18:1 (QA do T18)."
     },
     {
       "id": "e07-aurora", "tipo_momento": "lista_passos", "inicio": 28.3, "fim": 34.1,
