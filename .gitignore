@@ -8,7 +8,8 @@ dist/
 testes/saidas/
 # saídas de ferramentas (binários compilados, fontes baixadas)
 ferramentas/saida/
-# whisper-cli compilado (vem de ferramentas/saida; o gerador do ZIP copia para cá)
+# whisper-cli compilado para testes locais do instalador. O gerador do ZIP (T22) não
+# usa esta pasta: põe no ZIP, em instalador/bin/, o binário de ferramentas/saida/.
 pacote/instalador/bin/
 # áudio do acervo (T12, ~73 MB): fica no disco e entra no ZIP; manifesto e SHA-256 em pacote/som/LICENCAS.md
 pacote/som/faixas/

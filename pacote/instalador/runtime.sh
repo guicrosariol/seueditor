@@ -21,6 +21,8 @@
 #                                               Chrome headless da versão fixada pelo HyperFrames
 #   runtime/mediapipe/node_modules/@mediapipe/tasks-vision   MediaPipe Tasks Vision (WASM; registry.npmjs.org, npm ci)
 #   runtime/mediapipe/modelos/*.task|*.tflite    modelos de rosto e máscara (storage.googleapis.com/mediapipe-models)
+#                                               (vêm no ZIP em instalador/mediapipe/modelos/; o download
+#                                               só acontece se a cópia embutida faltar ou não bater o SHA-256)
 #
 # Variáveis opcionais:
 #   SEUEDITOR_WHISPER_CLI  caminho do whisper-cli a copiar (padrão: bin/whisper-cli ao lado deste script)
@@ -368,6 +370,7 @@ MP_PKG="$AQUI/mediapipe/package.json"
 [ -f "$MP_LOCK" ] && [ -f "$MP_PKG" ] || falhar "faltam os arquivos do MediaPipe no pacote ($AQUI/mediapipe)."
 MP_ID="$MEDIAPIPE_VERSAO $(sha256 "$MP_LOCK") $MODELO_ROSTO_SHA256 $MODELO_MASCARA_SHA256 $MODELO_DETECTOR_SHA256"
 MP_TV="$MP_DIR/node_modules/@mediapipe/tasks-vision"
+MP_EMBUTIDOS="$AQUI/mediapipe/modelos"
 mp_ok() {
   [ -f "$MP_TV/vision_bundle.mjs" ] && [ -f "$MP_TV/wasm/vision_wasm_internal.wasm" ] &&
     [ "$("$NODE_BIN" -p "require('$MP_TV/package.json').version" 2>/dev/null)" = "$MEDIAPIPE_VERSAO" ] &&
@@ -389,6 +392,14 @@ else
       --registry=https://registry.npmjs.org/ --cache="$BAIXANDO/npm-cache" ) ||
     falhar "o npm não conseguiu instalar o MediaPipe." \
       "Confira a internet e o espaço em disco e rode a instalação de novo."
+  # Os modelos vêm no ZIP (T22), em instalador/mediapipe/modelos/. A cópia
+  # embutida só é aproveitada se o SHA-256 bater; senão, baixa como antes.
+  for m in "$MODELO_ROSTO_NOME:$MODELO_ROSTO_SHA256" "$MODELO_MASCARA_NOME:$MODELO_MASCARA_SHA256" "$MODELO_DETECTOR_NOME:$MODELO_DETECTOR_SHA256"; do
+    m_nome=${m%%:*}; m_sha=${m#*:}
+    if [ -f "$MP_EMBUTIDOS/$m_nome" ] && [ "$(sha256 "$MP_EMBUTIDOS/$m_nome")" = "$m_sha" ]; then
+      cp "$MP_EMBUTIDOS/$m_nome" "$BAIXANDO/$m_nome" && msg "  $m_nome: veio no pacote."
+    fi
+  done
   baixar "$MODELO_ROSTO_URL" "$BAIXANDO/$MODELO_ROSTO_NOME" "$MODELO_ROSTO_SHA256"
   baixar "$MODELO_MASCARA_URL" "$BAIXANDO/$MODELO_MASCARA_NOME" "$MODELO_MASCARA_SHA256"
   baixar "$MODELO_DETECTOR_URL" "$BAIXANDO/$MODELO_DETECTOR_NOME" "$MODELO_DETECTOR_SHA256"
