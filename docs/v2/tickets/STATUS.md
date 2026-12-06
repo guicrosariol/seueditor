@@ -6,7 +6,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 | Ticket | Estado | Depende de | Ponto que precisa de você | Notas |
 | --- | --- | --- | --- | --- |
-| [V01](V01-banco-de-referencias.md) Banco de referências | em andamento | T24 (v1 pronta) | **aprovar** o índice de técnicas | |
+| [V01](V01-banco-de-referencias.md) Banco de referências | aguardando você | T24 (v1 pronta) | **aprovar** o índice de técnicas e as 3 famílias novas | Banco por estilo em `docs/v2/referencias/` (README com índice por estilo, assinaturas, índice de técnicas e prioridade; fichas R1–R5; `_modelo.md`). Ferramenta `ferramentas/referencia.ts` (folhas, cortes, loudness, espectrograma, transientes; subcomando `indice`). 175 eventos, 173 classificados (99%). Famílias: R1 Tech/Mono, R2 Editorial, R3 Pop/Cor, R4 Recorte cinemático, R5 Vitrine de efeitos (as 3 últimas são proposta). Distância medida: referências ~51 eventos/min contra ~17 da v1; loudness igual. |
 | [V02](V02-estilo-editorial.md) Estilo-base Editorial | pendente | V01 | **aprovar** a vitrine | |
 | [V03](V03-estilo-tech-mono.md) Estilo-base Tech/Mono | pendente | V01 | **aprovar** a vitrine | |
 | [V04](V04-curadoria-registry.md) Curadoria do registry do HyperFrames | pendente | V01, V02 | **aprovar** a vitrine | |
@@ -23,6 +23,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-06 — V01 — aguardando você: banco de referências por estilo pronto; aprovar a prioridade das técnicas e as famílias Pop/Cor, Recorte cinemático e Vitrine de efeitos.
 - 2026-12-06 — v2 — o dono aprovou DV1–DV6 (DV4 com limite de render; DV5 começa em `padrao`); T23 e T25 da v1 ficam para depois. V01 começou.
 - 2026-12-06 — V01 — o dono esclareceu: os 5 Reels são estilos de edição diferentes e o produto terá vários estilos; mais referências virão. O banco passa a ser organizado por estilo (um arquivo por referência em `docs/v2/referencias/`) e o índice separa técnicas transversais das específicas de um estilo.
 - 2026-12-05 — v2 — planejamento e tickets V01–V14 criados a partir da análise de 5 Reels de referência; as decisões DV1–DV6 aguardam o aval do dono.
