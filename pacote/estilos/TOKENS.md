@@ -68,6 +68,8 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--safe-esquerda` | `tokens.safe_area.esquerda` | |
 | `--safe-direita` | `tokens.safe_area.direita` | Coluna de botões (curtir, comentar...). |
 | `--textura` | `tokens.textura` | `nenhuma` ou `grao-sutil` (identificador). |
+| `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
+| `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 
 ### Movimento
 

@@ -88,6 +88,19 @@
           "max_chars": 16,
           "padrao": "",
           "exemplo": "DINHEIRO"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto branco ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) abraçando o título. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
         }
       },
       "sfx": [
@@ -127,7 +140,12 @@
         "--stagger",
         "--legenda-tamanho",
         "--legenda-linha-base",
-        "--legenda-max-linhas"
+        "--legenda-max-linhas",
+        "--reforco-texto-cor",
+        "--reforco-texto-opacidade",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-fundo"
       ],
       "caminho": "blocos/gancho-cinetico",
       "origem": {
@@ -169,6 +187,19 @@
           "max_chars": 26,
           "padrao": "",
           "exemplo": "e quase ninguém usa"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto branco ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás da palavra e do apoio. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
         }
       },
       "sfx": [
@@ -207,7 +238,12 @@
         "--duracao-enfase",
         "--legenda-tamanho",
         "--legenda-linha-base",
-        "--legenda-max-linhas"
+        "--legenda-max-linhas",
+        "--reforco-texto-cor",
+        "--reforco-texto-opacidade",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-fundo"
       ],
       "caminho": "blocos/enfase-palavra",
       "origem": {
@@ -878,6 +914,19 @@
           ],
           "padrao": "texto",
           "exemplo": "texto"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo e escolhe. tarja: o escurecimento atrás do título fica mais forte (0,82 em vez de 0,58). nenhum: o escurecimento normal.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
         }
       },
       "sfx": [
@@ -904,7 +953,9 @@
         "--easing-entrada",
         "--easing-saida",
         "--duracao-entrada",
-        "--duracao-saida"
+        "--duracao-saida",
+        "--reforco-texto-cor",
+        "--reforco-texto-opacidade"
       ],
       "caminho": "blocos/texto-atras-pessoa",
       "origem": {

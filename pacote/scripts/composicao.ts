@@ -38,7 +38,19 @@ import {
 } from './decupagem.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { variaveisCss } from './estilo.ts';
-import { configDoEstilo, palavrasDaTimeline, planejarLegenda, quebrasDaTimeline, rostoDaEdicaoEm, type BlocoAtivo, type ContrasteLegenda, type FundoLegenda, type PlanoLegenda } from './legenda.ts';
+import {
+  configDoEstilo,
+  FOLGA_CONTRASTE,
+  palavrasDaTimeline,
+  planejarLegenda,
+  quebrasDaTimeline,
+  rostoDaEdicaoEm,
+  type BlocoAtivo,
+  type BlocoTexto,
+  type ContrasteLegenda,
+  type FundoLegenda,
+  type PlanoLegenda,
+} from './legenda.ts';
 import {
   ADIANTO_S,
   FPS,
@@ -56,7 +68,7 @@ import {
 } from './montagem.ts';
 import { executarBinario, executarHyperframes } from './motor.ts';
 import { pastaSeuEditor } from './pastas.ts';
-import { LIMIARES_QA, luminanciaHex } from './qa.ts';
+import { cinzaDeHex, corHex, LIMIARES_QA, luminanciaComVeu, luminanciaHex, percentilCinza, razaoContraste } from './qa.ts';
 import { amostrarCinza, quadrosCinza } from './qa-medicao.ts';
 import { caminhoNormalizado, lerProjeto, type Clipe, type Projeto } from './projeto.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
@@ -398,6 +410,65 @@ export const PASSO_FUNDO_LEGENDA = 5;
 export const DIMS_FUNDO_LEGENDA = { largura: 135, altura: 240 } as const;
 const ARQUIVO_FUNDO = 'fundo-legenda.cinza';
 
+// ------------------------------------------------------------ blocos de texto
+
+/**
+ * Blocos de texto sem fundo próprio e o parâmetro com o texto que eles mostram (em geral, o
+ * que está sendo dito). Usados para a legenda sumir quando o bloco repete a fala e para o
+ * reforço de legibilidade (`fundo`). Cards, listas, antes/depois, callout e CTA têm fundo
+ * próprio e não repetem a fala palavra por palavra.
+ */
+export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
+  'enfase-palavra': 'palavra',
+  'gancho-cinetico': 'texto',
+  'texto-atras-pessoa': 'texto',
+};
+
+/** Véu que o bloco já põe atrás do texto sem reforço (opacidade): o escurecimento do texto atrás da pessoa (0,58 ou 0,42 no fallback, ×0,75 na base da tinta). */
+function veuProprio(bloco: string | null, rastreamentoOk: boolean): number {
+  if (bloco === 'texto-atras-pessoa') return (rastreamentoOk ? 0.58 : 0.42) * 0.75;
+  return 0;
+}
+
+/**
+ * Blocos de texto da edição para a legenda (`planejarLegenda({ blocosTexto })`): os de
+ * `TEXTO_DO_BLOCO` com o texto deles, e qualquer evento com `legenda` no plano.
+ */
+export function blocosTextoDoPlano(eventos: readonly Pick<EventoResolvido, 'id' | 'bloco' | 'quadros' | 'parametros' | 'legenda'>[]): BlocoTexto[] {
+  const out: BlocoTexto[] = [];
+  for (const e of eventos) {
+    const param = e.bloco ? TEXTO_DO_BLOCO[e.bloco] : undefined;
+    const texto = param && typeof e.parametros[param] === 'string' ? (e.parametros[param] as string) : null;
+    if (texto === null && (e.legenda ?? 'auto') === 'auto') continue;
+    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo: e.legenda ?? 'auto' });
+  }
+  return out;
+}
+
+export type DecisaoReforco = { contraste: number | null; fundo: 'tarja' | 'nenhum' };
+
+/**
+ * Reforço automático (`fundo: "auto"`): o pior contraste estimado do texto (cor `luminanciaTexto`)
+ * com o fundo sob `caixa` nos quadros amostrados (percentil 90, como o QA), já com o véu próprio
+ * do bloco. Abaixo do mínimo do QA × a folga da legenda, liga a tarja.
+ */
+export function decidirReforco(
+  imagens: readonly Uint8Array[],
+  dims: { largura: number; altura: number },
+  caixa: Caixa,
+  opcoes: { luminanciaTexto: number; veu: number; cinzaVeu: number; minimo?: number },
+): DecisaoReforco {
+  let pior: number | null = null;
+  for (const img of imagens) {
+    const v = percentilCinza(img, dims.largura, dims.altura, caixa);
+    if (v === null) continue;
+    const c = razaoContraste(opcoes.luminanciaTexto, luminanciaComVeu(v, opcoes.veu, opcoes.cinzaVeu));
+    if (pior === null || c < pior) pior = c;
+  }
+  const alvo = (opcoes.minimo ?? LIMIARES_QA.contrasteMinBlocoTexto) * FOLGA_CONTRASTE;
+  return { contraste: pior === null ? null : Math.round(pior * 100) / 100, fundo: pior !== null && pior < alvo ? 'tarja' : 'nenhum' };
+}
+
 /** Valor de um token CSS, seguindo `var(--outro)`. */
 function resolverToken(tk: Tokens, nome: string): string | null {
   let v = tk.get(nome) ?? null;
@@ -623,7 +694,9 @@ export type DadosCompor = {
   perfil: string | null;
   audio: { origem: 'audio-final' | 'timeline'; arquivo: string };
   instancias: InstanciaMontada[];
-  legenda: { frases: number; desvios: number; semSaida: number; avisos: PlanoLegenda['avisos'] } | null;
+  legenda: { frases: number; desvios: number; semSaida: number; ocultas: NonNullable<PlanoLegenda['ocultas']>; avisos: PlanoLegenda['avisos'] } | null;
+  /** Reforço de legibilidade decidido para os blocos de texto com `fundo: "auto"`. */
+  reforcos?: { evento: string; bloco: string; contrasteEstimado: number | null; fundo: 'tarja' | 'nenhum' }[];
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
   lint: { ok: boolean; erros: number; avisos: number; achados: { codigo: string; severidade: string; mensagem: string }[] } | null;
   tempos: { totalS: number; baseS: number; audioS: number; pessoaS: number; lintS: number };
@@ -712,6 +785,38 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     manifesto.base = { chave: chaveBase, arquivo: 'assets/base.mp4' };
     gravarJson(arqManifesto, manifesto);
   }
+  // Fundo do vídeo (quadros do base em cinza), medido uma vez: legenda e reforço dos blocos de texto.
+  let fundoMedido: Promise<FundoLegenda> | null = null;
+  const obterFundo = () => {
+    if (!fundoMedido) {
+      progresso('Medindo o fundo do vídeo (legenda e blocos de texto)...');
+      fundoMedido = fundoDaLegenda(pasta, { arquivo: arqBase, chave: chaveBase }, plano, quadros, manifesto, arqManifesto);
+    }
+    return fundoMedido;
+  };
+
+  // Reforço de legibilidade dos blocos de texto sem fundo próprio (`fundo: "auto"` → tarja ou nenhum).
+  const reforcos: NonNullable<DadosCompor['reforcos']> = [];
+  for (const e of plano.eventos) {
+    if (!e.bloco || !TEXTO_DO_BLOCO[e.bloco] || !e.def?.parametros.fundo) continue;
+    const pedido = typeof e.parametros.fundo === 'string' ? e.parametros.fundo : 'auto';
+    if (pedido !== 'auto') continue;
+    const ok = avaliacoes.get(e.id)?.ok ?? true;
+    const caixa = e.bloco === 'texto-atras-pessoa' ? caixaDoBloco(e, tk, rosto, ok) : zonaPx(e.zonaFinal, tk);
+    let decisao: DecisaoReforco = { contraste: null, fundo: 'nenhum' };
+    if (caixa && caixa.w > 0 && caixa.h > 0) {
+      const fundo = await obterFundo();
+      const corTexto = e.bloco === 'texto-atras-pessoa' && e.parametros.cor === 'acento' ? '--cor-acento' : '--cor-texto';
+      decisao = decidirReforco(fundo.amostras(e.quadros[0], e.quadros[1]), fundo, caixa, {
+        luminanciaTexto: luminanciaHex(resolverToken(tk, corTexto) ?? '#FFFFFF'),
+        veu: veuProprio(e.bloco, ok),
+        cinzaVeu: cinzaDeHex(corHex(resolverToken(tk, '--reforco-texto-cor')) ?? corHex(resolverToken(tk, '--cor-fundo')) ?? '#0A0A0F'),
+      });
+    }
+    e.parametros = { ...e.parametros, fundo: decisao.fundo };
+    reforcos.push({ evento: e.id, bloco: e.bloco, contrasteEstimado: decisao.contraste, fundo: decisao.fundo });
+  }
+
   // Legenda, desviando dos blocos e do rosto (com o zoom do punch-in).
   let planoLegenda: PlanoLegenda | null = null;
   if (plano.legenda) {
@@ -742,8 +847,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     if (plano.legendaLinhaBasePct !== null) {
       config.linhaBase = plano.legendaLinhaBasePct / 100;
     } else {
-      progresso('Medindo o fundo da legenda...');
-      const fundo = await fundoDaLegenda(pasta, { arquivo: arqBase, chave: chaveBase }, plano, quadros, manifesto, arqManifesto);
+      const fundo = await obterFundo();
       const contornoPx = parseFloat(resolverToken(tk, '--legenda-contorno-largura') ?? '0') || 0;
       contraste = {
         fundo,
@@ -759,6 +863,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       blocos,
       quebras: quebrasDaTimeline(tl),
       contraste,
+      blocosTexto: blocosTextoDoPlano(plano.eventos),
     });
     for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
   }
@@ -981,9 +1086,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
             frases: planoLegenda.frases.length,
             desvios: planoLegenda.frases.filter((f) => f.motivo === 'desvio').length,
             semSaida: planoLegenda.frases.filter((f) => f.motivo === 'sem-saida').length,
+            ocultas: planoLegenda.ocultas ?? [],
             avisos: planoLegenda.avisos,
           }
         : null,
+      reforcos,
       reaproveitados: { base: reaproveitouBase, audio: reaproveitouAudio, pessoa: pessoaInfo },
       lint,
       tempos,

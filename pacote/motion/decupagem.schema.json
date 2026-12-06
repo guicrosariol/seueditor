@@ -71,6 +71,10 @@
           "description": "Zona do quadro; null = zona_padrao do bloco."
         },
         "nota": { "type": "string", "description": "Por que este bloco aqui (vai para o plano.md)." },
+        "legenda": {
+          "enum": ["auto", "manter", "ocultar"],
+          "description": "A legenda enquanto este evento está na tela. auto (padrão): some só se o bloco de texto repete a fala (enfase-palavra, gancho-cinetico, texto-atras-pessoa). manter: nunca some. ocultar: some mesmo sem repetir a fala."
+        },
         "fala": { "type": "string", "description": "Trecho da fala correspondente (vai para o plano.md)." }
       }
     },

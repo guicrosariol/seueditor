@@ -3,6 +3,8 @@
   As palavras entram uma a uma, secas, de baixo para cima; em t = 0,50 s o destaque (uma palavra ou
   uma sequência de palavras do texto, ex.: "SUA TELA") ganha uma tarja na cor de acento que bate com sobra (impacto). Sai subindo no fim.
   Picos (catálogo): t = 0 (primeira palavra, whoosh-curto) e t = 0,50 (tarja, impacto-grave).
+  Reforço de legibilidade (`fundo: "tarja"`, decidido pelo compor quando `auto` e o fundo é claro):
+  uma placa escura translúcida (--reforco-texto-cor/--reforco-texto-opacidade) abraça o título.
 -->
 <template>
   <style>
@@ -17,7 +19,18 @@
       align-items: center;
       justify-content: center;
     }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      color: var(--cor-texto, #FFFFFF); /* a cor do texto sobre a placa (o QA mede o contraste com ela) */
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+    }
     #__BLOCO__ .titulo {
+      position: relative;
       margin: 0;
       font-family: var(--fonte-display, "Anton", sans-serif);
       font-weight: var(--peso-display-forte, 400);
@@ -65,11 +78,13 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
       {"id":"texto","type":"string","label":"Gancho","default":"NINGUÉM TE CONTA ISSO SOBRE DINHEIRO","maxLength":40},
-      {"id":"destaque","type":"string","label":"Destaque (uma ou mais palavras do texto)","default":"","maxLength":16}
+      {"id":"destaque","type":"string","label":"Destaque (uma ou mais palavras do texto)","default":"","maxLength":16},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
     ]'
   >
     <div id="__BLOCO__-posicao" class="posicao">
-      <h1 id="__BLOCO__-titulo" class="titulo" data-qa-caixa="texto"></h1>
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <h1 id="__BLOCO__-titulo" class="titulo" data-qa-caixa="texto" data-qa-fundo="0"></h1>
     </div>
   </div>
 
@@ -142,9 +157,40 @@
       pos.style.top = z.y + 'px';
       pos.style.width = z.w + 'px';
       pos.style.height = z.h + 'px';
-      titulo.style.width = z.w + 'px';
-      // Até 3 linhas dentro da zona; nenhuma palavra quebrada no meio.
-      SE.caber(titulo, z.w, z.h, 56);
+      // Reforço: placa escura atrás do título (o compor resolve `auto` em `tarja` ou `nenhum`).
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      var folgaX = comTarja ? 40 : 0;
+      var folgaY = comTarja ? 18 : 0;
+      titulo.style.width = z.w - 2 * folgaX + 'px';
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        // O QA mede o contraste sob a placa (o h1 ocupa a largura da zona, mais que a placa).
+        titulo.removeAttribute('data-qa-fundo');
+        reforco.setAttribute('data-qa-fundo', String(opTarja));
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      // A placa abraça as linhas do título (medidas sem as transformações da animação).
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        spans.forEach(function (s) {
+          var x = titulo.offsetLeft + s.offsetLeft, y = titulo.offsetTop + s.offsetTop;
+          x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + s.offsetWidth); y1 = Math.max(y1, y + s.offsetHeight);
+        });
+        if (!(x1 > x0)) return;
+        var tam = parseFloat(getComputedStyle(titulo).fontSize) || 100;
+        var px = Math.min(folgaX, Math.round(tam * 0.26)), py = Math.min(folgaY + 6, Math.round(tam * 0.14));
+        reforco.style.left = x0 - px + 'px';
+        reforco.style.top = y0 - py + 'px';
+        reforco.style.width = x1 - x0 + 2 * px + 'px';
+        reforco.style.height = y1 - y0 + 2 * py + 'px';
+      }
+      // Até 3 linhas dentro da zona (menos a folga da placa); nenhuma palavra quebrada no meio.
+      SE.caber(titulo, z.w - 2 * folgaX, z.h - 2 * folgaY, 56, ajustarReforco);
 
       var entrada = SE.segundos('--duracao-entrada', 0.26);
       var enfase = SE.segundos('--duracao-enfase', 0.22);
@@ -158,6 +204,11 @@
       var inicioSaida = Math.max(T_DESTAQUE + enfase, fimSaida - saida - Q);
 
       var tl = gsap.timeline({ paused: true });
+      // Placa de reforço: entra com a primeira palavra.
+      if (comTarja) {
+        tl.set(reforco, { opacity: 1 }, 0);
+        tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      }
       // Palavras: cada uma aparece seca no seu quadro e assenta subindo (pico t = 0: whoosh-curto).
       spans.forEach(function (s, i) {
         var t = Math.round((i * passo) / Q) * Q;
@@ -172,7 +223,7 @@
         tl.fromTo(spans[iDestaque], { scale: 1.22 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       }
       // Saída: sobe e some, terminando um quadro antes do fim.
-      tl.fromTo(titulo, { y: 0, opacity: 1 }, { y: -60, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      tl.fromTo(comTarja ? [titulo, reforco] : titulo, { y: 0, opacity: 1 }, { y: -60, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
 
       window.__timelines = window.__timelines || {};
       window.__timelines[ID] = tl;

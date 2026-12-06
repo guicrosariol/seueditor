@@ -103,7 +103,7 @@ const SCRIPT_PAGINA = `
   window.__qaTokens = function () {
     var cs = getComputedStyle(document.documentElement);
     var nomes = ['--cor-texto', '--cor-acento', '--legenda-cor-inativa', '--legenda-cor-ativa', '--legenda-contorno-largura', '--legenda-contorno-cor',
-      '--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita'];
+      '--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita', '--cor-fundo', '--reforco-texto-cor', '--reforco-texto-opacidade'];
     var out = {};
     nomes.forEach(function (n) { out[n] = cs.getPropertyValue(n).trim(); });
     return out;
@@ -129,7 +129,9 @@ const SCRIPT_PAGINA = `
         if (tl && t >= h.ini - 1e-6) tl.seek(t - h.ini, false);
       }
       var cx = window.SeuEditor.qa.caixas(t).map(function (b) {
-        return [b.instancia, b.bloco, b.papel, Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.w * 10) / 10, Math.round(b.h * 10) / 10, Math.round(b.opacidade * 100) / 100];
+        var item = [b.instancia, b.bloco, b.papel, Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.w * 10) / 10, Math.round(b.h * 10) / 10, Math.round(b.opacidade * 100) / 100];
+        if (b.fundo != null) item.push(b.fundo, b.cor || null);
+        return item;
       });
       // Tinta da legenda: a união das linhas de texto (sem a folga da caixa), para a regra do rosto.
       var raizRect = document.getElementById('main').getBoundingClientRect();
@@ -220,12 +222,15 @@ export async function medirComposicao(comp: string, pastaQa: string, opcoes: { q
     const lote = 240;
     for (let q0 = 0; q0 < opcoes.quadros; q0 += lote) {
       const q1 = Math.min(opcoes.quadros, q0 + lote);
-      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number][], [number, number, number] | null][]>(
+      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number, number?, (string | null)?][], [number, number, number] | null][]>(
         `window.__qaMedir(${q0}, ${q1}, ${FPS_QA})`,
       );
       for (const [q, cx, cam] of bruto) {
         if ((q - 0) % passo !== 0) continue;
-        const caixas: CaixaMedida[] = cx.map(([instancia, bloco, papel, x, y, w, h, opacidade]) => ({ instancia, bloco, papel, x, y, w, h, opacidade }));
+        const caixas: CaixaMedida[] = cx.map(([instancia, bloco, papel, x, y, w, h, opacidade, fundo, cor]) => ({
+          instancia, bloco, papel, x, y, w, h, opacidade,
+          ...(typeof fundo === 'number' ? { fundo, ...(cor ? { cor } : {}) } : {}),
+        }));
         quadros.push({ q, caixas, camera: cam ? { escala: cam[0], x: cam[1], y: cam[2] } : null });
       }
     }

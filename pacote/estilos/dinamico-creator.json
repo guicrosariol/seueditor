@@ -39,7 +39,8 @@
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
-    "textura": "nenhuma"
+    "textura": "nenhuma",
+    "reforco_texto": { "cor": "fundo", "opacidade": 0.7 }
   },
   "movimento": {
     "personalidade": "snappy",

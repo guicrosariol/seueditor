@@ -43,6 +43,8 @@ export type EventoPlano = {
   zona: ZonaPlano | null;
   nota?: string;
   fala?: string;
+  /** A legenda enquanto o evento está na tela (padrão `auto`: some se o bloco de texto repete a fala). */
+  legenda?: 'auto' | 'manter' | 'ocultar';
 };
 
 export type ExtraPlano = {

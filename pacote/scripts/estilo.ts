@@ -56,6 +56,8 @@ export type Estilo = {
     espacamentos: { xs: number; sm: number; md: number; lg: number; xl: number };
     safe_area: { topo: number; base: number; esquerda: number; direita: number };
     textura?: 'nenhuma' | 'grao-sutil';
+    /** Tarja atrás dos blocos de texto sem fundo próprio sobre fundo claro (padrão: cor `fundo`, opacidade 0,7). */
+    reforco_texto?: { cor?: RefCor; opacidade?: number };
   };
   movimento: {
     personalidade: 'seco' | 'snappy' | 'suave' | 'elastico';
@@ -206,6 +208,7 @@ function validarSemantica(e: Estilo): Problema[] {
     ['camera_e_legenda.legenda.cor_inativa', leg.cor_inativa],
     ['camera_e_legenda.legenda.fundo_ativa', leg.fundo_ativa],
     ['camera_e_legenda.legenda.contorno.cor', leg.contorno.cor],
+    ['tokens.reforco_texto.cor', e.tokens.reforco_texto?.cor],
   ];
   for (const [caminho, valor] of refsCor) {
     if (valor !== undefined && !ehHex(valor) && !cores.includes(valor)) {
@@ -389,6 +392,8 @@ export function textoCss(v: string): string {
   return `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\a ')}"`;
 }
 const familiaCss = (f: Fonte) => `${textoCss(f.familia)}, ${f.fallback}`;
+/** Opacidade padrão da tarja de reforço dos blocos de texto (`tokens.reforco_texto.opacidade`). */
+export const REFORCO_TEXTO_OPACIDADE = 0.7;
 const refCor = (v: string) => (ehHex(v) ? v.toUpperCase() : `var(--cor-${kebab(v)})`);
 const CAIXA: Record<Estilo['camera_e_legenda']['legenda']['caixa'], string> = {
   alta: 'uppercase',
@@ -423,6 +428,8 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   for (const [nome, n] of Object.entries(t.espacamentos)) v('espacamentos', `espaco-${kebab(nome)}`, px(n));
   for (const [nome, n] of Object.entries(t.safe_area)) v('safe-area', `safe-${kebab(nome)}`, px(n));
   v('safe-area', 'textura', t.textura ?? 'nenhuma');
+  v('reforco', 'reforco-texto-cor', refCor(t.reforco_texto?.cor ?? 'fundo'));
+  v('reforco', 'reforco-texto-opacidade', t.reforco_texto?.opacidade ?? REFORCO_TEXTO_OPACIDADE);
 
   for (const [nome, e] of Object.entries(m.easings)) v('movimento', `easing-${kebab(nome)}`, e);
   for (const [nome, n] of Object.entries(m.duracoes_ms)) {

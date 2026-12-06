@@ -38,7 +38,20 @@ export type ItemQa = {
   medidas?: Record<string, unknown>;
 };
 
-export type CaixaMedida = { instancia: string | null; bloco: string | null; papel: string; x: number; y: number; w: number; h: number; opacidade: number };
+export type CaixaMedida = {
+  instancia: string | null;
+  bloco: string | null;
+  papel: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  opacidade: number;
+  /** Texto sem fundo próprio (`data-qa-fundo`, CONTRATO 2.7): opacidade do véu escuro atrás dele. */
+  fundo?: number;
+  /** Cor calculada do texto (`rgb(...)`), quando `fundo` existe. */
+  cor?: string;
+};
 export type QuadroMedido = { q: number; caixas: CaixaMedida[]; camera: { escala: number; x: number; y: number } | null };
 export type InstanciaMedida = { id: string; tipo: string; bloco: string | null; inicio: number; fim: number; z: number; fallback: string | null };
 export type MedicaoVisual = {
@@ -79,6 +92,12 @@ export const LIMIARES_QA = {
   /** Sem contorno (ou contorno < `contornoMinPx`): o mínimo do WCAG para texto grande. */
   contrasteMinSemApoio: 3,
   contornoMinPx: 3,
+  /**
+   * Contraste mínimo do texto dos blocos sem fundo próprio (ênfase, gancho, texto atrás da
+   * pessoa) com o vídeo, já com o véu de reforço: o mesmo da legenda com contorno (texto display
+   * grande com contorno ou sombra dura). Mesma métrica (percentil 90 da luminância sob a caixa).
+   */
+  contrasteMinBlocoTexto: 1.5,
   /** Gancho: algum elemento visual (bloco, extra ou câmera) começa nos primeiros 3 s. */
   ganchoS: 3,
   /** Motion pesado seguido: aviso acima de `max_motion_seguido_s` do estilo, falha acima dele + 2 s (o "8–10 s" do planejamento). */
@@ -456,6 +475,12 @@ export function razaoContraste(l1: number, l2: number): number {
 
 /** Percentil `p` (0–1) da luminância relativa dos pixels de `cinza` (w×h) dentro de `caixa` (px do quadro 1080×1920). */
 export function luminanciaFundo(cinza: Uint8Array, w: number, h: number, caixa: Caixa, p = 0.9): number | null {
+  const v = percentilCinza(cinza, w, h, caixa, p);
+  return v === null ? null : linear(v);
+}
+
+/** Percentil `p` (0–1) do cinza (0–255) dos pixels de `cinza` (w×h) dentro de `caixa` (px do quadro 1080×1920). */
+export function percentilCinza(cinza: Uint8Array, w: number, h: number, caixa: Caixa, p = 0.9): number | null {
   const sx = w / 1080;
   const sy = h / 1920;
   const x0 = Math.max(0, Math.floor(caixa.x * sx));
@@ -473,9 +498,37 @@ export function luminanciaFundo(cinza: Uint8Array, w: number, h: number, caixa: 
   let acc = 0;
   for (let v = 0; v < 256; v++) {
     acc += hist[v]!;
-    if (acc >= alvo) return linear(v);
+    if (acc >= alvo) return v;
   }
-  return 1;
+  return 255;
+}
+
+/** Cinza sRGB (0–255) de uma cor `#RRGGBB` (pela luminância relativa). */
+export function cinzaDeHex(hex: string): number {
+  const l = luminanciaHex(hex);
+  const s = l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055;
+  return Math.round(Math.min(1, Math.max(0, s)) * 255);
+}
+
+/** Cor do CSS (`#RRGGBB` ou `rgb(r, g, b)`) em `#RRGGBB`; null se não entender. */
+export function corHex(css: string | null | undefined): string | null {
+  if (!css) return null;
+  const t = css.trim();
+  if (/^#[0-9a-f]{6}$/i.test(t)) return t;
+  if (/^#[0-9a-f]{3}$/i.test(t)) return '#' + [...t.slice(1)].map((c) => c + c).join('');
+  const m = /^rgba?\(\s*(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)[\s,]+(\d+(?:\.\d+)?)/i.exec(t);
+  if (!m) return null;
+  return '#' + [m[1], m[2], m[3]].map((x) => Math.round(Number(x)).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Luminância relativa do fundo visto através de um véu escuro de opacidade `alfa` e cor
+ * `cinzaVeu` (0–255), a partir do percentil do cinza do vídeo (`v`). A mistura é em sRGB, como
+ * no navegador; o percentil se mantém (a mistura é monótona).
+ */
+export function luminanciaComVeu(v: number, alfa: number, cinzaVeu: number): number {
+  const a = Math.min(1, Math.max(0, alfa));
+  return linear(v * (1 - a) + cinzaVeu * a);
 }
 
 export type AmostraContraste = { frase: string; inicio: number; fim: number; t: number; luminanciaFundo: number; caixa?: Caixa };
@@ -512,6 +565,57 @@ export function analisarContraste(amostras: readonly AmostraContraste[], cores: 
   if (!itens.length) {
     itens.push(itemOk('contraste-legenda', 'visual', porFrase.size ? `Contraste da legenda ok (pior ${pior.toFixed(2)}:1; mínimo ${minimo}:1).` : 'Sem legenda para medir.', {
       frases: porFrase.size, piorContraste: Number.isFinite(pior) ? arred(pior, 2) : null, minimo, comContorno: comApoio,
+    }));
+  }
+  return itens;
+}
+
+/** Amostra do contraste de um texto de bloco sem fundo próprio: a luminância do fundo já com o véu. */
+export type AmostraContrasteBloco = {
+  instancia: string;
+  bloco: string | null;
+  papel: string;
+  inicio: number;
+  fim: number;
+  t: number;
+  luminanciaFundo: number;
+  luminanciaTexto: number;
+  caixa: Caixa;
+  veu: number;
+};
+
+/**
+ * Contraste dos blocos de texto sem fundo próprio (CONTRATO 2.7, `data-qa-fundo`) com o vídeo,
+ * pela mesma métrica da legenda: o pior instante por instância (menor contraste), contra
+ * `LIMIARES_QA.contrasteMinBlocoTexto`. Blocos com fundo próprio não entram.
+ */
+export function analisarContrasteBlocos(amostras: readonly AmostraContrasteBloco[]): ItemQa[] {
+  const minimo = LIMIARES_QA.contrasteMinBlocoTexto;
+  const pior = new Map<string, { a: AmostraContrasteBloco; c: number }>();
+  for (const a of amostras) {
+    const c = razaoContraste(a.luminanciaTexto, a.luminanciaFundo);
+    const v = pior.get(a.instancia);
+    if (!v || c < v.c) pior.set(a.instancia, { a, c });
+  }
+  const itens: ItemQa[] = [];
+  let menor = Infinity;
+  for (const { a, c } of pior.values()) {
+    menor = Math.min(menor, c);
+    if (c >= minimo) continue;
+    itens.push({
+      id: `contraste-blocos/${a.instancia}`, regra: 'contraste-blocos', categoria: 'visual', estado: 'falha', camada: 'plano', instancia: a.instancia, bloco: a.bloco,
+      t: arred(a.t), inicio: arred(a.inicio), fim: arred(a.fim),
+      mensagem: `O texto do bloco ${a.instancia}${a.bloco ? ` (${a.bloco})` : ''} tem contraste ${c.toFixed(2)}:1 com o fundo (mínimo ${minimo}:1) perto de ${fmt(a.t)}.`,
+      dica: a.veu > 0
+        ? 'Mesmo com o reforço o fundo é claro demais: mude a `zona` do evento para uma área mais escura do quadro (sem pisar na legenda) e componha de novo.'
+        : 'No decupagem.json, tire `"fundo": "nenhum"` do evento (o padrão `auto` liga a tarja sozinho) ou ponha `"fundo": "tarja"`, ou mude a `zona` para uma área mais escura; componha de novo.',
+      medidas: { caixa: caixaPx(a.caixa), papel: a.papel, contraste: arred(c, 2), luminanciaFundoP90: arred(a.luminanciaFundo, 3), veu: arred(a.veu, 2), minimo },
+    });
+  }
+  if (!itens.length) {
+    itens.push(itemOk('contraste-blocos', 'visual', pior.size ? `Contraste dos textos de bloco ok (pior ${menor.toFixed(2)}:1; mínimo ${minimo}:1).` : 'Sem bloco de texto sem fundo próprio para medir.', {
+      instancias: pior.size, piorContraste: Number.isFinite(menor) ? arred(menor, 2) : null, minimo,
+      porInstancia: Object.fromEntries([...pior].map(([id, v]) => [id, { contraste: arred(v.c, 2), papel: v.a.papel, veu: arred(v.a.veu, 2) }])),
     }));
   }
   return itens;

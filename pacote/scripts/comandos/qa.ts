@@ -20,6 +20,12 @@ import { pastaProntos } from '../pastas.ts';
 import {
   analisarAudio,
   analisarContraste,
+  analisarContrasteBlocos,
+  cinzaDeHex,
+  corHex,
+  luminanciaComVeu,
+  luminanciaHex,
+  percentilCinza,
   analisarCortesPalavra,
   analisarLegendaSincronia,
   analisarMp4,
@@ -35,6 +41,8 @@ import {
   safeEfetiva,
   zonaNaTela,
   type AmostraContraste,
+  type AmostraContrasteBloco,
+  type CaixaMedida,
   type BordaCorte,
   type EventoRitmo,
   type ItemQa,
@@ -187,6 +195,41 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       }
     }
   }
+  // Textos de bloco sem fundo próprio (data-qa-fundo): até 3 quadros por caixa, com o texto inteiro na tela.
+  const amostrasBloco: { inst: string; bloco: string | null; papel: string; q: number; caixa: CaixaMedida; fonte: string; qFonte: number }[] = [];
+  {
+    const porCaixa = new Map<string, { q: number; c: CaixaMedida }[]>();
+    for (const q of medicao.quadros) {
+      const ordem = new Map<string, number>();
+      for (const c of q.caixas) {
+        if (c.fundo === undefined || !c.instancia) continue;
+        // A ordem da caixa na instância (DOM) separa, por exemplo, a palavra e o apoio da ênfase.
+        const n = ordem.get(c.instancia) ?? 0;
+        ordem.set(c.instancia, n + 1);
+        if (c.opacidade < 0.9) continue;
+        const k = `${c.instancia}|${c.papel}|${n}`;
+        const lista = porCaixa.get(k) ?? [];
+        lista.push({ q: q.q, c });
+        porCaixa.set(k, lista);
+      }
+    }
+    for (const lista of porCaixa.values()) {
+      const escolhidos = [...new Set([0, Math.floor(lista.length / 2), lista.length - 1])].map((i) => lista[i]!);
+      for (const { q, c } of escolhidos) {
+        const b = brolls.find((x) => q >= x.quadros[0] && q < x.quadros[1]);
+        if (b) {
+          const qf = Math.round((q - b.quadros[0]) + (b.midia_inicio ?? 0) * fps);
+          const l = pedidosBroll.get(b.caminho) ?? [];
+          l.push(qf);
+          pedidosBroll.set(b.caminho, l);
+          amostrasBloco.push({ inst: c.instancia!, bloco: c.bloco, papel: c.papel, q, caixa: c, fonte: b.caminho, qFonte: qf });
+        } else {
+          pedidosBase.push(q);
+          amostrasBloco.push({ inst: c.instancia!, bloco: c.bloco, papel: c.papel, q, caixa: c, fonte: 'base', qFonte: q });
+        }
+      }
+    }
+  }
   const base = join(comp, 'assets', 'base.mp4');
   const cinzas = new Map<string, Map<number, Uint8Array>>();
   if (pedidosBase.length && existsSync(base)) cinzas.set('base', await quadrosCinza(base, pedidosBase));
@@ -207,6 +250,26 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
         contornoPx: parseFloat(tk['--legenda-contorno-largura'] || '0') || 0,
       }),
     );
+  }
+
+  {
+    const tk = medicao.tokens;
+    const textoPadrao = corHex(tk['--cor-texto']) ?? '#FFFFFF';
+    const cinzaVeu = cinzaDeHex(corHex(tk['--reforco-texto-cor']) ?? corHex(tk['--cor-fundo']) ?? '#0A0A0F');
+    const amostras: AmostraContrasteBloco[] = [];
+    for (const a of amostrasBloco) {
+      const img = cinzas.get(a.fonte)?.get(a.qFonte);
+      if (!img) continue;
+      const v = percentilCinza(img, LARGURA_FUNDO, ALTURA_FUNDO, a.caixa);
+      if (v === null) continue;
+      const inst = medicao.instancias.find((i) => i.id === a.inst);
+      const veu = a.caixa.fundo ?? 0;
+      amostras.push({
+        instancia: a.inst, bloco: a.bloco, papel: a.papel, inicio: inst?.inicio ?? a.q / fps, fim: inst?.fim ?? a.q / fps, t: a.q / fps,
+        luminanciaFundo: luminanciaComVeu(v, veu, cinzaVeu), luminanciaTexto: luminanciaHex(corHex(a.caixa.cor) ?? textoPadrao), caixa: a.caixa, veu,
+      });
+    }
+    itens.push(...analisarContrasteBlocos(amostras));
   }
 
   // ---------------------------------------------------------------- ritmo

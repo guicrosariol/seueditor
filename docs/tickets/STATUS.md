@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-06 — T24 — a legenda some enquanto um bloco de texto repete a fala (campo `legenda` no evento); QA novo `contraste-blocos` e tarja automática (`fundo: auto`) nos blocos de texto sem fundo próprio.
 - 2026-12-06 — T24 — corrigidas as 6 lacunas da primeira rodada: legenda escolhe fundo com contraste (e `legenda.linha_base_pct` no plano), destaque de várias palavras no gancho, pontuação no `transcricao corrigir`, trilha escolhível no plano (`trilha`) e variada entre as compatíveis, e busca exata na folha de transições do QA.
 - 2026-12-06 — T24 — aguardando você: primeira rodada dos 5 casos com QA verde; vídeos enviados para revisão.
 - 2026-12-06 — T22 — feito: ZIP reproduzível de 74,2 MB, instalado a partir do ZIP com autoteste verde.

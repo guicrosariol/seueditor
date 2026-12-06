@@ -114,7 +114,16 @@
             "direita": { "type": "integer", "minimum": 0, "maximum": 540 }
           }
         },
-        "textura": { "enum": ["nenhuma", "grao-sutil"] }
+        "textura": { "enum": ["nenhuma", "grao-sutil"] },
+        "reforco_texto": {
+          "type": "object",
+          "description": "Reforço de legibilidade dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo do vídeo é claro demais: uma tarja translúcida atrás do texto. Opcional; padrão: cor fundo, opacidade 0.7.",
+          "additionalProperties": false,
+          "properties": {
+            "cor": { "$ref": "#/$defs/ref_cor" },
+            "opacidade": { "type": "number", "minimum": 0.3, "maximum": 0.95 }
+          }
+        }
       }
     },
 

@@ -3,6 +3,8 @@
   A palavra bate seca, grande e com sobra; um marca-texto na cor de acento corre por trás dela e uma
   frase de apoio opcional entra por cima. Sai encolhendo no fim.
   Pico (catálogo): t = 0 (a palavra bate, pop-seco).
+  Reforço de legibilidade (`fundo: "tarja"`, decidido pelo compor quando `auto` e o fundo é claro):
+  uma placa escura translúcida (--reforco-texto-cor/--reforco-texto-opacidade) atrás da palavra e do apoio.
 -->
 <template>
   <style>
@@ -19,7 +21,17 @@
       justify-content: center;
       gap: var(--espaco-xs, 8px);
     }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+    }
     #__BLOCO__ .apoio {
+      position: relative;
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-forte, 800);
       font-size: var(--tamanho-corpo, 46px);
@@ -31,6 +43,7 @@
     }
     #__BLOCO__ .grupo {
       position: relative;
+      color: var(--cor-texto, #FFFFFF);
       display: inline-block;
       padding: 0 var(--espaco-sm, 16px);
     }
@@ -74,12 +87,14 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
       {"id":"palavra","type":"string","label":"Palavra","default":"DE GRAÇA","maxLength":14},
-      {"id":"apoio","type":"string","label":"Frase de apoio","default":"","maxLength":26}
+      {"id":"apoio","type":"string","label":"Frase de apoio","default":"","maxLength":26},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
     ]'
   >
     <div id="__BLOCO__-posicao" class="posicao">
-      <span id="__BLOCO__-apoio" class="apoio" data-qa-caixa="texto"></span>
-      <span id="__BLOCO__-grupo" class="grupo" data-qa-caixa="texto">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <span id="__BLOCO__-apoio" class="apoio" data-qa-caixa="texto" data-qa-fundo="0"></span>
+      <span id="__BLOCO__-grupo" class="grupo" data-qa-caixa="texto" data-qa-fundo="0">
         <span id="__BLOCO__-marca" class="marca-texto"></span>
         <span id="__BLOCO__-palavra" class="palavra"></span>
       </span>
@@ -110,8 +125,40 @@
       pos.style.width = z.w + 'px';
       pos.style.height = z.h + 'px';
       // A palavra tem folga para a sobra da batida (escala até ~1,1) sem sair da zona.
-      SE.caber(palavra, z.w * 0.88 - 32, z.h * 0.62, 64);
-      SE.caber(apoio, z.w * 0.9, 0, 28);
+      SE.caber(palavra, z.w * 0.88 - 32, z.h * 0.62, 64, function () { ajustarReforco(); });
+      SE.caber(apoio, z.w * 0.9, 0, 28, function () { ajustarReforco(); });
+
+      // Reforço: placa escura atrás da palavra e do apoio (o compor resolve `auto` em `tarja` ou `nenhum`).
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        apoio.setAttribute('data-qa-fundo', String(opTarja));
+        grupo.setAttribute('data-qa-fundo', String(opTarja));
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      // A placa abraça a palavra e o apoio (medidas sem as transformações da animação), dentro da zona.
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var els = v.apoio ? [apoio, grupo] : [grupo];
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        els.forEach(function (e) {
+          x0 = Math.min(x0, e.offsetLeft); y0 = Math.min(y0, e.offsetTop);
+          x1 = Math.max(x1, e.offsetLeft + e.offsetWidth); y1 = Math.max(y1, e.offsetTop + e.offsetHeight);
+        });
+        if (!(x1 > x0)) return;
+        var px = 28, py = 14;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        reforco.style.left = l + 'px';
+        reforco.style.top = y0 - py + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = y1 - y0 + 2 * py + 'px';
+      }
+      ajustarReforco();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarReforco, function () {});
 
       var entrada = SE.segundos('--duracao-entrada', 0.26);
       var enfase = SE.segundos('--duracao-enfase', 0.22);
@@ -123,6 +170,12 @@
       var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
 
       var tl = gsap.timeline({ paused: true });
+      // Placa de reforço: aparece junto com a batida.
+      if (comTarja) {
+        tl.set(reforco, { opacity: 1 }, 0);
+        tl.fromTo(reforco, { scale: 0.9 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+        tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
       // t = 0: a palavra bate grande e assenta com sobra (pico: pop-seco).
       tl.set(palavra, { opacity: 1 }, 0);
       tl.fromTo(palavra, { scale: 1.55 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);

@@ -257,6 +257,8 @@ export type PlanoLegenda = {
   quadros: number;
   tipografia: { tamanhoPx: number; alturaLinha: number; folgaX: number; folgaY: number; larguraMax: number; minimoPx: number };
   frases: FrasePlano[];
+  /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
+  ocultas?: Ocultacao[];
   avisos: { codigo: string; mensagem: string; frase?: string }[];
 };
 
@@ -281,6 +283,32 @@ export type EntradaLegenda = {
    * parede clara sozinha. Sem ele (ou com a posição fixada no plano), só rosto e blocos contam.
    */
   contraste?: ContrasteLegenda | null;
+  /**
+   * Blocos de texto na tela (ênfase, gancho, texto atrás da pessoa) e eventos com
+   * `legenda` forçada no plano. Enquanto um bloco que repete a fala está na tela, a
+   * legenda some (não mostra as frases desse trecho) e volta quando ele sai.
+   */
+  blocosTexto?: readonly BlocoTexto[];
+};
+
+/**
+ * Bloco de texto que pode repetir a fala: intervalo [inicio, fim) (s), o texto que ele
+ * mostra (null se não mostra a fala, ex.: card de número) e o modo do plano.
+ */
+export type BlocoTexto = { id: string; inicio: number; fim: number; texto: string | null; modo?: 'auto' | 'manter' | 'ocultar' };
+
+/** Trecho em que a legenda some por causa de um bloco (vai no plano da legenda, informativo). */
+export type Ocultacao = {
+  evento: string;
+  /** `janela`: saem as palavras faladas durante o bloco (e as repetidas); `frases`: só as frases que têm as palavras repetidas (bloco bem mais longo que elas). */
+  modo: 'janela' | 'frases';
+  motivo: 'repete-fala' | 'plano';
+  inicio: number;
+  fim: number;
+  /** Palavras da fala que o bloco repete. */
+  palavras: string[];
+  /** Quantas frases sumiram ou foram encurtadas. */
+  frases: number;
 };
 
 /**
@@ -344,6 +372,77 @@ export function agruparFrases(palavras: readonly PalavraLegenda[], cfg: ConfigLe
   }
   fechar();
   return frases;
+}
+
+// ------------------------------------------------------------ blocos que repetem a fala
+
+/** Texto comparável: sem acento, sem caixa e sem pontuação (`Apê,` → `ape`, `2.0` → `20`, `M²` → `m2`). */
+export function normalizarPalavra(s: string): string {
+  return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+/** Palavras que não contam para dizer que um bloco repete a fala. */
+const PALAVRAS_VAZIAS = new Set(
+  'uma uns umas que com por pra pro para dos das nos nas num numa mas sem seu sua seus suas meu minha teu tua ele ela eles elas isso isto esse essa este esta aqui ali la tem ter foi era sao sou vai vou the and'.split(' '),
+);
+/** Palavras significativas de um texto de bloco (com 3 letras ou mais, ou com número). */
+export function palavrasSignificativas(texto: string): string[] {
+  const out: string[] = [];
+  for (const p of texto.split(/\s+/)) {
+    const n = normalizarPalavra(p);
+    if (!n) continue;
+    if (/\d/.test(n) || (n.length >= 3 && !PALAVRAS_VAZIAS.has(n))) if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+/** Folga antes e depois do bloco em que a fala ainda conta como "a mesma" (o bloco costuma entrar na palavra ou logo depois). */
+const FOLGA_REPETE_ANTES_S = 0.6;
+const FOLGA_REPETE_DEPOIS_S = 0.3;
+/**
+ * Bloco bem mais longo que as palavras repetidas: se ele dura mais que o trecho das palavras
+ * mais 2 × isto, esconder a janela inteira deixaria um buraco; somem só as frases com as palavras.
+ */
+const BURACO_S = 1.5;
+
+export type Repeticao = { evento: string; modo: 'janela' | 'frases'; motivo: 'repete-fala' | 'plano'; inicio: number; fim: number; indices: number[]; palavras: string[] };
+
+/**
+ * Quais blocos repetem a fala. Um bloco repete se pelo menos metade das palavras
+ * significativas do texto dele (e no mínimo uma) aparece na fala durante o bloco
+ * (com 0,6 s de folga antes e 0,3 s depois), comparando sem acento, caixa e pontuação.
+ * `modo: 'manter'` nunca esconde; `'ocultar'` esconde a janela mesmo sem repetir.
+ */
+export function blocosQueRepetem(palavras: readonly PalavraLegenda[], blocos: readonly BlocoTexto[]): Repeticao[] {
+  const out: Repeticao[] = [];
+  for (const b of blocos) {
+    const modo = b.modo ?? 'auto';
+    if (modo === 'manter') continue;
+    const dentro = palavras
+      .map((p, i) => ({ p, i }))
+      .filter(({ p }) => p.fim > b.inicio - FOLGA_REPETE_ANTES_S && p.inicio < b.fim + FOLGA_REPETE_DEPOIS_S);
+    const alvo = b.texto ? palavrasSignificativas(b.texto) : [];
+    const achadas = alvo.filter((a) => dentro.some(({ p }) => normalizarPalavra(p.texto) === a));
+    const repete = alvo.length > 0 && achadas.length >= Math.max(1, Math.ceil(alvo.length / 2));
+    if (!repete && modo !== 'ocultar') continue;
+    const indices = repete ? dentro.filter(({ p }) => achadas.includes(normalizarPalavra(p.texto))).map(({ i }) => i) : [];
+    let tipo: Repeticao['modo'] = 'janela';
+    if (indices.length) {
+      const ini = Math.min(...indices.map((i) => palavras[i]!.inicio));
+      const fim = Math.max(...indices.map((i) => palavras[i]!.fim));
+      if (b.fim - b.inicio > fim - ini + 2 * BURACO_S) tipo = 'frases';
+    }
+    out.push({
+      evento: b.id,
+      modo: tipo,
+      motivo: repete ? 'repete-fala' : 'plano',
+      inicio: b.inicio,
+      fim: b.fim,
+      indices,
+      palavras: indices.map((i) => textoExibido(palavras[i]!.texto)),
+    });
+  }
+  return out;
 }
 
 // ------------------------------------------------------------ posição
@@ -574,10 +673,58 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     ultimo = q;
   }
 
+  // Blocos de texto que repetem a fala: a legenda some no trecho do bloco e volta quando ele sai.
+  // Modo `janela`: saem as palavras faladas dentro do bloco e as repetidas (mesmo um pouco antes);
+  // o que sobra de cada frase vira frase(s) menor(es). Modo `frases`: saem as frases inteiras que
+  // têm as palavras repetidas (o resto do bloco fica com legenda).
+  const repeticoes = blocosQueRepetem(palavras, e.blocosTexto ?? []);
+  const ocultas: Ocultacao[] = repeticoes.map((r) => ({ evento: r.evento, modo: r.modo, motivo: r.motivo, inicio: r.inicio, fim: r.fim, palavras: r.palavras, frases: 0 }));
+  const janelas = repeticoes.map((r) => [Math.round(r.inicio * fps), Math.round(r.fim * fps)] as [number, number]);
+  const visiveis: FraseBruta[] = [];
+  for (const b of brutas) {
+    const sai = new Set<number>();
+    repeticoes.forEach((r, k) => {
+      const [a, z] = janelas[k]!;
+      const antes = sai.size;
+      if (r.modo === 'frases') {
+        if (b.indices.some((i) => r.indices.includes(i))) b.indices.forEach((i) => sai.add(i));
+      } else {
+        for (const i of b.indices) if (r.indices.includes(i) || (quadroPalavra[i]! >= a && quadroPalavra[i]! < z)) sai.add(i);
+      }
+      if (sai.size > antes) ocultas[k]!.frases++;
+    });
+    if (!sai.size) {
+      visiveis.push(b);
+      continue;
+    }
+    // O que sobra, em trechos de palavras seguidas (antes e depois do bloco).
+    let run: number[] = [];
+    const fecharRun = () => {
+      if (!run.length) return;
+      const set = new Set(run);
+      visiveis.push({ indices: run, linhas: b.linhas.map((l) => l.filter((k) => set.has(k))).filter((l) => l.length) });
+      run = [];
+    };
+    for (const i of b.indices) {
+      if (sai.has(i)) fecharRun();
+      else run.push(i);
+    }
+    fecharRun();
+  }
+  /** Fim da frase limitado pelo começo do próximo bloco que esconde a legenda. */
+  const limiteJanela = (q0: number) => Math.min(Infinity, ...janelas.filter(([a], k) => repeticoes[k]!.modo === 'janela' && a > q0).map(([a]) => a));
+  // Sobra que ficaria na tela menos que a permanência mínima antes de um bloco (ex.: "ALGUMAS"
+  // piscando antes de "SKILLS"): sai também.
+  const minQuadros = Math.round(cfg.permanenciaMinS * fps);
+  for (let k = visiveis.length - 1; k >= 0; k--) {
+    const q0 = quadroPalavra[visiveis[k]!.indices[0]!]!;
+    if (limiteJanela(q0) - q0 < minQuadros) visiveis.splice(k, 1);
+  }
+
   // 1ª passada: tempos e candidatas de cada frase.
   type Prep = { b: FraseBruta; q0: number; q1: number; h: number; linhas: string[]; cands: Candidato[] };
   const preps: Prep[] = [];
-  brutas.forEach((b, i) => {
+  visiveis.forEach((b, i) => {
     const primeira = b.indices[0]!;
     const ultima = b.indices[b.indices.length - 1]!;
     const q0 = quadroPalavra[primeira]!;
@@ -585,12 +732,12 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       avisos.push({ codigo: 'frase-fora', mensagem: `A frase que começa em "${palavras[primeira]!.texto}" fica depois do fim (${e.duracaoS} s).` });
       return;
     }
-    const proxima = brutas[i + 1];
+    const proxima = visiveis[i + 1];
     const qProx = proxima ? Math.min(quadros, quadroPalavra[proxima.indices[0]!]!) : quadros;
     const qUltima = quadroPalavra[ultima]!;
     let q1 = Math.round((palavras[ultima]!.fim + cfg.segurarS) * fps);
     q1 = Math.max(q1, q0 + Math.round(cfg.permanenciaMinS * fps), qUltima + 1);
-    q1 = Math.min(q1, qProx, quadros);
+    q1 = Math.min(q1, qProx, quadros, limiteJanela(q0));
     if (q1 <= qUltima) q1 = Math.min(quadros, qUltima + 1);
     const linhas =
       b.indices.length === 1
@@ -666,6 +813,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       minimoPx: 28,
     },
     frases,
+    ...(ocultas.length ? { ocultas } : {}),
     avisos,
   };
 }

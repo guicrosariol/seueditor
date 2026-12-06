@@ -49,6 +49,8 @@ Os números vêm do estilo (`movimento.ritmo`). No Dinâmico / Creator:
 - **A legenda** fica no terço inferior e desvia sozinha do rosto, dos blocos ativos e de fundo claro (ela mede o fundo e procura um lugar com contraste). Se um bloco ocupa o único lugar legível, ela vai para cima de roupa ou parede clara e o `compor` avisa `legenda-pouco-contraste`. O caso clássico: `texto-atras-pessoa` ocupa do topo até a cabeça; com o rosto baixo, a legenda fica sem lugar. Use-o só com a cabeça bem abaixo do terço superior e por pouco tempo, ou troque por `enfase-palavra`.
 - Blocos que seguem o rosto (`callout-rosto`, `spotlight-rosto`, `texto-atras-pessoa`) precisam de rosto estável no trecho; com `pouco-rosto` no rastreamento, evite.
 - **Rosto alto + roupa clara** (camiseta branca, rosto no terço de cima): o único fundo legível para a legenda é a parede acima da cabeça. Ela vai para lá sozinha; então ponha os blocos com texto (gancho, ênfase, card, lista, CTA) no `terco-inferior`, sobre a roupa (eles têm fundo próprio ou sombra). Se ficarem no `terco-superior`, a legenda é empurrada para a camiseta e o `compor` avisa `legenda-pouco-contraste` (o QA reprova `contraste-legenda`).
+- **A legenda some enquanto um bloco repete a fala.** Quando `enfase-palavra`, `gancho-cinetico` ou `texto-atras-pessoa` mostram o que está sendo dito (metade ou mais das palavras do texto do bloco aparecem na fala durante ele, sem contar acento, caixa e pontuação), o `compor` tira da legenda as palavras faladas enquanto o bloco está na tela (e as repetidas) e ela volta, com o resto da frase, quando o bloco sai. Se o bloco for bem mais longo que as palavras repetidas (mais que elas + 3 s), somem só as frases com essas palavras, para não abrir um buraco. Cards de número, listas, antes/depois, callout e CTA não escondem a legenda. O `compor` lista o que sumiu em `dados.legenda.ocultas`. Para forçar por evento, use `"legenda": "manter"` (nunca some) ou `"legenda": "ocultar"` (some mesmo sem repetir a fala) no evento.
+- **Texto de bloco sobre fundo claro.** `gancho-cinetico`, `enfase-palavra` e `texto-atras-pessoa` não têm fundo próprio. Com `fundo: "auto"` (o padrão), o `compor` mede o vídeo sob a zona do bloco e, se o texto branco ficar sem contraste (camiseta branca, parede clara), liga sozinho uma tarja escura translúcida atrás do texto (no texto atrás da pessoa, o escurecimento fica mais forte); a decisão aparece em `dados.reforcos`. Force com `"fundo": "tarja"` ou desligue com `"fundo": "nenhum"` nos `parametros`. O QA confere com a regra `contraste-blocos`.
 - **Fixar a altura da legenda só neste vídeo:** `"legenda": { "ativa": true, "linha_base_pct": 30 }` no plano (15 a 80; % da altura do quadro, centro da frase). Com ele, a legenda fica nessa altura e só desvia da boca, dos olhos e dos blocos (não procura contraste). Use só quando o automático não serve; é do vídeo, não do gosto do usuário (não vai para o `aprendizado`).
 
 ## 5. Os blocos e seus limites
@@ -57,8 +59,8 @@ Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro
 
 | Bloco | Parâmetros (máx. caracteres) | Observação |
 | --- | --- | --- |
-| `gancho-cinetico` | `texto` (40, obrigatório), `destaque` (16; uma palavra ou palavras seguidas do texto, ex.: `SUA TELA`, `CONTEÚDO 2.0`) | Até 3 linhas. O destaque ganha uma tarja numa linha só. Fora do texto: aviso `destaque-fora-do-texto`. |
-| `enfase-palavra` | `palavra` (14, obrigatório), `apoio` (26) | Uma palavra ou duas curtas. |
+| `gancho-cinetico` | `texto` (40, obrigatório), `destaque` (16; uma palavra ou palavras seguidas do texto, ex.: `SUA TELA`, `CONTEÚDO 2.0`), `fundo` (`auto`, `nenhum`, `tarja`; seção 4) | Até 3 linhas. O destaque ganha uma tarja numa linha só. Fora do texto: aviso `destaque-fora-do-texto`. |
+| `enfase-palavra` | `palavra` (14, obrigatório), `apoio` (26), `fundo` (`auto`, `nenhum`, `tarja`; seção 4) | Uma palavra ou duas curtas. |
 | `card-numero` | `valor` (número, obrigatório), `casas_decimais`, `prefixo` (4, ex.: `R$`), `sufixo` (5, ex.: `%`, `+`), `rotulo` (32) | Conta de 0 até o valor, formato brasileiro. |
 | `lista-progressiva` | `titulo` (28), `itens` (lista de 2 a 4, cada um até 28, obrigatório) | Um item a cada 0,4 s: alinhe com a fala. |
 | `antes-depois` | `rotulo_antes` (10), `texto_antes` (28, obrigatório), `rotulo_depois` (10), `texto_depois` (28, obrigatório) | |
@@ -66,7 +68,7 @@ Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro
 | `flash-transicao` | `tom`: `claro` ou `acento` | Começo **exatamente** num `juncoes[].t`. |
 | `barra-progresso` | `inicio_pct`, `fim_pct`, `marcos`, `rotulo` (24) | Ambiente, sem SFX; 3 s ou mais. |
 | `cta-arroba` | `chamada` (30), `arroba` (31; padrão: o do perfil), `botao` (12) | Logo da marca do perfil. |
-| `texto-atras-pessoa` | `texto` (12, obrigatório), `cor`: `texto` ou `acento` | Veja a seção 4. |
+| `texto-atras-pessoa` | `texto` (12, obrigatório), `cor`: `texto` ou `acento`, `fundo` (`auto`, `nenhum`, `tarja`) | Veja a seção 4. |
 | `callout-rosto` | `texto` (24, obrigatório), `lado`: `auto`, `esquerda`, `direita` | Preso à cabeça. |
 | `spotlight-rosto` | `intensidade`: `leve`, `media`, `forte` | Vinheta que segue o rosto. |
 
@@ -112,7 +114,7 @@ O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está e
 
 Campos do plano: `legenda` (`ativa`; opcional `linha_base_pct`, seção 4), `trilha` (opcional, seção 8), `eventos`, `extras`.
 
-Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; opcionais `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`), `cena` e `camada` (nível 3). Extras: `references/extras.md`.
+Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; opcionais `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`), `legenda` (`auto`, `manter` ou `ocultar`: a legenda enquanto o evento está na tela; seção 4), `cena` e `camada` (nível 3). Extras: `references/extras.md`.
 
 ## 7. Como calcular os tempos
 

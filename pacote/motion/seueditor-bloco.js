@@ -416,7 +416,7 @@
       if (r.width < 1 || r.height < 1) continue;
       var bloco = el.closest('[data-seueditor-bloco]');
       var inst = el.closest('[data-composition-id]');
-      saida.push({
+      var item = {
         t: t,
         bloco: bloco ? bloco.getAttribute('data-seueditor-bloco') : null,
         instancia: inst ? inst.getAttribute('data-composition-id') : null,
@@ -426,7 +426,15 @@
         w: r.width * escala,
         h: r.height * escala,
         opacidade: op,
-      });
+      };
+      // Texto sem fundo próprio (CONTRATO 2.7): opacidade do véu escuro atrás dele e a cor do texto,
+      // para o QA medir o contraste com o vídeo (contraste-blocos).
+      var veu = el.getAttribute('data-qa-fundo');
+      if (veu !== null && veu !== '') {
+        item.fundo = parseFloat(veu) || 0;
+        item.cor = getComputedStyle(el).color;
+      }
+      saida.push(item);
     }
     var extras = window.__seueditorCaixas || {};
     Object.keys(extras).forEach(function (instancia) {

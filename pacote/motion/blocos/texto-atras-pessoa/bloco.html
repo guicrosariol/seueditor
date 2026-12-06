@@ -12,6 +12,8 @@
   montado ou sem espaço → versão sem máscara: esconde o recorte, põe o título na frente, no topo da
   zona pedida, e registra um aviso em SeuEditor.qa.avisos().
   Pico (catálogo): t = 0 (o título bate, impacto-grave).
+  Reforço de legibilidade (`fundo: "tarja"`, decidido pelo compor quando `auto` e o fundo é claro):
+  o escurecimento atrás do título fica mais forte (opacidade 0,82 no centro do título).
 -->
 <template>
   <style>
@@ -64,12 +66,13 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona (só no fallback)","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"}]},
       {"id":"texto","type":"string","label":"Título","default":"DINHEIRO","maxLength":12},
-      {"id":"cor","type":"enum","label":"Cor do título","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"}]}
+      {"id":"cor","type":"enum","label":"Cor do título","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"}]},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Escurecimento forte"}]}
     ]'
   >
     <div id="__BLOCO__-fundo" class="fundo"></div>
     <div id="__BLOCO__-posicao" class="posicao">
-      <h1 id="__BLOCO__-titulo" class="titulo" data-qa-caixa="texto"></h1>
+      <h1 id="__BLOCO__-titulo" class="titulo" data-qa-caixa="texto" data-qa-fundo="0"></h1>
     </div>
   </div>
 
@@ -102,7 +105,8 @@
         y1: H - SE.numero('--safe-base', 440),
       };
       var folga = SE.numero('--espaco-md', 32);
-      var corFundo = SE.token('--cor-fundo', '#0A0A0F');
+      var corFundo = SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F'));
+      var forte = v.fundo === 'tarja';
 
       // Fallback: rastreamento fraco ou recorte da pessoa não montado.
       var recortes = SE.pessoa(ID);
@@ -179,7 +183,9 @@
         pos.style.top = topoTinta - k.topo + 'px';
         // Escurecimento da parede: mais forte atrás do título, some bem abaixo dele.
         var y0 = Math.max(0, topoTinta - 260), y1 = topoTinta + k.altura, y2 = y1 + 900;
-        var a = falha ? 0.42 : 0.58;
+        var a = forte ? 0.82 : falha ? 0.42 : 0.58;
+        // O véu sob a tinta do título vai de 0,75·a (base) a a (meio): o QA mede com o menor.
+        titulo.setAttribute('data-qa-fundo', String(Math.round(a * 0.75 * 1000) / 1000));
         var c = function (f) { return 'color-mix(in srgb, ' + corFundo + ' ' + Math.round(f * 100) + '%, transparent)'; };
         fundo.style.background = 'linear-gradient(to bottom, ' + c(a * 0.55) + ' 0px, ' + c(a * 0.8) + ' ' + y0 + 'px, ' + c(a) + ' ' + (topoTinta + k.altura * 0.5) + 'px, ' + c(a * 0.75) + ' ' + y1 + 'px, ' + c(0) + ' ' + y2 + 'px)';
         // Versão sem máscara: o recorte da pessoa (se montado) some, e o aviso fica registrado.

@@ -21,7 +21,7 @@ Quatro camadas, da mais fraca para a mais forte:
 
 | Seção | Para que serve | Quem usa |
 | --- | --- | --- |
-| `tokens` | cores, fontes, tamanhos, raios, sombras, espaçamentos, safe area | blocos (variáveis CSS), legenda, QA |
+| `tokens` | cores, fontes, tamanhos, raios, sombras, espaçamentos, safe area, `reforco_texto` (tarja atrás dos blocos de texto sobre fundo claro: `cor`, `opacidade`) | blocos (variáveis CSS), legenda, QA |
 | `movimento` | easings, durações, mola, punch-in, `ritmo` (`intervalo_corte_s`, `densidade_motion`, `max_motion_seguido_s`) | blocos, QA de ritmo, você ao planejar |
 | `camera_e_legenda` | legenda (fonte, tamanho, caixa, cores, contorno, posição, linhas) e punch-in | `compor`, QA |
 | `som` | loudness, voz, `musica` (climas, `volume_fala_db`, `volume_pausa_db`, fades), ducking, `sfx` | `mixar` |

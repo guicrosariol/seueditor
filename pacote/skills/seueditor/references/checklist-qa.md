@@ -74,6 +74,7 @@ para o caso, explique ao usuário e registre uma nota no aprendizado
 | `colisao-blocos` | Separe os dois no tempo ou ponha cada um numa zona. |
 | `disputa-atencao` | Um bloco principal por vez: encurte um deles ou separe no tempo. |
 | `contraste-legenda` | A legenda caiu num fundo da mesma cor (camisa branca, parede clara...). Ela já procura sozinha um fundo com contraste; se caiu no claro, é porque um bloco ocupa o lugar bom (o `compor` avisou `legenda-pouco-contraste`). Mude o plano: mude a `zona` do bloco daquele trecho (caso **rosto alto + roupa clara**: blocos no `terco-inferior`, a legenda vai para a parede; `references/direcao-editorial.md`, seção 4) ou tire/troque o bloco (ex.: `texto-atras-pessoa` ocupa a área da cabeça). Em último caso, fixe a altura só deste vídeo com `legenda.linha_base_pct` no plano. Nunca grave `linha_base_pct` no aprendizado para um vídeo só. Só mexa nas cores/contorno do estilo se o problema se repetir em todo vídeo do usuário. |
+| `contraste-blocos` | O texto de um bloco sem fundo próprio (`gancho-cinetico`, `enfase-palavra`, `texto-atras-pessoa`) ficou sobre um fundo claro (camiseta branca, parede clara) e quase some. Mesma métrica e mínimo da legenda. Se o evento tem `"fundo": "nenhum"`, tire (o padrão `auto` liga a tarja escura sozinho) ou ponha `"fundo": "tarja"` nos `parametros` e componha de novo. Se já tinha tarja (`medidas.veu` > 0) e mesmo assim reprovou, mude a `zona` do evento para uma área mais escura do quadro, sem pisar na legenda (que some enquanto o bloco repete a fala). Não troque a cor do texto do estilo por um vídeo só. |
 | `gancho-medido` | Nada visual começa nos primeiros 3 s: ponha `gancho-cinetico`, um punch-in seco ou texto atrás da pessoa antes de 3 s. |
 | `fallback-rastreamento` (aviso) | O bloco não achou o rosto e usou a posição fixa. Escolha um trecho com rosto estável, outro bloco, ou aceite. |
 | `erros-pagina` (aviso) | Componha de novo (com o lint). Se repetir, é bug: mande ao suporte. |
@@ -94,6 +95,7 @@ para o caso, explique ao usuário e registre uma nota no aprendizado
 | `corte-palavra` | Uma borda de corte cai dentro de uma palavra. `medidas.candidato` diz qual corte: desfaça (`cortes decidir --projeto <p> --candidato <id> --acao manter`) ou refaça com as bordas numa pausa (`cortes adicionar`). Depois `cortes timeline` e a sequência inteira. |
 | `legenda-sincronia` | A palavra ativa fora da fala (> 0,1 s): componha de novo (a timeline mudou depois do último `compor`?). Se repetir, rode `cortes conferir` para ver se a transcrição remapeada bate. |
 | `legenda-sincronia` (`legenda-desatualizada`, camada `composicao`) | O texto da legenda não bate com a fala da timeline: componha de novo. |
+| Legenda sumida num trecho | Não é falha: enquanto um bloco de texto repete a fala, a legenda some de propósito (`dados.legenda.ocultas` do `compor`). Se o usuário quiser a legenda ali, ponha `"legenda": "manter"` no evento. |
 | `sfx-sincronia` (aviso) | O SFX não bate com o evento: mixe de novo depois do último ajuste de plano. |
 
 ### Áudio (camada `mixagem`, às vezes `cortes`)
