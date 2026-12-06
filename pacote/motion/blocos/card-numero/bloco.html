@@ -121,16 +121,6 @@
       pos.style.top = z.y + 'px';
       pos.style.width = z.w + 'px';
       pos.style.height = z.h + 'px';
-      // Mede com o valor final (o mais largo) para o tamanho não mudar durante a contagem.
-      numero.textContent = formatar(valor);
-      var folga = 2 * 56 + 24;
-      SE.caber(numero, z.w - folga, z.h * 0.62, 72, function (el) {
-        // Largura fixa no valor final: o card não muda de tamanho enquanto conta.
-        el.style.width = '';
-        el.style.width = Math.ceil(el.scrollWidth) + 'px';
-      });
-      SE.caber(rotulo, z.w - folga, 0, 24);
-
       var entrada = SE.segundos('--duracao-entrada', 0.26);
       var enfase = SE.segundos('--duracao-enfase', 0.22);
       var saida = SE.segundos('--duracao-saida', 0.16);
@@ -140,6 +130,38 @@
       var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
       var T_CONTA = 0.2;
       var T_CHEGA = 1.2; // pico: impacto-grave
+
+      // Todos os textos da contagem, quadro a quadro. A fonte display não tem
+      // algarismos de largura fixa ("1" é mais estreito que "0" ou "4"): um
+      // valor intermediário pode ser mais largo que o final.
+      var textos = [formatar(0)];
+      for (var q0 = 1; T_CONTA + q0 * Q < T_CHEGA - 1e-6; q0++) {
+        textos.push(formatar(valor * ePadrao((q0 * Q) / (T_CHEGA - T_CONTA))));
+      }
+      textos.push(formatar(valor));
+      // Texto mais largo da contagem na fonte atual (largura de conteúdo, sem largura fixa).
+      function maisLargo(el) {
+        el.style.width = '';
+        var melhor = textos[textos.length - 1];
+        var maior = 0;
+        for (var i = 0; i < textos.length; i++) {
+          el.textContent = textos[i];
+          if (el.scrollWidth > maior) { maior = el.scrollWidth; melhor = textos[i]; }
+        }
+        el.textContent = melhor;
+        return maior;
+      }
+      // Mede com o texto mais largo da contagem para o card não mudar de tamanho
+      // nem encostar o número na borda enquanto conta.
+      maisLargo(numero);
+      var folga = 2 * 56 + 24;
+      SE.caber(numero, z.w - folga, z.h * 0.62, 72, function (el) {
+        var largura = maisLargo(el);
+        el.style.width = Math.ceil(largura) + 'px';
+        el.textContent = formatar(valor);
+      });
+      SE.caber(rotulo, z.w - folga, 0, 24);
+
       var fimSaida = dur - Q;
       var inicioSaida = Math.max(T_CHEGA + enfase, fimSaida - saida - Q);
 
