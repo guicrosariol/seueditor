@@ -284,8 +284,8 @@ export type EntradaLegenda = {
    */
   contraste?: ContrasteLegenda | null;
   /**
-   * Blocos de texto na tela (ênfase, gancho, texto atrás da pessoa) e eventos com
-   * `legenda` forçada no plano. Enquanto um bloco que repete a fala está na tela, a
+   * Blocos de texto na tela (ênfase, gancho, texto atrás da pessoa, lista, card de número,
+   * CTA, prints) e eventos com `legenda` forçada no plano. Enquanto um bloco que repete a fala está na tela, a
    * legenda some (não mostra as frases desse trecho) e volta quando ele sai.
    */
   blocosTexto?: readonly BlocoTexto[];
@@ -293,9 +293,17 @@ export type EntradaLegenda = {
 
 /**
  * Bloco de texto que pode repetir a fala: intervalo [inicio, fim) (s), o texto que ele
- * mostra (null se não mostra a fala, ex.: card de número) e o modo do plano.
+ * mostra (null se não mostra texto comparável, ex.: punch-in) e o modo do plano.
  */
-export type BlocoTexto = { id: string; inicio: number; fim: number; texto: string | null; modo?: 'auto' | 'manter' | 'ocultar' };
+export type BlocoTexto = {
+  id: string;
+  inicio: number;
+  fim: number;
+  texto: string | null;
+  modo?: 'auto' | 'manter' | 'ocultar';
+  /** Bloco com fundo próprio (lista, card de número, CTA): fica na tela enquanto a pessoa fala de outras coisas, então só somem as frases com as palavras repetidas (modo `frases`). */
+  soFrases?: boolean;
+};
 
 /** Trecho em que a legenda some por causa de um bloco (vai no plano da legenda, informativo). */
 export type Ocultacao = {
@@ -385,13 +393,52 @@ export function normalizarPalavra(s: string): string {
 const PALAVRAS_VAZIAS = new Set(
   'uma uns umas que com por pra pro para dos das nos nas num numa mas sem seu sua seus suas meu minha teu tua ele ela eles elas isso isto esse essa este esta aqui ali la tem ter foi era sao sou vai vou the and'.split(' '),
 );
-/** Palavras significativas de um texto de bloco (com 3 letras ou mais, ou com número). */
+/** Multiplicadores falados ou escritos depois de um número ("68 mil", "2,5 mi", "10k"). */
+const MULTIPLICADORES: Readonly<Record<string, number>> = { mil: 1e3, k: 1e3, mi: 1e6, milhao: 1e6, milhoes: 1e6, bi: 1e9, bilhao: 1e9, bilhoes: 1e9 };
+/** Números por extenso que o whisper às vezes escreve (o "um" fica de fora: é artigo quase sempre). */
+const NUMEROS_ESCRITOS: Readonly<Record<string, number>> = { dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
+
+/** Número de uma palavra ("68", "68.000", "2,5", "R$68", "68mil", "três"), com o multiplicador colado; null se não é número. */
+function numeroDaPalavra(s: string): { texto: string; valor: number; mult: number | null } | null {
+  const t = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^r\$/, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  if (NUMEROS_ESCRITOS[t] !== undefined) return { texto: String(NUMEROS_ESCRITOS[t]), valor: NUMEROS_ESCRITOS[t]!, mult: null };
+  const m = /^(\d+(?:[.,]\d+)*)([a-z]*)$/.exec(t);
+  if (!m || (m[2] && MULTIPLICADORES[m[2]] === undefined)) return null;
+  const num = m[1]!;
+  // Formato brasileiro: ponto de milhar (68.000) e vírgula decimal (2,5); "2.5" sem grupos de 3 vira decimal.
+  const valor = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(num) ? parseFloat(num.replace(/\./g, '').replace(',', '.')) : parseFloat(num.replace(/\.(?=.*[.,])/g, '').replace(',', '.'));
+  return Number.isFinite(valor) ? { texto: num.replace(/[.,]/g, ''), valor, mult: m[2] ? MULTIPLICADORES[m[2]]! : null } : null;
+}
+
+/**
+ * Chave de comparação de cada palavra de uma sequência: o texto normalizado
+ * (`normalizarPalavra`) ou, nos números, o valor por extenso em algarismos. Número seguido
+ * de multiplicador ("68 mil", "68mil", "2,5 mi") vira o valor ("68000", "2500000"), e o
+ * multiplicador recebe a mesma chave; assim "R$ 68 mil", "68.000" e "68 mil reais" batem.
+ */
+export function chavesComparaveis(palavras: readonly string[]): string[] {
+  const out = palavras.map((p) => normalizarPalavra(p));
+  for (let i = 0; i < palavras.length; i++) {
+    const n = numeroDaPalavra(palavras[i]!);
+    if (!n) continue;
+    let mult = n.mult;
+    const prox = i + 1 < palavras.length ? normalizarPalavra(palavras[i + 1]!) : '';
+    const multProx = mult === null && MULTIPLICADORES[prox] !== undefined && !numeroDaPalavra(palavras[i + 1]!) ? MULTIPLICADORES[prox]! : null;
+    if (multProx !== null) mult = multProx;
+    const chave = mult !== null ? String(Math.round(n.valor * mult * 100) / 100) : n.texto;
+    out[i] = chave;
+    if (multProx !== null) out[i + 1] = chave;
+  }
+  return out;
+}
+
+const significativa = (n: string) => !!n && (/\d/.test(n) || (n.length >= 3 && !PALAVRAS_VAZIAS.has(n)));
+
+/** Palavras significativas de um texto de bloco (com 3 letras ou mais, ou com número), já como chaves de `chavesComparaveis`. */
 export function palavrasSignificativas(texto: string): string[] {
   const out: string[] = [];
-  for (const p of texto.split(/\s+/)) {
-    const n = normalizarPalavra(p);
-    if (!n) continue;
-    if (/\d/.test(n) || (n.length >= 3 && !PALAVRAS_VAZIAS.has(n))) if (!out.includes(n)) out.push(n);
+  for (const n of chavesComparaveis(texto.split(/\s+/).filter(Boolean))) {
+    if (significativa(n) && !out.includes(n)) out.push(n);
   }
   return out;
 }
@@ -410,11 +457,13 @@ export type Repeticao = { evento: string; modo: 'janela' | 'frases'; motivo: 're
 /**
  * Quais blocos repetem a fala. Um bloco repete se pelo menos metade das palavras
  * significativas do texto dele (e no mínimo uma) aparece na fala durante o bloco
- * (com 0,6 s de folga antes e 0,3 s depois), comparando sem acento, caixa e pontuação.
+ * (com 0,6 s de folga antes e 0,3 s depois), comparando sem acento, caixa e pontuação, e os
+ * números pelo valor (`chavesComparaveis`: "R$ 68 mil", "68.000" e "68 mil reais" batem).
  * `modo: 'manter'` nunca esconde; `'ocultar'` esconde a janela mesmo sem repetir.
  */
 export function blocosQueRepetem(palavras: readonly PalavraLegenda[], blocos: readonly BlocoTexto[]): Repeticao[] {
   const out: Repeticao[] = [];
+  const chaves = chavesComparaveis(palavras.map((p) => p.texto));
   for (const b of blocos) {
     const modo = b.modo ?? 'auto';
     if (modo === 'manter') continue;
@@ -422,15 +471,15 @@ export function blocosQueRepetem(palavras: readonly PalavraLegenda[], blocos: re
       .map((p, i) => ({ p, i }))
       .filter(({ p }) => p.fim > b.inicio - FOLGA_REPETE_ANTES_S && p.inicio < b.fim + FOLGA_REPETE_DEPOIS_S);
     const alvo = b.texto ? palavrasSignificativas(b.texto) : [];
-    const achadas = alvo.filter((a) => dentro.some(({ p }) => normalizarPalavra(p.texto) === a));
+    const achadas = alvo.filter((a) => dentro.some(({ i }) => chaves[i] === a));
     const repete = alvo.length > 0 && achadas.length >= Math.max(1, Math.ceil(alvo.length / 2));
     if (!repete && modo !== 'ocultar') continue;
-    const indices = repete ? dentro.filter(({ p }) => achadas.includes(normalizarPalavra(p.texto))).map(({ i }) => i) : [];
+    const indices = repete ? dentro.filter(({ i }) => achadas.includes(chaves[i]!)).map(({ i }) => i) : [];
     let tipo: Repeticao['modo'] = 'janela';
     if (indices.length) {
       const ini = Math.min(...indices.map((i) => palavras[i]!.inicio));
       const fim = Math.max(...indices.map((i) => palavras[i]!.fim));
-      if (b.fim - b.inicio > fim - ini + 2 * BURACO_S) tipo = 'frases';
+      if (b.soFrases || b.fim - b.inicio > fim - ini + 2 * BURACO_S) tipo = 'frases';
     }
     out.push({
       evento: b.id,

@@ -978,7 +978,7 @@
         5.0
       ],
       "zona_padrao": "ancorado-rosto",
-      "descricao": "Rótulo em pílula na cor de acento, ligado por uma linha a um ponto na borda da cabeça, que acompanha a cabeça quadro a quadro com suavização gaussiana (0,2 s, sem atraso) e nunca sai da safe zone. O lado (acima à direita, acima à esquerda, à direita ou à esquerda) é escolhido uma vez para o trecho: o que menos cobre a zona do rosto. A pílula salta seca em t = 0 e a linha cresce até a cabeça em 0,2 s, quando o ponto aparece. Fallback seguro: com rastreamento fraco, o bloco se desliga e registra um aviso (SeuEditor.qa.avisos()).",
+      "descricao": "Rótulo em pílula na cor de acento, ligado por uma linha a um ponto na borda da cabeça (ou na testa, nos olhos ou na boca, com o parâmetro alvo), que acompanha a cabeça quadro a quadro com suavização gaussiana (0,2 s, sem atraso) e nunca sai da safe zone. O lado (acima à direita, acima à esquerda, à direita ou à esquerda) é escolhido uma vez para o trecho: o que menos cobre a zona do rosto. A pílula salta seca em t = 0 e a linha cresce até a cabeça em 0,2 s, quando o ponto aparece. Fallback seguro: com rastreamento fraco, o bloco se desliga e registra um aviso (SeuEditor.qa.avisos()).",
       "quando_usar": "Para apontar a pessoa com um rótulo curto (\"EU, 3 ANOS ATRÁS\", \"O CLIENTE\"), quando ela está em quadro com o rosto visível.",
       "parametros": {
         "texto": {
@@ -1001,6 +1001,20 @@
           ],
           "padrao": "auto",
           "exemplo": "auto"
+        },
+        "alvo": {
+          "tipo": "enum",
+          "rotulo": "Alvo da ponta",
+          "descricao": "Onde a ponta da linha pousa. cabeca (padrão): na borda da cabeça (zona do rosto, com o cabelo), na direção do rótulo. testa: no meio da testa (70% do ponto testa do rastreamento e 30% do centro dos olhos, para não cair no cabelo). olhos: no centro dos olhos. boca: no meio dos lábios.",
+          "obrigatorio": false,
+          "opcoes": [
+            "cabeca",
+            "testa",
+            "olhos",
+            "boca"
+          ],
+          "padrao": "cabeca",
+          "exemplo": "testa"
         }
       },
       "sfx": [

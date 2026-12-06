@@ -23,6 +23,7 @@
  *                                    série por quadro de alvo(rosto) suavizada sem atraso (gaussiana), ou null (T15)
  *   suavizar(serie, sigmaQuadros)    suavização gaussiana de uma série de objetos numéricos (T15)
  *   qa.caixas(t)                     caixas ocupadas no quadro atual (usado pelo QA de colisão, T18)
+ *   qa.bordas(t)                     texto × borda dos cards (data-qa-card), para o QA texto-na-borda
  *   qa.aviso(a), qa.avisos()         avisos dos blocos (fallback do rastreamento, T15), lidos pelo QA e pelo montador
  *
  * Determinístico: nada de Date.now(), Math.random(), timers nem rede (regras do HyperFrames).
@@ -446,6 +447,97 @@
     return saida;
   }
 
+  // Texto na borda do card (CONTRATO 2.7, data-qa-card): para cada elemento com fundo próprio
+  // visível, a folga entre o texto e a borda dele, na diagramação (sem as transformações de
+  // animação: a batida com sobra e os deslizes de entrada ficam de fora; o que conta é o texto
+  // caber no card). Horizontal: a tinta dos textos (Range); vertical: a caixa do elemento de
+  // bloco que tem o texto (a caixa de linha da fonte display passa da letra). Os textos são os
+  // do próprio card e os dos elementos com data-qa-card-de="<id do card>" (placa atrás de um
+  // texto irmão). O padding exigido é o do CSS ou o declarado no atributo ("x y", em px).
+  var estiloNeutro = null;
+  function neutralizar(raiz, sim) {
+    if (!estiloNeutro) {
+      estiloNeutro = document.createElement('style');
+      estiloNeutro.textContent = '[data-qa-neutro], [data-qa-neutro] * { transform: none !important; translate: none !important; scale: none !important; rotate: none !important; }';
+      document.head.appendChild(estiloNeutro);
+    }
+    if (sim) raiz.setAttribute('data-qa-neutro', '');
+    else raiz.removeAttribute('data-qa-neutro');
+  }
+  function caixaDeBloco(el) {
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      if (getComputedStyle(e).display !== 'inline') return e;
+    }
+    return el;
+  }
+  function bordas(t) {
+    var cards = document.querySelectorAll('[data-qa-card]');
+    if (!cards.length) return [];
+    var raiz = raizComposicao();
+    var saida = [];
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (opacidadeEfetiva(card) < 0.05) continue;
+      var blocoEl = card.closest('[data-seueditor-bloco]') || card;
+      neutralizar(blocoEl, true);
+      try {
+        var rr = raiz.getBoundingClientRect();
+        var escala = rr.width ? LARGURA / rr.width : 1;
+        var rc = card.getBoundingClientRect();
+        if (rc.width < 1 || rc.height < 1) continue;
+        var cs = getComputedStyle(card);
+        var decl = (card.getAttribute('data-qa-card') || '').trim().split(/\s+/).map(parseFloat);
+        var pad = isFinite(decl[0])
+          ? { esq: decl[0], dir: decl[0], topo: isFinite(decl[1]) ? decl[1] : decl[0], base: isFinite(decl[1]) ? decl[1] : decl[0] }
+          : { esq: parseFloat(cs.paddingLeft) || 0, dir: parseFloat(cs.paddingRight) || 0, topo: parseFloat(cs.paddingTop) || 0, base: parseFloat(cs.paddingBottom) || 0 };
+        var fontes = [card];
+        if (card.id) Array.prototype.push.apply(fontes, document.querySelectorAll('[data-qa-card-de="' + card.id + '"]'));
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        fontes.forEach(function (f) {
+          var w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+          for (var n = w.nextNode(); n; n = w.nextNode()) {
+            if (!/\S/.test(n.nodeValue)) continue;
+            var pai = n.parentElement;
+            if (!pai || opacidadeEfetiva(pai) < 0.05) continue;
+            var rg = document.createRange();
+            rg.selectNodeContents(n);
+            var rs = rg.getClientRects();
+            var achou = false;
+            for (var k = 0; k < rs.length; k++) {
+              if (rs[k].width < 0.5) continue;
+              x0 = Math.min(x0, rs[k].left); x1 = Math.max(x1, rs[k].right);
+              achou = true;
+            }
+            if (!achou) continue;
+            var cb = caixaDeBloco(pai);
+            if (cb === card || cb.contains(card)) {
+              // Texto direto no card (pílula, botão): a altura dele é a área de conteúdo do card.
+              y0 = Math.min(y0, rc.top + pad.topo / escala); y1 = Math.max(y1, rc.bottom - pad.base / escala);
+            } else {
+              var rb = cb.getBoundingClientRect();
+              y0 = Math.min(y0, rb.top); y1 = Math.max(y1, rb.bottom);
+            }
+          }
+        });
+        if (!(x1 > x0) || !(y1 > y0)) continue;
+        var bloco = card.closest('[data-seueditor-bloco]');
+        var inst = card.closest('[data-composition-id]');
+        saida.push({
+          t: t,
+          bloco: bloco ? bloco.getAttribute('data-seueditor-bloco') : null,
+          instancia: inst ? inst.getAttribute('data-composition-id') : null,
+          papel: card.getAttribute('data-qa-caixa') || card.id || 'card',
+          card: { x: (rc.left - rr.left) * escala, y: (rc.top - rr.top) * escala, w: rc.width * escala, h: rc.height * escala },
+          texto: { x: (x0 - rr.left) * escala, y: (y0 - rr.top) * escala, w: (x1 - x0) * escala, h: (y1 - y0) * escala },
+          padding: pad,
+        });
+      } finally {
+        neutralizar(blocoEl, false);
+      }
+    }
+    return saida;
+  }
+
   // Avisos dos blocos (fallback do rastreamento, T15). O bloco registra na montagem
   // (determinístico, antes de qualquer quadro) e pode refazer quando a fonte carrega;
   // o QA (T18) e o montador (T16) leem com SeuEditor.qa.avisos() depois de carregar a
@@ -486,6 +578,6 @@
     limiaresRastreamento: LIMIARES,
     suavizar: suavizar,
     trajetoria: trajetoria,
-    qa: { caixas: caixas, aviso: aviso, retirarAviso: retirarAviso, avisos: avisos },
+    qa: { caixas: caixas, bordas: bordas, aviso: aviso, retirarAviso: retirarAviso, avisos: avisos },
   };
 })();

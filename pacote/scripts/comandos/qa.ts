@@ -8,7 +8,7 @@ import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Comando, Mensagem } from '../cli.ts';
 import { lerCatalogoMotion } from '../catalogo.ts';
-import { ARQUIVO_AUDIO_FINAL, lerTimeline } from '../composicao.ts';
+import { ARQUIVO_AUDIO_FINAL, lerTimeline, trechosFundoComposto } from '../composicao.ts';
 import { ARQUIVO_CORTES, paraEditado, type Timeline } from '../cortes.ts';
 import { ARQUIVO_DECUPAGEM, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from '../decupagem.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
@@ -32,6 +32,7 @@ import {
   analisarRitmo,
   analisarSfx,
   analisarVisual,
+  analisarTextoNaBorda,
   arred,
   instantesDeRisco,
   LIMIARES_QA,
@@ -50,7 +51,7 @@ import {
   type PalavraClipe,
   type ResumoQa,
 } from '../qa.ts';
-import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
+import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
 import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
 import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
@@ -166,10 +167,15 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     return frases.find((f) => q >= f.quadroInicio && q < f.quadroFim)?.id ?? null;
   };
   itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm }));
+  itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
 
-  // Contraste: fundo (vídeo base ou B-roll em tela cheia) sob a caixa medida da frase.
+  // Contraste: fundo (vídeo base, B-roll em tela cheia, ou a imagem composta de um print ou
+  // cena em tela cheia, fotografada sem a legenda) sob a caixa medida da frase.
   progresso('QA: medindo o contraste da legenda...');
   const brolls = plano.extras.filter((x) => x.tipo === 'broll' && x.modo === 'tela_cheia');
+  const compostos = trechosFundoComposto(plano);
+  const emComposto = (q: number) => compostos.some((x) => q >= x.quadros[0] && q < x.quadros[1]);
+  const pedidosComposto: number[] = [];
   const pedidosBase: number[] = [];
   const pedidosBroll = new Map<string, number[]>();
   const amostrasFrase: { frase: string; inicio: number; fim: number; q: number; caixa: Caixa; fonte: string; qFonte: number }[] = [];
@@ -183,7 +189,10 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     for (const q of qs) {
       const caixa = caixaLegendaEm.get(q) ?? f.caixa;
       const b = brolls.find((x) => q >= x.quadros[0] && q < x.quadros[1]);
-      if (b) {
+      if (emComposto(q)) {
+        pedidosComposto.push(q);
+        amostrasFrase.push({ frase: f.id, inicio: f.inicio, fim: f.fim, q, caixa, fonte: 'composto', qFonte: q });
+      } else if (b) {
         const qf = Math.round((q - b.quadros[0]) + (b.midia_inicio ?? 0) * fps);
         const lista = pedidosBroll.get(b.caminho) ?? [];
         lista.push(qf);
@@ -217,7 +226,10 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       const escolhidos = [...new Set([0, Math.floor(lista.length / 2), lista.length - 1])].map((i) => lista[i]!);
       for (const { q, c } of escolhidos) {
         const b = brolls.find((x) => q >= x.quadros[0] && q < x.quadros[1]);
-        if (b) {
+        if (emComposto(q)) {
+          pedidosComposto.push(q);
+          amostrasBloco.push({ inst: c.instancia!, bloco: c.bloco, papel: c.papel, q, caixa: c, fonte: 'composto', qFonte: q });
+        } else if (b) {
           const qf = Math.round((q - b.quadros[0]) + (b.midia_inicio ?? 0) * fps);
           const l = pedidosBroll.get(b.caminho) ?? [];
           l.push(qf);
@@ -234,6 +246,12 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const cinzas = new Map<string, Map<number, Uint8Array>>();
   if (pedidosBase.length && existsSync(base)) cinzas.set('base', await quadrosCinza(base, pedidosBase));
   for (const [arq, qs] of pedidosBroll) if (existsSync(arq)) cinzas.set(arq, await quadrosCinza(arq, qs));
+  if (pedidosComposto.length) {
+    progresso(`QA: fotografando o fundo dos prints e cenas em tela cheia (${new Set(pedidosComposto).size} quadros)...`);
+    const pastaFotos = join(pasta, 'trabalho', 'qa', 'fundo-composto');
+    cinzas.set('composto', await fotografarComposicao(comp, pastaFotos, pedidosComposto));
+    rmSync(pastaFotos, { recursive: true, force: true });
+  }
   const amostrasContraste: AmostraContraste[] = [];
   for (const a of amostrasFrase) {
     const img = cinzas.get(a.fonte)?.get(a.qFonte);

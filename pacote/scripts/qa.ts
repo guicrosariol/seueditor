@@ -52,7 +52,16 @@ export type CaixaMedida = {
   /** Cor calculada do texto (`rgb(...)`), quando `fundo` existe. */
   cor?: string;
 };
-export type QuadroMedido = { q: number; caixas: CaixaMedida[]; camera: { escala: number; x: number; y: number } | null };
+/** Texto dentro de um card (`data-qa-card`, CONTRATO 2.7), na diagramação: a caixa do card, a do texto e o padding exigido (px). */
+export type CardMedido = {
+  instancia: string | null;
+  bloco: string | null;
+  papel: string;
+  card: Caixa;
+  texto: Caixa;
+  padding: { esq: number; dir: number; topo: number; base: number };
+};
+export type QuadroMedido = { q: number; caixas: CaixaMedida[]; camera: { escala: number; x: number; y: number } | null; cards?: CardMedido[] };
 export type InstanciaMedida = { id: string; tipo: string; bloco: string | null; inicio: number; fim: number; z: number; fallback: string | null };
 export type MedicaoVisual = {
   quadros: QuadroMedido[];
@@ -98,6 +107,13 @@ export const LIMIARES_QA = {
    * grande com contorno ou sombra dura). Mesma métrica (percentil 90 da luminância sob a caixa).
    */
   contrasteMinBlocoTexto: 1.5,
+  /**
+   * Texto na borda do card: a folga entre o texto e a borda de um bloco com fundo próprio
+   * (`data-qa-card`) tem de ser pelo menos esta fração do padding declarado, em cada lado e em
+   * todos os quadros medidos (menos 1 px de arredondamento).
+   */
+  textoNaBordaFracaoPadding: 0.5,
+  textoNaBordaTolPx: 1,
   /** Gancho: algum elemento visual (bloco, extra ou câmera) começa nos primeiros 3 s. */
   ganchoS: 3,
   /** Motion pesado seguido: aviso acima de `max_motion_seguido_s` do estilo, falha acima dele + 2 s (o "8–10 s" do planejamento). */
@@ -619,6 +635,61 @@ export function analisarContrasteBlocos(amostras: readonly AmostraContrasteBloco
     }));
   }
   return itens;
+}
+
+// ------------------------------------------------------------ texto na borda do card
+
+/**
+ * Texto na borda (CONTRATO 2.7, `data-qa-card`): em cada quadro medido, a folga entre o texto e
+ * cada lado do card tem de ser pelo menos `textoNaBordaFracaoPadding` × o padding daquele lado.
+ * Uma falha por instância (o pior quadro: o maior déficit), com o trecho em que acontece.
+ */
+export function analisarTextoNaBorda(quadros: readonly QuadroMedido[], fps: number): ItemQa[] {
+  const fr = LIMIARES_QA.textoNaBordaFracaoPadding;
+  const tol = LIMIARES_QA.textoNaBordaTolPx;
+  type Pior = { q: number; deficit: number; lado: string; folga: number; minimo: number; c: CardMedido; qs: number[] };
+  const piores = new Map<string, Pior>();
+  let medidos = 0;
+  const instancias = new Set<string>();
+  for (const qm of quadros) {
+    for (const c of qm.cards ?? []) {
+      medidos++;
+      const chave = `${c.instancia ?? '?'}|${c.papel}`;
+      instancias.add(chave);
+      const folgas = {
+        esquerda: c.texto.x - c.card.x,
+        direita: c.card.x + c.card.w - (c.texto.x + c.texto.w),
+        topo: c.texto.y - c.card.y,
+        base: c.card.y + c.card.h - (c.texto.y + c.texto.h),
+      };
+      const pads = { esquerda: c.padding.esq, direita: c.padding.dir, topo: c.padding.topo, base: c.padding.base };
+      for (const lado of Object.keys(folgas) as (keyof typeof folgas)[]) {
+        const minimo = fr * pads[lado];
+        const deficit = minimo - folgas[lado];
+        if (deficit <= tol) continue;
+        const v = piores.get(chave);
+        if (!v) piores.set(chave, { q: qm.q, deficit, lado, folga: folgas[lado], minimo, c, qs: [qm.q] });
+        else {
+          if (!v.qs.includes(qm.q)) v.qs.push(qm.q);
+          if (deficit > v.deficit) Object.assign(v, { q: qm.q, deficit, lado, folga: folgas[lado], minimo, c });
+        }
+      }
+    }
+  }
+  const itens: ItemQa[] = [];
+  for (const [chave, p] of piores) {
+    const ini = Math.min(...p.qs) / fps;
+    const fim = (Math.max(...p.qs) + 1) / fps;
+    itens.push({
+      id: `texto-na-borda/${chave.replace('|', '/')}`, regra: 'texto-na-borda', categoria: 'visual', estado: 'falha', camada: 'plano',
+      instancia: p.c.instancia ?? undefined, bloco: p.c.bloco, t: arred(p.q / fps), inicio: arred(ini), fim: arred(fim),
+      mensagem: `O texto do bloco ${p.c.instancia ?? '?'}${p.c.bloco ? ` (${p.c.bloco})` : ''} encosta na borda ${p.lado === 'topo' || p.lado === 'base' ? 'de' : 'da'} ${p.lado} do card: folga de ${p.folga.toFixed(1)} px (mínimo ${p.minimo.toFixed(1)} px, ${Math.round(fr * 100)}% do padding) perto de ${fmt(p.q / fps)}, em ${p.qs.length} quadro(s).`,
+      dica: 'Encurte o texto do evento (ou troque a zona por uma mais larga) e componha de novo. Se o texto já é curto, o bloco não está cabendo sozinho: é um defeito do bloco (numa cópia de nível 2, corrija o ajuste de tamanho).',
+      medidas: { caixa: caixaPx(p.c.texto), caixaBloco: caixaPx(p.c.card), lado: p.lado, folga: arred(p.folga, 1), minimo: arred(p.minimo, 1), quadros: p.qs.length },
+    });
+  }
+  if (!itens.length) itens.push(itemOk('texto-na-borda', 'visual', instancias.size ? `Textos dentro dos cards com folga (${instancias.size} card(s), ${medidos} medições).` : 'Sem bloco com fundo próprio para medir.', { cards: instancias.size, medicoes: medidos, fracaoPadding: fr }));
+  return itens.sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
 }
 
 // ------------------------------------------------------------ ritmo

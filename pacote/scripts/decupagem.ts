@@ -58,6 +58,8 @@ export type ExtraPlano = {
   zona?: 'terco-superior' | 'centro' | 'acima-da-legenda';
   midia_inicio?: number;
   descricao?: string;
+  /** A legenda enquanto o extra está na tela (padrão `auto`: num print, some se a `descricao` repete a fala). */
+  legenda?: 'auto' | 'manter' | 'ocultar';
 };
 
 export type Decupagem = {

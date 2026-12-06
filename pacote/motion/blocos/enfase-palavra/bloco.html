@@ -156,6 +156,10 @@
         reforco.style.top = y0 - py + 'px';
         reforco.style.width = r - l + 'px';
         reforco.style.height = y1 - y0 + 2 * py + 'px';
+        // QA texto-na-borda (CONTRATO 2.7): a placa é o card da palavra e do apoio, com a folga px × py.
+        reforco.setAttribute('data-qa-card', px + ' ' + py);
+        apoio.setAttribute('data-qa-card-de', ID + '-reforco');
+        grupo.setAttribute('data-qa-card-de', ID + '-reforco');
       }
       ajustarReforco();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarReforco, function () {});

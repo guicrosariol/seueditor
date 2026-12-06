@@ -69,7 +69,7 @@ import {
 import { executarBinario, executarHyperframes } from './motor.ts';
 import { pastaSeuEditor } from './pastas.ts';
 import { cinzaDeHex, corHex, LIMIARES_QA, luminanciaComVeu, luminanciaHex, percentilCinza, razaoContraste } from './qa.ts';
-import { amostrarCinza, quadrosCinza } from './qa-medicao.ts';
+import { amostrarCinza, fotografarComposicao, quadrosCinza } from './qa-medicao.ts';
 import { caminhoNormalizado, lerProjeto, type Clipe, type Projeto } from './projeto.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
@@ -370,6 +370,8 @@ type Manifesto = {
   dimensoes?: Record<string, { w: number; h: number }>;
   /** Fundo da legenda (quadros do base.mp4 em cinza), pela chave do base. */
   fundo?: { chave: string; arquivo: string; passo: number; largura: number; altura: number; quadros: number };
+  /** Fotos do fundo composto (prints e cenas em tela cheia, sem a legenda), pela chave da página. */
+  fundoComposto?: { chave: string; arquivo: string; largura: number; altura: number; quadros: number[] };
 };
 
 function lerManifesto(arquivo: string): Manifesto {
@@ -414,15 +416,49 @@ const ARQUIVO_FUNDO = 'fundo-legenda.cinza';
 
 /**
  * Blocos de texto sem fundo próprio e o parâmetro com o texto que eles mostram (em geral, o
- * que está sendo dito). Usados para a legenda sumir quando o bloco repete a fala e para o
- * reforço de legibilidade (`fundo`). Cards, listas, antes/depois, callout e CTA têm fundo
- * próprio e não repetem a fala palavra por palavra.
+ * que está sendo dito). Usados para o reforço de legibilidade (`fundo`) e, junto com
+ * `TEXTO_DO_BLOCO_COM_FUNDO`, para a legenda sumir quando o bloco repete a fala.
  */
 export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
   'enfase-palavra': 'palavra',
   'gancho-cinetico': 'texto',
   'texto-atras-pessoa': 'texto',
 };
+
+/**
+ * Blocos com fundo próprio que mostram a fala (lista, card de número, CTA) e os parâmetros
+ * cujo texto conta para dizer que o bloco repete a fala. No card de número, o valor entra
+ * como aparece na tela ("R$ 68 mil": prefixo, número no formato brasileiro e sufixo).
+ */
+export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]>> = {
+  'lista-progressiva': ['titulo', 'itens'],
+  'card-numero': ['prefixo', 'valor', 'sufixo', 'rotulo'],
+  'cta-arroba': ['chamada', 'botao'],
+};
+
+/** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */
+function numeroBr(valor: number, casas: number): string {
+  const [inteiro, frac] = valor.toFixed(Math.max(0, Math.min(2, Math.round(casas)))).split('.');
+  return inteiro!.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (frac ? ',' + frac : '');
+}
+
+/** Texto que o bloco mostra na tela, para comparar com a fala (null se o bloco não mostra texto da fala). */
+export function textoQueRepete(bloco: string | null, parametros: Readonly<Record<string, unknown>>): string | null {
+  if (!bloco) return null;
+  const um = TEXTO_DO_BLOCO[bloco];
+  if (um) return typeof parametros[um] === 'string' ? (parametros[um] as string) : null;
+  const varios = TEXTO_DO_BLOCO_COM_FUNDO[bloco];
+  if (!varios) return null;
+  const partes: string[] = [];
+  for (const k of varios) {
+    const v = parametros[k];
+    if (k === 'valor' && typeof v === 'number') partes.push(numeroBr(v, Number(parametros.casas_decimais) || 0));
+    else if (Array.isArray(v)) partes.push(...v.filter((x): x is string => typeof x === 'string'));
+    else if (typeof v === 'string') partes.push(...v.split('\n'));
+  }
+  const texto = partes.map((x) => x.trim()).filter(Boolean).join(' ');
+  return texto || null;
+}
 
 /** Véu que o bloco já põe atrás do texto sem reforço (opacidade): o escurecimento do texto atrás da pessoa (0,58 ou 0,42 no fallback, ×0,75 na base da tinta). */
 function veuProprio(bloco: string | null, rastreamentoOk: boolean): number {
@@ -431,16 +467,26 @@ function veuProprio(bloco: string | null, rastreamentoOk: boolean): number {
 }
 
 /**
- * Blocos de texto da edição para a legenda (`planejarLegenda({ blocosTexto })`): os de
- * `TEXTO_DO_BLOCO` com o texto deles, e qualquer evento com `legenda` no plano.
+ * Blocos de texto da edição para a legenda (`planejarLegenda({ blocosTexto })`): os eventos
+ * que mostram texto da fala (`textoQueRepete`: ênfase, gancho, texto atrás da pessoa, lista,
+ * card de número e CTA), os prints (o texto é a `descricao` do extra) e qualquer evento ou
+ * extra com `legenda` no plano.
  */
-export function blocosTextoDoPlano(eventos: readonly Pick<EventoResolvido, 'id' | 'bloco' | 'quadros' | 'parametros' | 'legenda'>[]): BlocoTexto[] {
+export function blocosTextoDoPlano(
+  eventos: readonly Pick<EventoResolvido, 'id' | 'bloco' | 'quadros' | 'parametros' | 'legenda'>[],
+  extras: readonly Pick<ExtraResolvido, 'id' | 'tipo' | 'quadros' | 'descricao' | 'legenda'>[] = [],
+): BlocoTexto[] {
   const out: BlocoTexto[] = [];
   for (const e of eventos) {
-    const param = e.bloco ? TEXTO_DO_BLOCO[e.bloco] : undefined;
-    const texto = param && typeof e.parametros[param] === 'string' ? (e.parametros[param] as string) : null;
+    const texto = textoQueRepete(e.bloco, e.parametros);
     if (texto === null && (e.legenda ?? 'auto') === 'auto') continue;
-    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo: e.legenda ?? 'auto' });
+    const soFrases = !!e.bloco && e.bloco in TEXTO_DO_BLOCO_COM_FUNDO;
+    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo: e.legenda ?? 'auto', ...(soFrases ? { soFrases } : {}) });
+  }
+  for (const x of extras) {
+    const texto = x.tipo === 'print' && x.descricao ? x.descricao : null;
+    if (texto === null && (x.legenda ?? 'auto') === 'auto') continue;
+    out.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, texto, modo: x.legenda ?? 'auto' });
   }
   return out;
 }
@@ -551,6 +597,99 @@ async function fundoDaLegenda(
       return out;
     },
   };
+}
+
+/**
+ * Trechos em que algo cobre a tela inteira e vira o fundo da legenda, além do B-roll: prints
+ * em tela cheia e cenas ou blocos em tela cheia (menos as transições, como o flash, que duram
+ * um instante e não são fundo de leitura).
+ */
+export function trechosFundoComposto(plano: { eventos: readonly Pick<EventoResolvido, 'id' | 'camadaFinal' | 'def' | 'quadros'>[]; extras: readonly Pick<ExtraResolvido, 'id' | 'tipo' | 'modo' | 'quadros'>[] }): { id: string; tipo: 'print' | 'cena'; quadros: [number, number] }[] {
+  const out: { id: string; tipo: 'print' | 'cena'; quadros: [number, number] }[] = [];
+  for (const x of plano.extras) if (x.tipo === 'print' && x.modo === 'tela_cheia') out.push({ id: x.id, tipo: 'print', quadros: x.quadros });
+  for (const e of plano.eventos) if (e.camadaFinal === 'tela_cheia' && e.def?.funcao !== 'transicao') out.push({ id: e.id, tipo: 'cena', quadros: e.quadros });
+  return out.sort((a, b) => a.quadros[0] - b.quadros[0]);
+}
+
+/** O fundo da legenda com as fotos do fundo composto (`fotografarComposicao`) nos trechos de print ou cena em tela cheia. */
+export function comFundoComposto(f: FundoLegenda, trechos: readonly [number, number][], imagens: ReadonlyMap<number, Uint8Array>): FundoLegenda {
+  if (!trechos.length) return f;
+  const P = PASSO_FUNDO_LEGENDA;
+  const dentro = (q: number) => trechos.some(([a, b]) => q >= a && q < b);
+  const em = (q: number): readonly Uint8Array[] => {
+    if (!dentro(q)) return f.amostras(q, q + 1);
+    const img = imagens.get(q);
+    return img ? [img] : [];
+  };
+  return {
+    largura: f.largura,
+    altura: f.altura,
+    amostras(q0, q1) {
+      const out: Uint8Array[] = [];
+      for (let q = Math.ceil(q0 / P) * P; q < q1; q += P) out.push(...em(q));
+      if (!out.length) {
+        // Frase mais curta que o passo: o quadro amostrado mais perto do meio dela.
+        const q = Math.round((q0 + q1) / 2 / P) * P;
+        return dentro(q) ? em(q) : f.amostras(q0, q1);
+      }
+      return out;
+    },
+  };
+}
+
+const ARQUIVO_FUNDO_COMPOSTO = 'fundo-composto.cinza';
+
+/**
+ * Fotos do fundo composto (prints e cenas em tela cheia) nos quadros do fundo da legenda
+ * (um a cada `PASSO_FUNDO_LEGENDA`), sem a legenda, em cinza `DIMS_FUNDO_LEGENDA`. Guardadas em
+ * `trabalho/composicao/` pela chave da página (o index sem a legenda, os blocos e os extras).
+ */
+async function fundoComposto(
+  pasta: string,
+  comp: string,
+  trechos: readonly { quadros: [number, number] }[],
+  html: string,
+  manifesto: Manifesto,
+  arqManifesto: string,
+  progresso: (m: string) => void,
+): Promise<{ imagens: Map<number, Uint8Array>; tempoS: number }> {
+  const t0 = performance.now();
+  const P = PASSO_FUNDO_LEGENDA;
+  const qs: number[] = [];
+  for (const { quadros: [a, b] } of trechos) for (let q = Math.ceil(a / P) * P; q < b; q += P) qs.push(q);
+  const lista = [...new Set(qs)].sort((x, y) => x - y);
+  const srcs = [...new Set([...html.matchAll(/(?:data-composition-src|src)="([^"]+)"/g)].map((m) => m[1]!))].sort();
+  const ids = srcs.map((s) => {
+    const arq = join(comp, ...s.split('/'));
+    if (!existsSync(arq)) return [s, null];
+    return [s, s.endsWith('.html') ? sha(readFileSync(arq, 'utf8')) : idArquivo(arq)];
+  });
+  const chave = sha({ v: VERSAO_CACHE, html, ids, lista, dims: DIMS_FUNDO_LEGENDA });
+  const { largura, altura } = DIMS_FUNDO_LEGENDA;
+  const tam = largura * altura;
+  const trabalho = join(pasta, ...PASTA_TRABALHO_COMPOSICAO.split('/'));
+  const arq = join(trabalho, ARQUIVO_FUNDO_COMPOSTO);
+  const m = manifesto.fundoComposto;
+  const imagens = new Map<number, Uint8Array>();
+  if (m && m.chave === chave && existsSync(arq) && statSync(arq).size === m.quadros.length * tam) {
+    const dados = new Uint8Array(readFileSync(arq));
+    m.quadros.forEach((q, i) => imagens.set(q, dados.subarray(i * tam, (i + 1) * tam)));
+    return { imagens, tempoS: 0 };
+  }
+  progresso(`Fotografando o fundo dos prints e cenas em tela cheia (${lista.length} quadros)...`);
+  const fotos = await fotografarComposicao(comp, join(trabalho, 'fundo-composto'), lista, DIMS_FUNDO_LEGENDA, { html });
+  rmSync(join(trabalho, 'fundo-composto'), { recursive: true, force: true });
+  const feitos = lista.filter((q) => fotos.has(q));
+  const dados = new Uint8Array(feitos.length * tam);
+  feitos.forEach((q, i) => {
+    dados.set(fotos.get(q)!, i * tam);
+    imagens.set(q, dados.subarray(i * tam, (i + 1) * tam));
+  });
+  mkdirSync(trabalho, { recursive: true });
+  writeFileSync(arq, dados);
+  manifesto.fundoComposto = { chave, arquivo: ARQUIVO_FUNDO_COMPOSTO, largura, altura, quadros: feitos };
+  gravarJson(arqManifesto, manifesto);
+  return { imagens, tempoS: (performance.now() - t0) / 1000 };
 }
 
 async function ffmpeg(args: string[], timeoutMs: number, contexto: string): Promise<void> {
@@ -699,7 +838,7 @@ export type DadosCompor = {
   reforcos?: { evento: string; bloco: string; contrasteEstimado: number | null; fundo: 'tarja' | 'nenhum' }[];
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
   lint: { ok: boolean; erros: number; avisos: number; achados: { codigo: string; severidade: string; mensagem: string }[] } | null;
-  tempos: { totalS: number; baseS: number; audioS: number; pessoaS: number; lintS: number };
+  tempos: { totalS: number; baseS: number; audioS: number; pessoaS: number; fundoCompostoS: number; lintS: number };
 };
 
 export type ResultadoCompor = { dados: DadosCompor; avisos: Mensagem[] };
@@ -772,7 +911,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   }
 
   // Arquivos caros, reaproveitados pela chave.
-  const tempos = { totalS: 0, baseS: 0, audioS: 0, pessoaS: 0, lintS: 0 };
+  const tempos = { totalS: 0, baseS: 0, audioS: 0, pessoaS: 0, fundoCompostoS: 0, lintS: 0 };
   const idsFontes = Object.fromEntries([...new Set(trechos.map((x) => x.video))].map((f) => [f, idArquivo(f)]));
   const chaveBase = sha({ v: VERSAO_CACHE, cod: CODIFICACAO_BASE.join(' '), trechos: trechos.map((x) => [x.video, x.midiaQ, x.edQ1 - x.edQ0]), idsFontes });
   const arqBase = join(assets, 'base.mp4');
@@ -815,57 +954,6 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     }
     e.parametros = { ...e.parametros, fundo: decisao.fundo };
     reforcos.push({ evento: e.id, bloco: e.bloco, contrasteEstimado: decisao.contraste, fundo: decisao.fundo });
-  }
-
-  // Legenda, desviando dos blocos e do rosto (com o zoom do punch-in).
-  let planoLegenda: PlanoLegenda | null = null;
-  if (plano.legenda) {
-    const cameras = plano.eventos.filter((e) => e.camadaFinal === 'camera').map((e) => transformacaoPunchIn(e, tk, rosto));
-    const zonasEm = (t: number): Zonas | null => {
-      const a = rosto ? rostoDaEdicaoEmArquivoZonas(rosto, t) : null;
-      if (!a) return null;
-      for (const tr of cameras) {
-        const x = tr(t);
-        if (x) return { rosto: transformarCaixa(a.rosto, x), olhos: transformarCaixa(a.olhos, x), boca: transformarCaixa(a.boca, x) };
-      }
-      return a;
-    };
-    const blocos: BlocoAtivo[] = [];
-    for (const e of plano.eventos) {
-      if (e.camadaFinal !== 'sobreposto') continue;
-      const c = caixaDoBloco(e, tk, rosto, avaliacoes.get(e.id)?.ok ?? true);
-      if (c) blocos.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, caixa: c });
-    }
-    for (const x of plano.extras) {
-      if (x.modo !== 'sobreposto') continue;
-      const c = zonaPx(x.zona ?? 'terco-superior', tk);
-      if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
-    }
-    // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
-    const config = configDoEstilo(estilo.estilo, FPS);
-    let contraste: ContrasteLegenda | null = null;
-    if (plano.legendaLinhaBasePct !== null) {
-      config.linhaBase = plano.legendaLinhaBasePct / 100;
-    } else {
-      const fundo = await obterFundo();
-      const contornoPx = parseFloat(resolverToken(tk, '--legenda-contorno-largura') ?? '0') || 0;
-      contraste = {
-        fundo,
-        luminanciaTexto: luminanciaHex(resolverToken(tk, '--legenda-cor-inativa') ?? resolverToken(tk, '--cor-texto') ?? '#FFFFFF'),
-        minimo: contornoPx >= LIMIARES_QA.contornoMinPx ? LIMIARES_QA.contrasteMinComContorno : LIMIARES_QA.contrasteMinSemApoio,
-      };
-    }
-    planoLegenda = planejarLegenda({
-      palavras: palavrasDaTimeline(tl),
-      duracaoS,
-      config,
-      zonasEm,
-      blocos,
-      quebras: quebrasDaTimeline(tl),
-      contraste,
-      blocosTexto: blocosTextoDoPlano(plano.eventos),
-    });
-    for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
   }
 
   // Áudio: a mixagem do T17 se existir; senão, o áudio da timeline.
@@ -980,7 +1068,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     });
   }
   const legendas: string[] = [];
-  if (planoLegenda) {
+  if (plano.legenda) {
     const n = Math.max(1, Math.ceil(duracaoS / MAX_LEGENDA_S - 1e-9));
     for (let k = 0; k < n; k++) {
       const qa = Math.round((k * quadros) / n);
@@ -1045,6 +1133,64 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     instancias.push({ id: x.id, tipo: 'extra', bloco: null, nivel: null, inicio: q2s(x.quadros[0]), fim: q2s(x.quadros[1]), zona: x.modo === 'tela_cheia' ? 'tela-cheia' : x.zona ?? 'terco-superior', z: r.z, arquivo: `assets/extras/${nome}` });
   }
   for (const f of readdirSync(pastaExtras)) if (!vivosExtras.has(f)) rmSync(join(pastaExtras, f), { force: true });
+
+  // Legenda, desviando dos blocos e do rosto (com o zoom do punch-in).
+  let planoLegenda: PlanoLegenda | null = null;
+  if (plano.legenda) {
+    const cameras = plano.eventos.filter((e) => e.camadaFinal === 'camera').map((e) => transformacaoPunchIn(e, tk, rosto));
+    const zonasEm = (t: number): Zonas | null => {
+      const a = rosto ? rostoDaEdicaoEmArquivoZonas(rosto, t) : null;
+      if (!a) return null;
+      for (const tr of cameras) {
+        const x = tr(t);
+        if (x) return { rosto: transformarCaixa(a.rosto, x), olhos: transformarCaixa(a.olhos, x), boca: transformarCaixa(a.boca, x) };
+      }
+      return a;
+    };
+    const blocos: BlocoAtivo[] = [];
+    for (const e of plano.eventos) {
+      if (e.camadaFinal !== 'sobreposto') continue;
+      const c = caixaDoBloco(e, tk, rosto, avaliacoes.get(e.id)?.ok ?? true);
+      if (c) blocos.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, caixa: c });
+    }
+    for (const x of plano.extras) {
+      if (x.modo !== 'sobreposto') continue;
+      const c = zonaPx(x.zona ?? 'terco-superior', tk);
+      if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
+    }
+    // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
+    const config = configDoEstilo(estilo.estilo, FPS);
+    let contraste: ContrasteLegenda | null = null;
+    if (plano.legendaLinhaBasePct !== null) {
+      config.linhaBase = plano.legendaLinhaBasePct / 100;
+    } else {
+      let fundo = await obterFundo();
+      // Print ou cena em tela cheia: o fundo é a imagem composta (fotografada sem a legenda).
+      const compostos = trechosFundoComposto(plano);
+      if (compostos.length) {
+        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome }), manifesto, arqManifesto, progresso);
+        fundo = comFundoComposto(fundo, compostos.map((x) => x.quadros), r.imagens);
+        tempos.fundoCompostoS = r.tempoS;
+      }
+      const contornoPx = parseFloat(resolverToken(tk, '--legenda-contorno-largura') ?? '0') || 0;
+      contraste = {
+        fundo,
+        luminanciaTexto: luminanciaHex(resolverToken(tk, '--legenda-cor-inativa') ?? resolverToken(tk, '--cor-texto') ?? '#FFFFFF'),
+        minimo: contornoPx >= LIMIARES_QA.contornoMinPx ? LIMIARES_QA.contrasteMinComContorno : LIMIARES_QA.contrasteMinSemApoio,
+      };
+    }
+    planoLegenda = planejarLegenda({
+      palavras: palavrasDaTimeline(tl),
+      duracaoS,
+      config,
+      zonasEm,
+      blocos,
+      quebras: quebrasDaTimeline(tl),
+      contraste,
+      blocosTexto: blocosTextoDoPlano(plano.eventos, plano.extras),
+    });
+    for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
+  }
 
   // index.html.
   const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome });

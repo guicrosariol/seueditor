@@ -34,6 +34,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo: data — ticket — o que aconteceu (commit, bloqueio, decisão). -->
+- 2026-12-06 — T24 — corrigidas as lacunas da segunda rodada: print e cena em tela cheia medidos como fundo da legenda (foto da composição), lista, card de número e CTA escondem só as frases que repetem a fala, QA novo `texto-na-borda` e `alvo` do callout (cabeça, testa, olhos, boca).
 - 2026-12-06 — T24 — segunda rodada: os 5 casos refeitos numa instalação nova a partir do ZIP, todos com `qa --final` 25/25, trilhas diferentes por clima; entregas em `testes/saidas/t24r2/entregas/`. Lacuna nova: o fundo de print em tela cheia não é medido para a legenda (`composicao.ts` `fundoDaLegenda` e `comandos/qa.ts` só tratam B-roll).
 - 2026-12-06 — T24 — a legenda some enquanto um bloco de texto repete a fala (campo `legenda` no evento); QA novo `contraste-blocos` e tarja automática (`fundo: auto`) nos blocos de texto sem fundo próprio.
 - 2026-12-06 — T24 — corrigidas as 6 lacunas da primeira rodada: legenda escolhe fundo com contraste (e `legenda.linha_base_pct` no plano), destaque de várias palavras no gancho, pontuação no `transcricao corrigir`, trilha escolhível no plano (`trilha`) e variada entre as compatíveis, e busca exata na folha de transições do QA.

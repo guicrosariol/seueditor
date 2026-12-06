@@ -241,6 +241,8 @@ export type PaginaChrome = {
   evaluate<T>(funcao: string | ((...args: never[]) => T | Promise<T>), ...args: unknown[]): Promise<T>;
   waitForFunction(funcao: string, opcoes?: { timeout?: number }): Promise<unknown>;
   setRequestInterception(ligado: boolean): Promise<void>;
+  setViewport(v: { width: number; height: number; deviceScaleFactor?: number }): Promise<void>;
+  screenshot(opcoes: { path?: string; type?: 'png' | 'jpeg'; clip?: { x: number; y: number; width: number; height: number; scale?: number }; captureBeyondViewport?: boolean }): Promise<unknown>;
   on(evento: string, ouvinte: (valor: never) => void): unknown;
   close(): Promise<void>;
 };

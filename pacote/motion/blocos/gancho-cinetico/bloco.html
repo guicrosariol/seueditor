@@ -188,6 +188,9 @@
         reforco.style.top = y0 - py + 'px';
         reforco.style.width = x1 - x0 + 2 * px + 'px';
         reforco.style.height = y1 - y0 + 2 * py + 'px';
+        // QA texto-na-borda (CONTRATO 2.7): a placa é o card do título, com a folga px × py.
+        reforco.setAttribute('data-qa-card', px + ' ' + py);
+        titulo.setAttribute('data-qa-card-de', ID + '-reforco');
       }
       // Até 3 linhas dentro da zona (menos a folga da placa); nenhuma palavra quebrada no meio.
       SE.caber(titulo, z.w - 2 * folgaX, z.h - 2 * folgaY, 56, ajustarReforco);

@@ -86,7 +86,8 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"ancorado-rosto","options":[{"value":"ancorado-rosto","label":"Ancorado ao rosto"}]},
       {"id":"texto","type":"string","label":"Rótulo","default":"EU, 3 ANOS ATRÁS","maxLength":24},
-      {"id":"lado","type":"enum","label":"Lado","default":"auto","options":[{"value":"auto","label":"Automático"},{"value":"esquerda","label":"Esquerda"},{"value":"direita","label":"Direita"}]}
+      {"id":"lado","type":"enum","label":"Lado","default":"auto","options":[{"value":"auto","label":"Automático"},{"value":"esquerda","label":"Esquerda"},{"value":"direita","label":"Direita"}]},
+      {"id":"alvo","type":"enum","label":"Alvo da ponta","default":"cabeca","options":[{"value":"cabeca","label":"Borda da cabeça"},{"value":"testa","label":"Testa"},{"value":"olhos","label":"Olhos"},{"value":"boca","label":"Boca"}]}
     ]'
   >
     <div id="__BLOCO__-conteudo" class="conteudo">
@@ -96,7 +97,7 @@
         <circle id="__BLOCO__-ponto" class="ponto" cx="0" cy="0" r="0"></circle>
       </svg>
       <div id="__BLOCO__-rotulo" class="rotulo">
-        <div id="__BLOCO__-pilula" class="pilula" data-qa-caixa="texto"></div>
+        <div id="__BLOCO__-pilula" class="pilula" data-qa-caixa="texto" data-qa-card></div>
       </div>
     </div>
   </div>
@@ -161,6 +162,18 @@
         return { x: z.x * W, y: z.y * H, w: z.w * W, h: z.h * H };
       }, 0);
       var cabecasSuaves = SE.suavizar(cabecas, SIGMA * 30);
+      // Alvo da ponta (parâmetro alvo): cabeca = borda da elipse da cabeça (calculada em ligacao);
+      // testa, olhos e boca = um ponto do rastreamento, suavizado como a cabeça.
+      var ALVOS = {
+        testa: function (r) {
+          var p = r.pontos && r.pontos.testa, o = r.olhos && r.olhos.centro;
+          return p && o ? { x: (0.7 * p.x + 0.3 * o.x) * W, y: (0.7 * p.y + 0.3 * o.y) * H } : null;
+        },
+        olhos: function (r) { var o = r.olhos && r.olhos.centro; return o ? { x: o.x * W, y: o.y * H } : null; },
+        boca: function (r) { var b = r.pontos && r.pontos.boca; return b ? { x: b.x * W, y: b.y * H } : null; },
+      };
+      var pontosAlvo = ALVOS[v.alvo] ? SE.trajetoria(inicio, dur, ALVOS[v.alvo], SIGMA) : null;
+      if (pontosAlvo) raiz.setAttribute('data-seueditor-alvo', v.alvo);
 
       var ORDEM = { auto: ['acima-direita', 'acima-esquerda', 'direita', 'esquerda'], direita: ['acima-direita', 'direita'], esquerda: ['acima-esquerda', 'esquerda'] }[v.lado] || ['acima-direita', 'acima-esquerda', 'direita', 'esquerda'];
 
@@ -218,6 +231,7 @@
         var dx = (lx - cx) / (b.w / 2), dy = (ly - cy) / (b.h / 2);
         var d = Math.hypot(dx, dy) || 1;
         var px = cx + (b.w / 2) * (dx / d), py = cy + (b.h / 2) * (dy / d);
+        if (pontosAlvo && pontosAlvo[q]) { px = pontosAlvo[q].x; py = pontosAlvo[q].y; }
         px = Math.min(safe.x1, Math.max(safe.x0, px));
         py = Math.min(safe.y1, Math.max(safe.y0, py));
         // Ponto do rótulo mais perto do ponto da cabeça.

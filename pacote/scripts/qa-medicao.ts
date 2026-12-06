@@ -109,6 +109,12 @@ const SCRIPT_PAGINA = `
     return out;
   };
   window.__qaErros = function () { return erros.slice(); };
+  // Esconde (ou mostra de novo) a legenda, para fotografar o fundo que fica sob ela.
+  window.__qaLegenda = function (visivel) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-seueditor-bloco="legenda-palavra-ativa"]'), function (el) {
+      el.style.visibility = visivel ? '' : 'hidden';
+    });
+  };
   window.__qaMedir = function (q0, q1, fps) {
     var base = document.getElementById('base');
     var papeis = [];
@@ -162,7 +168,12 @@ const SCRIPT_PAGINA = `
           if (Math.abs(m.a - 1) > 1e-4 || Math.abs(m.e) > 0.05 || Math.abs(m.f) > 0.05) cam = [Math.round(m.a * 10000) / 10000, Math.round(m.e * 10) / 10, Math.round(m.f * 10) / 10];
         }
       }
-      out.push([q, cx, cam]);
+      // Texto × borda dos cards (data-qa-card), na diagramação.
+      var r1 = function (x) { return Math.round(x * 10) / 10; };
+      var bd = (window.SeuEditor.qa.bordas ? window.SeuEditor.qa.bordas(t) : []).map(function (b) {
+        return [b.instancia, b.bloco, b.papel, [r1(b.card.x), r1(b.card.y), r1(b.card.w), r1(b.card.h)], [r1(b.texto.x), r1(b.texto.y), r1(b.texto.w), r1(b.texto.h)], [b.padding.esq, b.padding.dir, b.padding.topo, b.padding.base]];
+      });
+      out.push([q, cx, cam, bd]);
     }
     return out;
   };
@@ -180,9 +191,9 @@ export function jsonDoIndex<T>(html: string, id: string): T | null {
   }
 }
 
-/** Monta a página de QA em `pastaQa` a partir de `comp/index.html`. */
-export function montarPaginaQa(comp: string, pastaQa: string): string {
-  const index = readFileSync(join(comp, 'index.html'), 'utf8');
+/** Monta a página de QA em `pastaQa` a partir de `comp/index.html` (ou do `html` dado, com os mesmos `assets/` e `blocos/`). */
+export function montarPaginaQa(comp: string, pastaQa: string, htmlIndex?: string): string {
+  const index = htmlIndex ?? readFileSync(join(comp, 'index.html'), 'utf8');
   rmSync(pastaQa, { recursive: true, force: true });
   mkdirSync(pastaQa, { recursive: true });
   for (const d of ['assets', 'blocos']) if (existsSync(join(comp, d))) symlinkSync(join(comp, d), join(pastaQa, d));
@@ -222,16 +233,19 @@ export async function medirComposicao(comp: string, pastaQa: string, opcoes: { q
     const lote = 240;
     for (let q0 = 0; q0 < opcoes.quadros; q0 += lote) {
       const q1 = Math.min(opcoes.quadros, q0 + lote);
-      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number, number?, (string | null)?][], [number, number, number] | null][]>(
+      type Q4 = [number, number, number, number];
+      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number, number?, (string | null)?][], [number, number, number] | null, [string | null, string | null, string, Q4, Q4, Q4][]][]>(
         `window.__qaMedir(${q0}, ${q1}, ${FPS_QA})`,
       );
-      for (const [q, cx, cam] of bruto) {
+      for (const [q, cx, cam, bd] of bruto) {
         if ((q - 0) % passo !== 0) continue;
         const caixas: CaixaMedida[] = cx.map(([instancia, bloco, papel, x, y, w, h, opacidade, fundo, cor]) => ({
           instancia, bloco, papel, x, y, w, h, opacidade,
           ...(typeof fundo === 'number' ? { fundo, ...(cor ? { cor } : {}) } : {}),
         }));
-        quadros.push({ q, caixas, camera: cam ? { escala: cam[0], x: cam[1], y: cam[2] } : null });
+        const cx4 = (a: Q4) => ({ x: a[0], y: a[1], w: a[2], h: a[3] });
+        const cards = (bd ?? []).map(([instancia, bloco, papel, card, texto, pd]) => ({ instancia, bloco, papel, card: cx4(card), texto: cx4(texto), padding: { esq: pd[0], dir: pd[1], topo: pd[2], base: pd[3] } }));
+        quadros.push({ q, caixas, camera: cam ? { escala: cam[0], x: cam[1], y: cam[2] } : null, ...(cards.length ? { cards } : {}) });
       }
     }
     const erros = await p.evaluate<string[]>('window.__qaErros()');
@@ -247,6 +261,65 @@ export async function medirComposicao(comp: string, pastaQa: string, opcoes: { q
 }
 
 // ------------------------------------------------------------ fundo da legenda
+
+/**
+ * Fundo composto sob a legenda nos trechos em que ele não é o vídeo base nem um B-roll
+ * (print em tela cheia, cena ou bloco em tela cheia): fotografa a composição no Chrome do
+ * motor, sem a legenda, nos quadros pedidos, do jeito que o render monta (o print com o fundo
+ * desfocado e o zoom lento, a cena com as fontes e a animação no quadro). Os vídeos ficam
+ * sem `src` (pretos): só vale para quadros em que algo cobre a tela inteira. Devolve um mapa
+ * quadro → cinza `dims` (mesma escala de `quadrosCinza`). `html`: outro index (ex.: o do
+ * compor, ainda sem a legenda) com os `assets/` e `blocos/` de `comp`.
+ */
+export async function fotografarComposicao(
+  comp: string,
+  pastaQa: string,
+  quadros: readonly number[],
+  dims: { largura: number; altura: number } = { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO },
+  opcoes: { html?: string } = {},
+): Promise<Map<number, Uint8Array>> {
+  const lista = [...new Set(quadros.filter((q) => q >= 0))].sort((a, b) => a - b);
+  const mapa = new Map<number, Uint8Array>();
+  if (!lista.length) return mapa;
+  const pagina = montarPaginaQa(comp, pastaQa, opcoes.html);
+  const fotos = join(pastaQa, 'fotos');
+  mkdirSync(fotos, { recursive: true });
+  const nav = await abrirChrome({ args: ['--allow-file-access-from-files', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+  try {
+    const p = await nav.newPage();
+    await p.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+    await p.goto(pathToFileURL(pagina).href, { waitUntil: 'load', timeout: 60_000 });
+    await p.evaluate('window.__qaMontar()');
+    await p.evaluate('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 400)))');
+    await p.evaluate('window.__qaLegenda(false)');
+    // Fotos em 1/4 (270×480); o ffmpeg reduz para `dims` com a mesma média por área do vídeo.
+    for (let i = 0; i < lista.length; i++) {
+      await p.evaluate(`window.__qaMedir(${lista[i]}, ${lista[i]! + 1}, ${FPS_QA})`);
+      await p.screenshot({ path: join(fotos, `q${String(i).padStart(5, '0')}.png`), type: 'png', clip: { x: 0, y: 0, width: 1080, height: 1920, scale: 0.25 } });
+    }
+  } catch (erro) {
+    if (erro instanceof ErroSeuEditor) throw erro;
+    throw new ErroSeuEditor('falha-medicao-fundo', `Não consegui fotografar o fundo composto no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {
+      dica: 'Rode `seueditor compor` de novo; se repetir, rode `seueditor motor verificar`.',
+    });
+  } finally {
+    await nav.close();
+  }
+  const bruto = join(fotos, 'cinza.raw');
+  const r = await executarBinario(
+    'ffmpeg',
+    ['-hide_banner', '-nostdin', '-y', '-v', 'error', '-framerate', '30', '-i', join(fotos, 'q%05d.png'), '-vf', `scale=${dims.largura}:${dims.altura}:flags=area,format=gray`, '-f', 'rawvideo', bruto],
+    { timeoutMs: 120_000 },
+  );
+  if (r.codigo !== 0 || !existsSync(bruto)) throw new ErroSeuEditor('falha-medicao-fundo', 'Não consegui ler as fotos do fundo composto.', { detalhes: { ffmpeg: r.stderr.slice(-1500) } });
+  const buf = readFileSync(bruto);
+  const tam = dims.largura * dims.altura;
+  lista.forEach((q, i) => {
+    if ((i + 1) * tam <= buf.length) mapa.set(q, new Uint8Array(buf.subarray(i * tam, (i + 1) * tam)));
+  });
+  rmSync(fotos, { recursive: true, force: true });
+  return mapa;
+}
 
 /**
  * Luminância (cinza 0–255, 270×480 por padrão) dos quadros pedidos de um vídeo, na

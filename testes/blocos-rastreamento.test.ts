@@ -260,6 +260,42 @@ describe('blocos com rastreamento (T15) no Chrome do motor', { skip: PULAR }, ()
     }
   });
 
+  it('callout: o parâmetro alvo leva a ponta da linha para a testa, os olhos ou a boca (padrão: borda da cabeça)', async () => {
+    const b = porId.get('callout-rosto')!;
+    assert.equal(b.parametros.alvo?.padrao, 'cabeca');
+    assert.deepEqual(b.parametros.alvo?.opcoes, ['cabeca', 'testa', 'olhos', 'boca']);
+    const dur = 2;
+    const r = rosto(dur, { centro: () => ({ x: 0.5, y: 0.5 }) });
+    const a = r.amostras[10]!;
+    const esperado: Record<string, { x: number; y: number }> = {
+      testa: { x: (0.7 * a.pontos!.testa.x + 0.3 * a.olhos!.centro.x) * 1080, y: (0.7 * a.pontos!.testa.y + 0.3 * a.olhos!.centro.y) * 1920 },
+      olhos: { x: a.olhos!.centro.x * 1080, y: a.olhos!.centro.y * 1920 },
+      boca: { x: a.pontos!.boca.x * 1080, y: a.pontos!.boca.y * 1920 },
+    };
+    const ponto = async () => pagina.evaluate<{ x: number; y: number; alvo: string | null }>(
+      `(window.__timelines.inst.seek(1.0005, false), { x: +document.getElementById('inst-ponto').getAttribute('cx'), y: +document.getElementById('inst-ponto').getAttribute('cy'), alvo: document.getElementById('inst').getAttribute('data-seueditor-alvo') })`,
+    );
+    for (const [alvo, e] of Object.entries(esperado)) {
+      await montar(b.id, valores(b, dur, { alvo, lado: 'auto' }), r);
+      const p = await ponto();
+      assert.equal(p.alvo, alvo);
+      assert.ok(Math.abs(p.x - e.x) < 1 && Math.abs(p.y - e.y) < 1, `${alvo}: ${JSON.stringify(p)} × ${JSON.stringify(e)}`);
+    }
+    // Padrão (e "cabeca"): na borda da elipse da zona do rosto, fora da testa.
+    const z = a.zonas!.rosto!;
+    for (const alvo of [undefined, 'cabeca']) {
+      const v = valores(b, dur, { lado: 'auto' });
+      if (alvo) v.alvo = alvo;
+      else delete v.alvo;
+      await montar(b.id, v, r);
+      const p = await ponto();
+      assert.equal(p.alvo, null);
+      const cx = (z.x + z.w / 2) * 1080, cy = (z.y + z.h / 2) * 1920;
+      const d = Math.hypot((p.x - cx) / (z.w * 540), (p.y - cy) / (z.h * 960));
+      assert.ok(Math.abs(d - 1) < 0.05, `${alvo ?? 'padrão'}: ponto fora da borda da cabeça (${d.toFixed(3)})`);
+    }
+  });
+
   it('callout: a posição suavizada não treme com um rosto ruidoso (aceleração máxima < 1 px/quadro²)', async () => {
     const b = porId.get('callout-rosto')!;
     // Ruído determinístico de ±12 px a 10 Hz em cima de um movimento lento.

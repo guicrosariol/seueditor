@@ -5,9 +5,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { lerCatalogoMotion } from '../pacote/scripts/catalogo.ts';
-import { blocosTextoDoPlano, decidirReforco, TEXTO_DO_BLOCO } from '../pacote/scripts/composicao.ts';
+import { blocosTextoDoPlano, decidirReforco, TEXTO_DO_BLOCO, TEXTO_DO_BLOCO_COM_FUNDO, textoQueRepete } from '../pacote/scripts/composicao.ts';
 import { carregarEstilo, variaveisCss } from '../pacote/scripts/estilo.ts';
-import { blocosQueRepetem, configDoEstilo, normalizarPalavra, palavrasSignificativas, planejarLegenda, type PalavraLegenda } from '../pacote/scripts/legenda.ts';
+import { blocosQueRepetem, chavesComparaveis, configDoEstilo, normalizarPalavra, palavrasSignificativas, planejarLegenda, type PalavraLegenda } from '../pacote/scripts/legenda.ts';
 import { analisarContrasteBlocos, cinzaDeHex, corHex, LIMIARES_QA, luminanciaComVeu, luminanciaHex, percentilCinza, type AmostraContrasteBloco } from '../pacote/scripts/qa.ts';
 
 const cfg = configDoEstilo(carregarEstilo('dinamico-creator').estilo);
@@ -99,16 +99,87 @@ describe('legenda: bloco de texto que repete a fala', () => {
     assert.ok(textos.some((t) => t.includes('muda')), textos.join(' | '));
   });
 
-  it('blocosTextoDoPlano: só os blocos de texto (e os eventos com legenda forçada)', () => {
+  it('blocosTextoDoPlano: blocos que mostram texto (com ou sem fundo próprio), prints e eventos com legenda forçada', () => {
     const ev = (id: string, bloco: string, parametros: Record<string, unknown>, legenda?: 'auto' | 'manter' | 'ocultar') => ({ id, bloco, quadros: [30, 90] as [number, number], parametros, ...(legenda ? { legenda } : {}) });
-    const b = blocosTextoDoPlano([
-      ev('a', 'enfase-palavra', { palavra: 'A PAREDE' }),
-      ev('b', 'card-numero', { valor: 68 }),
-      ev('c', 'lista-progressiva', { titulo: 'X' }, 'ocultar'),
-      ev('d', 'gancho-cinetico', { texto: 'OI' }, 'manter'),
+    const b = blocosTextoDoPlano(
+      [
+        ev('a', 'enfase-palavra', { palavra: 'A PAREDE' }),
+        ev('b', 'card-numero', { valor: 68, prefixo: 'R$', sufixo: 'mil', rotulo: '', casas_decimais: 0 }),
+        ev('c', 'lista-progressiva', { titulo: 'X', itens: ['Um', 'Dois'] }, 'ocultar'),
+        ev('d', 'gancho-cinetico', { texto: 'OI' }, 'manter'),
+        ev('e', 'punch-in-olhos', { modo: 'seco' }),
+        ev('f', 'cta-arroba', { chamada: 'Me manda uma mensagem', arroba: '', botao: 'CHAMA NO DM' }),
+      ],
+      [
+        { id: 'x1', tipo: 'print', quadros: [120, 180], descricao: 'Orçamento: total R$ 68.000' },
+        { id: 'x2', tipo: 'broll', quadros: [200, 260], descricao: 'Parede lisa' },
+        { id: 'x3', tipo: 'broll', quadros: [300, 360], legenda: 'ocultar' },
+      ],
+    );
+    assert.deepEqual(b.map((x) => [x.id, x.texto, x.modo]), [
+      ['a', 'A PAREDE', 'auto'],
+      ['b', 'R$ 68 mil', 'auto'],
+      ['c', 'X Um Dois', 'ocultar'],
+      ['d', 'OI', 'manter'],
+      ['f', 'Me manda uma mensagem CHAMA NO DM', 'auto'],
+      ['x1', 'Orçamento: total R$ 68.000', 'auto'],
+      ['x3', null, 'ocultar'],
     ]);
-    assert.deepEqual(b.map((x) => [x.id, x.texto, x.modo]), [['a', 'A PAREDE', 'auto'], ['c', null, 'ocultar'], ['d', 'OI', 'manter']]);
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO).sort(), ['enfase-palavra', 'gancho-cinetico', 'texto-atras-pessoa']);
+    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), ['card-numero', 'cta-arroba', 'lista-progressiva']);
+    assert.equal(textoQueRepete('card-numero', { valor: 12000, casas_decimais: 0, prefixo: '', sufixo: '', rotulo: 'por mês' }), '12.000 por mês');
+    assert.equal(textoQueRepete('card-numero', { valor: 2.5, casas_decimais: 1, prefixo: '', sufixo: 'x', rotulo: '' }), '2,5 x');
+    // A lista no HyperFrames chega como texto, um item por linha.
+    assert.equal(textoQueRepete('lista-progressiva', { titulo: '', itens: 'Piso\nTeto' }), 'Piso Teto');
+  });
+});
+
+describe('legenda: blocos com fundo próprio que repetem a fala (lista, card de número, CTA)', () => {
+  it('números: "68 mil", "68.000", "R$ 68mil", "68 mil reais" e "R$68" batem pelo valor', () => {
+    assert.deepEqual(chavesComparaveis(['saiu', 'por', '68', 'mil', 'reais']), ['saiu', 'por', '68000', '68000', 'reais']);
+    assert.deepEqual(chavesComparaveis(['R$', '68.000']), ['r', '68000']);
+    assert.deepEqual(chavesComparaveis(['R$68mil']), ['68000']);
+    assert.deepEqual(chavesComparaveis(['2,5', 'mi']), ['2500000', '2500000']);
+    assert.deepEqual(chavesComparaveis(['três', 'decisões']), ['3', 'decisoes']);
+    assert.deepEqual(chavesComparaveis(['mil', 'vezes']), ['mil', 'vezes']);
+    assert.deepEqual(palavrasSignificativas('R$ 68 mil em 45 dias de obra'), ['68000', '45', 'dias', 'obra']);
+    assert.deepEqual(palavrasSignificativas('R$ 68mil'), ['68000']);
+    // O que já era comparado continua igual.
+    assert.deepEqual(palavrasSignificativas('O CONTEÚDO 2.0 VAI TOMAR SUA TELA'), ['conteudo', '20', 'tomar', 'tela']);
+    for (const falado of ['a obra toda saiu por 68 mil reais', 'a obra toda saiu por R$ 68.000', 'a obra toda saiu por R$68mil']) {
+      const r = blocosQueRepetem(fala(falado, 27), [{ id: 'card', inicio: 27.6, fim: 30.3, texto: 'R$ 68 mil' }]);
+      assert.equal(r.length, 1, falado);
+      assert.ok(r[0]!.palavras.length >= 1, falado);
+    }
+    // Outro valor não repete.
+    assert.equal(blocosQueRepetem(fala('a obra toda saiu por 86 mil reais', 27), [{ id: 'card', inicio: 27.6, fim: 30.3, texto: 'R$ 68 mil' }]).length, 0);
+  });
+
+  it('lista "3 DECISÕES" do IMG_8416: repete a fala e esconde a janela da lista', () => {
+    const texto = textoQueRepete('lista-progressiva', { titulo: '3 DECISÕES', itens: ['Piso único', 'Marcenaria até o teto', 'Iluminação indireta'] });
+    const palavras = [...fala('Aí vieram três decisões.', 15.2), ...fala('Piso único em todo apartamento, marcenaria até o teto e iluminação indireta.', 16.7, 0.27)];
+    const r = blocosQueRepetem(palavras, [{ id: 'e06', inicio: 16.68, fim: 20.1, texto }]);
+    assert.equal(r.length, 1);
+    assert.equal(r[0]!.motivo, 'repete-fala');
+    assert.equal(r[0]!.modo, 'janela');
+    const pl = planejarLegenda({ palavras, duracaoS: 22, config: cfg, blocosTexto: [{ id: 'e06', inicio: 16.68, fim: 20.1, texto }] });
+    for (const f of pl.frases) assert.ok(f.quadroFim <= Math.round(16.68 * 30) || f.quadroInicio >= Math.round(20.1 * 30), `${f.id} ${f.inicio}-${f.fim}`);
+    // "manter" continua forçando a legenda.
+    assert.equal(blocosQueRepetem(palavras, [{ id: 'e06', inicio: 16.68, fim: 20.1, texto, modo: 'manter' }]).length, 0);
+  });
+
+  it('lista longa com fala que só cita um item: não esconde (critério da metade)', () => {
+    const texto = textoQueRepete('lista-progressiva', { titulo: '4 erros do canal', itens: ['Postar sem constância', 'Ignorar o gancho', 'Não responder', 'Copiar sem adaptar'] });
+    const r = blocosQueRepetem(fala('o pior de todos é não ter constância nenhuma no que você posta', 10), [{ id: 'l', inicio: 10, fim: 16, texto }]);
+    assert.equal(r.length, 0);
+  });
+
+  it('card de número com rótulo e CTA', () => {
+    const card = textoQueRepete('card-numero', { valor: 68, casas_decimais: 0, prefixo: 'R$', sufixo: 'mil', rotulo: 'em 45 dias de obra' })!;
+    assert.equal(blocosQueRepetem(fala('a obra toda saiu por 68 mil reais em 45 dias.', 27.5), [{ id: 'c', inicio: 27.63, fim: 30.3, texto: card }]).length, 1);
+    const cta = textoQueRepete('cta-arroba', { chamada: 'Me manda uma mensagem', arroba: '', botao: 'CHAMA NO DM' })!;
+    assert.equal(blocosQueRepetem(fala('Se você tem um apê pequeno, me manda uma mensagem.', 30.7), [{ id: 'cta', inicio: 30.67, fim: 33.88, texto: cta }]).length, 1);
+    assert.equal(blocosQueRepetem(fala('Valeu por assistir até aqui, até a próxima.', 30.7), [{ id: 'cta', inicio: 30.67, fim: 33.88, texto: cta }]).length, 0);
   });
 });
 
@@ -172,5 +243,24 @@ describe('contraste dos blocos de texto sem fundo próprio', () => {
       assert.equal(p.padrao, 'auto');
       assert.deepEqual(p.opcoes, ['auto', 'nenhum', 'tarja']);
     }
+  });
+});
+
+describe('legenda: bloco com fundo próprio esconde só as frases repetidas', () => {
+  it('CTA curto com outra fala junto: modo frases (não engole o resto)', () => {
+    const p = fala('Se você tem um apê pequeno e acha que não tem jeito me manda uma mensagem', 30);
+    const cta = { id: 'cta', inicio: 30.6, fim: 34.4, texto: 'Me manda uma mensagem CHAMA NO DM' };
+    assert.equal(blocosQueRepetem(p, [cta])[0]!.modo, 'janela');
+    assert.equal(blocosQueRepetem(p, [{ ...cta, soFrases: true }])[0]!.modo, 'frases');
+  });
+
+  it('blocosTextoDoPlano marca lista, card e CTA, e não ênfase nem gancho', () => {
+    const ev = (id: string, bloco: string, parametros: Record<string, unknown>) => ({ id, bloco, quadros: [0, 60] as [number, number], parametros, legenda: undefined });
+    const r = blocosTextoDoPlano([
+      ev('a', 'cta-arroba', { chamada: 'Me manda uma mensagem', botao: 'CHAMA NO DM' }),
+      ev('b', 'card-numero', { valor: 68, prefixo: 'R$', sufixo: 'mil' }),
+      ev('c', 'enfase-palavra', { palavra: 'PAREDE' }),
+    ]);
+    assert.deepEqual(r.map((x) => [x.id, !!x.soFrases]), [['a', true], ['b', true], ['c', false]]);
   });
 });
