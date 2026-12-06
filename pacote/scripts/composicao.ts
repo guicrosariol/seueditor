@@ -493,6 +493,8 @@ export type OpcoesCompor = {
   estilo?: string;
   /** perfil.md com a marca; padrão: `<Seu Editor>/perfil.md` se existir. */
   perfil?: string | null;
+  /** aprendizado.md (T19); padrão: o da pasta Seu Editor, se existir; `null` ignora. */
+  aprendizado?: string | null;
   /** Roda `hyperframes lint` no fim (padrão: sim). */
   lint?: boolean;
   aoProgresso?: (mensagem: string) => void;
@@ -550,7 +552,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Estilo e marca.
   const perfilPadrao = join(pastaSeuEditor(), 'perfil.md');
   const perfil = opcoes.perfil !== undefined ? opcoes.perfil : existsSync(perfilPadrao) ? perfilPadrao : null;
-  const estilo: EstiloComposicao = estiloParaComposicao(opcoes.estilo ?? plano.estilo, perfil);
+  const estilo: EstiloComposicao = estiloParaComposicao(opcoes.estilo ?? plano.estilo, perfil, { aprendizado: opcoes.aprendizado });
   avisos.push(...estilo.avisos);
   const tk: Tokens = new Map(variaveisCss(estilo.estilo, estilo.marca).map((x) => [x.nome, x.valor]));
 

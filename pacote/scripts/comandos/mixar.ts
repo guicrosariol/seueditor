@@ -20,6 +20,7 @@ export const mixar: Comando = {
     { nome: 'estilo', descricao: 'Estilo (id ou caminho do .json). Padrão: o do plano, ou dinamico-creator.', tipo: 'texto' },
     { nome: 'catalogo', descricao: 'Catálogo de som (.json). Padrão: o do Seu Editor.', tipo: 'texto' },
     { nome: 'semente', descricao: 'Semente das escolhas (arquivo de cada SFX, desempate da trilha). Padrão: o nome do projeto.', tipo: 'texto' },
+    { nome: 'sem-aprendizado', descricao: 'Ignora o aprendizado.md (só o estilo).' },
     { nome: 'stems', descricao: 'Grava os stems (voz, trilha, SFX) em trabalho/mixagem/stems/ para conferência.' },
   ],
   async executar(ctx) {
@@ -33,6 +34,7 @@ export const mixar: Comando = {
       catalogo: typeof ctx.opcoes.catalogo === 'string' ? resolve(ctx.opcoes.catalogo) : undefined,
       semente: typeof ctx.opcoes.semente === 'string' ? ctx.opcoes.semente : undefined,
       stems: ctx.opcoes.stems === true,
+      ...(ctx.opcoes['sem-aprendizado'] ? { aprendizado: null } : {}),
       aoProgresso: (m) => process.stderr.write(`${m}\n`),
     });
     const x = r.relatorio;
@@ -54,11 +56,13 @@ export const mixar: Comando = {
             repeticoes: tr.repeticoes,
             alinhamento: tr.alinhamento ? { ancora: tr.alinhamento.ancora, ponto: tr.alinhamento.ponto, tEdicaoS: tr.alinhamento.tEdicaoS } : null,
             miniSilencios: tr.miniSilencios.length,
+            envoltoria: tr.envoltoria,
           }
         : null,
       ducking: m.ducking,
       sfx: { disparos: x.sfx.disparos.length, descartados: x.sfx.descartados.length, familiasSemSom: x.sfx.familiasSemSom },
       master: { normalizacao: x.master.normalizacao, limitadorDb: x.master.limitadorDb },
+      aprendizado: x.aprendizado.aplicados.map((a) => ({ id: a.id, valor: a.valor, anterior: a.anterior })),
       tempos: x.tempos,
     };
     const linhas = [

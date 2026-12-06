@@ -58,7 +58,8 @@ as caixas medidas vão desenhadas). Gere o rascunho (`seueditor previa <p> --ras
 
 Depois de qualquer correção, siga a **sequência de recomposição** a partir da camada mexida
 (seção 5) e rode o QA de novo. Não afrouxe uma regra para passar; se achar que a regra está errada
-para o caso, explique ao usuário e registre no `aprendizado.md`.
+para o caso, explique ao usuário e registre uma nota no aprendizado
+(`seueditor aprendizado gravar --secao visual --nota "..."`).
 
 ### Visual (camada `plano`, `legenda`, `rastreamento`, `composicao`)
 
@@ -101,7 +102,7 @@ para o caso, explique ao usuário e registre no `aprendizado.md`.
 |---|---|
 | `loudness`, `pico`, `clipping` | Mixe de novo (`mixar` normaliza em −14 LUFS e limita o pico). Se o `audio-final.wav` foi editado à mão, não edite: mixe. Se a falha está no MP4 e não no `audio-final.wav`, renderize de novo. |
 | `silencio-final` | Silêncio no fim: corte o fim (o último trecho da timeline) ou estique o fechamento da trilha. |
-| `ducking` (aviso) | A trilha está alta na fala: baixe `som.musica.volume_fala_db` do estilo e mixe de novo. |
+| `ducking` (aviso) | A trilha está alta na fala: baixe a trilha deste vídeo (`references/ajustes-e-memoria.md`, "a música tá alta", caso "só deste vídeo") e mixe de novo. Não grave preferência se o usuário não pediu. |
 | `audio-sem-mixagem` (aviso) | Não há `audio-final.wav`: rode `mixar` e `compor`. |
 | `audio-duracao` | A mixagem tem outra duração que a timeline (o plano ou os cortes mudaram depois): mixe de novo. |
 
@@ -121,7 +122,8 @@ Comece da camada que você mexeu e vá até o fim:
 | cortes (`cortes decidir`/`adicionar`) | `cortes timeline` → `compor` → `mixar` → `compor` → `renderizar` → `qa --final` |
 | plano (`decupagem.json`) | `compor` → `mixar` (os SFX seguem o plano) → `compor` → `renderizar` → `qa --final` |
 | legenda (só recompor) | `compor` → `renderizar` → `qa --final` |
-| estilo de som | `mixar` → `compor` → `renderizar` → `qa --final` |
+| som (`aprendizado gravar --secao audio`, música nova) | `mixar` → `compor` → `renderizar` → `qa --final` |
+| transcrição (`transcricao corrigir`) | `cortes timeline` → `compor` → `renderizar` → `qa --final` |
 | render | `renderizar` → `qa --final` |
 
 Cada `renderizar` grava uma versão nova (`-v2`, `-v3`...). O `qa --final` sem `--versao` confere a última.

@@ -32,6 +32,7 @@ export const compor: Comando = {
     { nome: 'estilo', descricao: 'Estilo (id ou caminho do .json). Padrão: o do plano, ou dinamico-creator.', tipo: 'texto' },
     { nome: 'perfil', descricao: 'perfil.md com a marca. Padrão: perfil.md da pasta Seu Editor, se existir.', tipo: 'texto' },
     { nome: 'sem-perfil', descricao: 'Ignora o perfil.md (só o estilo).' },
+    { nome: 'sem-aprendizado', descricao: 'Ignora o aprendizado.md (só o estilo e a marca).' },
     { nome: 'sem-lint', descricao: 'Não roda o lint do HyperFrames no fim.' },
   ],
   async executar(ctx) {
@@ -43,6 +44,7 @@ export const compor: Comando = {
     const r = await comporProjeto(pasta, {
       estilo: typeof ctx.opcoes.estilo === 'string' ? ctx.opcoes.estilo : undefined,
       perfil,
+      ...(ctx.opcoes['sem-aprendizado'] ? { aprendizado: null } : {}),
       lint: !ctx.opcoes['sem-lint'],
       aoProgresso: (m) => process.stderr.write(`${m}\n`),
     });

@@ -66,8 +66,10 @@ export type SaidaWhisper = {
 };
 
 export type Palavra = {
-  /** Texto como o whisper ouviu, com a pontuação colada (ex.: `"horrível,"`). Nunca corrigido. */
+  /** Texto como o whisper ouviu, com a pontuação colada (ex.: `"horrível,"`). Só muda por `transcricao corrigir` (T19). */
   texto: string;
+  /** Só depois de `transcricao corrigir`: o texto original do whisper. */
+  textoWhisper?: string;
   /** Segundos, relativos ao início do clipe normalizado. */
   inicio: number;
   fim: number;

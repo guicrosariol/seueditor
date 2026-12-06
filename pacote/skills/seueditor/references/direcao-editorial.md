@@ -1,0 +1,118 @@
+# Direção editorial: o plano (`decupagem.json`)
+
+O plano diz **que momento é cada trecho da fala e o que entra na tela nele**. É o que separa uma edição "de produtora" de uma edição aleatória: o motion só entra quando reforça o que está sendo dito, e momentos cheios alternam com momentos limpos.
+
+## 1. Material para planejar
+
+- `projetos/<p>/timeline.json` → `transcricao.palavras[]`: cada palavra com `inicio` e `fim` **no tempo editado** (já sem os cortes); `duracaoS` é a duração da edição; `juncoes[].t` são os cortes (bons lugares para punch-in seco e flash).
+- `transcricao.texto` da mesma timeline: a fala corrida, para achar os momentos.
+- A folha do vídeo com grade (`seueditor folha <pasta do projeto>/normalizados/clipe-01.mp4 --grade`): onde está o rosto, se ele fica alto ou baixo no quadro, o que tem no fundo.
+- As notas do `aprendizado.md` (`seueditor aprendizado listar`) e o pedido do usuário. O pedido sempre vence.
+
+Os tempos do plano são em segundos de tempo editado. O compositor arredonda para o quadro (1/30 s).
+
+## 2. Tipos de momento
+
+Leia a fala inteira e marque os momentos. Nem toda frase precisa de bloco: o normal é **um evento a cada 3–5 s**, com respiros.
+
+| `tipo_momento` | O que se ouve | Bloco típico (zona) | Duração |
+| --- | --- | --- | --- |
+| `gancho` | 0–3 s: promessa, pergunta forte, afirmação polêmica | `gancho-cinetico` (terço superior) | 1,5–3,2 s, começando em 0,1 s |
+| `enfase_palavra` | termo central, frase de efeito | `enfase-palavra`; `callout-rosto` quando a palavra fala de algo no rosto/corpo | 0,8–2,5 s (callout até 5) |
+| `numero_dado` | valores, percentuais, datas, resultados | `card-numero` | 2–5 s |
+| `lista_passos` | "primeiro… segundo…", "3 motivos", características | `lista-progressiva` (2 a 4 itens) | 2,2–6 s |
+| `comparacao` | mito × verdade, antes × depois, errado × certo | `antes-depois` | 2–5 s |
+| `virada` | "mas…", "só que…", "e hoje…", "o erro é…" | `punch-in-olhos` seco no corte; ou `enfase-palavra` curta | 0,8–2 s |
+| `enquadramento` | explicação longa, sem nada para destacar | `punch-in-olhos` suave (micro-variação) | 1–4 s |
+| `overlay_ambiente` | momento emotivo ou de atenção no rosto | `spotlight-rosto`; `barra-progresso` em listas longas | 1,5–3 s |
+| `transicao` | troca de assunto/exemplo, com corte | `flash-transicao` **exatamente no quadro do corte** (`juncoes[].t`) | 0,3–0,6 s |
+| `prova_social` / `outro` | algo único da fala | cena de nível 3 (`references/composicao-hibrida.md`) | 1,2–4 s |
+| `explicacao` | história, conexão pessoal | **respiro**: só a pessoa e a legenda (nenhum evento) | — |
+| `cta` | "segue", "comenta", "toque em…" | `cta-arroba` (o @ vem do perfil) | 2–6 s, terminando no fim |
+
+## 3. Ritmo (pacing)
+
+Os números vêm do estilo (`movimento.ritmo`). No Dinâmico / Creator:
+
+- **Gancho antes de 3 s**, sempre (o QA reprova sem ele).
+- **Nada estático por mais de 6 s**: sem corte, bloco, extra nem punch-in por mais de 1,5× o maior `intervalo_corte_s` (4 s) é aviso; acima de 2× (8 s) é falha. Num trecho longo sem corte, ponha um punch-in suave ou uma ênfase no meio.
+- **No máximo 8 s de motion pesado seguido** (`max_motion_seguido_s`; blocos de nível 2/3 e extras contam como pesados). Depois, abra um respiro de ao menos 1 s só com a pessoa e a legenda.
+- **Alterne**: bloco → respiro → punch-in → bloco. Dois blocos grandes seguidos sem respiro cansam; o mesmo bloco três vezes seguidas vira template.
+- **Entre no tempo da palavra**: o bloco começa 0,1 s antes da palavra-chave (`inicio` da palavra − 0,1) e termina quando a ideia acaba, dentro da duração recomendada.
+- **Virada pede quebra**: punch-in seco no corte, flash ou ênfase curta, e o `mixar` já faz um mini-silêncio de 200 ms na trilha antes de eventos `virada` e `transicao`.
+
+## 4. Hierarquia visual
+
+- **Um protagonista por vez**: em cada quadro, o olho sabe para onde olhar (a pessoa e a legenda, ou um bloco em destaque). Nunca dois blocos grandes juntos (o QA acusa `disputa-atencao` e `colisao-blocos`). Um punch-in pode acompanhar um bloco; dois punch-ins não se sobrepõem.
+- **Zonas** (`zona` do evento; `null` = a padrão do bloco): `terco-superior` (padrão da maioria), `centro`, `acima-da-legenda`, `terco-inferior` (disputa com a legenda: evite), `ancorado-rosto` (callout), `tela-cheia` (flash, spotlight).
+- **Rosto baixo no quadro** (comum no celular apoiado): os olhos ficam perto do terço superior/centro. Use `terco-superior` para cards e CTA e confira nas folhas do QA que nada cobre olhos e boca.
+- **A legenda** fica no terço inferior e desvia sozinha do rosto e dos blocos ativos. Se um bloco ocupa o lugar livre dela, ela vai para cima de roupa ou parede clara e perde contraste. O caso clássico: `texto-atras-pessoa` ocupa do topo até a cabeça; com o rosto baixo, a legenda fica sem lugar. Use-o só com a cabeça bem abaixo do terço superior e por pouco tempo, ou troque por `enfase-palavra`.
+- Blocos que seguem o rosto (`callout-rosto`, `spotlight-rosto`, `texto-atras-pessoa`) precisam de rosto estável no trecho; com `pouco-rosto` no rastreamento, evite.
+
+## 5. Os blocos e seus limites
+
+Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro-fora-do-limite`. Escreva textos curtos, em caixa alta onde o bloco é de impacto, sem copiar a frase inteira.
+
+| Bloco | Parâmetros (máx. caracteres) | Observação |
+| --- | --- | --- |
+| `gancho-cinetico` | `texto` (40, obrigatório), `destaque` (16; uma parte do texto) | Até 3 linhas. |
+| `enfase-palavra` | `palavra` (14, obrigatório), `apoio` (26) | Uma palavra ou duas curtas. |
+| `card-numero` | `valor` (número, obrigatório), `casas_decimais`, `prefixo` (4, ex.: `R$`), `sufixo` (5, ex.: `%`, `+`), `rotulo` (32) | Conta de 0 até o valor, formato brasileiro. |
+| `lista-progressiva` | `titulo` (28), `itens` (lista de 2 a 4, cada um até 28, obrigatório) | Um item a cada 0,4 s: alinhe com a fala. |
+| `antes-depois` | `rotulo_antes` (10), `texto_antes` (28, obrigatório), `rotulo_depois` (10), `texto_depois` (28, obrigatório) | |
+| `punch-in-olhos` | `modo`: `seco` (no corte) ou `suave`; `intensidade`: `estilo`, `leve`, `forte` | Camada de câmera; não desenha nada. |
+| `flash-transicao` | `tom`: `claro` ou `acento` | Começo **exatamente** num `juncoes[].t`. |
+| `barra-progresso` | `inicio_pct`, `fim_pct`, `marcos`, `rotulo` (24) | Ambiente, sem SFX; 3 s ou mais. |
+| `cta-arroba` | `chamada` (30), `arroba` (31; padrão: o do perfil), `botao` (12) | Logo da marca do perfil. |
+| `texto-atras-pessoa` | `texto` (12, obrigatório), `cor`: `texto` ou `acento` | Veja a seção 4. |
+| `callout-rosto` | `texto` (24, obrigatório), `lado`: `auto`, `esquerda`, `direita` | Preso à cabeça. |
+| `spotlight-rosto` | `intensidade`: `leve`, `media`, `forte` | Vinheta que segue o rosto. |
+
+O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está em `$MOTOR/motion/catalogo.json`.
+
+## 6. Formato do `decupagem.json`
+
+```json
+{
+  "versao": 1,
+  "projeto": "2026-12-05-formato-2-0",
+  "estilo": "dinamico-creator",
+  "resumo": "O criador mostra o formato montado em tempo real, com dois exemplos, e fecha com CTA.",
+  "legenda": { "ativa": true },
+  "eventos": [
+    { "id": "e01-gancho", "tipo_momento": "gancho", "inicio": 0.1, "fim": 2.6,
+      "bloco": "gancho-cinetico", "nivel": 1, "zona": null,
+      "parametros": { "texto": "ESSE FORMATO VAI TOMAR SUA TELA", "destaque": "SUA TELA" },
+      "fala": "Esse novo formato de conteúdo vai aparecer cada vez mais na sua tela.",
+      "nota": "Promessa do vídeo no primeiro segundo." },
+    { "id": "e04-punch-seco", "tipo_momento": "virada", "inicio": 11.1, "fim": 12.5,
+      "bloco": "punch-in-olhos", "nivel": 1, "zona": null, "parametros": { "modo": "seco" },
+      "fala": "Por quê? Porque um minuto de animação" },
+    { "id": "e05-custo", "tipo_momento": "numero_dado", "inicio": 13.6, "fim": 16.4,
+      "bloco": "card-numero", "nivel": 1, "zona": null,
+      "parametros": { "valor": 10000, "prefixo": "R$", "sufixo": "+", "rotulo": "por minuto de animação" },
+      "fala": "custava milhares de reais para um motion design" },
+    { "id": "e08-aurora", "tipo_momento": "lista_passos", "inicio": 27.3, "fim": 32.9,
+      "bloco": "lista-progressiva", "nivel": 1, "zona": null,
+      "parametros": { "titulo": "Residencial Aurora", "itens": ["4 min a pé do metrô", "72 m² de suíte", "Varanda gourmet"] } },
+    { "id": "e13-flash", "tipo_momento": "transicao", "inicio": 50.8, "fim": 51.3,
+      "bloco": "flash-transicao", "nivel": 1, "zona": null, "parametros": { "tom": "claro" },
+      "nota": "No quadro do corte que abre o fechamento." },
+    { "id": "e15-cta", "tipo_momento": "cta", "inicio": 52.1, "fim": 57.8,
+      "bloco": "cta-arroba", "nivel": 1, "zona": "terco-superior",
+      "parametros": { "chamada": "Toque em Saiba Mais", "botao": "SAIBA MAIS" },
+      "nota": "No terço superior: o rosto fica baixo no quadro." }
+  ],
+  "extras": []
+}
+```
+
+Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; opcionais `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`), `cena` e `camada` (nível 3). Extras: `references/extras.md`.
+
+## 7. Como calcular os tempos
+
+1. Ache a frase em `timeline.json → transcricao.palavras` (compare sem pontuação e sem maiúsculas).
+2. `inicio` = `inicio` da primeira palavra − 0,1 (nunca antes de 0,1 s); `fim` = `fim` da última palavra da ideia, puxado para a faixa de duração do bloco.
+3. Flash: `inicio` = o `juncoes[].t` mais próximo antes da frase nova; `fim` = `inicio` + 0,5.
+4. CTA: termina 0,05 s antes de `duracaoS` e dura no máximo 6 s.
+5. Depois de mudar cortes, os tempos mudam: recalcule o plano a partir da timeline nova.

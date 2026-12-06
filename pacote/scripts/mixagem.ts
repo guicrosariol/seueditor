@@ -30,7 +30,8 @@ import { ARQUIVO_AUDIO_FINAL, grafoAudioTimeline, lerTimeline, trechosMidia } fr
 import type { Timeline } from './cortes.ts';
 import { ARQUIVO_DECUPAGEM, erroDecupagemInvalida, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from './decupagem.ts';
 import { ErroSeuEditor } from './erros.ts';
-import { carregarEstilo, ESTILO_PADRAO, type Estilo } from './estilo.ts';
+import { carregarEstiloEfetivo, type AjusteAplicado } from './aprendizado.ts';
+import { ESTILO_PADRAO, type Estilo } from './estilo.ts';
 import { ADIANTO_S, FPS } from './montagem.ts';
 import { executarBinario } from './motor.ts';
 import { interpretarEbur128, type Ebur128 } from './musica.ts';
@@ -594,6 +595,8 @@ export type OpcoesMixar = {
   catalogo?: string;
   /** Semente das escolhas (arquivo de cada SFX, desempate da trilha). Padrão: o nome da pasta do projeto. */
   semente?: string;
+  /** aprendizado.md (T19): Audio do aprendizado vence o estilo. Padrão: o da pasta Seu Editor; `null` ignora. */
+  aprendizado?: string | null;
   /** Grava os stems (voz, trilha e SFX, no ganho do master, antes do limitador) em `trabalho/mixagem/stems/`. */
   stems?: boolean;
   /** Mantém os arquivos intermediários em `trabalho/mixagem/`. */
@@ -612,6 +615,8 @@ export type RelatorioMixagem = {
   geradoEm: string;
   arquivo: string;
   estilo: string;
+  /** Ajustes do aprendizado.md aplicados ao estilo (T19). */
+  aprendizado: { arquivo: string | null; aplicados: AjusteAplicado[] };
   semente: string;
   duracaoS: number;
   quadros: number;
@@ -751,7 +756,9 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     });
   }
   const refEstilo = opcoes.estilo ?? plano?.estilo ?? ESTILO_PADRAO;
-  const estilo = carregarEstilo(refEstilo).estilo;
+  const efetivo = carregarEstiloEfetivo(refEstilo, { aprendizado: opcoes.aprendizado });
+  const estilo = efetivo.estilo;
+  avisos.push(...efetivo.avisos);
   const som = estilo.som;
   const semente = opcoes.semente ?? projeto.pasta;
   const arqCatalogo = resolve(opcoes.catalogo ?? arquivoCatalogo('som'));
@@ -1038,6 +1045,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       geradoEm: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
       arquivo: ARQUIVO_AUDIO_FINAL,
       estilo: estilo.id,
+      aprendizado: efetivo.aprendizado,
       semente,
       duracaoS: arred(D, 4),
       quadros,

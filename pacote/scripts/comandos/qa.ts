@@ -12,7 +12,8 @@ import { ARQUIVO_AUDIO_FINAL, lerTimeline } from '../composicao.ts';
 import { ARQUIVO_CORTES, paraEditado, type Timeline } from '../cortes.ts';
 import { ARQUIVO_DECUPAGEM, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from '../decupagem.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
-import { carregarEstilo, ESTILO_PADRAO } from '../estilo.ts';
+import { carregarEstiloEfetivo } from '../aprendizado.ts';
+import { ESTILO_PADRAO, type carregarEstilo } from '../estilo.ts';
 import { gerarFolha, type PlanoFolha } from '../folha.ts';
 import { palavrasDaTimeline, type PlanoLegenda } from '../legenda.ts';
 import { pastaProntos } from '../pastas.ts';
@@ -134,7 +135,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const plano: PlanoResolvido = v.plano;
   let estilo: ReturnType<typeof carregarEstilo>['estilo'] | null = null;
   try {
-    estilo = carregarEstilo(plano.estilo || ESTILO_PADRAO).estilo;
+    estilo = carregarEstiloEfetivo(plano.estilo || ESTILO_PADRAO).estilo;
   } catch {
     estilo = null;
   }

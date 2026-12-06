@@ -125,6 +125,18 @@ Corpus (3 clipes, PT-BR). Detalhes e tabela em `testes/saidas/t07/amostra.md` (f
 - **Realinhamento (ligado por padrão; `--sem-realinhar` desliga)**: conservador. Para cada palavra e cada pausa medida: início dentro da pausa vai para o fim dela; fim dentro da pausa vai para o começo; palavra que atravessa a pausa perde a sobra pequena (< 0,15 s); início até 0,2 s depois de uma pausa (com a palavra anterior antes dela) vai para o fim da pausa, e o fim até 0,2 s antes de uma pausa vai para o começo dela. Nunca leva palavra para o outro lado de uma pausa; se aparar deixaria menos de 40% da palavra (ou menos de 80 ms), não mexe e conta em `realinhamento.dentroDePausa` (sinal de que o whisper errou o lugar da palavra). Na amostra: 5 bordas melhores, 1 pior (+30 ms), 54 iguais; no clipe inteiro, o tempo de palavra sobre pausa medida caiu de 9,7 → 7,7 s, 2,2 → 1,1 s e 1,7 → 0,2 s. Melhora e não estraga, por isso fica ligado.
 - **Descartado**: um realinhamento agressivo (programação dinâmica que redistribui as palavras pelas "ilhas" de som entre pausas, pelo ritmo de letras, e encaixa as fronteiras internas nos vales de energia) acertava casos em que o whisper erra de lugar, mas errava feio em outros (até 0,7 s, ex.: "testa," levada para antes da pausa) e confundia consoante fricativa fraca com vale entre palavras. A re-transcrição dos recortes não mostrou ganho, então ficou fora.
 
+### Revisão da transcrição (T19)
+
+```sh
+seueditor transcricao revisar  --projeto <p> [--json]
+seueditor transcricao corrigir --projeto <p> --de "EA" --para "IA" [--clipe clipe-01] [--indice N] [--json]
+seueditor transcricao corrigir --projeto <p> --arquivo correcoes.json [--json]     # [{ "de", "para", "clipe"?, "indice"? }]
+```
+
+- `revisar`: `dados.clipes[] = { clipe, idioma, palavras, texto, duvidas[], corrigidas }`; `duvidas[] = { clipe, indice, texto, inicio, confianca, contexto }` (as palavras com `baixaConfianca`, com 4 palavras de cada lado e a duvidosa entre colchetes).
+- `corrigir` troca só o **texto** de palavras inteiras (comparação pelo núcleo: sem a pontuação das pontas, minúsculo; a pontuação original fica: "EA," → "IA,"). `--de` com várias palavras troca uma sequência pelo mesmo número de palavras (`--de "Cloud Code" --para "Claude Code"`); `--indice` troca só aquela palavra (com `--clipe` em projetos de vários clipes). Tempos, confiança e número de palavras não mudam, e `geradoEm` também não: os cortes continuam valendo (o `cortes timeline` não acusa `cortes-desatualizados`). O texto do whisper fica em `palavras[].textoWhisper`; o arquivo ganha `corrigidoEm`; o índice `transcricao.json` é atualizado. Código: `revisao-transcricao.ts` (puro) e `comandos/transcricao.ts`.
+- `dados = { projeto, alteracoes[{ clipe, indice, de, para, inicio }], semEfeito[] }`. Avisos: `correcao-sem-efeito`, `timeline-desatualizada` (rode `cortes timeline` e a sequência a partir do `compor`). Erros: `projeto-ausente`, `argumento-ausente`, `argumento-invalido`, `opcoes-conflitantes`, `clipe-inexistente`, `correcao-invalida` (número de palavras diferente) (saída 2); `clipe-nao-transcrito`, `arquivo-inexistente`, `json-invalido`, `correcoes-invalidas` (saída 1).
+
 ## Decupagem técnica e cortes (T08)
 
 ```sh
@@ -157,7 +169,7 @@ As bordas do whisper erram ±0,1–0,3 s (às vezes 1 s: ele apaga hesitações 
 | `retake` | n-grama (≥ 2 palavras, alguma com ≥ 3 letras) repetido em até 8 palavras / 6 s, com pausa antes da 2ª tentativa ou colado; também palavra cortada e retomada (`pre` → `precisava`) e palavra repetida sem ponto entre elas (`eu eu`). Comparação sem acento, pontuação e caixa | da pausa antes da 1ª tentativa até a pausa antes da última (`mantida`) | cortar se `manter_ultima_tentativa` e bordas seguras |
 | `fala-nao-transcrita` | ilha com energia de fala e nenhuma palavra | a ilha | manter (pode ser respiração, retake apagado ou palavras que o whisper pôs no lugar errado) |
 
-`aprendizado.md` (na pasta de trabalho; T19 escreve nele): seção `Cortes` de qualquer nível, itens `- chave: valor` com as chaves de `cortes` (`silencio_min_ms`, `respiro_ms`, `pausa_dramatica_max_ms` em ms inteiros; `manter_ultima_tentativa`, `remover_tropecos`, `preservar_pausa_dramatica` com sim/não). Comentário depois de ` #`, ` (`, ` —`. Prosa na seção é ignorada; chave desconhecida ou valor fora da faixa do schema geram aviso. O aprendizado vence o estilo; se o respiro passar da metade do mínimo, é reduzido (`respiro-ajustado`). `cortes.json` grava os `parametros` efetivos e a `origemParametros` de cada um.
+`aprendizado.md` (na pasta de trabalho; o T19 escreve nele com `aprendizado gravar`, veja a seção "Aprendizado (T19)"): seção `Cortes` de qualquer nível, itens `- chave: valor` com as chaves de `cortes` (`silencio_min_ms`, `respiro_ms`, `pausa_dramatica_max_ms` em ms inteiros; `manter_ultima_tentativa`, `remover_tropecos`, `preservar_pausa_dramatica` com sim/não). Comentário depois de ` #`, ` (`, ` —`. Prosa na seção é ignorada; chave desconhecida ou valor fora da faixa do schema geram aviso. O aprendizado vence o estilo; se o respiro passar da metade do mínimo, é reduzido (`respiro-ajustado`). `cortes.json` grava os `parametros` efetivos e a `origemParametros` de cada um.
 
 ```md
 ## Cortes
@@ -365,7 +377,7 @@ seueditor extras listar --projeto <p> [--json]
 ## Composição, prévia e render (T16)
 
 ```sh
-seueditor compor <projeto> [--estilo <id>] [--perfil <perfil.md> | --sem-perfil] [--sem-lint] [--json]
+seueditor compor <projeto> [--estilo <id>] [--perfil <perfil.md> | --sem-perfil] [--sem-aprendizado] [--sem-lint] [--json]
 seueditor previa <projeto> [--porta 3017] [--json]      # sobe o preview e imprime a URL
 seueditor previa <projeto> --estado | --parar [--json]
 seueditor previa <projeto> --rascunho [--json]          # MP4 rascunho em previa/rascunho.mp4
@@ -493,7 +505,7 @@ O agente escreve `projetos/<p>/decupagem.json`, validado por `motion/decupagem.s
 ## Mixagem (T17)
 
 ```sh
-seueditor mixar <projeto> [--estilo <id>] [--catalogo <catalogo.json>] [--semente <texto>] [--stems] [--json]
+seueditor mixar <projeto> [--estilo <id>] [--catalogo <catalogo.json>] [--semente <texto>] [--stems] [--sem-aprendizado] [--json]
 ```
 
 Grava `projetos/<p>/audio-final.wav` (PCM s16 48 kHz estéreo, exatamente `quadros × 1600` amostras, em tempo editado a partir de 0, já em −14 LUFS e pico abaixo de −1 dBTP) e o relatório `projetos/<p>/audio-final.json`. Depois: `compor` (liga o arquivo em `composicao/assets/`) e `renderizar` (usa como está). Código: `mixagem.ts` (funções puras + processos) e `comandos/mixar.ts`.
@@ -594,6 +606,30 @@ Avisos de contexto: `audio-sem-mixagem`, `audio-duracao`, `final-desatualizado`,
 
 - **T19 (skill):** depois do `compor` (e antes de entregar, com `--final`), rode `seueditor qa <p> --json`. Se `dados.aprovado` for falso, para cada item com `estado: 'falha'`, em ordem de camada (`cortes` → `plano` → `legenda` → `mixagem` → `render`): leia `regra`, `instancia`, `inicio`/`fim` e `medidas`, aplique a correção da tabela do `references/checklist-qa.md` (a `dica` do item diz o mesmo em uma frase), recomponha a partir da camada mexida e rode o QA de novo. Abra as folhas de `dados.folhas[].arquivo` e confira o que o QA não mede. Pare depois de duas tentativas na mesma falha e fale com o usuário. As mensagens já estão em PT-BR para repassar.
 - **Autoteste:** o passo `qa` roda `qa <p> --final` e só reprova por falha de `mp4` ou `audio` (o vídeo de teste não é editado de verdade; a taxa do AAC só é cobrada com a amostra embutida, como no `conferir`).
+
+## Aprendizado (T19)
+
+```sh
+seueditor aprendizado listar   [--estilo <id>] [--arquivo <md>] [--json]
+seueditor aprendizado gravar   --secao cortes|audio|legenda|visual --chave <k> (--valor <v> | --delta <n>) [--motivo <texto>] [--estilo <id>] [--arquivo <md>] [--json]
+seueditor aprendizado gravar   --secao <s> --nota "<texto livre>" [--arquivo <md>] [--json]
+seueditor aprendizado esquecer <id> [--arquivo <md>] [--json]        # id de `listar`: audio/musica.volume_fala_db, visual/nota-1
+```
+
+O `aprendizado.md` (pasta de trabalho, D8) tem quatro seções de `- chave: valor` (comentário depois de ` #`, ` (`, ` —`) e notas em texto livre (`- texto` sem `chave:` no começo; a máquina não aplica, o agente lê). Título com ou sem acento, de qualquer nível (`## Áudio` = `## Audio`). Código: `aprendizado.ts` (puro + `carregarEstiloEfetivo`) e `comandos/aprendizado.ts`.
+
+| Seção | Aplicada por | Chaves |
+| --- | --- | --- |
+| `Cortes` | `cortes sugerir` (`mesclarCortes`, T08) | `silencio_min_ms`, `respiro_ms`, `pausa_dramatica_max_ms`, `manter_ultima_tentativa`, `remover_tropecos`, `preservar_pausa_dramatica` |
+| `Audio` → `som.*` | `mixar` | `musica.volume_fala_db`, `musica.volume_pausa_db`, `musica.fade_entrada_ms`, `musica.fade_saida_ms`, `sfx.volume_db`, `sfx.intensidade`, `voz.compressao`, `ducking.ataque_ms`, `ducking.liberacao_ms` |
+| `Legenda` → `camera_e_legenda.legenda.*` | `compor`, `qa` | `tamanho_px`, `caixa`, `cor_ativa`, `cor_inativa`, `destaque_ativa`, `escala_ativa`, `contorno.largura_px`, `posicao`, `linha_base_pct`, `max_palavras_por_linha`, `max_linhas`, `max_chars_por_linha` |
+| `Visual` | `compor` (`punch_in.escala` → `--punch-in-escala`), `qa` (`ritmo.max_motion_seguido_s`); as outras são guia do agente | `punch_in.ativo`, `punch_in.nos_cortes`, `punch_in.escala`, `ritmo.densidade_motion`, `ritmo.max_motion_seguido_s`, `ritmo.transicao_padrao` |
+
+- **Merge** (`carregarEstiloEfetivo(ref, { aprendizado })`): estilo → aprendizado (Audio, Legenda, Visual) → marca do `perfil.md` (só cores, fontes e logo, `aplicarMarca`). Cada ajuste é aplicado e o estilo inteiro validado (`validarEstilo`); um valor que quebraria o estilo é ignorado com o aviso `aprendizado-valor-invalido`, e os outros valem. `mixar`, `compor` e `qa` usam o arquivo da pasta de trabalho; `--sem-aprendizado` (ou `aprendizado: null` na API) ignora. O `audio-final.json` grava `aprendizado: { arquivo, aplicados[{ id, caminho, valor, anterior }] }` e o envelope do `mixar` traz `dados.aprendizado` e `dados.trilha.envoltoria` (volumes usados).
+- **`gravar`**: valida antes de gravar (faixas do schema e regras do estilo de referência: `--estilo`, o `estilo:` do `perfil.md` ou o `dinamico-creator`) e grava de forma atômica, trocando só a linha da chave (uma por seção; repetidas são apagadas) ou acrescentando no fim da seção; cria o arquivo (com as 4 seções) e a seção se faltarem. `--delta` soma ao valor efetivo atual (aprendizado, ou estilo). O `--motivo` vira comentário com a data. `dados = { arquivo, id, secao, chave, valor, anterior, efetivo, estilo }`.
+- **`listar`**: `dados = { arquivo, existe, estilo, itens[{ id, secao, tipo: 'ajuste'|'nota', chave, valor, comentario, linha, efetivo? }], efetivos: { "<secao>/<chave>": valor } }`.
+- **`esquecer`**: apaga o item (todas as linhas da chave na seção, ou a linha da nota). `dados = { arquivo, removido }`.
+- **Erros:** `argumento-ausente`, `secao-invalida`, `chave-desconhecida`, `valor-invalido` (de uso), `delta-invalido`, `opcoes-conflitantes`, `nota-vazia` (saída 2); `valor-invalido` (fora da faixa do estilo), `item-inexistente` (saída 1). Avisos: `aprendizado-chave-desconhecida`, `aprendizado-valor-invalido`.
 
 ## Autoteste, perfil e prévia da marca (T21)
 

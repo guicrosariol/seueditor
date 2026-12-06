@@ -15,7 +15,8 @@ import { dirname, join } from 'node:path';
 import type { Mensagem } from './cli.ts';
 import { PASTA_MOTION, type BlocoMotion } from './catalogo.ts';
 import { ErroSeuEditor } from './erros.ts';
-import { aplicarMarca, carregarEstilo, gerarCss, type Estilo, type FaceCss } from './estilo.ts';
+import { carregarEstiloEfetivo, type AjusteAplicado } from './aprendizado.ts';
+import { aplicarMarca, gerarCss, type Estilo, type FaceCss } from './estilo.ts';
 import { facesEmCache, fontesDoEstilo, pastaCacheFontes, slugFamilia } from './fontes.ts';
 import { executarBinario, pastaRuntime } from './motor.ts';
 import { lerPerfil, type Marca } from './perfil.ts';
@@ -44,18 +45,21 @@ export type EstiloComposicao = {
   estilo: Estilo;
   marca: Marca | null;
   avisos: Mensagem[];
+  /** Ajustes do `aprendizado.md` aplicados (T19). */
+  aprendizado?: { arquivo: string | null; aplicados: AjusteAplicado[] };
 };
 
 /**
  * Estilo com a marca do perfil (se houver) e pilhas de fonte reduzidas a
  * `"Família", sans-serif` (sem Impact, Arial, system-ui...: spike T05).
  */
-export function estiloParaComposicao(ref: string, perfil: string | null): EstiloComposicao {
-  const base = carregarEstilo(ref).estilo;
+export function estiloParaComposicao(ref: string, perfil: string | null, opcoes: { aprendizado?: string | null } = { aprendizado: null }): EstiloComposicao {
+  // T19: o aprendizado.md (Legenda, Visual, Audio) entra antes da marca; a marca só troca cores, fontes e logo.
+  const efetivo = carregarEstiloEfetivo(ref, { aprendizado: opcoes.aprendizado });
   const lido = perfil ? lerPerfil(perfil) : null;
-  const { estilo, marca, avisos } = aplicarMarca(base, lido?.marca ?? null);
+  const { estilo, marca, avisos } = aplicarMarca(efetivo.estilo, lido?.marca ?? null);
   for (const f of Object.values(estilo.tokens.fontes)) f.fallback = 'sans-serif';
-  return { estilo, marca, avisos: [...(lido?.avisos ?? []), ...avisos] };
+  return { estilo, marca, avisos: [...efetivo.avisos, ...(lido?.avisos ?? []), ...avisos], aprendizado: efetivo.aprendizado };
 }
 
 /**
