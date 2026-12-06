@@ -1,0 +1,116 @@
+{
+  "versao": 1,
+  "descricao": "Curadoria do acervo de som (T12, D2, D23). Lista aprovada pelo dono em docs/tickets/T12-proposta-acervo.md. Entrada de ferramentas/catalogar-som.ts.",
+  "baixados": "testes/saidas/t12/baixados",
+  "baixado_em": "2026-12-05",
+  "referencias": {
+    "faixa_lufs": -14,
+    "faixa_pico_dbtp": -1,
+    "faixa_mp3_kbps": 192,
+    "sfx_pico_dbtp": -3,
+    "taxa_hz": 48000
+  },
+  "licencas": {
+    "cc0": {
+      "id": "CC0-1.0",
+      "nome": "Creative Commons Zero v1.0 Universal",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "redistribuicao_permitida": true,
+      "atribuicao": null
+    }
+  },
+  "metodos": {
+    "kenney-zip": "ZIP oficial do pacote, baixado de kenney.nl pelo botão \"Continue without donating\" (link assinado em kenney.nl/download/...). O SHA-256 é o do ZIP; o do arquivo extraído também é registrado.",
+    "freesound-previa": "O original do Freesound exige login (redireciona para freesound.org/home/login). Sem login, foi baixada a prévia pública HQ (MP3 ~128-190 kb/s, 44,1 kHz) que a página do item expõe em cdn.freesound.org. Mesma gravação, codificada com perdas.",
+    "fma-arquivo-publico": "O botão de download do FMA exige login (redireciona para freemusicarchive.org/login). Sem login, foi baixado o arquivo público do player (fileUrl da página da faixa) em files.freemusicarchive.org: MP3 de 320 kb/s, 44,1 kHz."
+  },
+  "pacotes": {
+    "kenney-interface-sounds": { "titulo": "Interface Sounds (1.0)", "zip": "kenney/interface-sounds.zip", "extraido": "kenney-extraido/interface-sounds", "url": "https://kenney.nl/assets/interface-sounds" },
+    "kenney-ui-audio": { "titulo": "UI Audio", "zip": "kenney/ui-audio.zip", "extraido": "kenney-extraido/ui-audio", "url": "https://kenney.nl/assets/ui-audio" },
+    "kenney-impact-sounds": { "titulo": "Impact Sounds (1.0)", "zip": "kenney/impact-sounds.zip", "extraido": "kenney-extraido/impact-sounds", "url": "https://kenney.nl/assets/impact-sounds" },
+    "kenney-sci-fi-sounds": { "titulo": "Sci-Fi Sounds (1.0)", "zip": "kenney/sci-fi-sounds.zip", "extraido": "kenney-extraido/sci-fi-sounds", "url": "https://kenney.nl/assets/sci-fi-sounds" }
+  },
+  "faixas": [
+    { "id": "high-technologic-beat-explosion", "titulo": "High Technologic Beat Explosion", "artista": "Loyalty Freak Music", "origem": "fma/01.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROBOT_DANCE_/Loyalty_Freak_Music_-_ROBOT_DANCE__-_02_High_Technologic_Beat_Explosion/", "licenca": "cc0", "clima": ["energetico", "pulso-forte", "moderno"], "energia": 5, "notas": "Electro-punk/techno. FMA: Instrumental Yes." },
+    { "id": "everyone-is-so-alive", "titulo": "Everyone is so alive", "artista": "Loyalty Freak Music", "origem": "fma/02.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROBOT_DANCE_/Loyalty_Freak_Music_-_ROBOT_DANCE__-_01_Everyone_is_so_alive/", "licenca": "cc0", "clima": ["energetico", "moderno"], "energia": 4, "notas": "Techno. FMA: Instrumental Yes." },
+    { "id": "after-party", "titulo": "After Party", "artista": "Loyalty Freak Music", "origem": "fma/03.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROBOT_DANCE_/Loyalty_Freak_Music_-_ROBOT_DANCE__-_03_After_Party/", "licenca": "cc0", "clima": ["pulso-forte", "moderno"], "energia": 4, "notas": "Techno. FMA: Instrumental Yes." },
+    { "id": "static-shoes", "titulo": "Static Shoes", "artista": "Loyalty Freak Music", "origem": "fma/04.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/MINIMAL_AMBIENT_BOUNCE/Loyalty_Freak_Music_-_MINIMAL_AMBIENT_BOUNCE_-_04_Static_Shoes/", "licenca": "cc0", "clima": ["moderno", "minimal-tech"], "energia": 3, "notas": "Techno minimal. FMA: Instrumental No (o gênero diz Instrumental)." },
+    { "id": "one-cool-minute", "titulo": "One Cool Minute", "artista": "Loyalty Freak Music", "origem": "fma/05.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/MINIMAL_AMBIENT_BOUNCE/Loyalty_Freak_Music_-_MINIMAL_AMBIENT_BOUNCE_-_02_One_Cool_Minute/", "licenca": "cc0", "clima": ["moderno", "pulso-leve"], "energia": 3, "notas": "Techno. FMA: Instrumental No." },
+    { "id": "sunglasses", "titulo": "Sunglasses", "artista": "Loyalty Freak Music", "origem": "fma/06.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/Loyalty_Freak_Music_-_INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON_-_01_Sunglasses/", "licenca": "cc0", "clima": ["pulso-forte", "moderno"], "energia": 3, "notas": "Beat de hip-hop para rap. FMA: Instrumental No." },
+    { "id": "roller-fever", "titulo": "Roller Fever", "artista": "Loyalty Freak Music", "origem": "fma/07.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_01_Roller_Fever/", "licenca": "cc0", "clima": ["energetico", "divertido"], "energia": 4, "notas": "Disco/dance. FMA: Instrumental No (a proposta pede para ouvir)." },
+    { "id": "cant-stop-my-feet", "titulo": "Can't Stop My Feet !", "artista": "Loyalty Freak Music", "origem": "fma/08.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_04_Cant_Stop_My_Feet_/", "licenca": "cc0", "clima": ["energetico", "pulso-forte"], "energia": 4, "notas": "Disco/dance. FMA: Instrumental No (a proposta pede para ouvir)." },
+    { "id": "pop-city", "titulo": "Pop City", "artista": "Komiku", "origem": "fma/09.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Komiku/Helice_Awesome_Dance_Adventure_/pop-city/", "licenca": "cc0", "clima": ["energetico", "divertido"], "energia": 4, "notas": "Trilha de jogo. FMA: Instrumental Yes." },
+    { "id": "hope-and-love", "titulo": "Hope and Love", "artista": "Loyalty Freak Music", "origem": "fma/10.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON/Loyalty_Freak_Music_-_INSTRUMENTAL_RB_BEATS_TO_SING_OR_RAP_ON_-_16_Hope_and_Love/", "licenca": "cc0", "clima": ["inspirador", "emocional"], "energia": 2, "notas": "Beat de hip-hop. FMA: Instrumental No." },
+    { "id": "walking-away", "titulo": "Walking Away (Lofi, Peaceful, Motivating)", "artista": "HoliznaCC0", "origem": "fma/11.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/walking-away-lofi-peaceful-motivating/", "licenca": "cc0", "clima": ["inspirador", "lo-fi"], "energia": 2, "notas": "Lo-fi hip-hop. FMA: Instrumental Yes." },
+    { "id": "tokyo-sunset", "titulo": "Tokyo Sunset (Lofi, Peaceful, Soft)", "artista": "HoliznaCC0", "origem": "fma/12.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/tokyo-sunset-lofi-peaceful-soft/", "licenca": "cc0", "clima": ["calmo", "lo-fi"], "energia": 2, "notas": "Lo-fi hip-hop. FMA: Instrumental Yes." },
+    { "id": "canon-event", "titulo": "Canon Event (Lofi, Sad, Reflection)", "artista": "HoliznaCC0", "origem": "fma/13.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/canon-event-lofi-sad-reflection/", "licenca": "cc0", "clima": ["emocional", "lo-fi"], "energia": 2, "notas": "Lo-fi hip-hop. FMA: Instrumental Yes." },
+    { "id": "never-sleeping", "titulo": "Never Sleeping (Lofi, Dark, Sad)", "artista": "HoliznaCC0", "origem": "fma/14.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/never-sleeping-lofi-dark-sad/", "licenca": "cc0", "clima": ["tenso", "misterioso"], "energia": 2, "notas": "Lo-fi hip-hop escuro. FMA: Instrumental Yes." },
+    { "id": "a-really-dark-alley", "titulo": "A really dark alley", "artista": "Loyalty Freak Music", "origem": "fma/15.mp3", "metodo": "fma-arquivo-publico", "fonte": "https://freemusicarchive.org/music/Loyalty_Freak_Music/WITCHY_BATTY_SPOOKY_HALLOWEEN_IN_SEPTEMBER_/A_really_dark_alley/", "licenca": "cc0", "clima": ["tenso", "misterioso"], "energia": 1, "notas": "Ambient de Halloween. FMA: Instrumental No." }
+  ],
+  "sfx": [
+    { "id": "pop-seco-01", "familia": "pop-seco", "titulo": "Pop 4", "artista": "quatricise", "origem": "freesound/789793-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/quatricise/sounds/789793/", "licenca": "cc0" },
+    { "id": "pop-seco-02", "familia": "pop-seco", "titulo": "Pop 9", "artista": "D.S.G.", "origem": "freesound/328119-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/D.S.G./sounds/328119/", "licenca": "cc0", "notas": "Item sem descrição na página (proposta: manter só se passar na audição)." },
+    { "id": "pop-seco-03", "familia": "pop-seco", "titulo": "A Very Clear Pop Sound", "artista": "9voltfan", "origem": "freesound/784918-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/9voltfan/sounds/784918/", "licenca": "cc0" },
+    { "id": "pop-seco-04", "familia": "pop-seco", "titulo": "UI Pop-up Open", "artista": "Qvantor", "origem": "freesound/878253-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Qvantor/sounds/878253/", "licenca": "cc0", "notas": "Síntese (preset do autor)." },
+    { "id": "pop-seco-05", "familia": "pop-seco", "titulo": "drop_002", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/drop_002.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0", "notas": "Reserva da proposta: ouvir se soa como pop." },
+
+    { "id": "whoosh-curto-01", "familia": "whoosh-curto", "titulo": "Whoosh / Dash", "artista": "Kastenfrosch", "origem": "freesound/521999-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Kastenfrosch/sounds/521999/", "licenca": "cc0" },
+    { "id": "whoosh-curto-02", "familia": "whoosh-curto", "titulo": "Swish wipe HZA 16-05-2022.wav", "artista": "hz37", "origem": "freesound/667419-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/hz37/sounds/667419/", "licenca": "cc0" },
+    { "id": "whoosh-curto-03", "familia": "whoosh-curto", "titulo": "FastWhoosh.wav", "artista": "Psykoosiossi", "origem": "freesound/400372-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Psykoosiossi/sounds/400372/", "licenca": "cc0" },
+    { "id": "whoosh-curto-04", "familia": "whoosh-curto", "titulo": "whoosh.wav", "artista": "lartti", "origem": "freesound/511593-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/lartti/sounds/511593/", "licenca": "cc0", "notas": "Original de 0,62 s; a proposta sugere aparar." },
+
+    { "id": "whoosh-longo-01", "familia": "whoosh-longo", "titulo": "whoosh.wav", "artista": "anagar", "origem": "freesound/267950-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/anagar/sounds/267950/", "licenca": "cc0" },
+    { "id": "whoosh-longo-02", "familia": "whoosh-longo", "titulo": "Whoosh_1.wav", "artista": "lzmraul", "origem": "freesound/389458-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/lzmraul/sounds/389458/", "licenca": "cc0" },
+    { "id": "whoosh-longo-03", "familia": "whoosh-longo", "titulo": "Whoosh Fast Pass-By", "artista": "Qvantor", "origem": "freesound/877978-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Qvantor/sounds/877978/", "licenca": "cc0", "notas": "Síntese (preset do autor)." },
+    { "id": "whoosh-longo-04", "familia": "whoosh-longo", "titulo": "Double Whoosh", "artista": "qubodup", "origem": "freesound/60028-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/qubodup/sounds/60028/", "licenca": "cc0", "notas": "Dois sopros: o pico é o mais forte." },
+    { "id": "whoosh-longo-05", "familia": "whoosh-longo", "titulo": "Whoosh2.wav", "artista": "huw2k8", "origem": "freesound/459940-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/huw2k8/sounds/459940/", "licenca": "cc0" },
+
+    { "id": "swoosh-texto-01", "familia": "swoosh-texto", "titulo": "UI Panel Slide Out", "artista": "Qvantor", "origem": "freesound/878251-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Qvantor/sounds/878251/", "licenca": "cc0", "notas": "Síntese (preset do autor)." },
+    { "id": "swoosh-texto-02", "familia": "swoosh-texto", "titulo": "BB_1 quick metallic swipe.wav", "artista": "Yarmonics", "origem": "freesound/441849-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Yarmonics/sounds/441849/", "licenca": "cc0" },
+    { "id": "swoosh-texto-03", "familia": "swoosh-texto", "titulo": "maximize_001", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/maximize_001.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0", "notas": "A proposta pede para ouvir se serve como swoosh." },
+
+    { "id": "impacto-grave-01", "familia": "impacto-grave", "titulo": "boom.wav", "artista": "Snapper4298", "origem": "freesound/157245-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/Snapper4298/sounds/157245/", "licenca": "cc0" },
+    { "id": "impacto-grave-02", "familia": "impacto-grave", "titulo": "super low bass hit kick drum wAv", "artista": "phluidbox", "origem": "freesound/339437-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/phluidbox/sounds/339437/", "licenca": "cc0", "notas": "Item sem descrição na página (proposta: manter só se passar na audição)." },
+    { "id": "impacto-grave-03", "familia": "impacto-grave", "titulo": "impactPunch_heavy_000", "artista": "Kenney", "origem": { "pacote": "kenney-impact-sounds", "arquivo": "Audio/impactPunch_heavy_000.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/impact-sounds", "licenca": "cc0" },
+    { "id": "impacto-grave-04", "familia": "impacto-grave", "titulo": "lowFrequency_explosion_000", "artista": "Kenney", "origem": { "pacote": "kenney-sci-fi-sounds", "arquivo": "Audio/lowFrequency_explosion_000.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/sci-fi-sounds", "licenca": "cc0" },
+
+    { "id": "tick-sutil-01", "familia": "tick-sutil", "titulo": "tick_001", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/tick_001.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "tick-sutil-02", "familia": "tick-sutil", "titulo": "tick_002", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/tick_002.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "tick-sutil-03", "familia": "tick-sutil", "titulo": "tick_004", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/tick_004.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "tick-sutil-04", "familia": "tick-sutil", "titulo": "rollover1", "artista": "Kenney", "origem": { "pacote": "kenney-ui-audio", "arquivo": "Audio/rollover1.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/ui-audio", "licenca": "cc0" },
+    { "id": "tick-sutil-05", "familia": "tick-sutil", "titulo": "rollover2", "artista": "Kenney", "origem": { "pacote": "kenney-ui-audio", "arquivo": "Audio/rollover2.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/ui-audio", "licenca": "cc0" },
+
+    { "id": "click-ui-01", "familia": "click-ui", "titulo": "click1", "artista": "Kenney", "origem": { "pacote": "kenney-ui-audio", "arquivo": "Audio/click1.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/ui-audio", "licenca": "cc0" },
+    { "id": "click-ui-02", "familia": "click-ui", "titulo": "click2", "artista": "Kenney", "origem": { "pacote": "kenney-ui-audio", "arquivo": "Audio/click2.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/ui-audio", "licenca": "cc0" },
+    { "id": "click-ui-03", "familia": "click-ui", "titulo": "click3", "artista": "Kenney", "origem": { "pacote": "kenney-ui-audio", "arquivo": "Audio/click3.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/ui-audio", "licenca": "cc0" },
+    { "id": "click-ui-04", "familia": "click-ui", "titulo": "mouseclick1", "artista": "Kenney", "origem": { "pacote": "kenney-ui-audio", "arquivo": "Audio/mouseclick1.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/ui-audio", "licenca": "cc0" },
+    { "id": "click-ui-05", "familia": "click-ui", "titulo": "click_001", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/click_001.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+
+    { "id": "riser-01", "familia": "riser", "titulo": "Riser sound effect short.wav", "artista": "syntheffects", "origem": "freesound/685256-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/syntheffects/sounds/685256/", "licenca": "cc0" },
+    { "id": "riser-02", "familia": "riser", "titulo": "Riser Hit sfx 050", "artista": "AudioPapkin", "origem": "freesound/711069-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/AudioPapkin/sounds/711069/", "licenca": "cc0", "notas": "Subida até um patamar em ~1,9 s, sem batida nítida no envelope: pico pelo máximo (ouvir)." },
+    { "id": "riser-03", "familia": "riser", "titulo": "Riser Hit sfx 080", "artista": "AudioPapkin", "origem": "freesound/748365-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/AudioPapkin/sounds/748365/", "licenca": "cc0", "pico": "ataque", "notas": "Riser com batida no fim: o pico é a batida." },
+    { "id": "riser-04", "familia": "riser", "titulo": "BASIC RISER GLITCH", "artista": "johnjohnfm", "origem": "freesound/806666-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/johnjohnfm/sounds/806666/", "licenca": "cc0" },
+
+    { "id": "flash-estalo-01", "familia": "flash-estalo", "titulo": "Camera Flash_Crackle_Near_Mono.wav", "artista": "_stubb", "origem": "freesound/406614-hq.mp3", "metodo": "freesound-previa", "fonte": "https://freesound.org/people/_stubb/sounds/406614/", "licenca": "cc0" },
+
+    { "id": "glitch-01", "familia": "glitch", "titulo": "glitch_001", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/glitch_001.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "glitch-02", "familia": "glitch", "titulo": "glitch_002", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/glitch_002.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "glitch-03", "familia": "glitch", "titulo": "glitch_003", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/glitch_003.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "glitch-04", "familia": "glitch", "titulo": "glitch_004", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/glitch_004.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+
+    { "id": "ding-positivo-01", "familia": "ding-positivo", "titulo": "confirmation_001", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/confirmation_001.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "ding-positivo-02", "familia": "ding-positivo", "titulo": "confirmation_002", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/confirmation_002.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "ding-positivo-03", "familia": "ding-positivo", "titulo": "confirmation_003", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/confirmation_003.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "ding-positivo-04", "familia": "ding-positivo", "titulo": "confirmation_004", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/confirmation_004.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+
+    { "id": "erro-seco-01", "familia": "erro-seco", "titulo": "error_001", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/error_001.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "erro-seco-02", "familia": "erro-seco", "titulo": "error_002", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/error_002.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "erro-seco-03", "familia": "erro-seco", "titulo": "error_003", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/error_003.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" },
+    { "id": "erro-seco-04", "familia": "erro-seco", "titulo": "error_004", "artista": "Kenney", "origem": { "pacote": "kenney-interface-sounds", "arquivo": "Audio/error_004.ogg" }, "metodo": "kenney-zip", "fonte": "https://kenney.nl/assets/interface-sounds", "licenca": "cc0" }
+  ],
+  "fora": [
+    { "item": "Flash Bulb (SonicFXAudio, Freesound 762370)", "motivo": "Original em 8 kHz, qualidade baixa (a proposta já previa o descarte). A prévia foi baixada só para conferência e não entra no pacote." },
+    { "item": "Kenney Digital Audio (reserva de ding)", "motivo": "Pacote baixado como reserva; nenhum arquivo dele foi usado." },
+    { "item": "Sub Rush 2 (JarredGibb, Freesound 263895), proposto como impacto-grave", "motivo": "Medido: envelope constante em -7 dB por 2,7 s, sem ataque (um drone de sub, não uma batida). Na família impacto-grave, cada gancho ganharia um ronco de 2,7 s. Prévia baixada (testes/saidas/t12/baixados/freesound/263895-hq.mp3); fica de fora até o dono ouvir." }
+  ]
+}

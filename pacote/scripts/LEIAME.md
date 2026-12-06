@@ -307,6 +307,10 @@ seueditor catalogo validar motion|som [arquivo] [--json]
 - Ajudante de runtime dos blocos: `motion/seueditor-bloco.js` (`window.SeuEditor`).
 - Erros: `catalogo-inexistente`, `json-invalido`, `catalogo-invalido` (com `dados.problemas[] = { caminho, codigo, mensagem }`) (saída 1); `argumento-ausente`, `argumento-invalido`, `argumentos-demais` (saída 2).
 
+## Acervo de som (T12)
+
+`som/catalogo.json`, `som/faixas/`, `som/sfx/` e `som/LICENCAS.md` são gerados por `ferramentas/catalogar-som.ts` a partir de `ferramentas/som/curadoria.json` (formato, tamanho e critérios em `som/CATALOGO.md`). Para o mixer nada muda: os avisos `sem-trilha`/`sem-sfx` só aparecem se o catálogo do pacote estiver vazio. Evidências: `ferramentas/t12/evidencias.ts` → `testes/saidas/t12/`.
+
 ## Música (T11, D17)
 
 ```sh
@@ -328,7 +332,7 @@ seueditor musica receber <arquivo> --projeto <p> [--json]        # música do us
   - Uma trilha por projeto: outra música **substitui** a anterior (apaga o áudio anterior, aviso `musica-substituida`); a mesma de novo não muda nada (aviso `musica-repetida`).
 - **Erros:** `arquivo-ausente`, `argumentos-demais`, `projeto-ausente` (uso, saída 2); `arquivo-inexistente`, `audio-ilegivel`, `sem-audio`, `audio-curto` (< 1 s), `falha-decodificar`, `tempo-esgotado`, `projeto-inexistente`, `copia-divergente`, `faixa-invalida` (saída 1). Avisos: `bpm-incerto`, `extensao-incomum`, `musica-substituida`, `musica-repetida`.
 - **Tempo:** ~0,2 s para 30 s de música (M4, motor de dev).
-- **Validação:** só com faixas **sintéticas** (`testes/sintese-musica.ts`: 90, 100 com swing, 120 com subida, 128 em vídeo e 140 com acentos no contratempo, mais uma sem bateria). A validação com música real fica para o T12, depois da aprovação do acervo.
+- **Validação:** só com faixas **sintéticas** (`testes/sintese-musica.ts`: 90, 100 com swing, 120 com subida, 128 em vídeo e 140 com acentos no contratempo, mais uma sem bateria). Com música real (T12, 5 trilhas do acervo, `testes/saidas/t12/bpm.json`): 3 batem com uma contagem independente por onsets de grave (±2%), 1 dá o dobro da contagem (bumbo em meio tempo) e 1 é inconclusiva (hip-hop com bumbo sincopado: T11 87,5, contagem 113; ouvir).
 
 ### Interfaces para os próximos tickets
 
@@ -533,7 +537,7 @@ Todo ffmpeg roda com `-nostdin` e limite de tempo (proporcional à duração; `O
 
 ### Corpus (T17, catálogo de som sintético)
 
-O acervo (T12) ainda não foi aprovado: as medições usam `testes/sintese-sfx.ts` (8 SFX do `aevalsrc` com transiente em `pico_s` conhecido, faixas de `sintese-musica.ts`) e uma música de usuário sintética. Gerador: `ferramentas/t17/evidencias.ts`; saída em `testes/saidas/t17/` (`criterios.json`, `resumo.txt`, `saidas-cli.json`).
+Feito antes do acervo (T12); a verificação com o acervo real está em `testes/saidas/t12/` (`ferramentas/t12/evidencias.ts`). Aqui, as medições usam `testes/sintese-sfx.ts` (8 SFX do `aevalsrc` com transiente em `pico_s` conhecido, faixas de `sintese-musica.ts`) e uma música de usuário sintética. Gerador: `ferramentas/t17/evidencias.ts`; saída em `testes/saidas/t17/` (`criterios.json`, `resumo.txt`, `saidas-cli.json`).
 
 ### Interfaces para os próximos tickets
 
@@ -647,7 +651,7 @@ seueditor estilo listar [--json]
 - Roda numa pasta temporária, `<pasta de trabalho>/.autoteste/<id>/`, que faz as vezes da pasta de trabalho durante o teste (`SEUEDITOR_PASTA` trocada no próprio processo; o motor é o mesmo). `perfil.md`, `aprendizado.md`, `estilos/` e os projetos do usuário não são lidos nem tocados. A pasta é apagada no fim (com `--manter`, fica para o suporte); restos de execuções interrompidas com mais de 6 h são removidos.
 - Cada passo chama o subcomando da CLI no mesmo processo (`executarCli` com `--json`) e lê o envelope: `motor` (`motor verificar`), `amostra`, `receber`, `normalizar`, `transcrever`, `cortes` (`sugerir` + `timeline`), `rastrear`, `compor` (grava um `decupagem.json` mínimo: `enfase-palavra` + legenda; `--sem-perfil`; lint), `mixar`, `renderizar`, `conferir` (D20 sobre a `conformidade` do render), `qa`.
 - **Vídeo:** `pacote/autoteste/amostra.mp4`, se existir (no ZIP: `.motor/autoteste/`; veja o `LEIAME.md` da pasta); nesse caso o autoteste exige palavras transcritas e rosto em ≥ 50% das amostras. Sem ele, o ffmpeg do motor gera 6 s de `testsrc2` 1080×1920 com rajadas de tom de 220 Hz (0,9 s) e pausas (0,6 s): exercita todos os passos, mas o whisper devolve zero palavras ou uma alucinação curta ("Thank you.") e o rastreamento não acha rosto (aviso `pouco-rosto`, não é falha).
-- **`mixar` (T17):** `mixar` e depois `compor --sem-perfil --sem-lint` (liga o `audio-final.wav` na composição). Com o catálogo do pacote vazio, a mixagem sai só com a voz tratada e normalizada (avisos `sem-trilha` e `sem-sfx`).
+- **`mixar` (T17):** `mixar` e depois `compor --sem-perfil --sem-lint` (liga o `audio-final.wav` na composição). Com o acervo do pacote (T12), a mixagem leva uma trilha do acervo e o SFX do bloco; com o catálogo vazio (acervo ausente), sai só com a voz tratada e normalizada (avisos `sem-trilha` e `sem-sfx`).
 - **`conferir`:** cobra H.264 High, 1080×1920, 30/1 e AAC 48 kHz estéreo e, com o `audio-final.wav` (sempre, desde o T17), -14 ±1 LUFS e pico < -1 dBTP. A taxa do áudio (192 kb/s) só é cobrada com a amostra embutida: no tom sintético o AAC do ffmpeg fica em ~160 kb/s (vai em `detalhes.naoConferido`).
 - **Saída:** `dados = { ok, versao, motor, pasta, mantida, amostra: { origem: 'embutida'|'sintetica', duracaoS }, passos[], tempoTotalS, resumo }`, `passos[] = { nome, titulo, ok: true|false|null, estado: 'ok'|'falhou'|'pulado'|'indisponivel', tempoS, erro?, codigo?, dica?, detalhes? }`. Com falha: `ok: false`, erro `autoteste-falhou` (saída 1) com a dica do passo e `dados` completo; os passos seguintes ficam `pulado`. Aviso `passos-indisponiveis`. O progresso (`Autoteste [n/12] ...`) vai para o stderr.
 - **`qa` (T18):** `qa <p> --final`; o passo reprova só por falha de `mp4` ou `audio` (visual, ritmo e sincronia dependem do conteúdo: no tom sintético a legenda tem pouco contraste com o `testsrc2`). A taxa do AAC fica de fora sem a amostra embutida, como no `conferir`. `detalhes = { resumo, folhas }`. Um passo novo ainda sem implementação pode entrar com `pendente: 'Txx'` (aparece como `indisponivel`, aviso `passos-indisponiveis`).

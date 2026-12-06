@@ -24,7 +24,7 @@ Confere que o editor funciona de ponta a ponta neste computador: um vídeo curto
 | 6 | `cortes` | Achar as pausas e montar a linha do tempo. |
 | 7 | `rastrear` | O Chrome e o detector de rosto abrem e rodam. |
 | 8 | `compor` | A montagem da edição com um bloco animado e a legenda. |
-| 9 | `mixar` | A mixagem do áudio (voz tratada e normalizada; sem trilha nem efeitos enquanto o acervo de som não estiver instalado) e a nova montagem com esse áudio. |
+| 9 | `mixar` | A mixagem do áudio (voz tratada e normalizada, trilha do acervo de som e o efeito do bloco) e a nova montagem com esse áudio. |
 | 10 | `renderizar` | O MP4 final sai. |
 | 11 | `conferir` | O MP4 está no padrão (H.264, 1080×1920, 30 fps, áudio AAC 48 kHz, -14 LUFS e pico abaixo de -1 dBTP). |
 | 12 | `qa` | Ainda não disponível nesta versão (aparece como `indisponivel`). |

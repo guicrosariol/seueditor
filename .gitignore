@@ -10,3 +10,6 @@ testes/saidas/
 ferramentas/saida/
 # whisper-cli compilado (vem de ferramentas/saida; o gerador do ZIP copia para cá)
 pacote/instalador/bin/
+# áudio do acervo (T12, ~73 MB): fica no disco e entra no ZIP; manifesto e SHA-256 em pacote/som/LICENCAS.md
+pacote/som/faixas/
+pacote/som/sfx/

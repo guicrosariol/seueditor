@@ -6,10 +6,19 @@ Arquivos desta pasta (no ZIP: `.motor/som/`):
 
 | Arquivo | O que é |
 | --- | --- |
-| `catalogo.json` | Acervo de verdade. Vazio (`faixas: []`, `sfx: []`) até a curadoria. |
+| `catalogo.json` | Acervo de verdade (T12): 15 trilhas e 48 SFX, todos em CC0. Gerado por `ferramentas/catalogar-som.ts`; não edite à mão. |
 | `catalogo.exemplo.json` | **Exemplo** (`exemplo: true`): 1 faixa e 2 SFX fictícios, sem áudio. |
 | `catalogo.schema.json` | JSON Schema, lido por `scripts/esquema.ts`. |
 | `faixas/`, `sfx/` | Os arquivos de áudio do acervo (caminhos relativos ao catálogo). |
+| `LICENCAS.md` | Licença, autor, URL da fonte, data e SHA-256 do original de cada arquivo (gerado). |
+
+## Acervo (T12)
+
+- **Origem:** Kenney.nl, Freesound (só itens CC0) e Free Music Archive (só faixas CC0); lista aprovada em `docs/tickets/T12-proposta-acervo.md`, curadoria em `ferramentas/som/curadoria.json`.
+- **Trilhas:** 15 (47 min), MP3 192 kb/s CBR, 48 kHz, estéreo, em −14 LUFS integrado e true peak ≤ −1 dBTP (limitador 4× só quando o ganho passaria disso). `analise.revisado_a_mao: false` até a curadoria ouvir.
+- **SFX:** 48 em 12 famílias (pop-seco 5, whoosh-curto 4, whoosh-longo 5, swoosh-texto 3, impacto-grave 4, tick-sutil 5, click-ui 5, riser 4, flash-estalo 1, glitch 4, ding-positivo 4, erro-seco 4). WAV PCM 16 bit, 48 kHz (mono quando a fonte é mono), silêncio do começo cortado com 5 ms de folga antes do ataque, cauda abaixo de −60 dB do pico aparada, pico verdadeiro em −3 dBTP (um ganho só: a dinâmica fica). `pico_s`: ataque mais forte (blocos de 1 ms da primeira diferença) nas famílias de batida; máximo do envelope de 20 ms em `whoosh-*`, `swoosh-texto` e `riser`. `loudness.integrado_lufs`: o maior LUFS momentâneo abaixo de 0,4 s, o integrado acima.
+- **Tamanho:** trilhas 67,9 MB + SFX 5,5 MB = **73,4 MB** no disco; ~71,8 MB dentro do ZIP (MP3 não comprime; os WAV caem ~23%). É quase todo o peso do ZIP fora do runtime. Teto conferido nos testes: 100 MB.
+- **Refazer:** `SEUEDITOR_MOTOR=… node ferramentas/catalogar-som.ts` (precisa dos originais em `testes/saidas/t12/baixados/`, fora do git).
 
 Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
 

@@ -212,7 +212,7 @@ Todo o resto você decide sozinho, pelas references.
 | `legenda-sem-posicao-livre` | Um bloco tomou o lugar da legenda: mude a `zona` dele ou encurte. |
 | `bloco-sem-rastreamento`, `fallback-rastreamento` | O rosto não foi bem seguido naquele trecho e o bloco usou a versão segura. Aceite ou troque por um bloco que não segue o rosto. |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
-| `sem-trilha`, `sem-sfx` | O acervo de som está vazio e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega e ofereça usar uma música dele. |
+| `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |
 | `trilha-curta`, `trilha-sem-alinhamento` | Normal com música curta ou sem batida marcada; nada a fazer. |
 | `trilha-alta-na-fala` | Abaixe a trilha (`references/ajustes-e-memoria.md`, "a música tá alta"), sem gravar preferência se o usuário não pediu. |
 | `qa-reprovado` | Passo 10. |
