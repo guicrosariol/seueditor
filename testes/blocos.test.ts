@@ -329,4 +329,28 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
       assert.deepEqual([Math.round(fim.x), Math.round(fim.y), Math.round(fim.w), Math.round(fim.h)], [0, 0, 1080, 1920], `${modo}: não voltou a 1 no fim`);
     }
   });
+
+  it('gancho-cinetico: o destaque aceita várias palavras ("CONTEÚDO 2.0", "SUA TELA") numa tarja só', async () => {
+    const b = porId.get('gancho-cinetico')!;
+    const casos: [string, string, string][] = [
+      ['ESSE FORMATO VAI TOMAR SUA TELA', 'SUA TELA', 'SUA TELA'],
+      ['O CONTEÚDO 2.0 CHEGOU', 'conteudo 2.0', 'CONTEÚDO 2.0'],
+      ['NINGUÉM TE CONTA ISSO', 'conta', 'CONTA'],
+      ['NINGUÉM TE CONTA ISSO', 'DINHEIRO', 'ISSO'],
+    ];
+    for (const [texto, destaque, esperado] of casos) {
+      await montar(b, valores(b, 2.4, 'terco-superior', { texto, destaque }));
+      const r = await pagina.evaluate<{ tarjas: number; texto: string; unidades: number; linhas: number }>(`(function () {
+        window.__timelines.inst.seek(1.0005, false);
+        var d = document.getElementById('inst-tdest');
+        var s = document.querySelector('#inst .palavra.destaque');
+        var linhas = Array.prototype.map.call(s.getClientRects(), function (x) { return Math.round(x.top); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).length;
+        return { tarjas: document.querySelectorAll('#inst .tarja').length, texto: d ? d.textContent : '', unidades: document.querySelectorAll('#inst .palavra').length, linhas: linhas };
+      })()`);
+      assert.equal(r.tarjas, 1, `${texto} / ${destaque}`);
+      assert.equal(r.texto, esperado, `${texto} / ${destaque}`);
+      assert.equal(r.linhas, 1, `${texto} / ${destaque}: o destaque quebrou de linha`);
+      assert.equal(r.unidades, texto.split(' ').length - esperado.split(' ').length + 1, `${texto}: unidades`);
+    }
+  });
 });

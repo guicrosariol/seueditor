@@ -78,7 +78,7 @@ A legenda mostra o texto exatamente como está. **Leia o texto inteiro** (`dados
 "$CLI" transcricao corrigir --projeto <p> --arquivo correcoes.json --json    # várias: [{ "de", "para" }]
 ```
 
-A correção troca só o texto (o tempo das palavras fica), uma palavra por outra (`--de "Cloud Code" --para "Claude Code"` também vale). Com `--indice` (de `transcricao revisar`) e `--clipe`, troca só aquela palavra. Não reescreva a fala: corrija só o que foi ouvido errado. Se um nome importante ficar em dúvida, pergunte.
+A correção troca só o texto (o tempo das palavras fica), uma palavra por outra (`--de "Cloud Code" --para "Claude Code"` também vale). A pontuação fica a do original: escreva `--para` sem ponto nem vírgula (`--de "pinheiros" --para "Pinheiros"`). Com `--indice` (de `transcricao revisar`) e `--clipe`, troca só aquela palavra. Não reescreva a fala: corrija só o que foi ouvido errado. Se um nome importante ficar em dúvida, pergunte.
 
 ### 5. Cortes
 
@@ -124,7 +124,7 @@ Cerca de 0,5× a duração; pode rodar em segundo plano enquanto você planeja. 
 ### 7. Extras e música
 
 - Extras (prints, fotos, B-roll): `references/extras.md`. Na dúvida sobre onde um extra entra, pergunte (D16); o pedido do usuário sempre vence.
-- Música do usuário: `"$CLI" musica receber <arquivo> --projeto <p> --json`. Ela substitui a do acervo. Sem música do usuário, o `mixar` escolhe uma do acervo pelo estilo.
+- Música do usuário: `"$CLI" musica receber <arquivo> --projeto <p> --json`. Ela substitui a do acervo. Sem música do usuário, escolha a trilha pelo clima do vídeo e ponha o id no plano (`"trilha"`, `references/direcao-editorial.md`, seção 8); sem o campo, o `mixar` sorteia uma das faixas que combinam com o estilo.
 - Para ver o vídeo (enquadramento, onde está o rosto, o que tem no fundo): `"$CLI" folha <pasta do projeto>/normalizados/clipe-01.mp4 --grade --json` e abra o PNG.
 
 ### 8. Plano editorial
@@ -143,7 +143,7 @@ Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada u
 "$CLI" compor <p> --json
 ```
 
-- O primeiro `compor` valida o plano (`decupagem-invalida` traz `detalhes.problemas[]` com o campo e o motivo: corrija o plano e componha de novo) e monta a edição. Leia os `avisos` antes de mixar: `legenda-sem-posicao-livre`, `parametro-fora-do-limite`, `duracao-fora-da-recomendada`, `bloco-sem-rastreamento`, `rastreamento-sob-camera` (tabela "Avisos e erros" abaixo).
+- O primeiro `compor` valida o plano (`decupagem-invalida` traz `detalhes.problemas[]` com o campo e o motivo: corrija o plano e componha de novo) e monta a edição. Leia os `avisos` antes de mixar: `legenda-sem-posicao-livre`, `legenda-pouco-contraste`, `destaque-fora-do-texto`, `parametro-fora-do-limite`, `duracao-fora-da-recomendada`, `bloco-sem-rastreamento`, `rastreamento-sob-camera` (tabela "Avisos e erros" abaixo).
 - O `mixar` trata a voz, põe a trilha (abaixa na fala) e os efeitos sonoros dos blocos, em -14 LUFS. O segundo `compor` liga esse áudio na edição (é rápido: só refaz o que mudou).
 
 ### 10. Conferir (QA) e corrigir antes de mostrar
@@ -210,6 +210,10 @@ Todo o resto você decide sozinho, pelas references.
 | `parametro-fora-do-limite` | Texto maior que o bloco aceita: encurte (`max_chars` no `references/direcao-editorial.md`). |
 | `duracao-fora-da-recomendada` | Ajuste `inicio`/`fim` para a faixa do bloco. |
 | `legenda-sem-posicao-livre` | Um bloco tomou o lugar da legenda: mude a `zona` dele ou encurte. |
+| `legenda-pouco-contraste` | A legenda só achou lugar sobre fundo claro (roupa ou parede clara), porque os blocos ocupam o fundo bom. Mude a `zona` dos blocos daquele trecho (caso "rosto alto + roupa clara" em `references/direcao-editorial.md`, seção 4) e componha de novo. |
+| `destaque-fora-do-texto` | O `destaque` do `gancho-cinetico` não está no `texto`: use uma palavra ou palavras seguidas do texto. |
+| `trilha-inexistente` | O `trilha` do plano não é um id do acervo: use um id da `dica` (ou tire o campo). |
+| `trilha-do-plano-ignorada` | O projeto tem música do usuário, que vence: tire o `trilha` do plano. |
 | `bloco-sem-rastreamento`, `fallback-rastreamento` | O rosto não foi bem seguido naquele trecho e o bloco usou a versão segura. Aceite ou troque por um bloco que não segue o rosto. |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |

@@ -9,6 +9,8 @@ Todo pedido de ajuste mexe numa **camada**. Ache a camada, mude só ela e refaç
 | **Áudio** | "a música tá alta/baixa", "tira a música", "outra música", "os efeitos estão altos", "a voz tá abafada" | `aprendizado gravar --secao audio` (volume da trilha, dos efeitos, compressão da voz) ou `musica receber` (outra música) | `mixar` → `compor` → `renderizar` → `qa --final` |
 | **Visual: plano** | "tira o texto do começo", "põe o número maior", "troca a animação dos 20 s", "mais/menos animação" | `decupagem.json` (evento, parâmetro, zona, tempo) ou a cópia de nível 2 | `compor` → `mixar` (os efeitos seguem o plano) → `compor` → `renderizar` → `qa --final` |
 | **Visual: legenda** | "legenda menor", "legenda branca", "menos palavras por linha" | `aprendizado gravar --secao legenda` | `compor` → `renderizar` → `qa --final` |
+| **Visual: legenda só deste vídeo** | "sobe a legenda nesse vídeo", legenda sem contraste num vídeo só | `decupagem.json`: `"legenda": { "ativa": true, "linha_base_pct": 30 }` (nunca o aprendizado) | `compor` → `renderizar` → `qa --final` |
+| **Áudio: outra trilha do acervo** | "outra música", "uma música mais calma" | `decupagem.json`: `"trilha": "<id>"` (`references/direcao-editorial.md`, seção 8) | `mixar` → `compor` → `renderizar` → `qa --final` |
 | **Visual: marca** | "a cor tá errada", "troca o logo" | `perfil.md` pela skill `seueditor-instalar` | `compor` → `renderizar` → `qa --final` |
 | **Corte** | "corta esse pedaço", "deixa aquela pausa", "cortou minha palavra", "corta menos seco" | `cortes decidir` / `cortes adicionar`, ou `aprendizado gravar --secao cortes` + `cortes sugerir` | `cortes timeline` → recalcule o plano (os tempos mudam!) → `compor` → `mixar` → `compor` → `renderizar` → `qa --final` |
 | **Texto da fala** | "meu nome tá escrito errado na legenda" | `transcricao corrigir` | `cortes timeline` → `compor` → `renderizar` → `qa --final` |
@@ -18,6 +20,7 @@ Regras:
 - **Uma versão por rodada de ajuste**: `renderizar` grava a próxima livre (`-v2`, `-v3`...) e nunca sobrescreve a anterior. Antes de entregar, mostre a prévia (`previa <p>`) se o ajuste for visual; ajuste só de áudio pode ir direto para o MP4.
 - **Corte muda os tempos de tudo que vem depois**: depois de qualquer mudança de corte, recalcule `inicio`/`fim` dos eventos a partir da `timeline.json` nova antes de compor.
 - Ajuste que o usuário não pediu (ex.: o QA acusou `trilha-alta-na-fala`) entra só neste vídeo; não grave preferência.
+- **Ajuste só de um vídeo vai no plano (`decupagem.json`), não no aprendizado.** O aprendizado vale para todos os vídeos seguintes; gravar e esquecer depois ("gravar, compor, esquecer") é frágil: na ordem errada o ajuste some no próximo `compor`. Para a legenda: `legenda.linha_base_pct` no plano. Para os blocos: `zona` e parâmetros do evento. Para a trilha: `trilha` no plano. A única exceção é o volume da trilha, que ainda não tem campo no plano: siga o caso "só deste vídeo" do exemplo abaixo (gravar, `mixar`, esquecer logo depois do `mixar`).
 - Depois de qualquer ajuste, o QA de novo (`references/checklist-qa.md`).
 
 ### Exemplo: "a música tá alta"

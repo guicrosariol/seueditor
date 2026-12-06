@@ -23,7 +23,7 @@ import { executarCli, type Envelope } from '../pacote/scripts/cli.ts';
 import { comandos } from '../pacote/scripts/comandos/index.ts';
 import { comporProjeto } from '../pacote/scripts/composicao.ts';
 import { ErroSeuEditor } from '../pacote/scripts/erros.ts';
-import type { Estilo } from '../pacote/scripts/estilo.ts';
+import { carregarEstilo, type Estilo } from '../pacote/scripts/estilo.ts';
 import {
   amostrarEnvoltoria,
   aplicarEnvoltoria,
@@ -169,12 +169,37 @@ describe('envoltória da trilha (ducking, mini-silêncio, fades)', () => {
 describe('escolha e alinhamento da trilha', () => {
   const faixa = (id: string, clima: Faixa['clima'], energia: Faixa['energia'], extra: Partial<Faixa> = {}): Faixa =>
     ({ id, titulo: id, artista: 'x', arquivo: `${id}.wav`, origem: 'acervo', clima, energia, bpm: 120, duracao_s: 60, viradas_s: [], drops_s: [], loudness: { integrado_lufs: -14, pico_dbtp: -1, curva: { janela_s: 3, lufs: Array(20).fill(-14) } }, analise: { analisador: 'x', versao: '1', gerado_em: '2026-12-05T00:00:00Z' }, ...extra }) as Faixa;
-  it('prefere clima em comum e energia próxima; ignora exemplos; vazio dá null', () => {
-    const fs = [faixa('calma', ['calmo'], 1), faixa('pulso', ['energetico', 'pulso-forte'], 4), faixa('quase', ['energetico'], 4), faixa('exemplo', ['energetico', 'pulso-forte', 'moderno'], 4, { exemplo: true })];
-    const e = escolherTrilha(fs, { climas: ['energetico', 'pulso-forte', 'moderno'], energia: 4, semente: 's' });
-    assert.equal(e?.faixa.id, 'pulso');
-    assert.deepEqual(e?.climasEmComum, ['energetico', 'pulso-forte']);
+  it('sorteia entre as compatíveis (um clima em comum e energia ±1); ignora exemplos; vazio dá null', () => {
+    const fs = [faixa('calma', ['calmo'], 1), faixa('pulso', ['energetico', 'pulso-forte'], 4), faixa('quase', ['energetico'], 4), faixa('longe', ['moderno'], 1), faixa('exemplo', ['energetico', 'pulso-forte', 'moderno'], 4, { exemplo: true })];
+    const crit = { climas: ['energetico', 'pulso-forte', 'moderno'], energia: 4 };
+    const e = escolherTrilha(fs, { ...crit, semente: 's' });
+    assert.deepEqual(e?.compativeis, ['pulso', 'quase']);
+    assert.ok(['pulso', 'quase'].includes(e!.faixa.id));
+    assert.equal(e?.criterio, 'compativel');
+    const vistas = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((s) => escolherTrilha(fs, { ...crit, semente: s })!.faixa.id));
+    assert.deepEqual([...vistas].sort(), ['pulso', 'quase'], 'projetos diferentes variam entre as compatíveis (e só entre elas)');
+    // Sem compatível: a de maior pontuação.
+    const p = escolherTrilha([faixa('calma', ['calmo'], 1), faixa('longe', ['moderno'], 1)], { ...crit, semente: 's' })!;
+    assert.equal(p.faixa.id, 'longe');
+    assert.equal(p.criterio, 'pontuacao');
     assert.equal(escolherTrilha([], { climas: ['calmo'], energia: 2, semente: 's' }), null);
+  });
+  it('o plano pode pedir a faixa pelo id; id inexistente ou de exemplo dá null', () => {
+    const fs = [faixa('calma', ['calmo'], 1), faixa('pulso', ['energetico'], 4), faixa('exemplo', ['energetico'], 4, { exemplo: true })];
+    const e = escolherTrilha(fs, { climas: ['energetico'], energia: 4, semente: 's', id: 'calma' })!;
+    assert.equal(e.faixa.id, 'calma');
+    assert.equal(e.criterio, 'plano');
+    assert.equal(escolherTrilha(fs, { climas: ['energetico'], energia: 4, semente: 's', id: 'nao-existe' }), null);
+    assert.equal(escolherTrilha(fs, { climas: ['energetico'], energia: 4, semente: 's', id: 'exemplo' }), null);
+  });
+  it('acervo real: o Creator tem várias faixas compatíveis e os projetos do T24 não saem todos com a mesma', () => {
+    const cat = JSON.parse(readFileSync(join(RAIZ, 'pacote', 'som', 'catalogo.json'), 'utf8')) as { faixas: Faixa[] };
+    const climas = carregarEstilo('dinamico-creator').estilo.som.musica.climas;
+    const projetos = ['2026-12-06-img-8415', '2026-12-06-img-8416', '2026-12-06-img-8415-e-8416', '2026-12-06-whatsapp', '2026-12-06-reforma-com-extras'];
+    const escolhas = projetos.map((s) => escolherTrilha(cat.faixas, { climas, energia: 4, semente: s })!);
+    assert.ok(escolhas[0]!.compativeis.length >= 5, `compatíveis: ${escolhas[0]!.compativeis.join(', ')}`);
+    assert.ok(escolhas.every((e) => e.criterio === 'compativel' && e.compativeis.includes(e.faixa.id)));
+    assert.ok(new Set(escolhas.map((e) => e.faixa.id)).size >= 3, `trilhas: ${escolhas.map((e) => e.faixa.id).join(', ')}`);
   });
   it('empate é decidido pela semente, sempre igual', () => {
     const fs = [faixa('a', ['calmo'], 2), faixa('b', ['calmo'], 2), faixa('c', ['calmo'], 2)];

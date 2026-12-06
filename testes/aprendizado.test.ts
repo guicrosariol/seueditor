@@ -250,6 +250,19 @@ describe('revisão da transcrição', () => {
     assert.throws(() => corrigirTranscricao(T, [{ de: 'Cloud Code', para: 'Claude' }]), /mesmo número de palavras/);
   });
 
+  it('a pontuação das pontas do --de e do --para não duplica (T24: "Pinheiros..")', () => {
+    assert.equal(trocarNucleo('pinheiros.', 'Pinheiros.'), 'Pinheiros.');
+    assert.equal(trocarNucleo('pinheiros', 'Pinheiros.'), 'Pinheiros');
+    assert.equal(trocarNucleo('"EA,"', '"IA"'), '"IA,"');
+    assert.equal(trocarNucleo('2.0', '3.0'), '3.0', 'pontuação do meio fica');
+    const P = transcricao(['Moro', 'em', 'pinheiros.', 'E', 'pinheiros,', 'é', 'bom']);
+    const r = corrigirTranscricao(P, [{ de: 'pinheiros.', para: 'Pinheiros.' }]);
+    assert.deepEqual(r.transcricao.palavras.map((p) => p.texto), ['Moro', 'em', 'Pinheiros.', 'E', 'Pinheiros,', 'é', 'bom']);
+    assert.deepEqual(r.ocorrencias, [2]);
+    const i = corrigirTranscricao(P, [{ indice: 2, de: 'pinheiros.', para: 'Pinheiros!' }]);
+    assert.equal(i.transcricao.palavras[2]!.texto, 'Pinheiros.');
+  });
+
   it('com --indice troca só aquela palavra', () => {
     const r = corrigirTranscricao(T, [{ indice: 13, para: 'IA' }]);
     assert.equal(r.transcricao.palavras[3]!.texto, 'EA');

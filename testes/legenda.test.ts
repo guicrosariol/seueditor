@@ -22,13 +22,18 @@ import {
   redistribuirTempos,
   textoExibido,
   zonasDaEdicao,
+  estimadorContraste,
+  FOLGA_CONTRASTE,
   type ConfigLegenda,
+  type ContrasteLegenda,
+  type FundoLegenda,
   type PalavraLegenda,
   type PlanoLegenda,
   type ZonasEm,
 } from '../pacote/scripts/legenda.ts';
 import { abrirChrome, binarioDisponivel, pastaMotor, type NavegadorChrome, type PaginaChrome } from '../pacote/scripts/motor.ts';
 import { lerRosto, type ArquivoRosto } from '../pacote/scripts/rastreamento.ts';
+import { luminanciaFundo, razaoContraste } from '../pacote/scripts/qa.ts';
 import { caminhoGsap, gravarAssets, MARCAS, RAIZ } from '../ferramentas/vitrine/montagem.ts';
 
 const MOTOR_DEV = join(RAIZ, 'testes', 'saidas', '.motor');
@@ -217,6 +222,47 @@ describe('legenda (T13): plano e posição', () => {
     const p = planejarLegenda({ palavras: falar('a b c'), duracaoS: 3, config: cfg, zonasEm: tudo });
     assert.ok(p.frases.every((f) => f.motivo === 'sem-saida'));
     assert.ok(p.avisos.some((a) => a.codigo === 'legenda-sem-posicao-livre'));
+  });
+
+  it('contraste do fundo (T24): sai de cima da roupa clara sozinha e mira acima do mínimo do QA', () => {
+    // Fundo sintético 135×240: parede média em cima (luma 150) e camiseta branca abaixo de y = 0,55 (luma 240).
+    const W = 135;
+    const A = 240;
+    const img = new Uint8Array(W * A).map((_, i) => (Math.floor(i / W) >= 0.55 * A ? 240 : 150));
+    const fundo: FundoLegenda = { largura: W, altura: A, amostras: () => [img] };
+    const contraste: ContrasteLegenda = { fundo, luminanciaTexto: 1, minimo: 1.5 };
+    const sem = planejarLegenda({ palavras, duracaoS: duracao, config: cfg });
+    const com = planejarLegenda({ palavras, duracaoS: duracao, config: cfg, contraste });
+    conferirPlano(com, duracao * 30);
+    // Sem o fundo: a linha-base (68%) cai na camiseta. Com ele: todas acima de 55%, com contraste.
+    assert.ok(sem.frases.every((f) => f.caixa.y + f.caixa.h > 0.55 * 1920));
+    for (const f of com.frases) {
+      assert.ok(f.caixa.y + 0.85 * f.caixa.h <= 0.55 * 1920, `${f.id} ficou sobre a roupa clara (${f.caixa.y})`);
+      assert.ok(f.contraste! >= 1.5 * FOLGA_CONTRASTE, `${f.id}: contraste ${f.contraste}`);
+      assert.equal(f.motivo, 'desvio');
+    }
+    assert.deepEqual(com.avisos, []);
+    // A estimativa bate com a medida do QA (percentil 90 na caixa) para a faixa escolhida.
+    const f = com.frases[0]!;
+    const est = estimadorContraste(contraste, f.quadroInicio, f.quadroFim, { x: f.caixa.x, w: f.caixa.w }, cfg)!;
+    const lQa = luminanciaFundo(img, W, A, f.caixa)!;
+    assert.ok(Math.abs(est(f.caixa.y, f.caixa.h) - razaoContraste(1, lQa)) < 0.02);
+    // Determinístico.
+    assert.deepEqual(com, planejarLegenda({ palavras, duracaoS: duracao, config: cfg, contraste }));
+  });
+
+  it('contraste: sem fundo legível fora dos blocos, avisa legenda-pouco-contraste; o plano pode fixar a altura', () => {
+    const W = 135;
+    const A = 240;
+    const img = new Uint8Array(W * A).map((_, i) => (Math.floor(i / W) >= 0.55 * A ? 240 : 150));
+    const contraste: ContrasteLegenda = { fundo: { largura: W, altura: A, amostras: () => [img] }, luminanciaTexto: 1, minimo: 1.5 };
+    // Um card ocupa toda a parte escura: só sobra a camiseta.
+    const bloco = { id: 'card', inicio: 0, fim: duracao, caixa: { x: 64, y: 240, w: 866, h: 0.55 * 1920 - 240 } };
+    const p = planejarLegenda({ palavras, duracaoS: duracao, config: cfg, blocos: [bloco], contraste });
+    assert.ok(p.avisos.length > 0 && p.avisos.every((a) => a.codigo === 'legenda-pouco-contraste'), JSON.stringify(p.avisos));
+    // linha_base_pct do plano (o compor passa sem contraste): a frase fica na altura pedida.
+    const fixa = planejarLegenda({ palavras, duracaoS: duracao, config: { ...cfg, linhaBase: 0.3 } });
+    for (const f of fixa.frases) assert.ok(Math.abs(f.caixa.y + f.caixa.h / 2 - 0.3 * 1920) <= 1);
   });
 
   it('palavras com o mesmo quadro: empurradas um quadro, cada uma ativa pelo menos um quadro', () => {

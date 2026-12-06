@@ -4,7 +4,8 @@
 //   1. Voz: os trechos da timeline (com o crossfade de cada junção) → passa-alta,
 //      redução leve de ruído (`afftdn` com rastreio do ruído), ganho até −20 LUFS,
 //      compressão do estilo e de-esser leve. Tudo no ffmpeg do motor.
-//   2. Trilha: a música do usuário (D17) ou a do catálogo escolhida pelo clima e
+//   2. Trilha: a música do usuário (D17), a faixa pedida no plano (`trilha`) ou uma
+//      das compatíveis do catálogo (sorteada pelo nome do projeto), pelo clima e
 //      pela energia do estilo. Começo na faixa escolhido para que um drop (ou
 //      virada) caia no gancho ou no CTA; loop com crossfade se for curta, corte
 //      com fade se for longa. Ducking pelas regiões de fala da transcrição
@@ -172,22 +173,56 @@ export function hash32(texto: string): number {
   return h >>> 0;
 }
 
-export type EscolhaTrilha = { faixa: Faixa; pontuacao: number; climasEmComum: string[] };
+export type CriterioEscolha = 'plano' | 'compativel' | 'pontuacao';
+
+export type EscolhaTrilha = {
+  faixa: Faixa;
+  pontuacao: number;
+  climasEmComum: string[];
+  /** `plano`: o id pedido no decupagem.json; `compativel`: sorteada (pela semente) entre as compatíveis; `pontuacao`: nenhuma compatível, a de maior pontuação. */
+  criterio: CriterioEscolha;
+  /** Ids das faixas compatíveis com o estilo (as que o sorteio considera). */
+  compativeis: string[];
+};
+
+/** Distância máxima de energia (1–5) para uma faixa ser compatível com o estilo. */
+export const ENERGIA_TOLERANCIA = 1;
+
+/** Faixa compatível com o estilo: pelo menos um clima em comum e energia a até ±1 do alvo. */
+export function trilhaCompativel(f: Pick<Faixa, 'clima' | 'energia'>, criterio: { climas: readonly string[]; energia: number }): boolean {
+  return f.clima.some((c) => criterio.climas.includes(c)) && Math.abs(f.energia - criterio.energia) <= ENERGIA_TOLERANCIA;
+}
 
 /**
- * Escolhe a faixa do catálogo pelo clima (3 pontos por clima em comum com o
- * estilo) e pela energia (−1 por nível de distância). Empate: hash da semente.
+ * Escolhe a faixa do catálogo (exemplos nunca entram):
+ * 1. `id` pedido (o `trilha` do plano): essa faixa, ou `null` se não existe (quem chama acusa);
+ * 2. senão, uma das compatíveis com o estilo (`trilhaCompativel`), sorteada pelo hash da
+ *    semente (o nome do projeto): cada vídeo pode sair com uma trilha diferente, e o mesmo
+ *    projeto sai sempre com a mesma;
+ * 3. sem compatível, a de maior pontuação (3 por clima em comum − 1 por nível de energia de
+ *    distância), com desempate pela semente.
+ * Antes, a regra 3 valia sempre, e a única faixa com os 3 climas do Creator ganhava todas.
  */
-export function escolherTrilha(faixas: readonly Faixa[], criterio: { climas: readonly string[]; energia: number; semente: string }): EscolhaTrilha | null {
+export function escolherTrilha(faixas: readonly Faixa[], criterio: { climas: readonly string[]; energia: number; semente: string; id?: string | null }): EscolhaTrilha | null {
   const validas = faixas.filter((f) => !f.exemplo);
   if (!validas.length) return null;
   const pontuadas = validas.map((f) => {
     const comuns = f.clima.filter((c) => criterio.climas.includes(c));
     return { faixa: f, pontuacao: 3 * comuns.length - Math.abs(f.energia - criterio.energia), climasEmComum: comuns, h: hash32(`${criterio.semente}|${f.id}`) };
   });
+  const compativeis = pontuadas.filter((p) => trilhaCompativel(p.faixa, criterio));
+  const ids = compativeis.map((p) => p.faixa.id);
+  if (criterio.id) {
+    const p = pontuadas.find((x) => x.faixa.id === criterio.id);
+    return p ? { faixa: p.faixa, pontuacao: p.pontuacao, climasEmComum: p.climasEmComum, criterio: 'plano', compativeis: ids } : null;
+  }
+  if (compativeis.length) {
+    const p = [...compativeis].sort((a, b) => a.h - b.h || a.faixa.id.localeCompare(b.faixa.id))[0]!;
+    return { faixa: p.faixa, pontuacao: p.pontuacao, climasEmComum: p.climasEmComum, criterio: 'compativel', compativeis: ids };
+  }
   pontuadas.sort((a, b) => b.pontuacao - a.pontuacao || a.h - b.h || a.faixa.id.localeCompare(b.faixa.id));
   const { faixa, pontuacao, climasEmComum } = pontuadas[0]!;
-  return { faixa, pontuacao, climasEmComum };
+  return { faixa, pontuacao, climasEmComum, criterio: 'pontuacao', compativeis: ids };
 }
 
 export type SegmentoTrilha = { faixaIni: number; faixaFim: number; editIni: number };
@@ -628,7 +663,7 @@ export type RelatorioMixagem = {
     id: string;
     titulo: string;
     arquivo: string;
-    escolha: { pontuacao: number; climasEmComum: string[]; energiaAlvo: number } | null;
+    escolha: { pontuacao: number; climasEmComum: string[]; energiaAlvo: number; criterio: CriterioEscolha; compativeis: string[] } | null;
     inicioNaFaixaS: number;
     loopIniS: number;
     repeticoes: number;
@@ -653,7 +688,7 @@ export type ResultadoMixar = { relatorio: RelatorioMixagem; avisos: Mensagem[]; 
 
 // ---------------------------------------------------------------- etapas
 
-type FaixaEscolhida = { faixa: Faixa; caminho: string; origem: 'usuario' | 'acervo'; escolha: { pontuacao: number; climasEmComum: string[]; energiaAlvo: number } | null };
+type FaixaEscolhida = { faixa: Faixa; caminho: string; origem: 'usuario' | 'acervo'; escolha: { pontuacao: number; climasEmComum: string[]; energiaAlvo: number; criterio: CriterioEscolha; compativeis: string[] } | null };
 
 function faixaDoUsuario(pasta: string): FaixaEscolhida | null {
   const projeto = lerProjeto(pasta);
@@ -814,9 +849,31 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     const usuario = faixaDoUsuario(pasta);
     let escolhida: FaixaEscolhida | null = usuario;
     const energiaAlvo = ENERGIA_POR_INTENSIDADE[som.sfx.intensidade];
+    const pedida = plano?.trilha ?? null;
+    if (pedida && escolhida) {
+      avisos.push({
+        codigo: 'trilha-do-plano-ignorada',
+        mensagem: `O plano pede a trilha "${pedida}", mas o projeto tem a música do usuário, que vence (D17).`,
+        dica: 'Tire o campo "trilha" do decupagem.json se for usar a música do usuário.',
+      });
+    }
     if (!escolhida) {
-      const e = escolherTrilha(catalogo.faixas, { climas: som.musica.climas, energia: energiaAlvo, semente });
-      if (e) escolhida = { faixa: e.faixa, caminho: caminhoSom(e.faixa.arquivo), origem: 'acervo', escolha: { pontuacao: e.pontuacao, climasEmComum: e.climasEmComum, energiaAlvo } };
+      const e = escolherTrilha(catalogo.faixas, { climas: som.musica.climas, energia: energiaAlvo, semente, id: pedida });
+      if (pedida && !e) {
+        const ids = catalogo.faixas.filter((f) => !f.exemplo).map((f) => f.id);
+        throw new ErroSeuEditor('trilha-inexistente', `O plano pede a trilha "${pedida}", que não está no acervo de som.`, {
+          dica: ids.length ? `Use um destes ids no campo "trilha" do decupagem.json (ou tire o campo): ${ids.join(', ')}.` : 'O acervo de som está vazio: tire o campo "trilha" do decupagem.json.',
+          detalhes: { trilha: pedida, faixas: ids },
+        });
+      }
+      if (e) {
+        escolhida = {
+          faixa: e.faixa,
+          caminho: caminhoSom(e.faixa.arquivo),
+          origem: 'acervo',
+          escolha: { pontuacao: e.pontuacao, climasEmComum: e.climasEmComum, energiaAlvo, criterio: e.criterio, compativeis: e.compativeis },
+        };
+      }
     }
     const regioes = regioesDeFala(tl.transcricao.palavras, D, Math.max(0.35, (som.ducking.ataque_ms + som.ducking.liberacao_ms) / 1000 + 0.05));
     const { ancoras, silencios: silenciosPlano } = momentosDoPlano(plano);

@@ -12,7 +12,7 @@ import type { Palavra, TranscricaoClipe } from './transcricao.ts';
 export type Correcao = {
   /** Palavra (ou palavras, separadas por espaço) como o whisper escreveu. Sem pontuação. Opcional com `indice`. */
   de?: string;
-  /** Texto certo, com o mesmo número de palavras de `de`. */
+  /** Texto certo, com o mesmo número de palavras de `de`. A pontuação das pontas de cada palavra é ignorada (fica a do original). */
   para: string;
   /** Só neste clipe (ex.: `clipe-01`). */
   clipe?: string;
@@ -27,10 +27,20 @@ export function nucleo(texto: string): string {
   return texto.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase();
 }
 
-/** Troca o núcleo de `original` por `novo`, mantendo a pontuação das pontas ("EA," → "IA,"). */
+/** Texto sem a pontuação das pontas, mantendo a caixa ("Pinheiros." → "Pinheiros"). Sem letra nem número, fica como está. */
+export function semPontuacaoNasPontas(texto: string): string {
+  const limpo = texto.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  return limpo === '' ? texto : limpo;
+}
+
+/**
+ * Troca o núcleo de `original` pelo núcleo de `novo`, mantendo a pontuação das
+ * pontas do original ("EA," → "IA,"). A pontuação das pontas de `novo` é
+ * ignorada: `--de "pinheiros." --para "Pinheiros."` dá "Pinheiros." (não "Pinheiros..").
+ */
 export function trocarNucleo(original: string, novo: string): string {
   const m = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(original)!;
-  return `${m[1]}${novo}${m[3]}`;
+  return `${m[1]}${semPontuacaoNasPontas(novo)}${m[3]}`;
 }
 
 function palavrasDe(texto: string): string[] {

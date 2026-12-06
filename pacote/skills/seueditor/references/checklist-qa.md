@@ -42,7 +42,7 @@ O QA não vê tudo. Abra as folhas (são imagens: leia cada uma) e confira com o
 - `problemas.png`: cada falha e aviso (o pior quadro e, em trechos longos, o começo e o fim).
   Retângulo **vermelho** = falha, **laranja** = aviso; **ciano** = safe area; **magenta** = olhos e boca.
 - `gancho.png`: os primeiros 2,5 s, de 0,5 em 0,5 s. O gancho prende? O texto é legível já no primeiro quadro?
-- `transicoes.png`: o quadro antes e o depois de cada junção, entrada de extra e cena em tela cheia.
+- `transicoes.png`: o quadro antes e o depois de cada junção, entrada de extra e cena em tela cheia. Cada célula é o quadro exato do instante do rótulo.
   Procure pulo de enquadramento, piscada preta, extra que entra fora de hora.
 - `rastreamento.png`: começo, meio e fim de cada bloco que segue o rosto. O bloco acompanha a pessoa?
   Texto atrás da pessoa aparece recortado certo?
@@ -73,7 +73,7 @@ para o caso, explique ao usuário e registre uma nota no aprendizado
 | `colisao-legenda` | Componha de novo. Se o bloco sai da própria zona (texto longo), encurte o texto ou mude a `zona`. |
 | `colisao-blocos` | Separe os dois no tempo ou ponha cada um numa zona. |
 | `disputa-atencao` | Um bloco principal por vez: encurte um deles ou separe no tempo. |
-| `contraste-legenda` | A legenda caiu num fundo da mesma cor (camisa branca, parede clara...). Mude o plano para ela achar outro lugar: tire ou troque o bloco que ocupa a posição boa (ex.: `texto-atras-pessoa` ocupa a área da cabeça), ou mude a `zona` dele. Só mexa nas cores/contorno do estilo se o problema se repetir em todo vídeo do usuário. |
+| `contraste-legenda` | A legenda caiu num fundo da mesma cor (camisa branca, parede clara...). Ela já procura sozinha um fundo com contraste; se caiu no claro, é porque um bloco ocupa o lugar bom (o `compor` avisou `legenda-pouco-contraste`). Mude o plano: mude a `zona` do bloco daquele trecho (caso **rosto alto + roupa clara**: blocos no `terco-inferior`, a legenda vai para a parede; `references/direcao-editorial.md`, seção 4) ou tire/troque o bloco (ex.: `texto-atras-pessoa` ocupa a área da cabeça). Em último caso, fixe a altura só deste vídeo com `legenda.linha_base_pct` no plano. Nunca grave `linha_base_pct` no aprendizado para um vídeo só. Só mexa nas cores/contorno do estilo se o problema se repetir em todo vídeo do usuário. |
 | `gancho-medido` | Nada visual começa nos primeiros 3 s: ponha `gancho-cinetico`, um punch-in seco ou texto atrás da pessoa antes de 3 s. |
 | `fallback-rastreamento` (aviso) | O bloco não achou o rosto e usou a posição fixa. Escolha um trecho com rosto estável, outro bloco, ou aceite. |
 | `erros-pagina` (aviso) | Componha de novo (com o lint). Se repetir, é bug: mande ao suporte. |

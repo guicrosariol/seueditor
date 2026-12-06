@@ -5,7 +5,9 @@
 // de uma instância), as zonas do rosto por instante, os blocos ativos e o
 // estilo, e devolve o plano: frases curtas (limite de caracteres, palavras e
 // linhas), o quadro em que cada palavra fica ativa e a caixa de cada frase,
-// escolhida para não cruzar a safe area, a boca, os olhos nem os blocos.
+// escolhida para não cruzar a safe area, a boca, os olhos nem os blocos e,
+// quando o fundo é conhecido (quadros do vídeo base), para cair num fundo
+// com contraste (a mesma medida do `contraste-legenda` do QA).
 //
 // O compositor (T15/T16) chama `planejarLegenda()` e injeta o resultado no
 // index.html em `<script type="application/json" id="seueditor-legenda">`
@@ -13,6 +15,7 @@
 
 import { paraOriginal, type Timeline } from './cortes.ts';
 import type { Estilo } from './estilo.ts';
+import { linear, razaoContraste } from './qa.ts';
 import { amostraEm, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 
 export const VERSAO_LEGENDA = 1;
@@ -239,10 +242,12 @@ export type FrasePlano = {
   palavras: PalavraPlano[];
   /** Faixa reservada para a frase (px do quadro 1080×1920): largura da área útil, altura das linhas. */
   caixa: Caixa;
-  /** `preferida`: na linha-base do estilo; `desvio`: mudou para fugir de boca/olhos/rosto/bloco; `sem-saida`: nenhuma posição livre. */
+  /** `preferida`: na linha-base do estilo; `desvio`: mudou para fugir de boca/olhos/rosto/bloco ou de um fundo sem contraste; `sem-saida`: nenhuma posição livre. */
   motivo: Motivo;
   /** Fração média da caixa sobre a zona do rosto (0–1), só informativa. */
   sobreRosto: number;
+  /** Contraste estimado do texto com o fundo (pior quadro amostrado), quando o fundo é conhecido. */
+  contraste?: number;
 };
 
 export type PlanoLegenda = {
@@ -270,6 +275,27 @@ export type EntradaLegenda = {
   blocos?: readonly BlocoAtivo[];
   /** Instantes que sempre quebram a frase (ex.: troca de clipe). */
   quebras?: readonly number[];
+  /**
+   * Fundo sob a legenda (quadros do vídeo base em cinza) e o contraste pedido. Com ele, o
+   * custo de cada posição soma o déficit de contraste: a legenda sai de cima de roupa ou
+   * parede clara sozinha. Sem ele (ou com a posição fixada no plano), só rosto e blocos contam.
+   */
+  contraste?: ContrasteLegenda | null;
+};
+
+/**
+ * Quadros do fundo em cinza (0–255), `largura`×`altura`, representando o quadro 1080×1920.
+ * `amostras(q0, q1)` devolve as imagens amostradas no intervalo [q0, q1) de quadros (pode
+ * ser vazio: aquele trecho não conta).
+ */
+export type FundoLegenda = { largura: number; altura: number; amostras: (q0: number, q1: number) => readonly Uint8Array[] };
+
+export type ContrasteLegenda = {
+  fundo: FundoLegenda;
+  /** Luminância relativa (WCAG, 0–1) da cor do texto da legenda. */
+  luminanciaTexto: number;
+  /** Contraste mínimo do QA (`LIMIARES_QA.contrasteMinComContorno` com contorno). */
+  minimo: number;
 };
 
 type FraseBruta = { indices: number[]; linhas: number[][] };
@@ -343,6 +369,17 @@ const PESO_ROSTO = 1;
 /** Custo de mudar de posição entre frases seguidas (menos de 1 s entre elas), por fração da altura. */
 const PESO_MUDANCA = 1.5;
 const PASSO_PX = 4;
+/** Custo por unidade de contraste abaixo do alvo (domina rosto e distância: legibilidade primeiro). */
+const PESO_CONTRASTE = 10;
+/**
+ * Folga sobre o mínimo do QA: a estimativa usa a caixa aproximada do texto e quadros
+ * amostrados (não exatamente os do QA), então mira um pouco acima.
+ */
+export const FOLGA_CONTRASTE = 1.2;
+/** Percentil da luminância do fundo (o mesmo do QA). */
+const PERCENTIL_FUNDO = 0.9;
+/** Largura média de um caractere da legenda em caixa alta (fração do tamanho da fonte), para estimar a largura do texto. */
+const LARGURA_CARACTERE = 0.68;
 
 type Obstaculos = { duros: Px[][]; rosto: (Px | null)[] };
 
@@ -367,15 +404,69 @@ function obstaculos(q0: number, q1: number, e: EntradaLegenda): Obstaculos {
   return { duros, rosto };
 }
 
-type Candidato = { y: number; centro: number; custo: number; cruzamento: number; rosto: number; preferido: boolean };
+type Candidato = { y: number; centro: number; custo: number; cruzamento: number; rosto: number; preferido: boolean; contraste: number | null };
+
+/**
+ * Estimador do contraste de uma frase: o pior (menor) contraste entre o texto e o
+ * percentil 90 da luminância do fundo sob a faixa [y, y + h) da caixa estimada do
+ * texto, em todos os quadros amostrados da frase. Pré-calcula, por quadro, os
+ * histogramas acumulados por linha da imagem (256 níveis) só nas colunas do texto.
+ */
+export function estimadorContraste(c: ContrasteLegenda, q0: number, q1: number, xTexto: { x: number; w: number }, cfg: Pick<ConfigLegenda, 'quadro'>): ((y: number, h: number) => number) | null {
+  const imgs = c.fundo.amostras(q0, q1);
+  if (!imgs.length) return null;
+  const { largura: W, altura: A } = c.fundo;
+  const sx = W / cfg.quadro.largura;
+  const sy = A / cfg.quadro.altura;
+  const x0 = Math.max(0, Math.floor(xTexto.x * sx));
+  const x1 = Math.min(W, Math.ceil((xTexto.x + xTexto.w) * sx));
+  const acumulados = imgs.map((img) => {
+    const acc = new Int32Array((A + 1) * 256);
+    for (let r = 0; r < A; r++) {
+      const base = (r + 1) * 256;
+      acc.set(acc.subarray(r * 256, r * 256 + 256), base);
+      for (let x = x0; x < x1; x++) acc[base + img[r * W + x]!]!++;
+    }
+    return acc;
+  });
+  const lin = Array.from({ length: 256 }, (_, v) => linear(v));
+  return (y, h) => {
+    const r0 = Math.max(0, Math.floor(y * sy));
+    const r1 = Math.min(A, Math.ceil((y + h) * sy));
+    let pior = 0;
+    for (const acc of acumulados) {
+      const n = (r1 - r0) * (x1 - x0);
+      if (n <= 0) continue;
+      const alvo = PERCENTIL_FUNDO * n;
+      let soma = 0;
+      for (let v = 0; v < 256; v++) {
+        soma += acc[r1 * 256 + v]! - acc[r0 * 256 + v]!;
+        if (soma >= alvo) {
+          if (lin[v]! > pior) pior = lin[v]!;
+          break;
+        }
+      }
+    }
+    return razaoContraste(c.luminanciaTexto, pior);
+  };
+}
+
+/** Caixa horizontal aproximada do texto de uma frase (centrada na faixa, como o CSS do bloco). */
+function caixaTexto(linhas: readonly string[], cfg: ConfigLegenda): { x: number; w: number } {
+  const faixa = faixaX(cfg);
+  const maior = Math.max(1, ...linhas.map((l) => tamanho(l)));
+  const w = Math.min(faixa.w, Math.ceil(maior * LARGURA_CARACTERE * cfg.tamanhoPx + 2 * cfg.folgaX));
+  return { x: faixa.x + (faixa.w - w) / 2, w };
+}
 
 /**
  * Posições possíveis do topo da faixa de uma frase: de 4 em 4 px na área útil, mais a
  * preferida (linha-base do estilo). Válida = não cruza boca, olhos nem blocos em nenhum
  * quadro da frase. Custo próprio: distância da linha-base (fração da altura) + 1 × fração
- * média da faixa sobre a zona do rosto. Se nenhuma é válida, ficam só as de menor cruzamento.
+ * média da faixa sobre a zona do rosto + 10 × o déficit de contraste (abaixo de 1,2 × o
+ * mínimo do QA), quando o fundo é conhecido. Se nenhuma é válida, ficam só as de menor cruzamento.
  */
-function candidatos(h: number, obs: Obstaculos, cfg: ConfigLegenda): Candidato[] {
+function candidatos(h: number, obs: Obstaculos, cfg: ConfigLegenda, contraste: ((y: number, h: number) => number) | null, minimo: number): Candidato[] {
   const { x, w } = faixaX(cfg);
   const H = cfg.quadro.altura;
   const yMin = cfg.safe.topo;
@@ -384,6 +475,7 @@ function candidatos(h: number, obs: Obstaculos, cfg: ConfigLegenda): Candidato[]
   const ys = [preferido];
   for (let y = yMin; y <= yMax; y += PASSO_PX) if (y !== preferido) ys.push(y);
   if (!ys.includes(Math.floor(yMax))) ys.push(Math.floor(yMax));
+  const alvo = minimo * FOLGA_CONTRASTE;
   const todos = ys.map((y): Candidato => {
     const caixa = { x, y, w, h };
     let cruzamento = 0;
@@ -394,7 +486,17 @@ function candidatos(h: number, obs: Obstaculos, cfg: ConfigLegenda): Candidato[]
       if (r) rosto += sobreposicaoY(caixa, r) / h;
     });
     const fracRosto = obs.duros.length ? rosto / obs.duros.length : 0;
-    return { y, centro: y + h / 2, custo: Math.abs(y - preferido) / H + PESO_ROSTO * fracRosto, cruzamento, rosto: fracRosto, preferido: y === preferido };
+    const c = contraste ? contraste(y, h) : null;
+    const deficit = c === null ? 0 : Math.max(0, alvo - c);
+    return {
+      y,
+      centro: y + h / 2,
+      custo: Math.abs(y - preferido) / H + PESO_ROSTO * fracRosto + PESO_CONTRASTE * deficit,
+      cruzamento,
+      rosto: fracRosto,
+      preferido: y === preferido,
+      contraste: c,
+    };
   });
   const menor = Math.min(...todos.map((c) => c.cruzamento));
   return todos.filter((c) => c.cruzamento === menor);
@@ -473,7 +575,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   }
 
   // 1ª passada: tempos e candidatas de cada frase.
-  type Prep = { b: FraseBruta; q0: number; q1: number; h: number; cands: Candidato[] };
+  type Prep = { b: FraseBruta; q0: number; q1: number; h: number; linhas: string[]; cands: Candidato[] };
   const preps: Prep[] = [];
   brutas.forEach((b, i) => {
     const primeira = b.indices[0]!;
@@ -490,9 +592,13 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     q1 = Math.max(q1, q0 + Math.round(cfg.permanenciaMinS * fps), qUltima + 1);
     q1 = Math.min(q1, qProx, quadros);
     if (q1 <= qUltima) q1 = Math.min(quadros, qUltima + 1);
-    const nLinhas = b.indices.length === 1 ? partesPalavra(textoExibido(palavras[b.indices[0]!]!.texto), cfg.maxCharsPalavra).length : b.linhas.length;
-    const h = alturaFrase(nLinhas, cfg);
-    preps.push({ b, q0, q1, h, cands: candidatos(h, obstaculos(q0, q1, e), cfg) });
+    const linhas =
+      b.indices.length === 1
+        ? partesPalavra(textoExibido(palavras[b.indices[0]!]!.texto), cfg.maxCharsPalavra)
+        : b.linhas.map((l) => l.map((k) => textoExibido(palavras[k]!.texto)).join(' '));
+    const h = alturaFrase(linhas.length, cfg);
+    const est = e.contraste ? estimadorContraste(e.contraste, q0, q1, caixaTexto(linhas, cfg), cfg) : null;
+    preps.push({ b, q0, q1, h, linhas, cands: candidatos(h, obstaculos(q0, q1, e), cfg, est, e.contraste?.minimo ?? 0) });
   });
 
   // 2ª passada: posições escolhidas juntas.
@@ -508,6 +614,12 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     const id = `f${String(i + 1).padStart(3, '0')}`;
     if (motivo === 'sem-saida') {
       avisos.push({ codigo: 'legenda-sem-posicao-livre', mensagem: `A frase ${id} não achou posição fora da boca, dos olhos e dos blocos; ficou na de menor cruzamento.`, frase: id });
+    } else if (c.contraste !== null && e.contraste && c.contraste < e.contraste.minimo) {
+      avisos.push({
+        codigo: 'legenda-pouco-contraste',
+        mensagem: `A frase ${id} não achou um fundo com contraste (estimado ${c.contraste.toFixed(2)}:1; mínimo ${e.contraste.minimo}:1) fora da boca, dos olhos e dos blocos.`,
+        frase: id,
+      });
     }
     const linhaDe = new Map<number, number>();
     b.linhas.forEach((l, n) => l.forEach((k) => linhaDe.set(k, n)));
@@ -532,14 +644,12 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       quadroFim: q1,
       inicio: r3(q0 / fps),
       fim: r3(q1 / fps),
-      linhas:
-        b.indices.length === 1
-          ? partesPalavra(textoExibido(palavras[b.indices[0]!]!.texto), cfg.maxCharsPalavra)
-          : b.linhas.map((l) => l.map((k) => textoExibido(palavras[k]!.texto)).join(' ')),
+      linhas: pr.linhas,
       palavras: pp,
       caixa: { x, y: c.y, w: larguraFaixa, h },
       motivo,
       sobreRosto: Math.round(c.rosto * 1000) / 1000,
+      ...(c.contraste !== null ? { contraste: Math.round(c.contraste * 100) / 100 } : {}),
     });
   });
   return {

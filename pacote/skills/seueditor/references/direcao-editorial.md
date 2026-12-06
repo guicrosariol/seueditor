@@ -46,8 +46,10 @@ Os números vêm do estilo (`movimento.ritmo`). No Dinâmico / Creator:
 - **Um protagonista por vez**: em cada quadro, o olho sabe para onde olhar (a pessoa e a legenda, ou um bloco em destaque). Nunca dois blocos grandes juntos (o QA acusa `disputa-atencao` e `colisao-blocos`). Um punch-in pode acompanhar um bloco; dois punch-ins não se sobrepõem.
 - **Zonas** (`zona` do evento; `null` = a padrão do bloco): `terco-superior` (padrão da maioria), `centro`, `acima-da-legenda`, `terco-inferior` (disputa com a legenda: evite), `ancorado-rosto` (callout), `tela-cheia` (flash, spotlight).
 - **Rosto baixo no quadro** (comum no celular apoiado): os olhos ficam perto do terço superior/centro. Use `terco-superior` para cards e CTA e confira nas folhas do QA que nada cobre olhos e boca.
-- **A legenda** fica no terço inferior e desvia sozinha do rosto e dos blocos ativos. Se um bloco ocupa o lugar livre dela, ela vai para cima de roupa ou parede clara e perde contraste. O caso clássico: `texto-atras-pessoa` ocupa do topo até a cabeça; com o rosto baixo, a legenda fica sem lugar. Use-o só com a cabeça bem abaixo do terço superior e por pouco tempo, ou troque por `enfase-palavra`.
+- **A legenda** fica no terço inferior e desvia sozinha do rosto, dos blocos ativos e de fundo claro (ela mede o fundo e procura um lugar com contraste). Se um bloco ocupa o único lugar legível, ela vai para cima de roupa ou parede clara e o `compor` avisa `legenda-pouco-contraste`. O caso clássico: `texto-atras-pessoa` ocupa do topo até a cabeça; com o rosto baixo, a legenda fica sem lugar. Use-o só com a cabeça bem abaixo do terço superior e por pouco tempo, ou troque por `enfase-palavra`.
 - Blocos que seguem o rosto (`callout-rosto`, `spotlight-rosto`, `texto-atras-pessoa`) precisam de rosto estável no trecho; com `pouco-rosto` no rastreamento, evite.
+- **Rosto alto + roupa clara** (camiseta branca, rosto no terço de cima): o único fundo legível para a legenda é a parede acima da cabeça. Ela vai para lá sozinha; então ponha os blocos com texto (gancho, ênfase, card, lista, CTA) no `terco-inferior`, sobre a roupa (eles têm fundo próprio ou sombra). Se ficarem no `terco-superior`, a legenda é empurrada para a camiseta e o `compor` avisa `legenda-pouco-contraste` (o QA reprova `contraste-legenda`).
+- **Fixar a altura da legenda só neste vídeo:** `"legenda": { "ativa": true, "linha_base_pct": 30 }` no plano (15 a 80; % da altura do quadro, centro da frase). Com ele, a legenda fica nessa altura e só desvia da boca, dos olhos e dos blocos (não procura contraste). Use só quando o automático não serve; é do vídeo, não do gosto do usuário (não vai para o `aprendizado`).
 
 ## 5. Os blocos e seus limites
 
@@ -55,7 +57,7 @@ Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro
 
 | Bloco | Parâmetros (máx. caracteres) | Observação |
 | --- | --- | --- |
-| `gancho-cinetico` | `texto` (40, obrigatório), `destaque` (16; uma parte do texto) | Até 3 linhas. |
+| `gancho-cinetico` | `texto` (40, obrigatório), `destaque` (16; uma palavra ou palavras seguidas do texto, ex.: `SUA TELA`, `CONTEÚDO 2.0`) | Até 3 linhas. O destaque ganha uma tarja numa linha só. Fora do texto: aviso `destaque-fora-do-texto`. |
 | `enfase-palavra` | `palavra` (14, obrigatório), `apoio` (26) | Uma palavra ou duas curtas. |
 | `card-numero` | `valor` (número, obrigatório), `casas_decimais`, `prefixo` (4, ex.: `R$`), `sufixo` (5, ex.: `%`, `+`), `rotulo` (32) | Conta de 0 até o valor, formato brasileiro. |
 | `lista-progressiva` | `titulo` (28), `itens` (lista de 2 a 4, cada um até 28, obrigatório) | Um item a cada 0,4 s: alinhe com a fala. |
@@ -79,6 +81,7 @@ O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está e
   "estilo": "dinamico-creator",
   "resumo": "O criador mostra o formato montado em tempo real, com dois exemplos, e fecha com CTA.",
   "legenda": { "ativa": true },
+  "trilha": "after-party",
   "eventos": [
     { "id": "e01-gancho", "tipo_momento": "gancho", "inicio": 0.1, "fim": 2.6,
       "bloco": "gancho-cinetico", "nivel": 1, "zona": null,
@@ -107,6 +110,8 @@ O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está e
 }
 ```
 
+Campos do plano: `legenda` (`ativa`; opcional `linha_base_pct`, seção 4), `trilha` (opcional, seção 8), `eventos`, `extras`.
+
 Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; opcionais `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`), `cena` e `camada` (nível 3). Extras: `references/extras.md`.
 
 ## 7. Como calcular os tempos
@@ -116,3 +121,20 @@ Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da ins
 3. Flash: `inicio` = o `juncoes[].t` mais próximo antes da frase nova; `fim` = `inicio` + 0,5.
 4. CTA: termina 0,05 s antes de `duracaoS` e dura no máximo 6 s.
 5. Depois de mudar cortes, os tempos mudam: recalcule o plano a partir da timeline nova.
+
+## 8. Trilha (sem música do usuário)
+
+Escolha a trilha pelo **clima do vídeo** e ponha o id no plano (`"trilha": "<id>"`). Sem o campo, o `mixar` sorteia (pelo nome do projeto) uma das faixas que combinam com o estilo, e vídeos diferentes saem com trilhas diferentes. A lista está em `$MOTOR/som/catalogo.json` → `faixas[]` (`id`, `titulo`, `clima`, `energia` de 1 a 5, `bpm`).
+
+| O vídeo é... | Procure `clima` | Energia |
+| --- | --- | --- |
+| dica rápida, lista, novidade, "olha isso" (o normal no Creator) | `energetico`, `pulso-forte`, `moderno` | 3–5 |
+| tutorial calmo, tecnologia, explicação longa | `moderno`, `minimal-tech`, `pulso-leve` | 3 |
+| bem-humorado, bastidor, antes e depois leve | `divertido`, `energetico` | 4 |
+| história pessoal, conquista, depoimento | `inspirador`, `emocional` | 2 |
+| relaxado, rotina, "um dia comigo" | `calmo`, `lo-fi` | 2 |
+| polêmica, alerta, erro que custa caro | `tenso`, `misterioso` | 1–2 |
+
+- O pedido do usuário vence ("quero uma música mais calma"); a música dele (`musica receber`) vence tudo.
+- Id que não existe: o `mixar` para com `trilha-inexistente` e lista os ids na `dica`.
+- Trocar a trilha depois ("outra música"): mude o `trilha` do plano e refaça `mixar` → `compor` → `renderizar`.

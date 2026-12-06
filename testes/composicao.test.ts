@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { lerCatalogoMotion } from '../pacote/scripts/catalogo.ts';
 import type { Envelope } from '../pacote/scripts/cli.ts';
 import { comporProjeto, Z } from '../pacote/scripts/composicao.ts';
-import { gerarPlanoMd, validarDecupagem, type Decupagem, type ExtraPlano } from '../pacote/scripts/decupagem.ts';
+import { gerarPlanoMd, posicaoDestaque, validarDecupagem, type Decupagem, type ExtraPlano } from '../pacote/scripts/decupagem.ts';
 import { ErroSeuEditor } from '../pacote/scripts/erros.ts';
 import { binarioDisponivel, executarBinario } from '../pacote/scripts/motor.ts';
 import { arquivoVersao, juntarAudioAac, lerVersao, renderizarFinal, versoesExistentes } from '../pacote/scripts/saida.ts';
@@ -105,6 +105,50 @@ describe('decupagem.json: schema e validação', () => {
     const md = gerarPlanoMd(r.plano!, { projeto: 'sintetico', duracaoS: 4 });
     assert.match(md, /e1-enfase/);
     assert.match(md, /card-numero/);
+  });
+});
+
+describe('decupagem.json: campos das correções do T24', () => {
+  it('gancho-cinetico: destaque de várias palavras vale; fora do texto vira aviso destaque-fora-do-texto', () => {
+    assert.deepEqual(posicaoDestaque('ESSE FORMATO VAI TOMAR SUA TELA', 'SUA TELA'), [4, 5]);
+    assert.deepEqual(posicaoDestaque('O CONTEÚDO 2.0 VAI TOMAR SUA TELA', 'conteudo 2.0'), [1, 2]);
+    assert.deepEqual(posicaoDestaque('NINGUÉM TE CONTA ISSO', ''), [3, 3]);
+    assert.equal(posicaoDestaque('NINGUÉM TE CONTA ISSO', 'DINHEIRO'), null);
+    assert.equal(posicaoDestaque('SUA NOVA TELA', 'SUA TELA'), null, 'palavras precisam ser seguidas');
+    const gancho = (destaque: string) => {
+      const d = planoBase();
+      d.eventos[0] = { id: 'e0-gancho', tipo_momento: 'gancho', inicio: 0.1, fim: 1.9, bloco: 'gancho-cinetico', nivel: 1, zona: null, parametros: { texto: 'O CONTEÚDO 2.0 CHEGOU', destaque } };
+      return validar(d);
+    };
+    const ok = gancho('CONTEÚDO 2.0');
+    assert.deepEqual(ok.problemas, []);
+    assert.ok(!ok.avisos.some((a) => a.codigo === 'destaque-fora-do-texto'), JSON.stringify(ok.avisos));
+    const fora = gancho('3.0');
+    assert.ok(fora.plano, 'aviso, não recusa');
+    assert.ok(fora.avisos.some((a) => a.codigo === 'destaque-fora-do-texto' && /3\.0/.test(a.mensagem)), JSON.stringify(fora.avisos));
+  });
+
+  it('legenda.linha_base_pct (15–80) e trilha (id) são opcionais e validados pelo schema', () => {
+    const d = planoBase() as Decupagem;
+    assert.equal(validar(d).plano!.legendaLinhaBasePct, null);
+    assert.equal(validar(d).plano!.trilha, null);
+    d.legenda = { ativa: true, linha_base_pct: 30 };
+    d.trilha = 'after-party';
+    const r = validar(d);
+    assert.deepEqual(r.problemas, []);
+    assert.equal(r.plano!.legendaLinhaBasePct, 30);
+    assert.equal(r.plano!.trilha, 'after-party');
+    assert.match(gerarPlanoMd(r.plano!, { projeto: 'sintetico', duracaoS: 4 }), /fixa em 30%/);
+    for (const ruim of [5, 95, '30']) {
+      const x = planoBase() as unknown as { legenda: Record<string, unknown> };
+      x.legenda = { ativa: true, linha_base_pct: ruim };
+      const v = validar(x);
+      assert.equal(v.plano, null, `linha_base_pct ${ruim}`);
+      assert.ok(v.problemas.some((p) => p.caminho.includes('linha_base_pct')), JSON.stringify(v.problemas));
+    }
+    const t = planoBase() as unknown as Record<string, unknown>;
+    t.trilha = 'Nome Com Espaço';
+    assert.ok(validar(t).problemas.some((p) => p.caminho.includes('trilha')));
   });
 });
 

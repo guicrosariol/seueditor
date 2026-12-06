@@ -25,6 +25,7 @@ import {
 import {
   caixaRotulo,
   formatarTempo,
+  gerarFolha,
   letraColuna,
   lerDuracao,
   planejarFolha,
@@ -274,6 +275,28 @@ describe('seueditor folha (ffmpeg do motor)', { skip: PULAR }, () => {
       }
     }
     assert.ok(amarelos >= mA.acesos.reduce((s, v) => s + v, 0) * 0.9, `pixels do "A": ${amarelos}`);
+  });
+
+  it('instantes avulsos pegam o quadro certo, mesmo com GOP longo e tempo arredondado ao milésimo (T24: transicoes.png)', async () => {
+    // Luma que muda a cada quadro (16 + (n mod 8)·30) e um keyframe só a cada 10 s.
+    const v = join(pasta, 'quadros-gop-longo.mp4');
+    await ffmpeg([
+      '-f', 'lavfi', '-i', 'nullsrc=s=360x640:r=30:d=40',
+      '-vf', "geq=lum='16+mod(N\\,8)*30':cb=128:cr=128,format=yuv420p",
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '300', '-bf', '2', v,
+    ]);
+    // Os instantes do QA: "antes" e "depois" de cada corte, em quadros de 30 fps arredondados (3,267 = quadro 98).
+    const quadros = [98, 99, 127, 128, 779, 780, 797, 798, 917, 918];
+    const instantes = quadros.map((q) => Number((q / 30).toFixed(3)));
+    const saida = join(pasta, 'instantes.png');
+    const d = await gerarFolha(v, saida, { instantes, larguraCelula: 120 });
+    assert.equal(d.quadrosLidos, quadros.length, 'todas as células com quadro (nenhuma cinza)');
+    const img = await lerPng(saida, pasta);
+    d.quadros.forEach((q, k) => {
+      const [cr] = pixel(img, q.x + Math.round(d.celula.largura / 2), q.y + Math.round(d.celula.altura / 3));
+      const esperado = Math.round((((quadros[k]! % 8) * 30) * 255) / 219);
+      assert.ok(Math.abs(cr - esperado) <= 6, `célula ${q.rotulo} (quadro ${quadros[k]}): cinza ${cr}, esperado ${esperado}`);
+    });
   });
 
   it('folha de um trecho com intervalo fracionado', () => {

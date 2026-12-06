@@ -19,7 +19,7 @@
 // rastreamento nem vídeo. O manifesto fica em `trabalho/composicao/manifesto.json`.
 
 import { createHash } from 'node:crypto';
-import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync, utimesSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
@@ -38,7 +38,7 @@ import {
 } from './decupagem.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { variaveisCss } from './estilo.ts';
-import { configDoEstilo, palavrasDaTimeline, planejarLegenda, quebrasDaTimeline, rostoDaEdicaoEm, type BlocoAtivo, type PlanoLegenda } from './legenda.ts';
+import { configDoEstilo, palavrasDaTimeline, planejarLegenda, quebrasDaTimeline, rostoDaEdicaoEm, type BlocoAtivo, type ContrasteLegenda, type FundoLegenda, type PlanoLegenda } from './legenda.ts';
 import {
   ADIANTO_S,
   FPS,
@@ -56,6 +56,8 @@ import {
 } from './montagem.ts';
 import { executarBinario, executarHyperframes } from './motor.ts';
 import { pastaSeuEditor } from './pastas.ts';
+import { LIMIARES_QA, luminanciaHex } from './qa.ts';
+import { amostrarCinza, quadrosCinza } from './qa-medicao.ts';
 import { caminhoNormalizado, lerProjeto, type Clipe, type Projeto } from './projeto.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
@@ -354,6 +356,8 @@ type Manifesto = {
   duracoes?: Record<string, number>;
   /** Largura e altura dos prints por identidade do arquivo. */
   dimensoes?: Record<string, { w: number; h: number }>;
+  /** Fundo da legenda (quadros do base.mp4 em cinza), pela chave do base. */
+  fundo?: { chave: string; arquivo: string; passo: number; largura: number; altura: number; quadros: number };
 };
 
 function lerManifesto(arquivo: string): Manifesto {
@@ -385,6 +389,98 @@ export function trechosMidia(pasta: string, projeto: Projeto, tl: Timeline): Tre
 
 /** Começo de leitura um quarto de quadro antes do quadro: o `-ss` preciso do ffmpeg mantém o quadro `q` e descarta o anterior. */
 const ssQuadro = (q: number) => Math.max(0, (q - 0.25) / FPS).toFixed(5);
+
+// ------------------------------------------------------------ fundo da legenda
+
+/** A cada quantos quadros o fundo da legenda é amostrado (6 por segundo). */
+export const PASSO_FUNDO_LEGENDA = 5;
+/** Resolução do fundo da legenda em cinza (1/8 do quadro; o QA mede em 1/4). */
+export const DIMS_FUNDO_LEGENDA = { largura: 135, altura: 240 } as const;
+const ARQUIVO_FUNDO = 'fundo-legenda.cinza';
+
+/** Valor de um token CSS, seguindo `var(--outro)`. */
+function resolverToken(tk: Tokens, nome: string): string | null {
+  let v = tk.get(nome) ?? null;
+  for (let i = 0; i < 8 && v; i++) {
+    const m = /^var\(\s*(--[a-z0-9-]+)\s*(?:,\s*(.+))?\)$/i.exec(v.trim());
+    if (!m) break;
+    v = tk.get(m[1]!) ?? m[2] ?? null;
+  }
+  return v ? v.trim() : null;
+}
+
+/**
+ * Fundo sob a legenda para o custo de contraste: quadros do vídeo base (um a cada
+ * `PASSO_FUNDO_LEGENDA`, em cinza 135×240, guardados em `trabalho/composicao/` pela chave
+ * do base) e, nos B-rolls em tela cheia, os quadros do B-roll (como o QA mede).
+ */
+async function fundoDaLegenda(
+  pasta: string,
+  base: { arquivo: string; chave: string },
+  plano: { extras: readonly { tipo: string; modo: string; caminho: string; quadros: [number, number]; midia_inicio?: number }[] },
+  total: number,
+  manifesto: Manifesto,
+  arqManifesto: string,
+): Promise<FundoLegenda> {
+  const { largura, altura } = DIMS_FUNDO_LEGENDA;
+  const tam = largura * altura;
+  const chaveBase = base.chave;
+  const trabalho = join(pasta, ...PASTA_TRABALHO_COMPOSICAO.split('/'));
+  const arqFundo = join(trabalho, ARQUIVO_FUNDO);
+  let dados: Uint8Array;
+  let quadros: number[];
+  const m = manifesto.fundo;
+  if (m && m.chave === chaveBase && m.passo === PASSO_FUNDO_LEGENDA && m.largura === largura && m.altura === altura && existsSync(arqFundo) && statSync(arqFundo).size === m.quadros * tam) {
+    dados = new Uint8Array(readFileSync(arqFundo));
+    quadros = Array.from({ length: m.quadros }, (_, i) => i * PASSO_FUNDO_LEGENDA);
+  } else {
+    const a = await amostrarCinza(base.arquivo, PASSO_FUNDO_LEGENDA, DIMS_FUNDO_LEGENDA);
+    dados = a.dados;
+    quadros = a.quadros;
+    mkdirSync(trabalho, { recursive: true });
+    writeFileSync(arqFundo, dados);
+    manifesto.fundo = { chave: chaveBase, arquivo: ARQUIVO_FUNDO, passo: PASSO_FUNDO_LEGENDA, largura, altura, quadros: quadros.length };
+    gravarJson(arqManifesto, manifesto);
+  }
+  const imagem = (i: number) => dados.subarray(i * tam, (i + 1) * tam);
+  // B-roll em tela cheia: o fundo é o B-roll (quadro da mídia = quadro da edição − início + midia_inicio).
+  const brolls = plano.extras.filter((x) => x.tipo === 'broll' && x.modo === 'tela_cheia' && existsSync(x.caminho));
+  const deBroll = new Map<number, Uint8Array>();
+  for (const b of brolls) {
+    const pedidos = new Map<number, number>();
+    for (let q = Math.ceil(b.quadros[0] / PASSO_FUNDO_LEGENDA) * PASSO_FUNDO_LEGENDA; q < Math.min(b.quadros[1], total); q += PASSO_FUNDO_LEGENDA) {
+      pedidos.set(q, Math.round(q - b.quadros[0] + (b.midia_inicio ?? 0) * FPS));
+    }
+    if (!pedidos.size) continue;
+    const lidos = await quadrosCinza(b.caminho, [...pedidos.values()], DIMS_FUNDO_LEGENDA);
+    for (const [q, qf] of pedidos) {
+      const img = lidos.get(qf);
+      if (img) deBroll.set(q, img);
+    }
+  }
+  const emBroll = (q: number) => brolls.some((b) => q >= b.quadros[0] && q < b.quadros[1]);
+  return {
+    largura,
+    altura,
+    amostras(q0, q1) {
+      const out: Uint8Array[] = [];
+      const primeiro = Math.ceil(q0 / PASSO_FUNDO_LEGENDA);
+      for (let i = primeiro; i * PASSO_FUNDO_LEGENDA < q1 && i < quadros.length; i++) {
+        const q = i * PASSO_FUNDO_LEGENDA;
+        const img = emBroll(q) ? deBroll.get(q) : imagem(i);
+        if (img) out.push(img);
+      }
+      // Frase mais curta que o passo: o quadro amostrado mais perto do meio dela.
+      if (!out.length && quadros.length) {
+        const i = Math.min(quadros.length - 1, Math.round((q0 + q1) / 2 / PASSO_FUNDO_LEGENDA));
+        const q = i * PASSO_FUNDO_LEGENDA;
+        const img = emBroll(q) ? deBroll.get(q) : imagem(i);
+        if (img) out.push(img);
+      }
+      return out;
+    },
+  };
+}
 
 async function ffmpeg(args: string[], timeoutMs: number, contexto: string): Promise<void> {
   const r = await executarBinario('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...args], { timeoutMs });
@@ -602,6 +698,20 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     }
   }
 
+  // Arquivos caros, reaproveitados pela chave.
+  const tempos = { totalS: 0, baseS: 0, audioS: 0, pessoaS: 0, lintS: 0 };
+  const idsFontes = Object.fromEntries([...new Set(trechos.map((x) => x.video))].map((f) => [f, idArquivo(f)]));
+  const chaveBase = sha({ v: VERSAO_CACHE, cod: CODIFICACAO_BASE.join(' '), trechos: trechos.map((x) => [x.video, x.midiaQ, x.edQ1 - x.edQ0]), idsFontes });
+  const arqBase = join(assets, 'base.mp4');
+  const reaproveitouBase = manifesto.base?.chave === chaveBase && existsSync(arqBase);
+  if (!reaproveitouBase) {
+    progresso(`Gerando o vídeo base (${trechos.length} trechos, ${duracaoS.toFixed(1)} s)...`);
+    const t = performance.now();
+    await gerarBase(trechos, arqBase);
+    tempos.baseS = (performance.now() - t) / 1000;
+    manifesto.base = { chave: chaveBase, arquivo: 'assets/base.mp4' };
+    gravarJson(arqManifesto, manifesto);
+  }
   // Legenda, desviando dos blocos e do rosto (com o zoom do punch-in).
   let planoLegenda: PlanoLegenda | null = null;
   if (plano.legenda) {
@@ -626,31 +736,33 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       const c = zonaPx(x.zona ?? 'terco-superior', tk);
       if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
     }
+    // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
+    const config = configDoEstilo(estilo.estilo, FPS);
+    let contraste: ContrasteLegenda | null = null;
+    if (plano.legendaLinhaBasePct !== null) {
+      config.linhaBase = plano.legendaLinhaBasePct / 100;
+    } else {
+      progresso('Medindo o fundo da legenda...');
+      const fundo = await fundoDaLegenda(pasta, { arquivo: arqBase, chave: chaveBase }, plano, quadros, manifesto, arqManifesto);
+      const contornoPx = parseFloat(resolverToken(tk, '--legenda-contorno-largura') ?? '0') || 0;
+      contraste = {
+        fundo,
+        luminanciaTexto: luminanciaHex(resolverToken(tk, '--legenda-cor-inativa') ?? resolverToken(tk, '--cor-texto') ?? '#FFFFFF'),
+        minimo: contornoPx >= LIMIARES_QA.contornoMinPx ? LIMIARES_QA.contrasteMinComContorno : LIMIARES_QA.contrasteMinSemApoio,
+      };
+    }
     planoLegenda = planejarLegenda({
       palavras: palavrasDaTimeline(tl),
       duracaoS,
-      config: configDoEstilo(estilo.estilo, FPS),
+      config,
       zonasEm,
       blocos,
       quebras: quebrasDaTimeline(tl),
+      contraste,
     });
     for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
   }
 
-  // Arquivos caros, reaproveitados pela chave.
-  const tempos = { totalS: 0, baseS: 0, audioS: 0, pessoaS: 0, lintS: 0 };
-  const idsFontes = Object.fromEntries([...new Set(trechos.map((x) => x.video))].map((f) => [f, idArquivo(f)]));
-  const chaveBase = sha({ v: VERSAO_CACHE, cod: CODIFICACAO_BASE.join(' '), trechos: trechos.map((x) => [x.video, x.midiaQ, x.edQ1 - x.edQ0]), idsFontes });
-  const arqBase = join(assets, 'base.mp4');
-  const reaproveitouBase = manifesto.base?.chave === chaveBase && existsSync(arqBase);
-  if (!reaproveitouBase) {
-    progresso(`Gerando o vídeo base (${trechos.length} trechos, ${duracaoS.toFixed(1)} s)...`);
-    const t = performance.now();
-    await gerarBase(trechos, arqBase);
-    tempos.baseS = (performance.now() - t) / 1000;
-    manifesto.base = { chave: chaveBase, arquivo: 'assets/base.mp4' };
-    gravarJson(arqManifesto, manifesto);
-  }
   // Áudio: a mixagem do T17 se existir; senão, o áudio da timeline.
   const arqFinalProjeto = join(pasta, ARQUIVO_AUDIO_FINAL);
   let audio: DadosCompor['audio'];

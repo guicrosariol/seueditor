@@ -244,35 +244,51 @@ export async function medirComposicao(comp: string, pastaQa: string, opcoes: { q
 // ------------------------------------------------------------ fundo da legenda
 
 /**
- * Luminância (cinza 0–255, 270×480) dos quadros pedidos de um vídeo, na
+ * Luminância (cinza 0–255, 270×480 por padrão) dos quadros pedidos de um vídeo, na
  * ordem crescente de quadro. Devolve um mapa quadro → imagem.
  */
-export async function quadrosCinza(video: string, quadros: number[]): Promise<Map<number, Uint8Array>> {
+export async function quadrosCinza(video: string, quadros: number[], dims: { largura: number; altura: number } = { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO }): Promise<Map<number, Uint8Array>> {
   const lista = [...new Set(quadros.filter((q) => q >= 0))].sort((a, b) => a - b);
   const mapa = new Map<number, Uint8Array>();
   // A expressão do `select` tem limite de tamanho no ffmpeg: lotes de 40 quadros.
-  for (let i = 0; i < lista.length; i += 40) await lerLote(video, lista.slice(i, i + 40), mapa);
+  for (let i = 0; i < lista.length; i += 40) await lerLote(video, lista.slice(i, i + 40), mapa, dims);
   return mapa;
 }
 
-async function lerLote(video: string, lista: number[], mapa: Map<number, Uint8Array>): Promise<void> {
+async function lerLote(video: string, lista: number[], mapa: Map<number, Uint8Array>, dims: { largura: number; altura: number }): Promise<void> {
+  const sel = lista.map((q) => `eq(n\\,${q})`).join('+');
+  const buf = await lerCinza(video, `select='${sel}'`, dims);
+  const tam = dims.largura * dims.altura;
+  lista.forEach((q, i) => {
+    if ((i + 1) * tam <= buf.length) mapa.set(q, new Uint8Array(buf.subarray(i * tam, (i + 1) * tam)));
+  });
+}
+
+/**
+ * Um quadro a cada `passo` (0, passo, 2·passo...) do vídeo em cinza, numa passada só
+ * do ffmpeg. Devolve os quadros (números) e as imagens concatenadas (`largura`×`altura` cada).
+ * Usado pela legenda (contraste do fundo) no compor.
+ */
+export async function amostrarCinza(video: string, passo: number, dims: { largura: number; altura: number }): Promise<{ quadros: number[]; dados: Uint8Array }> {
+  const buf = await lerCinza(video, `select='not(mod(n\\,${Math.max(1, Math.round(passo))}))'`, dims);
+  const tam = dims.largura * dims.altura;
+  const n = Math.floor(buf.length / tam);
+  return { quadros: Array.from({ length: n }, (_, i) => i * Math.max(1, Math.round(passo))), dados: new Uint8Array(buf.subarray(0, n * tam)) };
+}
+
+async function lerCinza(video: string, selecao: string, dims: { largura: number; altura: number }): Promise<Buffer> {
   const tmp = mkdtempSync(join(tmpdir(), 'seueditor-qa-'));
   try {
     const bruto = join(tmp, 'cinza.raw');
-    const sel = lista.map((q) => `eq(n\\,${q})`).join('+');
     const r = await executarBinario(
       'ffmpeg',
-      ['-hide_banner', '-nostdin', '-y', '-v', 'error', '-i', video, '-map', '0:v:0', '-vf', `select='${sel}',scale=${LARGURA_FUNDO}:${ALTURA_FUNDO}:flags=area,format=gray`, '-fps_mode', 'passthrough', '-f', 'rawvideo', bruto],
+      ['-hide_banner', '-nostdin', '-y', '-v', 'error', '-i', video, '-map', '0:v:0', '-vf', `${selecao},scale=${dims.largura}:${dims.altura}:flags=area,format=gray`, '-fps_mode', 'passthrough', '-f', 'rawvideo', bruto],
       { timeoutMs: 300_000 },
     );
     if (r.codigo !== 0 || !existsSync(bruto)) {
       throw new ErroSeuEditor('falha-medicao-fundo', `Não consegui ler os quadros de ${video}.`, { detalhes: { ffmpeg: r.stderr.slice(-1500) } });
     }
-    const buf = readFileSync(bruto);
-    const tam = LARGURA_FUNDO * ALTURA_FUNDO;
-    lista.forEach((q, i) => {
-      if ((i + 1) * tam <= buf.length) mapa.set(q, new Uint8Array(buf.subarray(i * tam, (i + 1) * tam)));
-    });
+    return readFileSync(bruto);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 <!--
   Bloco 2 (D22): título cinético de gancho. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
-  As palavras entram uma a uma, secas, de baixo para cima; em t = 0,50 s a palavra de destaque
-  ganha uma tarja na cor de acento que bate com sobra (impacto). Sai subindo no fim.
+  As palavras entram uma a uma, secas, de baixo para cima; em t = 0,50 s o destaque (uma palavra ou
+  uma sequência de palavras do texto, ex.: "SUA TELA") ganha uma tarja na cor de acento que bate com sobra (impacto). Sai subindo no fim.
   Picos (catálogo): t = 0 (primeira palavra, whoosh-curto) e t = 0,50 (tarja, impacto-grave).
 -->
 <template>
@@ -36,6 +36,7 @@
     }
     #__BLOCO__ .palavra.destaque {
       padding: 0 0.08em;
+      white-space: nowrap;
     }
     #__BLOCO__ .tarja {
       position: absolute;
@@ -64,7 +65,7 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
       {"id":"texto","type":"string","label":"Gancho","default":"NINGUÉM TE CONTA ISSO SOBRE DINHEIRO","maxLength":40},
-      {"id":"destaque","type":"string","label":"Palavra em destaque","default":"","maxLength":16}
+      {"id":"destaque","type":"string","label":"Destaque (uma ou mais palavras do texto)","default":"","maxLength":16}
     ]'
   >
     <div id="__BLOCO__-posicao" class="posicao">
@@ -81,27 +82,42 @@
       var dur = Number(v.duracao_s);
       var Q = 1 / 30;
 
-      // Palavras; a de destaque é a que bate com `destaque` (sem caixa e sem acento), ou a última.
+      // Palavras; o destaque é a sequência de palavras que bate com `destaque` (uma ou mais,
+      // comparadas sem caixa, sem acento e sem pontuação: "SUA TELA", "CONTEÚDO 2.0"), ou a última.
+      // O compor avisa (destaque-fora-do-texto) quando o destaque não está no texto.
       var normal = function (s) {
-        return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]/g, '').toUpperCase();
+        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]/g, '').toUpperCase();
       };
       var palavras = String(v.texto || '').trim().split(/\s+/).filter(Boolean);
-      var alvo = normal(v.destaque);
-      var iDestaque = palavras.length - 1;
-      if (alvo) {
-        var achou = palavras.findIndex(function (p) { return normal(p) === alvo; });
-        if (achou >= 0) iDestaque = achou;
+      var alvo = String(v.destaque || '').trim().split(/\s+/).map(normal).filter(Boolean);
+      var dIni = palavras.length - 1;
+      var dFim = palavras.length - 1;
+      if (alvo.length) {
+        for (var k = 0; k + alvo.length <= palavras.length; k++) {
+          var bate = true;
+          for (var j = 0; j < alvo.length && bate; j++) bate = normal(palavras[k + j]) === alvo[j];
+          if (bate) { dIni = k; dFim = k + alvo.length - 1; break; }
+        }
       }
+      // Unidades que entram uma a uma: cada palavra, e o destaque inteiro como uma unidade só
+      // (numa linha, com uma tarja).
+      var unidades = [];
+      palavras.forEach(function (p, i) {
+        if (i > dIni && i <= dFim) unidades[unidades.length - 1].texto += ' ' + p;
+        else unidades.push({ texto: p, destaque: i === dIni });
+      });
+      var iDestaque = unidades.findIndex(function (u) { return u.destaque; });
 
       var titulo = document.getElementById(ID + '-titulo');
       var spans = [];
       var tarja = null;
       var textoDestaque = null;
-      palavras.forEach(function (p, i) {
+      unidades.forEach(function (u, i) {
+        var p = u.texto;
         var s = document.createElement('span');
-        s.className = 'palavra' + (i === iDestaque ? ' destaque' : '');
+        s.className = 'palavra' + (u.destaque ? ' destaque' : '');
         s.id = ID + '-p' + i;
-        if (i === iDestaque) {
+        if (u.destaque) {
           tarja = document.createElement('span');
           tarja.className = 'tarja';
           tarja.id = ID + '-tarja';
@@ -115,7 +131,7 @@
           s.textContent = p;
         }
         titulo.appendChild(s);
-        if (i < palavras.length - 1) titulo.appendChild(document.createTextNode(' '));
+        if (i < unidades.length - 1) titulo.appendChild(document.createTextNode(' '));
         spans.push(s);
       });
 

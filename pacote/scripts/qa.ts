@@ -503,7 +503,7 @@ export function analisarContraste(amostras: readonly AmostraContraste[], cores: 
         t: arred(a.t), inicio: arred(a.inicio), fim: arred(a.fim),
         mensagem: `A legenda ${a.frase} tem contraste ${c.toFixed(2)}:1 com o fundo (mínimo ${minimo}:1) perto de ${fmt(a.t)}.`,
         dica: comApoio
-          ? 'O fundo é claro demais sob a legenda: mova a frase (recompondo depois de liberar outra posição) ou aumente o contorno/sombra do estilo (`camera_e_legenda.legenda.contorno`).'
+          ? 'O fundo é claro demais sob a legenda e um bloco ocupa o lugar legível: mude a `zona` do bloco desse trecho (rosto alto + roupa clara: blocos no terço inferior) e componha de novo; em último caso, fixe a altura só deste vídeo com `legenda.linha_base_pct` no decupagem.json.'
           : 'Ligue o contorno da legenda no estilo (`contorno.largura_px` ≥ 3) ou mude a cor do texto.',
         medidas: { ...(a.caixa ? { caixa: caixaPx(a.caixa) } : {}), contraste: arred(c, 2), contrasteAtiva: arred(razaoContraste(la, a.luminanciaFundo), 2), luminanciaFundoP90: arred(a.luminanciaFundo, 3), minimo, comContorno: comApoio },
       });

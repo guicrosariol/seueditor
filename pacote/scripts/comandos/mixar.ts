@@ -52,6 +52,7 @@ export const mixar: Comando = {
             origem: tr.origem,
             id: tr.id,
             titulo: tr.titulo,
+            escolha: tr.escolha,
             inicioNaFaixaS: tr.inicioNaFaixaS,
             repeticoes: tr.repeticoes,
             alinhamento: tr.alinhamento ? { ancora: tr.alinhamento.ancora, ponto: tr.alinhamento.ponto, tEdicaoS: tr.alinhamento.tEdicaoS } : null,
@@ -68,7 +69,7 @@ export const mixar: Comando = {
     const linhas = [
       `Pronto: ${r.arquivo}`,
       `Loudness: ${n1(m.integradoLufs)} LUFS, pico ${n1(m.picoDbtp)} dBTP (${m.duracaoS.toFixed(2).replace('.', ',')} s)`,
-      `Trilha: ${tr ? `${tr.titulo} (${tr.origem === 'usuario' ? 'música do usuário' : 'catálogo'})${tr.alinhamento ? `, ${tr.alinhamento.ponto.tipo} no ${tr.alinhamento.ancora.tipo}` : ''}${tr.repeticoes ? `, ${tr.repeticoes} repetição(ões)` : ''}` : 'nenhuma'}`,
+      `Trilha: ${tr ? `${tr.titulo} (${tr.origem === 'usuario' ? 'música do usuário' : tr.escolha?.criterio === 'plano' ? 'acervo, pedida no plano' : 'acervo'})${tr.alinhamento ? `, ${tr.alinhamento.ponto.tipo} no ${tr.alinhamento.ancora.tipo}` : ''}${tr.repeticoes ? `, ${tr.repeticoes} repetição(ões)` : ''}` : 'nenhuma'}`,
       ...(m.ducking?.diferencaDb != null ? [`Trilha nas falas: ${n1(m.ducking.diferencaDb)} dB abaixo da voz`] : []),
       `SFX: ${x.sfx.disparos.length} disparo(s)${x.sfx.descartados.length ? `, ${x.sfx.descartados.length} descartado(s)` : ''}`,
       `Relatório: ${r.arquivoRelatorio}`,

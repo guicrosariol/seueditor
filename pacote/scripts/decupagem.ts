@@ -64,7 +64,9 @@ export type Decupagem = {
   projeto?: string;
   estilo?: string;
   resumo?: string;
-  legenda?: { ativa?: boolean };
+  legenda?: { ativa?: boolean; linha_base_pct?: number };
+  /** Id de uma faixa do acervo de som para este vídeo (o `mixar` confere se existe). */
+  trilha?: string;
   eventos: EventoPlano[];
   extras?: ExtraPlano[];
 };
@@ -89,6 +91,10 @@ export type PlanoResolvido = {
   eventos: EventoResolvido[];
   extras: ExtraResolvido[];
   legenda: boolean;
+  /** Altura fixa da legenda neste vídeo (% da altura), ou null (o compor escolhe pelo contraste). */
+  legendaLinhaBasePct: number | null;
+  /** Faixa do acervo pedida pelo plano, ou null. */
+  trilha: string | null;
   estilo: string;
 };
 
@@ -120,6 +126,25 @@ export function lerJsonDecupagem(arquivo: string): unknown {
 }
 
 const noQuadro = (t: number) => Math.round(t * FPS);
+
+/** Normalização do `gancho-cinetico` (igual à do bloco): sem acento, sem pontuação, caixa alta. */
+const normalGancho = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]/g, '').toUpperCase();
+
+/**
+ * Onde o `destaque` do `gancho-cinetico` está no `texto`: índices [primeira, última] da
+ * sequência de palavras (a primeira ocorrência), ou `null` se não está. Vazio = a última
+ * palavra. É a mesma regra do bloco (motion/blocos/gancho-cinetico/bloco.html).
+ */
+export function posicaoDestaque(texto: string, destaque: string): [number, number] | null {
+  const palavras = texto.trim().split(/\s+/).filter(Boolean);
+  const alvo = destaque.trim().split(/\s+/).map(normalGancho).filter(Boolean);
+  if (!palavras.length) return null;
+  if (!alvo.length) return [palavras.length - 1, palavras.length - 1];
+  for (let k = 0; k + alvo.length <= palavras.length; k++) {
+    if (alvo.every((a, j) => normalGancho(palavras[k + j]!) === a)) return [k, k + alvo.length - 1];
+  }
+  return null;
+}
 const seg = (t: number) => `${t.toFixed(2).replace('.', ',')} s`;
 
 /** Separa erro de tipo (problema) de estouro de limite (aviso): confere o valor sem os limites. */
@@ -225,6 +250,16 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       for (const nome of Object.keys(ev.parametros)) {
         if (!(nome in def.parametros)) add(`${c}.parametros.${nome}`, 'desconhecido', `\`${c}\` (${def.id}) não tem o parâmetro "${nome}". Parâmetros: ${Object.keys(def.parametros).join(', ') || 'nenhum'}.`);
       }
+      if (def.id === 'gancho-cinetico' && typeof ev.parametros.texto === 'string' && typeof ev.parametros.destaque === 'string' && ev.parametros.destaque.trim()) {
+        if (!posicaoDestaque(ev.parametros.texto, ev.parametros.destaque)) {
+          avisos.push({
+            codigo: 'destaque-fora-do-texto',
+            mensagem: `${ev.id} (gancho-cinetico): o destaque "${ev.parametros.destaque}" não está no texto "${ev.parametros.texto}"; a tarja cairia na última palavra.`,
+            dica: 'Use no "destaque" uma palavra ou uma sequência de palavras seguidas do "texto" (sem caixa, acento e pontuação, ex.: "SUA TELA").',
+            detalhes: { evento: ev.id, bloco: def.id, parametro: 'destaque' },
+          });
+        }
+      }
       const dur = (quadros[1] - quadros[0]) / FPS;
       const [min, max] = def.duracao_recomendada_s;
       if (dur < min - 1e-6 || dur > max + 1e-6) {
@@ -315,7 +350,15 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
   return {
     problemas,
     avisos,
-    plano: { decupagem: dec, eventos, extras, legenda: dec.legenda?.ativa !== false, estilo: dec.estilo ?? 'dinamico-creator' },
+    plano: {
+      decupagem: dec,
+      eventos,
+      extras,
+      legenda: dec.legenda?.ativa !== false,
+      legendaLinhaBasePct: dec.legenda?.linha_base_pct ?? null,
+      trilha: dec.trilha ?? null,
+      estilo: dec.estilo ?? 'dinamico-creator',
+    },
   };
 }
 
@@ -373,7 +416,8 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
     ...(d.resumo ? [d.resumo, ''] : []),
     `- Duração da edição: ${t(noQuadro(info.duracaoS))} s`,
     `- Estilo: ${plano.estilo}`,
-    `- Legenda: ${plano.legenda ? 'palavra-ativa, desviando dos blocos e do rosto' : 'desligada'}`,
+    `- Legenda: ${plano.legenda ? (plano.legendaLinhaBasePct !== null ? `palavra-ativa, fixa em ${plano.legendaLinhaBasePct}% da altura (desviando só da boca, dos olhos e dos blocos)` : 'palavra-ativa, num fundo legível, desviando dos blocos e do rosto') : 'desligada'}`,
+    ...(plano.trilha ? [`- Trilha: ${plano.trilha} (escolhida no plano)`] : []),
     `- ${plano.eventos.length} evento(s) e ${plano.extras.length} extra(s)`,
     '',
     '| Tempo (s) | Id | Momento | Bloco | Zona | Parâmetros | Fala / nota |',

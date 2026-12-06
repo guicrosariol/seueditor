@@ -26,6 +26,8 @@ import { sondar, type ProbeVideo } from './probe.ts';
 import { criarImagem, desenharRotulo, desenharTexto, medirTexto, pintarRetangulo, type Cor, type ImagemRgb } from './texto-bitmap.ts';
 
 export const INTERVALO_PADRAO_S = 2;
+/** Folga da busca do ffmpeg antes do primeiro instante (s). */
+const FOLGA_BUSCA_S = 0.5;
 /** Acima disso o intervalo é aumentado (aviso `intervalo-ajustado`). */
 export const MAX_QUADROS = 60;
 /** Lado curto da célula de um vídeo 9:16 (240×427). Outras proporções têm a mesma área. */
@@ -354,9 +356,17 @@ export async function gerarFolha(video: string, saida: string, opcoes: OpcoesFol
   // Primeiro quadro em ou depois de cada k·I (relativo ao início do trecho);
   // com instantes avulsos, o quadro que começa em [tᵢ, tᵢ + 1/fps).
   const passo = 1 / (v.fps > 0 ? v.fps : 30);
+  // A busca (-ss antes do -i) começa uma folga ANTES do primeiro instante. Buscar no próprio
+  // instante, arredondado ao milésimo (3,267 para o quadro 98 = 3,2667 s), descartava esse
+  // quadro: a folha perdia a 1ª célula e todas as seguintes andavam uma casa (T24: a pessoa
+  // aparecia "durante o print" e a última célula ficava cinza). O `select` usa o tempo
+  // relativo à busca, então os instantes são deslocados de `desloc`.
+  const busca = Math.max(0, plano.inicioS - FOLGA_BUSCA_S);
+  const desloc = plano.inicioS - busca;
+  const rel = (t: number) => t - plano.inicioS + desloc;
   const selecao = opcoes.instantes
-    ? `select='${plano.tempos.map((t) => `between(t\\,${(t - plano.inicioS - 0.0005).toFixed(4)}\\,${(t - plano.inicioS + passo - 0.001).toFixed(4)})`).join('+')}'`
-    : `select='isnan(prev_selected_t)+gte(floor((t+0.0005)/${I})\\,floor((prev_selected_t+0.0005)/${I})+1)'`;
+    ? `select='${plano.tempos.map((t) => `between(t\\,${(rel(t) - 0.0005).toFixed(4)}\\,${(rel(t) + passo - 0.001).toFixed(4)})`).join('+')}'`
+    : `select='gte(t\\,${(desloc - 0.0005).toFixed(4)})*(isnan(prev_selected_t)+gte(floor((t-${desloc.toFixed(4)}+0.0005)/${I})\\,floor((prev_selected_t-${desloc.toFixed(4)}+0.0005)/${I})+1))'`;
   const cadeia = [selecao, 'sidedata=mode=delete'];
   if (v.hdr) cadeia.push(filtroTonemap(v, v.hdr));
   const matriz = !v.hdr && !v.cor.matriz && Math.min(v.largura, v.altura) >= 720 ? ':in_color_matrix=bt709' : '';
@@ -366,8 +376,8 @@ export async function gerarFolha(video: string, saida: string, opcoes: OpcoesFol
   try {
     const bruto = join(tmp, 'quadros.rgb');
     const args = ['-hide_banner', '-nostdin', '-y', '-v', 'error'];
-    if (plano.inicioS > 0) args.push('-ss', plano.inicioS.toFixed(3));
-    args.push('-i', p.arquivo, '-t', (plano.fimS - plano.inicioS).toFixed(3));
+    if (busca > 0) args.push('-ss', busca.toFixed(3));
+    args.push('-i', p.arquivo, '-t', (plano.fimS - busca).toFixed(3));
     args.push('-map', `0:${v.indice}`, '-an', '-sn', '-dn', '-vf', cadeia.join(','), '-fps_mode', 'passthrough');
     args.push('-frames:v', String(plano.tempos.length), '-f', 'rawvideo', '-pix_fmt', 'rgb24', bruto);
     const r = await executarBinario('ffmpeg', args, { timeoutMs: Math.max(120_000, (plano.fimS - plano.inicioS) * 10_000) });

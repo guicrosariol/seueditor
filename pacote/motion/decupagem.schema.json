@@ -16,8 +16,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "ativa": { "type": "boolean", "description": "Padrão: true. false monta o vídeo sem legenda." }
+        "ativa": { "type": "boolean", "description": "Padrão: true. false monta o vídeo sem legenda." },
+        "linha_base_pct": {
+          "type": "number",
+          "minimum": 15,
+          "maximum": 80,
+          "description": "Opcional, só deste vídeo: fixa a altura da legenda (centro da frase, em % da altura do quadro; ex.: 30 = perto do topo). Sem ele, a legenda escolhe sozinha um lugar legível (fundo com contraste, longe da boca, dos olhos e dos blocos). Com ele, ela fica nessa altura e só desvia da boca, dos olhos e dos blocos."
+        }
       }
+    },
+    "trilha": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "x-formato": "o id de uma faixa do acervo (som/catalogo.json → faixas[].id)",
+      "description": "Opcional: id da faixa do acervo que o `mixar` usa neste vídeo (escolhida pelo clima do vídeo). Sem ele, o `mixar` escolhe entre as faixas compatíveis com o estilo. A música do usuário (musica receber) sempre vence."
     },
     "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
