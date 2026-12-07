@@ -84,6 +84,7 @@
       "id": "marca-no-rosto",
       "arquivo": "marca-no-rosto.html",
       "nome": "Marca no rosto",
+      "lateral": true,
       "quando": "A frase fala de uma parte do rosto da própria pessoa (a testa, o 11 entre as sobrancelhas, a olheira). Precisa de rastreamento estável no trecho.",
       "tipo_momento": "enfase_palavra",
       "camadas": ["sobreposto"],

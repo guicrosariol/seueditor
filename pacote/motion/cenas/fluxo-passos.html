@@ -81,6 +81,14 @@
       flex-direction: column;
       gap: var(--_gap);
     }
+    /* Tela cheia (V11): cada passo (nó + texto) fica centrado no eixo do quadro, sem a linha que
+       liga os nós (os nós não ficam alinhados). Caixa e massa no centro (QA: desequilibrio-horizontal). */
+    #__BLOCO__ .eixo .passos {
+      align-items: center;
+    }
+    #__BLOCO__ .eixo .con {
+      display: none;
+    }
     #__BLOCO__ .horizontal .passos {
       flex-direction: row;
       align-self: stretch;
@@ -244,6 +252,8 @@
       var titulo = document.getElementById(ID + '-titulo');
       var lista = document.getElementById(ID + '-passos');
       if (!vertical) esc.classList.add('horizontal');
+      var eixo = cheia && vertical;
+      if (eixo) esc.classList.add('eixo');
       if (!cheia) painel.setAttribute('data-qa-card', '');
       titulo.textContent = v.titulo || '';
       if (!v.titulo) titulo.style.display = 'none';
@@ -366,7 +376,7 @@
         tl.set(x.no, { opacity: 1, backgroundColor: acento, borderColor: acento, color: sobre }, t);
         tl.fromTo(x.no, { scale: 1.5 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t);
         tl.set(x.textos, { opacity: 1 }, t);
-        tl.fromTo(x.textos, vertical ? { x: -36 } : { y: 24 }, vertical ? { x: 0, duration: entrada, ease: eEntrada, immediateRender: false } : { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+        tl.fromTo(x.textos, vertical && !eixo ? { x: -36 } : { y: 24 }, vertical && !eixo ? { x: 0, duration: entrada, ease: eEntrada, immediateRender: false } : { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
         SE.entrarDesfocado(tl, x.textos, t, entrada, eEntrada);
       });
       if (!cheia) {

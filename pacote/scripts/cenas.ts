@@ -119,6 +119,8 @@ export type PadraoCena = {
   marcas: string;
   itens: string | null;
   exemplo: Record<string, unknown>;
+  /** Presa ao rosto por natureza (V11): fora da regra `desequilibrio-horizontal`. */
+  lateral?: boolean;
 };
 
 export function lerPadroes(): PadraoCena[] {

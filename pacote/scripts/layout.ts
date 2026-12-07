@@ -17,6 +17,7 @@
 
 import { filtroCss, LOOKS_GRADE } from './looks.ts';
 import type { AmostraRosto, ArquivoRosto, Caixa, Ponto, Zonas } from './rastreamento.ts';
+import { faixaHorizontal } from './faixa.ts';
 
 export const LAYOUTS = ['tela-cheia', 'janela', 'metade-inferior', 'metade-superior', 'grade', 'pip'] as const;
 export type NomeLayout = (typeof LAYOUTS)[number];
@@ -346,10 +347,10 @@ export function estadoDoLayout(t: TrechoLayoutPlano, tk: Tokens, cabeca: Limites
   const raioGrande = num(tk, '--raio-grande', 40);
   const raio = nome === 'janela' ? raioGrande : nome === 'pip' ? Math.round(raioGrande * 0.6) : nome === 'grade' ? num(tk, '--raio-pequeno', 12) : 0;
   const copias = telas.map((tela) => ({ tela: cx(tela), recorte: nome === 'tela-cheia' ? { x: 0, y: 0, w: L, h: A } : recorteParaTela(tela, zoom, cabeca), raio }));
-  const esq = num(tk, '--safe-esquerda', 64);
+  // Área livre na faixa simétrica em volta do centro do quadro (V11; `faixaHorizontal`).
+  const { x: esq, w } = faixaHorizontal(num(tk, '--safe-esquerda', 64), num(tk, '--safe-direita', 150));
   const topo = num(tk, '--safe-topo', 240);
   const base = A - num(tk, '--safe-base', 440);
-  const w = L - esq - num(tk, '--safe-direita', 150);
   const esp = num(tk, '--espaco-md', 32);
   const meiaLegenda = (num(tk, '--legenda-max-linhas', 2) * num(tk, '--legenda-tamanho', 84) * 1.1) / 2;
   let areaLivre: Caixa | null = null;

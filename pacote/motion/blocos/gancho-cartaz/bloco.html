@@ -286,7 +286,9 @@
       // Destaque: se é a 1ª linha (frase de uma linha só), ele aparece em t = 0 e só a tarja bate em 0,6 s.
       var tDest = iDest === 0 ? 0 : T_DESTAQUE;
       tl.set(destaqueEl, { opacity: 1 }, tDest);
-      tl.fromTo(destaqueEl, { scale: iDest === 0 ? 1.06 : 1.4 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, tDest);
+      // Sobra do destaque limitada à zona (V11: nada sai pela borda na entrada).
+      var sobraMax = function (k) { return function () { return Math.max(1, Math.min(k, (z.w - 8) / Math.max(1, destaqueEl.offsetWidth))); }; };
+      tl.fromTo(destaqueEl, { scale: sobraMax(iDest === 0 ? 1.06 : 1.4) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, tDest);
       SE.entrarDesfocado(tl, destaqueEl, tDest, enfase + 0.08, eEntrada);
       // t = 0,60: a tarja de acento corre por trás do destaque (pico: impacto-grave). Com o destaque
       // na 1ª linha, a tarja entra junto com ele em t = 0 (o texto é da cor sobre o acento: sem a
@@ -295,9 +297,9 @@
         var tTarja = iDest === 0 ? 0 : T_DESTAQUE;
         tl.set(tarja, { opacity: 1 }, tTarja);
         tl.fromTo(tarja, { scaleX: 0.08 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, tTarja);
-        if (iDest === 0) tl.fromTo(destaqueEl, { scale: 1.16 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+        if (iDest === 0) tl.fromTo(destaqueEl, { scale: sobraMax(1.16) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       } else if (iDest === 0) {
-        tl.fromTo(destaqueEl, { scale: 1.16 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+        tl.fromTo(destaqueEl, { scale: sobraMax(1.16) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       }
       // Saída: o cartaz encolhe e some, um quadro antes do fim.
       tl.fromTo(cartaz, { scale: 1, opacity: 1 }, { scale: 0.9, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);

@@ -66,6 +66,8 @@ import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
 import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
 import { gravarJson } from '../transcricao.ts';
 import { pastaDoProjeto } from './compor.ts';
+import { faixaHorizontal } from '../faixa.ts';
+import { lerPadroes } from '../cenas.ts';
 
 export const ARQUIVO_QA = 'qa.json';
 export const VERSAO_QA = 1;
@@ -253,6 +255,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   {
     const defs = new Map(lerCatalogoMotion().blocos.map((b) => [b.id, b]));
     const FORA = new Set(['legenda', 'overlay_ambiente', 'transicao', 'enquadramento']);
+    const padroesLaterais = new Set(lerPadroes().filter((x) => x.lateral).map((x) => x.id));
     const porId = new Map(plano.eventos.map((e) => [e.id, e]));
     const amostras: AmostraEquilibrio[] = [];
     for (const c of medicao.conteudos ?? []) {
@@ -262,11 +265,12 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       if (e.nivel !== 3) {
         if (!def || e.camadaFinal !== 'sobreposto' || FORA.has(def.funcao) || def.lateral) continue;
         if (e.zonaFinal === 'ancorado-rosto' || e.zonaFinal === 'tela-cheia' || e.usaRastreamento === 'mascara') continue;
-      } else if (e.zonaFinal === 'ancorado-rosto') continue;
+      } else if (e.zonaFinal === 'ancorado-rosto' || (e.padrao && padroesLaterais.has(e.padrao))) continue;
       // Lado escolhido no plano (pílula à esquerda, seta de um lado): é de propósito.
       if ([e.parametros.lado, e.parametros.alinhamento].some((v) => v === 'esquerda' || v === 'direita')) continue;
       const livre = planoLayout?.ativo && e.camadaFinal !== 'tela_cheia' ? planoLayout.segmentos.find((x) => c.q >= x.q0 && c.q < x.q1)?.estado.areaLivre ?? null : null;
-      const zona = livre ?? { x: safe.esquerda, y: safe.topo, w: 1080 - safe.esquerda - safe.direita, h: 1920 - safe.topo - safe.base };
+      const fx = faixaHorizontal(safe.esquerda, safe.direita);
+      const zona = livre ?? { x: fx.x, y: safe.topo, w: fx.w, h: 1920 - safe.topo - safe.base };
       amostras.push({ instancia: c.instancia, bloco: c.bloco, t: c.q / fps, conteudo: c.caixa, centroMassaX: c.centroMassaX, zona });
     }
     itens.push(...analisarEquilibrio(amostras));

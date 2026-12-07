@@ -159,7 +159,7 @@
         return item;
       });
 
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var z = SE.zona(v.zona, Number(v.inicio_s), { lateral: true }) || SE.zona('terco-superior', 0, { lateral: true });
       var esc = $('escala');
       // Painel lateral: 62% da largura da zona (no mínimo 420 px).
       var largura = Math.max(420, Math.min(z.w, 900) * 0.62);

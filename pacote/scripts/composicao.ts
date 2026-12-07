@@ -118,6 +118,7 @@ import {
   type AvaliacaoRecorte,
   type ContornoTrecho,
 } from './efeitos-mascara.ts';
+import { faixaHorizontal, LARGURA_QUADRO } from './faixa.ts';
 
 export const PASTA_COMPOSICAO = 'composicao';
 export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
@@ -213,19 +214,19 @@ const num = (tk: Tokens, nome: string, padrao: number) => {
   return Number.isFinite(n) ? n : padrao;
 };
 
-/** Zona do quadro em px (mesma conta de `SeuEditor.zona`, contrato 2.8). */
-export function zonaPx(nome: string, tk: Tokens): Caixa | null {
-  const L = 1080;
+/**
+ * Zona do quadro em px (mesma conta de `SeuEditor.zona`, contrato 2.8). A faixa horizontal é
+ * simétrica em volta do centro do quadro (`faixaHorizontal`, V11); `lateral` usa a safe assimétrica.
+ */
+export function zonaPx(nome: string, tk: Tokens, lateral = false): Caixa | null {
   const A = 1920;
   const topo = num(tk, '--safe-topo', 240);
   const base = A - num(tk, '--safe-base', 440);
-  const esq = num(tk, '--safe-esquerda', 64);
-  const dir = L - num(tk, '--safe-direita', 150);
+  const { x: esq, w } = faixaHorizontal(num(tk, '--safe-esquerda', 64), num(tk, '--safe-direita', 150), lateral);
   const terco = (base - topo) / 3;
-  const w = dir - esq;
   switch (nome) {
     case 'tela-cheia':
-      return { x: 0, y: 0, w: L, h: A };
+      return { x: 0, y: 0, w: LARGURA_QUADRO, h: A };
     case 'cena-tela-cheia': {
       // V10: mesma conta do SeuEditor.zona (motion/seueditor-bloco.js): a faixa da legenda fica no pé da safe area.
       const faixa = num(tk, '--legenda-max-linhas', 2) * num(tk, '--legenda-tamanho', 84) * 1.25 + 2 * num(tk, '--espaco-sm', 16);

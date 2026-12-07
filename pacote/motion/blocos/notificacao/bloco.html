@@ -260,6 +260,8 @@
       var md = SE.numero('--espaco-md', 32);
       var sm = SE.numero('--espaco-sm', 16);
       var colTexto = largura - 2 * md - 104 - sm;
+      // Nome do app ao lado da hora (V11: na zona simétrica, 18 caracteres não cabem no tamanho cheio).
+      SE.caber($('app'), colTexto - $('hora').offsetWidth - sm, 0, 18, ajustar);
       SE.caber($('titulo'), colTexto, 0, 24, ajustar);
       SE.caber($('texto'), colTexto, 2 * 36 * 1.25 + 2, 22, ajustar);
       SE.caber($('nome'), largura - 2 * md - 84 - sm, 0, 24, ajustar);

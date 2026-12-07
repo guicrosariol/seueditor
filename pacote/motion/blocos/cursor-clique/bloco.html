@@ -120,7 +120,7 @@
       $('antes').textContent = v.botao || '';
       $('depois').textContent = depois;
 
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var z = SE.zona(v.zona, Number(v.inicio_s), { lateral: true }) || SE.zona('terco-superior', 0, { lateral: true });
       var esc = $('escala');
       var ajustar = SE.encaixar($('posicao'), esc, z);
       // O botão cabe na largura da zona (menos as folgas do cursor).

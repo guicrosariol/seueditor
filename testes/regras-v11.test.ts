@@ -6,7 +6,13 @@ import { describe, it } from 'node:test';
 import { lerCatalogoMotion } from '../pacote/scripts/catalogo.ts';
 import { tetoLooks, validarDecupagem, type Decupagem } from '../pacote/scripts/decupagem.ts';
 import { analisarDensidade, metaDensidade, type EventoDensidade } from '../pacote/scripts/densidade.ts';
-import { analisarEquilibrio, LIMIAR_DESEQUILIBRIO } from '../pacote/scripts/qa.ts';
+import { analisarEquilibrio, CENTRO_QUADRO_X, LIMIAR_DESEQUILIBRIO } from '../pacote/scripts/qa.ts';
+import { faixaHorizontal } from '../pacote/scripts/faixa.ts';
+import { zonaPx } from '../pacote/scripts/composicao.ts';
+import { caixaColagemTelaCheia } from '../pacote/scripts/colagem.ts';
+import { PASTA_MOTION } from '../pacote/scripts/catalogo.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const catalogo = lerCatalogoMotion();
 
@@ -101,37 +107,76 @@ describe('V11: afinidade bloco × estilo', () => {
   });
 });
 
-describe('V11: desequilibrio-horizontal', () => {
-  const zona = { x: 64, y: 240, w: 866, h: 660 };
+describe('V11: desequilibrio-horizontal (contra o centro do quadro)', () => {
+  const zona = { x: 150, y: 240, w: 780, h: 660 };
   const amostra = (x: number, w: number, centroMassaX?: number) => ({ instancia: 'b1', bloco: 'lista-progressiva', t: 1, conteudo: { x, y: 300, w, h: 200 }, centroMassaX, zona });
 
-  it('caixa centrada e massa centrada: ok', () => {
-    const r = analisarEquilibrio([amostra(164, 666, 497)]);
+  it('limiar: 2% da largura do quadro (~22 px) em volta de 540', () => {
+    assert.equal(CENTRO_QUADRO_X, 540);
+    assert.equal(LIMIAR_DESEQUILIBRIO, 0.02);
+  });
+
+  it('caixa e massa no centro do quadro: ok', () => {
+    const r = analisarEquilibrio([amostra(240, 600, 540)]);
     assert.equal(r.length, 1);
     assert.equal(r[0]!.estado, 'ok');
   });
 
-  it('caixa encostada à esquerda: falha', () => {
-    const r = analisarEquilibrio([amostra(64, 500)]);
+  it('centrado na safe assimétrica (centro em 497 px): falha', () => {
+    const r = analisarEquilibrio([amostra(64, 866, 497)]);
     assert.equal(r[0]!.estado, 'falha');
     assert.equal(r[0]!.regra, 'desequilibrio-horizontal');
     assert.match(r[0]!.mensagem, /esquerda/);
+    assert.equal((r[0]!.medidas as { desvioCaixaPx: number }).desvioCaixaPx, -43);
   });
 
   it('caixa centrada com a massa à esquerda (lista curta numa caixa larga): falha', () => {
-    const massa = 497 - 866 * (LIMIAR_DESEQUILIBRIO + 0.04);
-    const r = analisarEquilibrio([amostra(64, 866, massa)]);
+    const r = analisarEquilibrio([amostra(150, 780, 540 - 40)]);
     assert.equal(r[0]!.estado, 'falha');
-    assert.ok(Math.abs((r[0]!.medidas as { desvioCaixa: number }).desvioCaixa) < 0.01);
+    assert.ok(Math.abs((r[0]!.medidas as { desvioCaixaPx: number }).desvioCaixaPx) < 1);
   });
 
-  it('dentro do limiar (6% da largura da zona): ok', () => {
-    const r = analisarEquilibrio([amostra(64 + 866 * 0.05 * 2, 866 - 866 * 0.05 * 2 * 1)]);
-    assert.equal(r[0]!.estado, 'ok');
+  it('até 21 px do centro: ok', () => {
+    assert.equal(analisarEquilibrio([amostra(150 + 21, 780, 540 + 21)])[0]!.estado, 'ok');
+    assert.equal(analisarEquilibrio([amostra(150 + 23, 780, 540 + 23)])[0]!.estado, 'falha');
   });
 
   it('os blocos laterais por natureza vêm marcados no catálogo', () => {
     for (const id of ['callout-rosto', 'seta-desenhada', 'cursor-clique']) assert.equal(catalogo.blocos.find((b) => b.id === id)!.lateral, true, id);
     assert.ok(!catalogo.blocos.find((b) => b.id === 'lista-progressiva')!.lateral);
+  });
+});
+
+describe('V11: faixa horizontal simétrica', () => {
+  const tk = new Map([['--safe-esquerda', '64'], ['--safe-direita', '150']]);
+
+  it('centrados: margem max(esquerda, direita) dos dois lados (150 a 930); lateral: a safe assimétrica', () => {
+    assert.deepEqual(faixaHorizontal(64, 150), { x: 150, w: 780 });
+    assert.deepEqual(faixaHorizontal(64, 150, true), { x: 64, w: 866 });
+    assert.deepEqual(faixaHorizontal(200, 80), { x: 200, w: 680 });
+  });
+
+  it('zonas, área livre do layout e colagem ficam no centro do quadro', () => {
+    for (const nome of ['terco-superior', 'centro', 'terco-inferior', 'acima-da-legenda', 'cena-tela-cheia']) {
+      const z = zonaPx(nome, tk)!;
+      assert.equal(z.x + z.w / 2, 540, nome);
+    }
+    const lat = zonaPx('terco-superior', tk, true)!;
+    assert.deepEqual([lat.x, lat.w], [64, 866]);
+    const c = caixaColagemTelaCheia(tk);
+    assert.equal(c.x + c.w / 2, 540);
+  });
+
+  it('o runtime dos blocos (SeuEditor.faixaHorizontal) faz a mesma conta', () => {
+    const js = readFileSync(join(PASTA_MOTION, 'seueditor-bloco.js'), 'utf8');
+    const corpo = /function faixaHorizontal\(lateral\) \{[\s\S]*?\n  \}/.exec(js);
+    assert.ok(corpo, 'faixaHorizontal no seueditor-bloco.js');
+    for (const [se, sd] of [[64, 150], [200, 80], [100, 100]] as const) {
+      const numero = (nome: string) => (nome === '--safe-esquerda' ? se : sd);
+      const f = new Function('numero', 'LARGURA', `${corpo![0]}; return [faixaHorizontal(false), faixaHorizontal(true)];`) as (n: typeof numero, l: number) => { x: number; w: number }[];
+      const [sim, lat] = f(numero, 1080);
+      assert.deepEqual(sim, faixaHorizontal(se, sd));
+      assert.deepEqual(lat, faixaHorizontal(se, sd, true));
+    }
   });
 });

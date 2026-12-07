@@ -114,7 +114,7 @@ Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro
 
 **Afinidade com o estilo (V11)**: nem todo bloco combina com todo estilo (glitch, neon e texto espalhado não cabem no Editorial; neon e glitch colorido não cabem no Tech/Mono). O `compor` recusa o bloco fora da afinidade; para forçar, `"forcar_estilo": true` no evento, com a `nota` dizendo por quê. Tabela em `references/sistema-de-estilos.md`, seção 2.
 
-**Centrado na zona (V11)**: os blocos e as cenas ficam centrados na zona e usam a largura dela; o QA reprova o conjunto puxado para um lado (`desequilibrio-horizontal`). Só os blocos laterais por natureza (callout, seta, cursor, menu lateral) e os com `lado`/`alinhamento` escolhido ficam de lado.
+**No centro do quadro (V11)**: as zonas dos blocos, cenas, colagens, a área livre dos layouts e a legenda são simétricas em volta do centro do quadro (de 150 a 930 px; a safe da direita é maior por causa dos botões da plataforma). Os blocos e as cenas ficam centrados e usam a largura; o QA reprova o conjunto a mais de ~22 px do centro (`desequilibrio-horizontal`). Só os blocos laterais por natureza (callout, seta, cursor, menu lateral) e os com `lado`/`alinhamento` escolhido ficam de lado.
 
 | Bloco | Parâmetros (máx. caracteres) | Observação |
 | --- | --- | --- |

@@ -17,6 +17,7 @@ import { paraOriginal, type Timeline } from './cortes.ts';
 import { progressivaEfetiva, tipoLegenda, type Estilo, type TipoLegenda } from './estilo.ts';
 import { linear, luminanciaComVeu, razaoContraste } from './qa.ts';
 import { amostraEm, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
+import { faixaHorizontal } from './faixa.ts';
 
 export const VERSAO_LEGENDA = 1;
 
@@ -570,9 +571,9 @@ export function alturaFrase(n: number, cfg: ConfigLegenda): number {
   return Math.ceil(n * cfg.tamanhoPx * cfg.alturaLinha + 2 * cfg.folgaY);
 }
 
-/** Faixa horizontal da legenda: a largura útil (entre as safe areas laterais). */
+/** Faixa horizontal da legenda: simétrica em volta do centro do quadro (V11; `faixaHorizontal`). */
 function faixaX(cfg: ConfigLegenda): { x: number; w: number } {
-  return { x: cfg.safe.esquerda, w: cfg.quadro.largura - cfg.safe.esquerda - cfg.safe.direita };
+  return faixaHorizontal(cfg.safe.esquerda, cfg.safe.direita, false, cfg.quadro.largura);
 }
 
 /** Pesos do custo da posição (provisórios, T13). */

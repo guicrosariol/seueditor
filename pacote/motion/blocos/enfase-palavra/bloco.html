@@ -205,7 +205,8 @@
       }
       // t = 0: a palavra bate grande e assenta com sobra (pico: pop-seco).
       tl.set(palavra, { opacity: 1 }, 0);
-      tl.fromTo(palavra, { scale: 1.55 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);
+      // A palavra entra grande, mas nunca maior que a zona (V11: sem texto cortado na borda na entrada).
+      tl.fromTo(palavra, { scale: function () { return Math.max(1, Math.min(1.55, (z.w - 8) / Math.max(1, palavra.offsetWidth))); } }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, palavra, 0, enfase + 0.06, eEntrada);
       // t = 0,10: o marca-texto corre da esquerda para a direita, por trás da palavra.
       tl.set(marca, { opacity: 1 }, 0.1);

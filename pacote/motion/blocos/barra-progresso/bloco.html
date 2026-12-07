@@ -106,7 +106,7 @@
       }
 
       // No topo da zona, com a largura útil (safe area dos dois lados).
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var z = SE.zona(v.zona, Number(v.inicio_s), { lateral: true }) || SE.zona('terco-superior', 0, { lateral: true });
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + SE.numero('--espaco-sm', 16) + 'px';
       pos.style.width = z.w + 'px';

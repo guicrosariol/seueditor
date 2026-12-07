@@ -30,6 +30,7 @@ import type { SfxBloco } from './catalogo.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { DIVISOES_GRADE_PRINT, planejarGrade } from './folha.ts';
 import type { Caixa } from './rastreamento.ts';
+import { faixaHorizontal } from './faixa.ts';
 
 export const MODOS_COLAGEM = ['janela', 'dispositivo', 'pilha', 'feed', 'zoom-em-detalhe'] as const;
 export type ModoColagem = (typeof MODOS_COLAGEM)[number];
@@ -465,10 +466,10 @@ export function faixaLegendaColagem(tk: Tokens): { y: number; h: number; linhaBa
 /** Caixa da colagem em tela cheia: a safe zone inteira, de cima até a faixa da legenda (com o espaço médio). */
 export function caixaColagemTelaCheia(tk: Tokens): Caixa {
   const topo = num(tk, '--safe-topo', 240);
-  const esq = num(tk, '--safe-esquerda', 64);
-  const dir = L - num(tk, '--safe-direita', 150);
+  // Faixa simétrica em volta do centro do quadro (V11; `faixaHorizontal`).
+  const { x: esq, w } = faixaHorizontal(num(tk, '--safe-esquerda', 64), num(tk, '--safe-direita', 150));
   const fim = faixaLegendaColagem(tk).y - num(tk, '--espaco-md', 32) + MARGEM;
-  return { x: esq, y: topo, w: dir - esq, h: Math.max(200, fim - topo) };
+  return { x: esq, y: topo, w, h: Math.max(200, fim - topo) };
 }
 
 /** Maior caixa com a proporção `prop` (w/h) dentro de w × h, centrada em `c`. */

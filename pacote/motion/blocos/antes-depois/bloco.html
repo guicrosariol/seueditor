@@ -212,7 +212,10 @@
       tl.to(antes, { opacity: 0.7, duration: entrada, ease: eEntrada }, T_RISCO);
       // t = 0,80: o "depois" bate da direita com sobra, e a seta aparece (pico: pop-seco).
       tl.set(depois, { opacity: 1 }, T_DEPOIS);
-      tl.fromTo(depois, { x: 50, scale: 1.14 }, { x: 0, scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_DEPOIS);
+      // A sobra do "depois" cresce para dentro da zona (V11: nada sai pela borda na entrada): lado a
+      // lado, a partir da borda direita; empilhado, sobe de baixo, sem crescer na largura.
+      if (empilhado) tl.fromTo(depois, { y: 48 }, { y: 0, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_DEPOIS);
+      else tl.fromTo(depois, { scale: 1.14, transformOrigin: '100% 50%' }, { scale: 1, transformOrigin: '100% 50%', duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_DEPOIS);
       SE.entrarDesfocado(tl, depois, T_DEPOIS, enfase + 0.06, eEntrada);
       tl.set(seta, { opacity: 1 }, T_DEPOIS);
       var giro = empilhado ? 90 : 0; // empilhado: a seta aponta para baixo

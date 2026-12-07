@@ -322,6 +322,9 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
   const blocoDe = new Map(m.instancias.map((i) => [i.id, i.bloco]));
 
   const safeC = new Coletor();
+  // V11: pelos lados, sem persistência mínima: uma entrada que desliza ou cresce para fora da safe
+  // (texto cortado na borda por alguns quadros) já é falha.
+  const safeLadoC = new Coletor();
   const rostoC = new Coletor();
   const cobertoC = new Coletor();
   const colLeg = new Coletor();
@@ -347,7 +350,7 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
       const [lado, px] = Object.entries(excesso).reduce((a, b) => (b[1] > a[1] ? b : a));
       if (px > L.toleranciaSafePx) {
         const leg = ehLegenda(c);
-        safeC.add(
+        (lado === 'esquerda' || lado === 'direita' ? safeLadoC : safeC).add(
           `safe-zone/${c.instancia}/${lado}`,
           {
             regra: 'safe-zone', categoria: 'visual', estado: 'falha', camada: leg ? 'legenda' : 'plano', instancia: c.instancia, bloco: c.bloco,
@@ -450,12 +453,13 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
 
   const itens: ItemQa[] = [];
   const quem = (b: Omit<ItemQa, 'id' | 'mensagem'>) => (b.camada === 'legenda' ? `A legenda${b.medidas?.frase ? ` (${b.medidas.frase})` : ''}` : `O bloco ${b.instancia}${b.bloco ? ` (${b.bloco})` : ''}`);
-  const sf = safeC.trechos(fps, passo, persistencia, (b, p, i, f) => ({
+  const msgSafe = (b: Omit<ItemQa, 'id' | 'mensagem'>, p: Ocorrencia, i: number, f: number) => ({
     mensagem: `${quem({ ...b, medidas: { ...b.medidas, ...p.medidas } })} invade a safe zone (${b.medidas?.lado}) em ${arred(Number(p.medidas.excessoPx), 0)} px de ${fmt(i)} a ${fmt(f)}.`,
     dica: b.camada === 'legenda'
       ? 'Componha de novo (`seueditor compor`): o plano da legenda fica dentro da safe area. Se persistir, confira `tokens.safe_area` e `camera_e_legenda.legenda.linha_base_pct` do estilo.'
-      : 'No decupagem.json, troque a `zona` do evento (ou encurte o texto do parâmetro) e componha de novo.',
-  }));
+      : 'No decupagem.json, troque a `zona` do evento (ou encurte o texto do parâmetro) e componha de novo. Se só a entrada sai pelo lado (o texto cresce ou desliza de fora), é defeito do bloco: a entrada tem de começar dentro da safe.',
+  });
+  const sf = [...safeC.trechos(fps, passo, persistencia, msgSafe), ...safeLadoC.trechos(fps, passo, passo / fps, msgSafe)].sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
   const ro = rostoC.trechos(fps, passo, persistencia, (b, p, i, f) => ({
     mensagem: `${quem({ ...b, medidas: { ...b.medidas, ...p.medidas } })} cobre ${b.medidas?.zona === 'boca' ? 'a boca' : 'os olhos'} de ${fmt(i)} a ${fmt(f)}.`,
     dica: b.camada === 'legenda'
@@ -684,31 +688,39 @@ export function analisarAreaVazia(amostras: readonly AmostraAreaVazia[], fps: nu
 
 // ------------------------------------------------------------ equilíbrio horizontal (V11)
 
-/** V11 (decisão provisória): o centro do conteúdo de um bloco pode se afastar até 6% da largura da zona do centro dela. */
-export const LIMIAR_DESEQUILIBRIO = 0.06;
+/**
+ * V11 (decisão provisória, rodada 4): o centro do conteúdo de um bloco pode se afastar até 2% da
+ * largura do quadro (~22 px) do centro do quadro (540 px). As zonas dos blocos centrados são
+ * simétricas em volta desse centro (`faixaHorizontal`), então o centro da zona é o do quadro.
+ */
+export const LIMIAR_DESEQUILIBRIO = 0.02;
+/** Centro horizontal do quadro 9:16 (px). */
+export const CENTRO_QUADRO_X = 540;
 
 /** Um bloco medido: a caixa do conteúdo visível (`ConteudoMedido`) e a zona onde ele fica (px). */
 export type AmostraEquilibrio = { instancia: string; bloco: string | null; t: number; conteudo: Caixa; /** Centro de massa horizontal do conteúdo (px). */ centroMassaX?: number; zona: Caixa };
 
 /**
- * `desequilibrio-horizontal` (V11): o conjunto de cada bloco ou cena fica centrado na zona. Falha
- * quando o centro da caixa do conteúdo, ou o centro de massa dele (cada elemento visível pesando
- * pela área), se afasta mais de `limiar` × a largura da zona do centro dela. O centro de massa pega
- * a lista de linhas curtas alinhadas à esquerda numa caixa larga; texto alinhado à esquerda dentro
- * de um card centrado não conta, porque o card (com fundo) domina a massa.
+ * `desequilibrio-horizontal` (V11): o conjunto de cada bloco ou cena fica no centro do quadro.
+ * Falha quando o centro da caixa do conteúdo, ou o centro de massa dele (cada elemento visível
+ * pesando pela área), se afasta do centro do quadro (540 px) mais que `limiar` × 1080 px. O centro
+ * de massa pega a lista de linhas curtas alinhadas à esquerda numa caixa larga; texto alinhado à
+ * esquerda dentro de um card não conta, porque o card (com fundo) domina a massa.
  * Os blocos laterais por natureza (`lateral` no catálogo, ou com `lado`/`alinhamento` escolhido
  * no plano) ficam de fora antes de chegar aqui.
  */
 export function analisarEquilibrio(amostras: readonly AmostraEquilibrio[], limiar: number = LIMIAR_DESEQUILIBRIO): ItemQa[] {
   const itens: ItemQa[] = [];
+  const W = 1080;
+  const c0 = CENTRO_QUADRO_X;
+  const tol = limiar * W;
   let pior = 0;
   for (const a of amostras) {
-    const zc = a.zona.x + a.zona.w / 2;
-    const dCaixa = a.zona.w > 0 ? (a.conteudo.x + a.conteudo.w / 2 - zc) / a.zona.w : 0;
-    const dMassa = a.zona.w > 0 && a.centroMassaX !== undefined ? (a.centroMassaX - zc) / a.zona.w : 0;
+    const dCaixa = a.conteudo.x + a.conteudo.w / 2 - c0;
+    const dMassa = a.centroMassaX !== undefined ? a.centroMassaX - c0 : 0;
     const desvio = Math.abs(dMassa) > Math.abs(dCaixa) ? dMassa : dCaixa;
     pior = Math.max(pior, Math.abs(desvio));
-    if (Math.abs(desvio) <= limiar + 1e-9) continue;
+    if (Math.abs(desvio) <= tol + 1e-9) continue;
     const lado = desvio < 0 ? 'esquerda' : 'direita';
     itens.push({
       id: `desequilibrio-horizontal@${a.instancia}`,
@@ -719,9 +731,9 @@ export function analisarEquilibrio(amostras: readonly AmostraEquilibrio[], limia
       instancia: a.instancia,
       bloco: a.bloco,
       t: arred(a.t, 3),
-      mensagem: `${a.instancia}${a.bloco ? ` (${a.bloco})` : ''} fica puxado para a ${lado}: o centro do conteúdo (caixa ou massa) está ${Math.round(Math.abs(desvio) * 1000) / 10}% da largura da zona fora do centro (até ${Math.round(limiar * 100)}%), com ${Math.round(a.zona.x + a.zona.w - (a.conteudo.x + a.conteudo.w))} px vazios à direita e ${Math.round(a.conteudo.x - a.zona.x)} px à esquerda.`,
-      dica: 'Centre o conjunto na zona (o card ou a coluna no meio, o conteúdo usando a largura). Num bloco do pacote ou numa cena criada de um padrão, isso é defeito do bloco; numa cena própria, ajuste o CSS da cena.',
-      medidas: { desvio: arred(desvio, 4), desvioCaixa: arred(dCaixa, 4), desvioMassa: arred(dMassa, 4), conteudo: a.conteudo, zona: a.zona },
+      mensagem: `${a.instancia}${a.bloco ? ` (${a.bloco})` : ''} fica puxado para a ${lado}: o centro do conteúdo (caixa ou massa) está a ${Math.round(Math.abs(desvio))} px do centro do quadro (até ${Math.round(tol)} px), com ${Math.round(W - (a.conteudo.x + a.conteudo.w))} px livres à direita e ${Math.round(a.conteudo.x)} px à esquerda.`,
+      dica: 'Centre o conjunto no quadro (o card ou a coluna no meio, o conteúdo usando a largura da zona). Num bloco do pacote ou numa cena criada de um padrão, isso é defeito do bloco; numa cena própria, ajuste o CSS da cena.',
+      medidas: { desvioPx: arred(desvio, 1), desvioCaixaPx: arred(dCaixa, 1), desvioMassaPx: arred(dMassa, 1), toleranciaPx: arred(tol, 1), conteudo: a.conteudo, zona: a.zona },
     });
   }
   if (!itens.length) {
@@ -731,8 +743,8 @@ export function analisarEquilibrio(amostras: readonly AmostraEquilibrio[], limia
       categoria: 'visual',
       estado: 'ok',
       camada: 'plano',
-      mensagem: amostras.length ? `${amostras.length} bloco(s) centrados na zona (maior desvio ${Math.round(pior * 1000) / 10}% da largura).` : 'Nenhum bloco de zona fixa para medir o equilíbrio.',
-      medidas: { blocos: amostras.length, maiorDesvio: arred(pior, 4) },
+      mensagem: amostras.length ? `${amostras.length} bloco(s) no centro do quadro (maior desvio ${Math.round(pior)} px; até ${Math.round(tol)} px).` : 'Nenhum bloco de zona fixa para medir o equilíbrio.',
+      medidas: { blocos: amostras.length, maiorDesvioPx: arred(pior, 1), toleranciaPx: arred(tol, 1) },
     });
   }
   return itens;

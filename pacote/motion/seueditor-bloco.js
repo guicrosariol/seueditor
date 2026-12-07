@@ -13,8 +13,10 @@
  *   rostoEm(t)                       rosto no instante t (segundos da composição), interpolado, ou null
  *   rosto()                          o rosto da edição inteiro (#seueditor-rosto), com as amostras brutas (V07, HUD)
  *   legenda()                        plano da legenda palavra-ativa (#seueditor-legenda, T13), ou null
- *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
+ *   zona(nome, t, opcoes)            retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona;
+ *                                    faixa horizontal simétrica no quadro, { lateral: true } = safe assimétrica (V11)
  *                                    ("area-livre": a área livre do layout do vídeo no instante t, V05)
+ *   faixaHorizontal(lateral)         {x, w} da faixa horizontal (V11; mesma conta de scripts/faixa.ts)
  *   layout()                         plano do layout do vídeo (#seueditor-layout, V05), ou null na tela cheia
  *   caber(el, largura, altura, min, aoAjustar)
  *                                    reduz a fonte de el até o texto caber na caixa (refaz quando a fonte carrega)
@@ -236,13 +238,24 @@
     return a ? { x: a.x, y: a.y, w: a.w, h: a.h } : null;
   }
 
-  function zona(nome, t) {
+  // Faixa horizontal das zonas (V11; mesma conta de scripts/faixa.ts). Simétrica em volta do centro
+  // do quadro: margem = max(safe-esquerda, safe-direita) dos dois lados. `lateral` (callout, seta,
+  // cursor, menu, HUD...): a safe assimétrica, sem espelhar.
+  function faixaHorizontal(lateral) {
+    var se = numero('--safe-esquerda', 64);
+    var sd = numero('--safe-direita', 150);
+    if (lateral) return { x: se, w: LARGURA - se - sd };
+    var m = Math.max(se, sd);
+    return { x: m, w: LARGURA - 2 * m };
+  }
+
+  function zona(nome, t, opcoes) {
     var topo = numero('--safe-topo', 240);
     var base = ALTURA - numero('--safe-base', 440);
-    var esq = numero('--safe-esquerda', 64);
-    var dir = LARGURA - numero('--safe-direita', 150);
+    var fx = faixaHorizontal(opcoes && opcoes.lateral);
+    var esq = fx.x;
     var terco = (base - topo) / 3;
-    var largura = dir - esq;
+    var largura = fx.w;
     switch (nome) {
       case 'tela-cheia':
         return { x: 0, y: 0, w: LARGURA, h: ALTURA };
@@ -886,6 +899,7 @@
     rosto: dadosRosto,
     legenda: legenda,
     zona: zona,
+    faixaHorizontal: faixaHorizontal,
     layout: layout,
     caber: caber,
     desfoque: desfoque,

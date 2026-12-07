@@ -95,7 +95,9 @@ let html = readFileSync(arqIndex, 'utf8');
 const re = /(<script type="application\/json" id="seueditor-legenda">)([\s\S]*?)(<\/script>)/;
 const m = re.exec(html)!;
 const plano = JSON.parse(m[2]!) as { frases: { id: string; quadroInicio: number; quadroFim: number; inicio: number; fim: number; caixa: { x: number; y: number; w: number; h: number } }[] };
-const frase = plano.frases.find((f) => f.quadroInicio <= 900 && f.quadroFim > 900)!;
+// A frase que cobre 30 s; se a legenda some ali (bloco repetindo a fala), a mais perto de 30 s.
+const perto = (f: { quadroInicio: number; quadroFim: number }) => (f.quadroInicio <= 900 && f.quadroFim > 900 ? 0 : Math.min(Math.abs(f.quadroInicio - 900), Math.abs(f.quadroFim - 900)));
+const frase = [...plano.frases].sort((a, b) => perto(a) - perto(b))[0]!;
 const yOriginal = frase.caixa.y;
 frase.caixa.y = 1560;
 html = html.replace(re, (_t, a: string, _b: string, c: string) => `${a}${JSON.stringify(plano)}${c}`);

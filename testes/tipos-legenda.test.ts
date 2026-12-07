@@ -150,10 +150,10 @@ describe('tipos de legenda: caixa no plano da legenda', () => {
     const f = p.frases[0]!;
     assert.equal(f.caixa.h, Math.ceil(f.linhas.length * 70 * 1.16 + 2 * 8));
     assert.equal(p.tipografia.folgaX, 22);
-    // caixaTexto: a caixa desenhada (texto + padding dos dois lados), centrada na faixa.
+    // caixaTexto: a caixa desenhada (texto + padding dos dois lados), centrada no quadro (V11: faixa simétrica).
     const cx = caixaTexto(['Cada detalhe'], cfg);
     assert.equal(cx.w, Math.ceil(12 * 0.56 * 70 + 2 * 22));
-    assert.ok(Math.abs(cx.x + cx.w / 2 - (64 + (1080 - 64 - 150) / 2)) < 1e-9);
+    assert.ok(Math.abs(cx.x + cx.w / 2 - 540) < 1e-9);
   });
 
   it('legenda menor (aprendizado tamanho_px) escala letra e padding na mesma proporção, nos três tipos', () => {

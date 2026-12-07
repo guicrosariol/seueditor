@@ -76,7 +76,7 @@ O exemplo completo e válido está em `catalogo.exemplo.json`.
 | `parametros` | sim | Objeto `{ <id>: parâmetro }` (pode ser `{}`). Ids em `snake_case`. |
 | `sfx` | sim | Picos de movimento para o mixer (pode ser `[]`). |
 | `estilos` | não | Afinidade (V11): os estilos com que o bloco combina (`editorial`, `tech-mono`, `pop-cor`, `dinamico-creator`). Sem o campo, combina com os quatro. Fora da lista, o `compor` recusa o bloco, a menos que o evento traga `"forcar_estilo": true` e uma `nota`. |
-| `lateral` | não | `true` nos blocos laterais por natureza (callout, seta, cursor, menu lateral, HUD...): ficam fora da regra `desequilibrio-horizontal` do QA, que exige o conjunto centrado na zona. |
+| `lateral` | não | `true` nos blocos laterais por natureza (callout, seta, cursor, menu lateral, HUD...): usam a safe assimétrica (`SeuEditor.zona(nome, t, { lateral: true })`) e ficam fora da regra `desequilibrio-horizontal` do QA, que exige o conjunto no centro do quadro. |
 | `usa_rastreamento` | sim | `"rosto"` (lê o `rosto.json`), `"mascara"` (texto atrás da pessoa) ou `null`. |
 | `tokens_consumidos` | sim | Variáveis CSS do estilo que o bloco usa, todas de `estilos/TOKENS.md`. |
 | `caminho` | sim | Pasta do bloco, relativa ao catálogo (`blocos/card-numero`). Tem de ter `bloco.html`. |
@@ -289,6 +289,7 @@ O QA de colisão precisa saber, em cada quadro, que retângulos cada bloco ocupa
 - O bloco marca com `data-qa-caixa="<papel>"` cada elemento que **não pode** colidir: o cartão, o título, o card de número. `papel` é livre e curto (`card`, `texto`, `grafico`, `logo`, `legenda`). Elementos decorativos (brilho, vinheta, partículas) ficam sem marca.
 - Bloco `tela_cheia`: marca a raiz com `data-qa-caixa="tela-cheia"` (cobrir tudo é intencional). Bloco `camera`: não marca nada (a câmera não ocupa área; o efeito dela já está no rosto da edição).
 - **Texto sem fundo próprio** (título, palavra ou frase desenhados direto sobre o vídeo, como no `gancho-cinetico`, na `enfase-palavra` e no `texto-atras-pessoa`): o elemento do texto também leva `data-qa-fundo="<opacidade>"`, a opacidade do véu escuro (`--reforco-texto-cor`) que fica atrás dele (`0` sem véu). Com isso o QA mede o contraste do texto com o vídeo sob a caixa (regra `contraste-blocos`, a mesma métrica do `contraste-legenda`) e `SeuEditor.qa.caixas(t)` devolve também `fundo` (essa opacidade) e `cor` (a `color` calculada do elemento: num elemento sem texto próprio, como a placa de reforço, declare no CSS a cor do texto que fica sobre ela). Blocos com fundo próprio (cards, listas, CTA, callout) não marcam.
+- **Ornamento de canto** (regra `desequilibrio-horizontal`, V11): decoração fora do eixo de propósito (os riscos à mão da `rotulo-pilula`) leva `data-qa-ornamento`; o QA não a conta no centro do conteúdo.
 - **Texto dentro de um card** (regra `texto-na-borda` do QA, T24): o elemento com fundo próprio que contém texto leva `data-qa-card`. Valor vazio: a folga exigida vem do `padding` calculado do elemento; ou `"x y"` em px, a folga declarada nos lados e em cima/embaixo (placas posicionadas por JS, sem padding no CSS). O texto medido é o dos nós de texto dentro do card e o dos elementos com `data-qa-card-de="<id do card>"` (texto irmão da placa, como no gancho e na ênfase com tarja). `SeuEditor.qa.bordas(t)` devolve, para cada card visível, `{ t, bloco, instancia, papel, card, texto, padding }` (px do quadro), medidos **na diagramação**: as transformações de animação do bloco (a batida com sobra, os deslizes de entrada) são neutralizadas durante a medida. Na horizontal, o texto é a tinta (retângulos de `Range`); na vertical, a caixa do elemento de bloco que tem o texto (a caixa de linha de uma fonte display passa da letra); texto direto no card (pílula, botão) usa a área de conteúdo do card na vertical. O QA mede todo quadro (o card de número entra com cada valor da contagem) e reprova se, em algum lado, a folga ficar abaixo de `LIMIARES_QA.textoNaBordaFracaoPadding` (50%) do padding, com 1 px de tolerância. Marcados: `card-numero`, `lista-progressiva`, `antes-depois` (os dois cards), `cta-arroba` (o card e o botão), `callout-rosto` (a pílula), com `fundo: "tarja"`, a placa do `gancho-cinetico` e da `enfase-palavra` e, no tipo `caixa-progressiva`, a caixa de cada frase da legenda.
 - Conteúdo desenhado em `<canvas>`/SVG, que o `getBoundingClientRect` não mede, se declara em JS: `window.__seueditorCaixas = window.__seueditorCaixas || {}; window.__seueditorCaixas["__BLOCO__"] = (t) => [{ papel, x, y, w, h }]` (t da composição, px do quadro).
 - **Coleta** (T18, no Chrome headless, quadro a quadro): posicionar a composição no instante `t` e chamar `SeuEditor.qa.caixas(t)`, que devolve
@@ -302,15 +303,15 @@ O QA de colisão precisa saber, em cada quadro, que retângulos cada bloco ocupa
 
 ### 2.8 Zonas do quadro 9:16
 
-Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t)`. Área útil = quadro menos a safe area (`--safe-topo`, `--safe-base`, `--safe-esquerda`, `--safe-direita`). Valores do Dinâmico/Creator (px, 1080×1920):
+Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t, opcoes)`. Área útil = quadro menos a safe area (`--safe-topo`, `--safe-base`, `--safe-esquerda`, `--safe-direita`). **Faixa horizontal simétrica (V11, provisório):** a safe é assimétrica (64 à esquerda, 150 à direita), e um bloco centrado nela ficaria 43 px à esquerda do centro do quadro. Então as zonas usam margem = max(`--safe-esquerda`, `--safe-direita`) dos dois lados (x de 150 a 930, centro em 540), o mesmo para a área livre dos layouts, as cenas, a colagem e a legenda (`SeuEditor.faixaHorizontal()`, `scripts/faixa.ts`). Os blocos `lateral` pedem `SeuEditor.zona(nome, t, { lateral: true })`, com a safe assimétrica. Valores do Dinâmico/Creator (px, 1080×1920):
 
 | Zona | Definição | Dinâmico/Creator (x, y, w, h) |
 | --- | --- | --- |
 | `tela-cheia` | Quadro inteiro. | 0, 0, 1080, 1920 |
-| `terco-superior` | 1º terço da altura útil. | 64, 240, 866, 413 |
-| `centro` | 2º terço. | 64, 653, 866, 413 |
-| `terco-inferior` | 3º terço. Disputa espaço com a legenda: só com a legenda em outra posição. | 64, 1067, 866, 413 |
-| `acima-da-legenda` | Faixa de ¼ da altura útil que termina `--espaco-md` acima da legenda (`--legenda-linha-base`, `--legenda-max-linhas` × `--legenda-tamanho` × 1,1). | 64, 871, 866, 310 |
+| `terco-superior` | 1º terço da altura útil. | 150, 240, 780, 413 (lateral: 64, 240, 866, 413) |
+| `centro` | 2º terço. | 150, 653, 780, 413 |
+| `terco-inferior` | 3º terço. Disputa espaço com a legenda: só com a legenda em outra posição. | 150, 1067, 780, 413 |
+| `acima-da-legenda` | Faixa de ¼ da altura útil que termina `--espaco-md` acima da legenda (`--legenda-linha-base`, `--legenda-max-linhas` × `--legenda-tamanho` × 1,1). | 150, 871, 780, 310 |
 | `ancorado-rosto` | Caixa do rosto no instante `t` (o bloco se posiciona em relação a ela, sem cobri-la). | varia; `null` sem rosto |
 | `area-livre` | Área livre do layout do vídeo no instante `t` (2.14). Posta pelo compositor; sem layout, vale o `terco-superior`. | varia |
 

@@ -293,7 +293,8 @@
       // t = 0: a frase entra (pico: pop-seco).
       tl.set(frase, { opacity: 1 }, 0);
       var pop = Math.min(enfase + 0.04, T_TRACO - 2 * Q);
-      tl.fromTo(frase, { y: 30, scale: 1.08 }, { y: 0, scale: 1, duration: pop, ease: eEnfase, immediateRender: false }, 0);
+      // Só sobe (V11): a frase ocupa a largura da zona, e crescer a faria sair pelos lados na entrada.
+      tl.fromTo(frase, { y: 30 }, { y: 0, duration: pop, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, frase, 0, pop, eEntrada);
       // t = 0,40: o traço (pico: whoosh-curto); o 2º trecho, se houver, logo depois. As palavras
       // marcadas dão um pulo junto com o traço.

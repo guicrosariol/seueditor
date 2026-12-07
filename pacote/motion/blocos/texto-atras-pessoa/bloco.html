@@ -175,7 +175,7 @@
         }
         if (falha) {
           // Na frente, no topo da zona, com a caixa do título dentro dela.
-          var z = SE.zona(v.zona, inicio) || SE.zona('terco-superior');
+          var z = SE.zona(v.zona, inicio, { lateral: true }) || SE.zona('terco-superior', 0, { lateral: true });
           topoTinta = z.y + Math.max(folga / 2, k.topo + (ENTRADA - 1) * k.caixa);
         }
         pos.style.left = safe.x0 + 'px';

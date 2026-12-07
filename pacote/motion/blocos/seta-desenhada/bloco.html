@@ -111,7 +111,7 @@
       var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
       var dur = Number(v.duracao_s);
       var Q = 1 / 30;
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var z = SE.zona(v.zona, Number(v.inicio_s), { lateral: true }) || SE.zona('terco-superior', 0, { lateral: true });
       var pos = document.getElementById(ID + '-posicao');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';

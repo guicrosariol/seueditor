@@ -161,7 +161,7 @@
       pos.style.width = z.w + 'px';
       pos.style.height = z.h + 'px';
       var folga = 2 * 32;
-      SE.caber(titulo, z.w - folga, 0, 32);
+      SE.caber(titulo, z.w - folga, 0, 28); // V11: zona simétrica (780 px) pede um pouco menos no limite
       // Os itens encolhem juntos (mesmo tamanho para todos) até caber na zona.
       SE.caber(lista, z.w - folga, z.h - folga - (v.titulo ? titulo.offsetHeight + 16 : 0), 26);
 

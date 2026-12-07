@@ -157,6 +157,8 @@ const SCRIPT_PAGINA = `
         var el = todos[i];
         if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'TEMPLATE') continue;
         if (el.closest('[data-qa-caixa="legenda"]')) continue;
+        // Ornamento de canto (riscos à mão da pílula): decoração de propósito fora do eixo.
+        if (el.closest('[data-qa-ornamento]')) continue;
         var cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
         var tag = el.tagName;
