@@ -61,20 +61,20 @@ describe('tipos de legenda: schema e tokens', () => {
     assert.deepEqual(validarEstilo(peso).map((p) => p.caminho), ['camera_e_legenda.legenda.progressiva.peso']);
   });
 
-  it('tokens: o Editorial resolve a caixa na serifa, verde-garrafa translúcido e filete dourado', () => {
+  it('tokens: o Editorial resolve a caixa simples: serifa, verde-garrafa quase opaco, cantos pequenos, sem filete', () => {
     const e = vars(editorial());
     assert.equal(e.get('--legenda-tipo'), 'caixa-progressiva');
     assert.equal(e.get('--legenda-mista'), '0');
     assert.equal(e.get('--legenda-caixa-fonte'), 'var(--fonte-display)');
     assert.equal(e.get('--legenda-caixa-peso'), '400');
     assert.equal(e.get('--legenda-caixa-caixa'), 'none');
-    assert.equal(e.get('--legenda-caixa-tamanho'), '1.25');
+    assert.equal(e.get('--legenda-caixa-tamanho'), '1');
     assert.equal(e.get('--legenda-caixa-cor'), 'var(--cor-superficie)');
-    assert.equal(e.get('--legenda-caixa-opacidade'), '0.88');
-    assert.equal(e.get('--legenda-caixa-raio'), 'var(--raio-medio)');
+    assert.equal(e.get('--legenda-caixa-opacidade'), '0.95');
+    assert.equal(e.get('--legenda-caixa-raio'), 'var(--raio-pequeno)');
     assert.equal(e.get('--legenda-opacidade-futura'), '0.4');
     assert.equal(e.get('--legenda-transicao-palavra'), '180ms');
-    assert.equal(e.get('--legenda-caixa-filete'), 'color-mix(in srgb, var(--cor-acento) 55%, transparent)');
+    assert.equal(e.get('--legenda-caixa-filete'), 'transparent');
     // A fonte mista continua disponível (tipo `mista` por vídeo).
     assert.equal(e.get('--legenda-ativa-fonte'), 'var(--fonte-display)');
     assert.equal(e.get('--legenda-ativa-estilo'), 'italic');
@@ -142,17 +142,17 @@ describe('tipos de legenda: caixa no plano da legenda', () => {
   it('a folga é o padding da caixa, o tamanho é o da progressiva, e a altura da frase inclui a caixa', () => {
     const e = editorial();
     const cfg = configDoEstilo(e);
-    assert.equal(cfg.tamanhoPx, 70 * 1.25);
-    assert.equal(cfg.tamanhoReferenciaPx, 70 * 1.25);
-    assert.equal(cfg.folgaX, 40);
-    assert.equal(cfg.folgaY, 16);
+    assert.equal(cfg.tamanhoPx, 70);
+    assert.equal(cfg.tamanhoReferenciaPx, 70);
+    assert.equal(cfg.folgaX, 22);
+    assert.equal(cfg.folgaY, 8);
     const p = planejarLegenda({ palavras: falar('Cada detalhe desse projeto foi pensado.'), duracaoS: 4, config: cfg });
     const f = p.frases[0]!;
-    assert.equal(f.caixa.h, Math.ceil(f.linhas.length * 87.5 * 1.16 + 2 * 16));
-    assert.equal(p.tipografia.folgaX, 40);
+    assert.equal(f.caixa.h, Math.ceil(f.linhas.length * 70 * 1.16 + 2 * 8));
+    assert.equal(p.tipografia.folgaX, 22);
     // caixaTexto: a caixa desenhada (texto + padding dos dois lados), centrada na faixa.
     const cx = caixaTexto(['Cada detalhe'], cfg);
-    assert.equal(cx.w, Math.ceil(12 * 0.56 * 87.5 + 2 * 40));
+    assert.equal(cx.w, Math.ceil(12 * 0.56 * 70 + 2 * 22));
     assert.ok(Math.abs(cx.x + cx.w / 2 - (64 + (1080 - 64 - 150) / 2)) < 1e-9);
   });
 
@@ -167,8 +167,8 @@ describe('tipos de legenda: caixa no plano da legenda', () => {
       assert.ok(Math.abs(escala - 0.8) < 1e-9, `${tipo}: escala ${escala}`);
       assert.equal(b.tamanhoReferenciaPx, a.tamanhoPx, `${tipo}: o encaixe é no tamanho do estilo`);
       if (tipo === 'caixa-progressiva') {
-        assert.equal(b.folgaX, Math.round(40 * 0.8));
-        assert.equal(b.folgaY, Math.round(16 * 0.8));
+        assert.equal(b.folgaX, Math.round(22 * 0.8));
+        assert.equal(b.folgaY, Math.round(8 * 0.8));
         assert.ok(caixaTexto(['Cada detalhe'], b).w < caixaTexto(['Cada detalhe'], a).w);
       }
     }
