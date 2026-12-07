@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ErroSeuEditor } from './erros.ts';
-import { abrirChrome, executarBinario } from './motor.ts';
+import { abrirChrome, executarBinario, type PaginaChrome } from './motor.ts';
 import type { CaixaMedida, InstanciaMedida, MedicaoVisual, QuadroMedido } from './qa.ts';
 
 export const FPS_QA = 30;
@@ -217,13 +217,27 @@ export function montarPaginaQa(comp: string, pastaQa: string, htmlIndex?: string
  * Mede as caixas de QA da composição quadro a quadro (passo = 1 quadro por
  * padrão) no Chrome do motor. A rede fica cortada (`--host-resolver-rules`).
  */
-export async function medirComposicao(comp: string, pastaQa: string, opcoes: { quadros: number; passo?: number }): Promise<MedicaoVisual> {
+export async function medirComposicao(
+  comp: string,
+  pastaQa: string,
+  opcoes: {
+    quadros: number;
+    passo?: number;
+    /** V10 (`cena validar`): primeiro quadro medido (padrão 0). */
+    inicioQuadro?: number;
+    /** V10 (`cena validar`): roda com a página aberta, antes de carregar (ex.: ouvir as requisições). */
+    aoAbrir?: (p: PaginaChrome) => void | Promise<void>;
+    /** V10: roda no fim, com a página medida (ex.: fontes e tempo por quadro). */
+    depois?: (p: PaginaChrome) => Promise<void>;
+  },
+): Promise<MedicaoVisual> {
   const t0 = performance.now();
   const passo = Math.max(1, Math.round(opcoes.passo ?? 1));
   const pagina = montarPaginaQa(comp, pastaQa);
   const nav = await abrirChrome({ args: ['--allow-file-access-from-files', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
   try {
     const p = await nav.newPage();
+    await opcoes.aoAbrir?.(p);
     await p.goto(pathToFileURL(pagina).href, { waitUntil: 'load', timeout: 60_000 });
     await p.evaluate('window.__qaMontar()');
     await p.evaluate('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 400)))');
@@ -232,7 +246,7 @@ export async function medirComposicao(comp: string, pastaQa: string, opcoes: { q
     const avisosBlocos = await p.evaluate<MedicaoVisual['avisosBlocos']>('window.SeuEditor.qa.avisos()');
     const quadros: QuadroMedido[] = [];
     const lote = 240;
-    for (let q0 = 0; q0 < opcoes.quadros; q0 += lote) {
+    for (let q0 = Math.max(0, Math.round(opcoes.inicioQuadro ?? 0)); q0 < opcoes.quadros; q0 += lote) {
       const q1 = Math.min(opcoes.quadros, q0 + lote);
       type Q4 = [number, number, number, number];
       const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number, number?, (string | null)?][], [number, number, number] | null, [string | null, string | null, string, Q4, Q4, Q4][]][]>(
@@ -250,6 +264,7 @@ export async function medirComposicao(comp: string, pastaQa: string, opcoes: { q
       }
     }
     const erros = await p.evaluate<string[]>('window.__qaErros()');
+    await opcoes.depois?.(p);
     return { quadros, passo, instancias, avisosBlocos, tokens, erros, tempoS: (performance.now() - t0) / 1000 };
   } catch (erro) {
     if (erro instanceof ErroSeuEditor) throw erro;

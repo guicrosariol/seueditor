@@ -64,6 +64,7 @@ import {
   gravarAssetsEstilo,
   htmlComInstancia,
   jsonScript,
+  padroesDaCena,
   valoresDaInstancia,
   type EstiloComposicao,
   type SegmentoRecorte,
@@ -162,7 +163,7 @@ export function lerTimeline(pasta: string, projeto: Pick<Projeto, 'pasta'>): Tim
   return tl;
 }
 
-function rostoDoClipe(pasta: string, clipe: Clipe): ArquivoRosto | null {
+export function rostoDoClipe(pasta: string, clipe: Clipe): ArquivoRosto | null {
   const rel = clipe.rastreamento?.estado === 'pronto' ? clipe.rastreamento.rosto : null;
   if (!rel) return null;
   const arquivo = join(pasta, ...rel.split('/'));
@@ -221,6 +222,12 @@ export function zonaPx(nome: string, tk: Tokens): Caixa | null {
   switch (nome) {
     case 'tela-cheia':
       return { x: 0, y: 0, w: L, h: A };
+    case 'cena-tela-cheia': {
+      // V10: mesma conta do SeuEditor.zona (motion/seueditor-bloco.js): a faixa da legenda fica no pé da safe area.
+      const faixa = num(tk, '--legenda-max-linhas', 2) * num(tk, '--legenda-tamanho', 84) * 1.25 + 2 * num(tk, '--espaco-sm', 16);
+      const fim = base - faixa - num(tk, '--espaco-md', 32);
+      return { x: esq, y: topo, w, h: Math.max(terco, fim - topo) };
+    }
     case 'terco-superior':
       return { x: esq, y: topo, w, h: terco };
     case 'centro':
@@ -1021,7 +1028,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const tl = lerTimeline(pasta, projeto);
   const catalogo = lerCatalogoMotion();
   const arqDecupagem = join(pasta, ARQUIVO_DECUPAGEM);
-  const v = validarDecupagem(lerJsonDecupagem(arqDecupagem), { catalogo, duracaoS: tl.duracaoS, pastaProjeto: pasta });
+  const v = validarDecupagem(lerJsonDecupagem(arqDecupagem), { catalogo, duracaoS: tl.duracaoS, pastaProjeto: pasta, palavras: tl.transcricao.palavras });
   if (!v.plano) throw erroDecupagemInvalida(arqDecupagem, v.problemas);
   const plano = v.plano;
   const avisos: Mensagem[] = [...v.avisos];
@@ -1084,7 +1091,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const pips = segsLayout.filter((x) => x.trecho.layout === 'pip').map((x) => [x.q0, x.q1] as [number, number]);
   // Colagem (V09): cobre a tela num trecho em tela cheia (ou grade); com layout de área livre, fica nela.
   const colagemCobre = new Map(plano.extras.filter((x) => ehModoColagem(x.modo)).map((x) => [x.id, colagemCobreNoLayout(segsLayout, x.quadros[0])]));
-  const telaCheia = plano.extras.filter((x) => x.modo === 'tela_cheia' || colagemCobre.get(x.id) === true).flatMap((x) => subtrairIntervalos(x.quadros, pips));
+  // V10: uma cena sob medida em tela cheia cobre a pessoa como um print (sem rosto para desviar).
+  const telaCheia = [
+    ...plano.extras.filter((x) => x.modo === 'tela_cheia' || colagemCobre.get(x.id) === true).flatMap((x) => subtrairIntervalos(x.quadros, pips)),
+    ...plano.eventos.filter((e) => e.nivel === 3 && e.camadaFinal === 'tela_cheia').flatMap((e) => subtrairIntervalos(e.quadros, pips)),
+  ];
   const rostoOriginal = montarRostoEdicao(tl, rostos, telaCheia, comMascara, algumLayout ? quadrosDeLayout(segsLayout, quadrosTransicao(tk, Infinity)) : []);
   const planoLayout: PlanoLayout = resolverLayouts(segsLayout, padraoLayout, rostoOriginal, tk);
   const easeLayout = easingLayout(tk);
@@ -1424,7 +1435,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     const ini = e.quadros[0] / FPS;
     const dur = (e.quadros[1] - e.quadros[0]) / FPS;
     const z = zDoEvento(e);
-    const valores = valoresDaInstancia(e.def, e.parametros, { duracao_s: q2s(e.quadros[1] - e.quadros[0]), inicio_s: q2s(e.quadros[0]), zona: e.zonaFinal });
+    const valores = valoresDaInstancia(e.def ?? (e.nivel === 3 ? padroesDaCena(e.origemHtml) : null), e.parametros, { duracao_s: q2s(e.quadros[1] - e.quadros[0]), inicio_s: q2s(e.quadros[0]), zona: e.zonaFinal });
     hosts.push(
       `      <div id="${e.id}" data-composition-id="${e.id}" data-composition-src="blocos/${e.id}/bloco.html" class="clip" style="z-index: ${z}"` +
         ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-track-index="${trilha++}" data-width="1080" data-height="1920"\n` +
@@ -1624,9 +1635,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       }
       return a;
     };
+    const cenasTelaCheia = plano.eventos.filter((e) => e.nivel === 3 && e.camadaFinal === 'tela_cheia');
     const blocos: BlocoAtivo[] = [];
     for (const e of plano.eventos) {
-      if (e.camadaFinal !== 'sobreposto') continue;
+      // V10: a cena sob medida em tela cheia também ocupa área (a legenda fica abaixo dela).
+      if (e.camadaFinal !== 'sobreposto' && !(e.nivel === 3 && e.camadaFinal === 'tela_cheia')) continue;
       const c = caixaDoBloco(e, tk, rosto, avaliacoes.get(e.id)?.ok ?? true, caixaZona);
       if (c) blocos.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, caixa: c });
     }
@@ -1680,12 +1693,14 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       blocos,
       // Layout (V05): a troca de layout quebra a frase e a tira da tela (o rosto muda de lugar).
       quebras: quebrasDaTimeline(tl),
-      // Colagem que cobre a tela (V09): começo e fim também quebram a frase (a legenda muda de altura).
-      ...(planoLayout.ativo || colagens.some((c) => c.cobre)
+      // Colagem que cobre a tela (V09) e cena sob medida em tela cheia (V10): começo e fim também
+      // quebram a frase (a legenda muda de altura e de fundo; não atravessa a troca).
+      ...(planoLayout.ativo || colagens.some((c) => c.cobre) || cenasTelaCheia.length
         ? {
             cortes: [
               ...(planoLayout.ativo ? planoLayout.segmentos.filter((x, i) => i > 0 && x.estado.layout !== planoLayout.segmentos[i - 1]!.estado.layout).map((x) => q2s(x.q0)) : []),
               ...colagens.filter((c) => c.cobre).flatMap((c) => [q2s(Math.round(c.inicioS * FPS)), q2s(Math.round((c.inicioS + c.duracaoS) * FPS))]),
+              ...cenasTelaCheia.flatMap((e) => [q2s(e.quadros[0]), q2s(e.quadros[1])]),
             ].sort((a, b) => a - b),
           }
         : {}),
@@ -1838,6 +1853,19 @@ function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null,
     });
     return { x: esq, y: topoSafe, w, h: Math.max(0, mediana(topos) + 140 - topoSafe) };
   }
+  // V10: marca no rosto. O card fica acima da cabeça (pé no menor entre o fim do terço superior e o
+  // topo da cabeça menos --espaco-lg) e a linha guia desce até o traço no rosto: a legenda desvia de
+  // tudo, do topo do card (altura máxima ALTURA_CARD_MARCA) até um pouco abaixo do alvo (o traço
+  // inteiro). Sobra a faixa entre a safe de cima e o card. Mesma conta da cena
+  // (motion/cenas/marca-no-rosto.html, alvoDe e montar).
+  if (e.nivel === 3 && e.padrao === 'marca-no-rosto' && amostras.length) {
+    const fundo = fundoMarcaNoRosto(amostras, String((e.parametros as Record<string, unknown>).alvo ?? 'testa'));
+    const terco = zonaPx('terco-superior', tk)!;
+    const cabeca = Math.min(...amostras.map((a) => (a.zonas?.rosto ?? a.caixa)?.y ?? 1).map((y) => y * 1920));
+    const peCard = Math.min(terco.y + terco.h, cabeca - num(tk, '--espaco-lg', 56));
+    const topo = Math.max(topoSafe, peCard - ALTURA_CARD_MARCA);
+    if (fundo !== null) return { x: esq, y: topo, w, h: Math.max(0, fundo - topo) };
+  }
   if (e.zonaFinal === 'ancorado-rosto') {
     if (!amostras.length) return null; // fallback do callout: não desenha nada
     const zonas = amostras.map((a) => a.zonas?.rosto ?? a.caixa!);
@@ -1846,8 +1874,42 @@ function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null,
     const y = Math.max(topoSafe, topo - 220);
     return { x: esq, y, w, h: Math.max(0, meio - y) };
   }
-  if (e.zonaFinal === 'tela-cheia') return null;
+  if (e.zonaFinal === 'tela-cheia') {
+    // V10: a cena sob medida em tela cheia desenha na zona `cena-tela-cheia` (do topo da safe area
+    // até a faixa da legenda, no pé da safe area); a legenda desvia dela e se encaixa logo abaixo.
+    if (e.nivel !== 3) return null;
+    return zonaPx('cena-tela-cheia', tk);
+  }
   return caixaZona ? caixaZona(e.zonaFinal, e.quadros[0]) : zonaPx(e.zonaFinal, tk);
+}
+
+/** Altura máxima do card da marca no rosto (rótulo de 72 px + detalhe de 36 px + padding), em px. */
+const ALTURA_CARD_MARCA = 190;
+
+/**
+ * Pé da área da marca no rosto (px): o ponto mais baixo do traço no trecho. Alvo como na cena:
+ * acima do centro dos olhos (testa 0,75 × a distância entre os olhos; entre as sobrancelhas 0,45),
+ * nos olhos, na boca ou no queixo; o traço desce até 0,35 × essa distância abaixo do alvo.
+ */
+export function fundoMarcaNoRosto(amostras: readonly AmostraRosto[], alvo: string): number | null {
+  let fundo: number | null = null;
+  for (const a of amostras) {
+    const o = a.olhos;
+    if (!o) continue;
+    const d = Math.hypot((o.direito.x - o.esquerdo.x) * 1080, (o.direito.y - o.esquerdo.y) * 1920);
+    const cy = o.centro.y * 1920;
+    const p = a.pontos;
+    const y =
+      alvo === 'entre-sobrancelhas' ? cy - 0.45 * d
+      : alvo === 'olhos' ? cy
+      : alvo === 'boca' ? (p ? p.boca.y * 1920 : null)
+      : alvo === 'queixo' ? (p ? p.queixo.y * 1920 : null)
+      : cy - 0.75 * d;
+    if (y === null) continue;
+    const b = y + 0.35 * d;
+    fundo = fundo === null ? b : Math.max(fundo, b);
+  }
+  return fundo;
 }
 
 function zDoEvento(e: EventoResolvido): number {

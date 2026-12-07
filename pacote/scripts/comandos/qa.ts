@@ -33,6 +33,7 @@ import {
   analisarSfx,
   analisarVisual,
   analisarTextoNaBorda,
+  analisarLegendaNasTrocas,
   arred,
   instantesDeRisco,
   LIMIARES_QA,
@@ -141,7 +142,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const fps = FPS_QA;
   const quadros = Math.round(tl.duracaoS * fps);
   const arqDec = join(pasta, ARQUIVO_DECUPAGEM);
-  const v = validarDecupagem(lerJsonDecupagem(arqDec), { catalogo: lerCatalogoMotion(), duracaoS: tl.duracaoS, pastaProjeto: pasta });
+  const v = validarDecupagem(lerJsonDecupagem(arqDec), { catalogo: lerCatalogoMotion(), duracaoS: tl.duracaoS, pastaProjeto: pasta, palavras: tl.transcricao.palavras });
   if (!v.plano) throw new ErroSeuEditor('decupagem-invalida', `${ARQUIVO_DECUPAGEM} tem problemas; rode \`seueditor compor ${projeto}\` para ver quais.`);
   const plano: PlanoResolvido = v.plano;
   let estilo: ReturnType<typeof carregarEstilo>['estilo'] | null = null;
@@ -172,6 +173,11 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   };
   itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm, entradaMs: estilo?.movimento.duracoes_ms.entrada }));
   itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
+  // V10: a legenda não atravessa a entrada nem a saída de uma tela cheia (cena de nível 3 ou colagem que cobre).
+  itens.push(...analisarLegendaNasTrocas(frases, [
+    ...plano.eventos.filter((e) => e.nivel === 3 && e.camadaFinal === 'tela_cheia').flatMap((e) => [{ q: e.quadros[0], instancia: e.id, lado: 'entrada' as const }, { q: e.quadros[1], instancia: e.id, lado: 'saida' as const }]),
+    ...colagens.filter((c) => c.cobre).flatMap((c) => [{ q: Math.round(c.inicioS * fps), instancia: c.id, lado: 'entrada' as const }, { q: Math.round((c.inicioS + c.duracaoS) * fps), instancia: c.id, lado: 'saida' as const }]),
+  ], fps));
   // Layout do vídeo (V05): a cabeça inteira dentro do recorte de cada trecho fora da tela cheia.
   if (planoLayout?.ativo) {
     const medidos = planoLayout.segmentos.filter((x) => x.enquadramento && x.enquadramento.amostras > 0);

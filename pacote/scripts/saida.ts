@@ -167,7 +167,7 @@ export async function estadoPrevia(comp: string): Promise<EstadoPrevia> {
 
 export type ResultadoRender = { arquivo: string; tempoS: number; log: string };
 
-async function renderHf(comp: string, destino: string, args: string[], log: string): Promise<number> {
+export async function renderHf(comp: string, destino: string, args: string[], log: string): Promise<number> {
   const t = performance.now();
   mkdirSync(join(destino, '..'), { recursive: true });
   const r = await executarHyperframes(['render', comp, '-o', destino, ...args], { cwd: comp, timeoutMs: 3 * 3600_000 });

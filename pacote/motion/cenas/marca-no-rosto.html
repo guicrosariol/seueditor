@@ -1,0 +1,332 @@
+<!--
+  Padrão de cena (V10): marca no rosto. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando a frase fala de uma parte do rosto da própria pessoa: "na testa, o frontal faz a linha
+  horizontal", "o corrugador faz o famoso 11", "a olheira fica aqui", "o sorriso gengival".
+  Um traço desenhado à mão na cor de acento segue o rosto (rosto.json, CONTRATO.md 2.5) no `alvo`
+  (testa, entre-sobrancelhas, olhos, boca, queixo): `linhas-horizontais` (as rugas da testa),
+  `linhas-verticais` (o "11"), `circulo` ou `ponto`. Um card com o `rotulo` (fonte display) e o `detalhe`
+  fica acima da cabeça, ligado ao alvo por uma linha fina.
+  Instantes (`marcas`, s desde o começo da cena; o `seueditor cena criar` tira das `ancoras` da fala):
+  1ª = o card entra; 2ª = o traço começa a se desenhar.
+  Sem rosto confiável no trecho (SeuEditor.avaliarRastreamento), fica só o card no terço superior e o
+  QA recebe o aviso de fallback.
+  O traço e a linha guia podem passar sobre o rosto (é o ponto da cena), mas ocupam área: duas caixas
+  invisíveis (data-qa-caixa="marca-rosto") acompanham a guia e o traço quadro a quadro, para o QA
+  medir a colisão com a legenda (o QA não cobra rosto dessas caixas). O card não cobre o rosto.
+  A legenda desvia da área do card até o traço (composicao.ts, caixaDoBloco; mesma conta do alvo).
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: as marcas.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .desenho {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+    }
+    #__BLOCO__ .traco {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .sombra-traco {
+      fill: none;
+      stroke: var(--cor-contorno, #000000);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.35;
+    }
+    #__BLOCO__ .guia {
+      stroke: var(--cor-texto, #FFFFFF);
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .ponto-guia {
+      fill: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .card {
+      position: absolute;
+      left: 0;
+      top: 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 72px;
+      line-height: 1.05;
+      text-transform: uppercase;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .area-marca {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .detalhe {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(36px, var(--tamanho-rotulo, 36px));
+      line-height: 1.15;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-marca-no-rosto"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":1.4,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona (use terco-superior: o card fica acima da cabeça, dentro dele)","default":"terco-superior"},
+      {"id":"alvo","type":"enum","label":"Onde no rosto","default":"testa","options":[{"value":"testa","label":"Testa"},{"value":"entre-sobrancelhas","label":"Entre as sobrancelhas"},{"value":"olhos","label":"Olhos"},{"value":"boca","label":"Boca"},{"value":"queixo","label":"Queixo"}]},
+      {"id":"traco","type":"enum","label":"Traço","default":"linhas-horizontais","options":[{"value":"linhas-horizontais","label":"Linhas horizontais (rugas da testa)"},{"value":"linhas-verticais","label":"Duas linhas verticais (o 11)"},{"value":"circulo","label":"Círculo"},{"value":"ponto","label":"Ponto"}]},
+      {"id":"rotulo","type":"string","label":"Rótulo (ex.: FRONTAL)","default":"FRONTAL","maxLength":18},
+      {"id":"detalhe","type":"string","label":"Detalhe (opcional)","default":"","maxLength":28},
+      {"id":"marcas","type":"string","label":"Instantes do card e do traço (s desde o começo da cena, um por linha)","default":""}
+    ]'
+  >
+    <svg id="__BLOCO__-desenho" class="desenho" viewBox="0 0 1080 1920">
+      <line id="__BLOCO__-guia" class="guia" x1="0" y1="0" x2="0" y2="0" opacity="0"></line>
+      <circle id="__BLOCO__-ponto-guia" class="ponto-guia" cx="0" cy="0" r="0" opacity="0"></circle>
+      <g id="__BLOCO__-marca" opacity="0"></g>
+    </svg>
+    <div id="__BLOCO__-area-guia" class="area-marca" data-qa-caixa="marca-rosto"></div>
+    <div id="__BLOCO__-area-traco" class="area-marca" data-qa-caixa="marca-rosto"></div>
+    <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+      <div id="__BLOCO__-rotulo" class="rotulo"></div>
+      <div id="__BLOCO__-detalhe" class="detalhe"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'cena-marca-no-rosto';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.6, Number(v.duracao_s) || 3);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var NS = 'http://www.w3.org/2000/svg';
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+      var nq = Math.max(1, Math.round(dur / Q));
+
+      var card = document.getElementById(ID + '-card');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var detalhe = document.getElementById(ID + '-detalhe');
+      var marca = document.getElementById(ID + '-marca');
+      var guia = document.getElementById(ID + '-guia');
+      var pontoGuia = document.getElementById(ID + '-ponto-guia');
+      var areaGuia = document.getElementById(ID + '-area-guia');
+      var areaTraco = document.getElementById(ID + '-area-traco');
+      rotulo.textContent = v.rotulo || '';
+      detalhe.textContent = v.detalhe || '';
+      if (!v.detalhe) detalhe.style.display = 'none';
+
+      var m = SE.lista(v.marcas).map(Number);
+      var tCard = noQuadro(isFinite(m[0]) ? Math.max(0, Math.min(dur * 0.5, m[0])) : 0);
+      var tTraco = noQuadro(Math.max(tCard, Math.min(dur - 0.5, isFinite(m[1]) ? m[1] : tCard + 0.2)));
+
+      var safe = { x0: SE.numero('--safe-esquerda', 64), y0: SE.numero('--safe-topo', 240), x1: W - SE.numero('--safe-direita', 150), y1: H - SE.numero('--safe-base', 440) };
+      var terco = SE.zona('terco-superior', inicio);
+      SE.caber(rotulo, terco.w - 64, 0, 40);
+      SE.caber(detalhe, terco.w - 64, 0, 36);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(tTraco + 0.6, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      function entrarCard(x, y) {
+        tl.set(card, { x: x, y: y }, 0);
+        tl.set(card, { opacity: 1 }, tCard);
+        tl.fromTo(card, { scale: 0.7 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false, transformOrigin: '50% 100%' }, tCard);
+        SE.entrarDesfocado(tl, card, tCard, entrada, eEntrada);
+        tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      // Fallback: sem rosto confiável, só o card no terço superior.
+      var aval = SE.avaliarRastreamento(inicio, dur, 'rosto');
+      if (!aval.ok) {
+        raiz.setAttribute('data-seueditor-fallback', aval.codigo);
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: aval.codigo, mensagem: aval.mensagem + ' A marca no rosto ficou só com o card.', fallback: 'so-card', medidas: aval.medidas });
+        entrarCard(terco.x + (terco.w - card.offsetWidth) / 2, terco.y + (terco.h - card.offsetHeight) / 2);
+        return;
+      }
+
+      // Alvo por quadro (px): ponto, distância entre os olhos (escala) e ângulo da linha dos olhos.
+      function alvoDe(r) {
+        var o = r.olhos;
+        if (!o || !o.esquerdo || !o.direito || !o.centro) return null;
+        var ex = o.esquerdo.x * W, ey = o.esquerdo.y * H, dx = o.direito.x * W - ex, dy = o.direito.y * H - ey;
+        var d = Math.hypot(dx, dy);
+        var ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+        var cx = o.centro.x * W, cy = o.centro.y * H;
+        var nx = -dy / (d || 1), ny = dx / (d || 1); // normal "para baixo" no rosto
+        var p = r.pontos || {};
+        var pt;
+        switch (v.alvo) {
+          case 'entre-sobrancelhas': pt = { x: cx - nx * 0.45 * d, y: cy - ny * 0.45 * d }; break;
+          case 'olhos': pt = { x: cx, y: cy }; break;
+          case 'boca': pt = p.boca ? { x: p.boca.x * W, y: p.boca.y * H } : null; break;
+          case 'queixo': pt = p.queixo ? { x: p.queixo.x * W, y: p.queixo.y * H } : null; break;
+          default: pt = { x: cx - nx * 0.75 * d, y: cy - ny * 0.75 * d }; // testa: acima das sobrancelhas
+        }
+        return pt ? { x: pt.x, y: pt.y, d: d, ang: ang } : null;
+      }
+      var alvos = SE.trajetoria(inicio, dur, alvoDe, 0.12);
+      var cabecas = SE.trajetoria(inicio, dur, function (r) {
+        var zr = (r.zonas && r.zonas.rosto) || r.caixa;
+        return zr ? { x: zr.x * W, y: zr.y * H, w: zr.w * W, h: zr.h * H } : null;
+      }, 0);
+      if (!alvos || !cabecas) {
+        entrarCard(terco.x + (terco.w - card.offsetWidth) / 2, terco.y + (terco.h - card.offsetHeight) / 2);
+        return;
+      }
+
+      // Monta tudo (de novo quando as fontes carregam: o tamanho do card depende delas).
+      function montar() {
+      tl.clear();
+      marca.innerHTML = '';
+      // Card fixo: acima do ponto mais alto da cabeça no trecho, centrado no alvo médio, preso ao terço
+      // superior. O compositor reserva para ele (e a guia) a área do pé do card menos 190 px até o traço:
+      // a legenda fica acima do card (composicao.ts, caixaDoBloco). Mantenha o card abaixo de 190 px.
+      var topoCabeca = Infinity, somaX = 0;
+      for (var q = 0; q <= nq && q < cabecas.length; q++) { topoCabeca = Math.min(topoCabeca, cabecas[q].y); somaX += alvos[q].x; }
+      var mediaX = somaX / Math.min(nq + 1, cabecas.length);
+      var cw = card.offsetWidth, ch = card.offsetHeight;
+      var folga = SE.numero('--espaco-lg', 56);
+      var cx = Math.min(terco.x + terco.w - cw, Math.max(terco.x, mediaX - cw / 2));
+      var cy = Math.min(terco.y + terco.h - ch, topoCabeca - folga - ch);
+      cy = Math.max(safe.y0, cy);
+      entrarCard(cx, cy);
+
+      // O traço (coordenadas num rosto de 100 px entre os olhos, centrado no alvo).
+      var formas = {
+        'linhas-horizontais': [
+          'M -62 -16 C -30 -22, 10 -10, 62 -18',
+          'M -70 2 C -34 -4, 14 8, 70 0',
+          'M -60 20 C -26 14, 16 26, 60 18',
+        ],
+        // O "11": dois traços entre as sobrancelhas, metade da distância entre os olhos de altura.
+        'linhas-verticais': ['M -13 -26 C -15 -8, -11 9, -14 26', 'M 13 -26 C 15 -8, 11 9, 14 26'],
+        circulo: ['M 0 -46 C 40 -46, 62 -22, 60 4 C 58 32, 30 46, -2 46 C -36 46, -62 26, -60 -2 C -58 -30, -34 -48, 4 -44'],
+        ponto: [],
+      };
+      var caminhos = formas[v.traco] || formas['linhas-horizontais'];
+      var grupoSombra = document.createElementNS(NS, 'g');
+      var grupoTraco = document.createElementNS(NS, 'g');
+      marca.appendChild(grupoSombra);
+      marca.appendChild(grupoTraco);
+      // Espessura proporcional ao rosto (distância entre os olhos), nunca abaixo de 7 px.
+      var dMedia = 0;
+      for (var qd = 0; qd < alvos.length; qd++) dMedia += alvos[qd].d;
+      dMedia /= Math.max(1, alvos.length);
+      var largura = Math.max(7, Math.round(dMedia * (v.traco === 'linhas-verticais' ? 0.085 : 0.06)));
+      var tracos = caminhos.map(function (d, i) {
+        var s = document.createElementNS(NS, 'path');
+        s.setAttribute('d', d);
+        s.setAttribute('class', 'sombra-traco');
+        s.setAttribute('pathLength', '100');
+        s.setAttribute('stroke-dasharray', '100 100');
+        s.setAttribute('vector-effect', 'non-scaling-stroke');
+        s.setAttribute('stroke-width', String(largura + 5));
+        grupoSombra.appendChild(s);
+        var p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('class', 'traco');
+        p.setAttribute('pathLength', '100');
+        p.setAttribute('stroke-dasharray', '100 100');
+        p.setAttribute('vector-effect', 'non-scaling-stroke');
+        p.setAttribute('stroke-width', String(largura));
+        p.id = ID + '-traco' + i;
+        grupoTraco.appendChild(p);
+        return [s, p];
+      });
+      if (v.traco === 'ponto') {
+        var c = document.createElementNS(NS, 'circle');
+        c.setAttribute('r', '9');
+        c.setAttribute('class', 'ponto-guia');
+        grupoTraco.appendChild(c);
+        var anel = document.createElementNS(NS, 'circle');
+        anel.setAttribute('r', '22');
+        anel.setAttribute('class', 'traco');
+        anel.setAttribute('stroke-width', '4');
+        anel.setAttribute('vector-effect', 'non-scaling-stroke');
+        grupoTraco.appendChild(anel);
+        tl.fromTo(anel, { attr: { r: 10 }, opacity: 1 }, { attr: { r: 34 }, opacity: 0, duration: 0.6, ease: eEntrada, immediateRender: false }, tTraco);
+      }
+
+      // Quadro a quadro: o traço acompanha o alvo; a linha guia vai do card até ele.
+      var ax0 = cx + cw / 2;
+      var ay0 = cy + ch;
+      var T_GUIA = 0.2;
+      for (var k = 0; k < nq; k++) {
+        var t = k * Q;
+        var a = alvos[Math.min(k, alvos.length - 1)];
+        var s = a.d / 100;
+        tl.set(marca, { attr: { transform: 'translate(' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + ') rotate(' + a.ang.toFixed(2) + ') scale(' + s.toFixed(4) + ')' } }, t);
+        var f = t < tCard ? 0 : Math.min(1, (t - tCard) / T_GUIA);
+        // A guia para um pouco antes do alvo (não risca o traço).
+        var gx = a.x - ax0, gy = a.y - 0.42 * a.d - ay0;
+        var ex = ax0 + gx * f, ey = ay0 + gy * f;
+        tl.set(guia, { attr: { x1: ax0, y1: ay0, x2: ex, y2: ey } }, t);
+        tl.set(pontoGuia, { attr: { cx: ax0 + gx, cy: ay0 + gy, r: f < 1 ? 0 : 7 } }, t);
+        // Caixas de QA (e da legenda): a guia (com folga) e o traço (forma no tamanho do rosto).
+        var gx0 = Math.min(ax0, ex) - 12, gy0 = Math.min(ay0, ey) - 4;
+        tl.set(areaGuia, { x: gx0, y: gy0, width: Math.abs(ex - ax0) + 24, height: Math.abs(ey - ay0) + 8 }, t);
+        var meia = (v.traco === 'linhas-horizontais' ? 72 : v.traco === 'linhas-verticais' ? 18 : 62) * s;
+        var meiaY = (v.traco === 'linhas-horizontais' ? 26 : v.traco === 'linhas-verticais' ? 28 : 48) * s;
+        tl.set(areaTraco, { x: a.x - meia, y: a.y - meiaY, width: 2 * meia, height: 2 * meiaY }, t);
+      }
+      tl.set([guia, pontoGuia, areaGuia], { opacity: 1 }, tCard);
+      tl.set([marca, areaTraco], { opacity: 1 }, tTraco);
+      // Cada traço se desenha (pathLength = 100; contrato, V04), um depois do outro.
+      tracos.forEach(function (par, i) {
+        tl.set(par, { attr: { 'stroke-dashoffset': 100 } }, 0);
+        tl.fromTo(par, { attr: { 'stroke-dashoffset': 100 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.28, ease: ePadrao, immediateRender: false }, tTraco + i * 0.12);
+      });
+      tl.fromTo([marca, guia, pontoGuia, areaGuia, areaTraco], { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      montar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(montar, function () {});
+    })();
+  </script>
+</template>

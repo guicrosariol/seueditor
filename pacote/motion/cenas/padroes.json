@@ -1,0 +1,97 @@
+{
+  "versao": 1,
+  "descricao": "Padrões de cena sob medida (V10): esqueletos HTML de nível 3 que o `seueditor cena criar` copia para projetos/<p>/cenas/. Mesmo contrato dos blocos (motion/CONTRATO.md). `marcas`: o que cada linha do parâmetro `marcas` marca; `itens`: o parâmetro com um item por marca (as `ancoras` da fala, na mesma ordem).",
+  "padroes": [
+    {
+      "id": "comparacao-numeros",
+      "arquivo": "comparacao-numeros.html",
+      "nome": "Comparação de números",
+      "quando": "A frase põe 2 ou 3 números lado a lado (preço aqui × ali, tempo antes × agora).",
+      "tipo_momento": "numero_dado",
+      "camadas": ["sobreposto", "tela_cheia"],
+      "zona_padrao": "terco-superior",
+      "duracao_recomendada_s": [2.4, 5],
+      "marcas": "uma por número",
+      "itens": "valores",
+      "exemplo": { "titulo": "Edição de 1 minuto", "rotulos": ["Editando na mão", "Com a IA"], "valores": [180, 12], "sufixo": " min", "ancoras": ["mão", "IA"] }
+    },
+    {
+      "id": "fluxo-passos",
+      "arquivo": "fluxo-passos.html",
+      "nome": "Fluxo de passos",
+      "quando": "A frase encadeia de 2 a 4 etapas ou fatos, nesta ordem (gravo → a IA edita → posto; fica a 4 min do metrô → 72 m² → varandas).",
+      "tipo_momento": "lista_passos",
+      "camadas": ["sobreposto", "tela_cheia"],
+      "zona_padrao": "terco-superior",
+      "duracao_recomendada_s": [2.4, 7],
+      "marcas": "uma por passo",
+      "itens": "passos",
+      "exemplo": { "passos": ["Eu gravo", "A IA edita", "Você posta"], "icones": ["camera", "ia", "enviar"], "ancoras": ["gravo", "edita", "posta"] }
+    },
+    {
+      "id": "linha-do-tempo",
+      "arquivo": "linha-do-tempo.html",
+      "nome": "Linha do tempo",
+      "quando": "A frase passa por momentos no tempo (antes… hoje…; em 2019… em 2024…).",
+      "tipo_momento": "comparacao",
+      "camadas": ["sobreposto", "tela_cheia"],
+      "zona_padrao": "tela-cheia",
+      "duracao_recomendada_s": [2.4, 7],
+      "marcas": "uma por parada",
+      "itens": "datas",
+      "exemplo": { "datas": ["ANTES", "HOJE"], "eventos": ["Milhares de reais por minuto", "A IA faz"], "ancoras": ["custava", "hoje"] }
+    },
+    {
+      "id": "antes-depois",
+      "arquivo": "antes-depois.html",
+      "nome": "Antes de X / depois de X",
+      "quando": "A frase desmente uma ideia e põe outra no lugar (mito × verdade, não × sim, antes × agora), no mesmo card.",
+      "tipo_momento": "comparacao",
+      "camadas": ["sobreposto", "tela_cheia"],
+      "zona_padrao": "terco-superior",
+      "duracao_recomendada_s": [2, 5],
+      "marcas": "o antes e o depois",
+      "itens": null,
+      "exemplo": { "sujeito": "Botox", "rotulo_antes": "NÃO", "antes": "Preenche rugas", "rotulo_depois": "SIM", "depois": "Relaxa o músculo", "ancoras": ["Botox", "relaxa"] }
+    },
+    {
+      "id": "citacao",
+      "arquivo": "citacao.html",
+      "nome": "Citação",
+      "quando": "A frase é uma declaração para guardar: depoimento, regra, frase de efeito. Cada palavra acende quando é dita.",
+      "tipo_momento": "prova_social",
+      "camadas": ["sobreposto", "tela_cheia"],
+      "zona_padrao": "tela-cheia",
+      "duracao_recomendada_s": [1.8, 6],
+      "marcas": "uma por palavra do texto (o `cena criar` tira da transcrição; não precisa de ancoras)",
+      "itens": "texto",
+      "exemplo": { "texto": "Eu só gravei e a IA editou tudo.", "destaque": "editou tudo" }
+    },
+    {
+      "id": "pergunta-resposta",
+      "arquivo": "pergunta-resposta.html",
+      "nome": "Pergunta e resposta",
+      "quando": "A frase pergunta e responde logo em seguida (E o preço? A partir de…). Um número na resposta conta até o valor.",
+      "tipo_momento": "numero_dado",
+      "camadas": ["sobreposto", "tela_cheia"],
+      "zona_padrao": "terco-superior",
+      "duracao_recomendada_s": [1.8, 4],
+      "marcas": "a pergunta e a resposta",
+      "itens": null,
+      "exemplo": { "pergunta": "E o preço?", "detalhe": "a partir de", "resposta": "R$ 1,1 mi", "ancoras": ["preço", "milhão"] }
+    },
+    {
+      "id": "marca-no-rosto",
+      "arquivo": "marca-no-rosto.html",
+      "nome": "Marca no rosto",
+      "quando": "A frase fala de uma parte do rosto da própria pessoa (a testa, o 11 entre as sobrancelhas, a olheira). Precisa de rastreamento estável no trecho.",
+      "tipo_momento": "enfase_palavra",
+      "camadas": ["sobreposto"],
+      "zona_padrao": "terco-superior",
+      "duracao_recomendada_s": [1.6, 5],
+      "marcas": "o card e o traço",
+      "itens": null,
+      "exemplo": { "alvo": "entre-sobrancelhas", "traco": "linhas-verticais", "rotulo": "Corrugador", "detalhe": "o famoso 11", "ancoras": ["corrugador", "11"] }
+    }
+  ]
+}

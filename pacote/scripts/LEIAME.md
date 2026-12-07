@@ -694,3 +694,12 @@ seueditor estilo listar [--json]
 - `perfil validar` devolve `{ arquivo, valido, marca, faltando[], fontes: { emCache, faltando }, estilo }`; aviso `fontes-fora-do-cache` com o `estilo fontes` a rodar.
 - `marca previa` monta em `.motor/cache/marca-previa/composicao/` uma composição de 3 s com `gancho-cinetico` (o nome, com a última palavra em destaque) e `cta-arroba` (logo e @), sobre um degradê `--cor-superficie` → `--cor-fundo` e uma silhueta, e tira um quadro com `hyperframes snapshot --at 1.8 --no-end`. Saída padrão `.motor/cache/marca-previa/previa.png` (1080×1920). Sem `--perfil`, usa `<pasta>/perfil.md` se existir. Erros: `fontes-ausentes` (rode `estilo fontes`), `perfil-invalido`, `previa-falhou`, `momento-invalido`. ~1,3 s.
 - `estilo listar`: `dados.estilos[] = { id, origem: 'usuario'|'base', nome, descricao, valido, caminho }`.
+
+## Cenas sob medida (V10)
+
+`cenas.ts` + `comandos/cena.ts`: `seueditor cena criar|validar|previa <projeto> <evento>`.
+
+- `criar`: copia um padrão de `motion/cenas/` para `projetos/<p>/cenas/<evento>.html` e grava no evento `cena`, `padrao` e `parametros.marcas` (das `ancoras` da fala, pela transcrição da timeline). Recusa evento sem `fala` ou `nota` (`cena-sem-fala`). Não sobrescreve a cena sem `--forcar`.
+- `validar`: composição mínima em `trabalho/cenas/<evento>/` medida pelo `medirComposicao` (com os ganchos `aoAbrir`, para ouvir a rede, e `depois`, para fontes, transbordo, fonte mínima, ocupação em tela cheia e o tempo por quadro) e pelas regras do `qa.ts`. Limites de legibilidade e ocupação em `LIMITES_CENA`. Relatório em `trabalho/cenas/<evento>.validacao.json`; com falha, sai `cena-reprovada` (código 1).
+- `previa`: render draft da composição mínima (`renderHf`, de `saida.ts`) em `previa/cenas/<evento>.mp4` e a folha `.png`; o tempo real de render entra no relatório da validação (`custo.previaS`).
+- Limite de custo (DV4): `LIMITES_CUSTO` (por quadro, por cena, por vídeo); a soma do vídeo usa a última validação de cada cena de nível 3 do plano.

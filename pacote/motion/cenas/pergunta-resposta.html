@@ -1,0 +1,311 @@
+<!--
+  Padrão de cena (V10): pergunta e resposta. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando a frase faz uma pergunta e responde logo em seguida: "E o preço? A partir de 1 milhão e 100.",
+  "Quanto tempo? 3 minutos.", "Por quê? Porque era caro.".
+  A pergunta entra seca no começo; no instante da resposta (`marcas`: a 2ª linha, em segundos desde o
+  começo da cena; o `seueditor cena criar` tira das `ancoras` da fala) ela sobe e apaga, o `detalhe`
+  (ex.: "a partir de") aparece e a resposta bate grande na cor de acento, com um traço que se desenha embaixo.
+  Se a resposta tem um número ("R$ 1,1 mi"), ele conta até o valor (de ~20% do valor, como o card-numero).
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: 0 (pergunta) e a marca da resposta.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      --_pergunta: 84px;
+      --_resposta: var(--tamanho-numero, 240px);
+    }
+    /* Tela cheia: escala do gancho e do número, composição centrada na área. */
+    #__BLOCO__ .cheia {
+      --_pergunta: var(--tamanho-gancho, 150px);
+      --_resposta: calc(var(--tamanho-numero, 240px) * 1.3);
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background:
+        radial-gradient(100% 55% at 50% 100%, color-mix(in srgb, var(--cor-acento, #FFE14D) 14%, transparent), transparent 62%),
+        var(--cor-superficie, #1A1A24);
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .cheia .card {
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+      gap: var(--espaco-lg, 56px);
+    }
+    #__BLOCO__ .cheia .detalhe {
+      font-size: calc(var(--tamanho-rotulo, 36px) * 1.4);
+    }
+    #__BLOCO__ .pergunta {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--_pergunta);
+      line-height: 1.05;
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      transform-origin: 50% 100%;
+    }
+    #__BLOCO__ .detalhe {
+      margin-top: var(--espaco-sm, 16px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(36px, var(--tamanho-rotulo, 36px));
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .resposta {
+      position: relative;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--_resposta);
+      line-height: 1;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+    }
+    #__BLOCO__ .traco {
+      width: 100%;
+      height: 12px;
+      margin-top: var(--espaco-xs, 8px);
+      border-radius: 12px;
+      background: var(--cor-acento, #FFE14D);
+      transform-origin: 0% 50%;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-pergunta-resposta"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.8,"min":1.6,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"terco-superior"},
+      {"id":"pergunta","type":"string","label":"Pergunta","default":"E O PREÇO?","maxLength":22},
+      {"id":"detalhe","type":"string","label":"Detalhe da resposta (opcional, ex.: a partir de)","default":"","maxLength":24},
+      {"id":"resposta","type":"string","label":"Resposta (curta; um número conta até o valor)","default":"R$ 1,1 mi","maxLength":14},
+      {"id":"marcas","type":"string","label":"Instantes da pergunta e da resposta (s desde o começo da cena, um por linha)","default":""}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-esc">
+        <div id="__BLOCO__-card" class="card" data-qa-caixa="card">
+          <div id="__BLOCO__-pergunta" class="pergunta"></div>
+          <div id="__BLOCO__-detalhe" class="detalhe"></div>
+          <div id="__BLOCO__-bloco-resposta">
+            <div id="__BLOCO__-resposta" class="resposta"></div>
+            <div id="__BLOCO__-traco" class="traco"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.6, Number(v.duracao_s) || 2.8);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var cheia = v.zona === 'tela-cheia';
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+
+      var m = SE.lista(v.marcas).map(Number);
+      var tPergunta = noQuadro(isFinite(m[0]) ? Math.max(0, Math.min(dur * 0.5, m[0])) : 0);
+      var tResposta = noQuadro(Math.max(tPergunta + 0.3, Math.min(dur - 0.6, isFinite(m[1]) ? m[1] : Math.max(0.6, dur * 0.35))));
+
+      // Área: a zona, ou (tela cheia) a área da cena, com a legenda encaixada logo abaixo.
+      var z = cheia ? SE.cenaCheia(raiz, inicio) : SE.zona(v.zona, inicio) || SE.zona('terco-superior', inicio);
+      var fundo = document.getElementById(ID + '-fundo');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-esc');
+      var card = document.getElementById(ID + '-card');
+      var pergunta = document.getElementById(ID + '-pergunta');
+      var detalhe = document.getElementById(ID + '-detalhe');
+      var resposta = document.getElementById(ID + '-resposta');
+      var traco = document.getElementById(ID + '-traco');
+      if (!cheia) card.setAttribute('data-qa-card', '');
+      pergunta.textContent = String(v.pergunta || '').trim();
+      detalhe.textContent = String(v.detalhe || '').trim();
+      if (!v.detalhe) detalhe.style.display = 'none';
+      var final = String(v.resposta || '').trim();
+
+      // Número da resposta (o primeiro da string): "R$ 1,1 mi" → 1,1 com uma casa; "3 minutos" → 3.
+      var num = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?/.exec(final);
+      var textos = [final];
+      if (num) {
+        var inteiro = num[1].replace(/\./g, '');
+        var casas = num[2] ? num[2].length : 0;
+        var valor = parseFloat(inteiro + (casas ? '.' + num[2] : ''));
+        var antes = final.slice(0, num.index);
+        var depois = final.slice(num.index + num[0].length);
+        var milhar = num[1].indexOf('.') >= 0;
+        var formatar = function (x) {
+          var p = x.toFixed(casas).split('.');
+          var i = milhar ? p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') : p[0];
+          return antes + i + (casas ? ',' + p[1] : '') + depois;
+        };
+        var unidade = Math.pow(10, -casas);
+        var alvo = valor * 0.2;
+        var ordem = Math.pow(10, Math.floor(Math.log10(Math.max(alvo, unidade))));
+        var de = valor > 0 ? Math.min(valor, Math.max(unidade, Math.floor(alvo / ordem) * ordem)) : 0;
+        var CONTA = 0.5;
+        var nq = Math.max(1, Math.round(CONTA / Q));
+        textos = [];
+        for (var q = 0; q <= nq; q++) {
+          var f = q / nq;
+          textos.push(q === nq ? final : formatar(de + (valor - de) * (1 - Math.pow(1 - f, 3))));
+        }
+      }
+      // Mede com o texto mais largo da contagem (largura do conteúdo, não da caixa) e reduz a
+      // fonte até ele caber; então fixa a largura (o card não muda de tamanho enquanto conta).
+      function maisLargo() {
+        var maior = 0;
+        resposta.style.width = 'max-content';
+        textos.forEach(function (t) {
+          resposta.textContent = t;
+          maior = Math.max(maior, resposta.offsetWidth);
+        });
+        return maior;
+      }
+      card.style.maxWidth = z.w + 'px';
+      var larguraUtil = cheia ? z.w - 16 : z.w - 2 * 56 - 8;
+      var baseResposta = parseFloat(getComputedStyle(resposta).fontSize) || 240;
+      function caberResposta() {
+        var tamanho = baseResposta;
+        resposta.style.fontSize = tamanho + 'px';
+        var largura = maisLargo();
+        while (largura > larguraUtil && tamanho > 72) {
+          tamanho -= 2;
+          resposta.style.fontSize = tamanho + 'px';
+          largura = maisLargo();
+        }
+        resposta.style.width = Math.ceil(largura) + 'px';
+        resposta.textContent = final;
+      }
+      SE.caber(pergunta, larguraUtil, 0, cheia ? 72 : 48);
+      caberResposta();
+      if (document.fonts && document.fonts.load) {
+        var csR = getComputedStyle(resposta);
+        document.fonts.load(csR.fontWeight + ' ' + baseResposta + 'px ' + csR.fontFamily, final || 'A').then(caberResposta, function () {});
+      }
+      // Tela cheia: amplia até o conteúdo ocupar a área (centrado); num card, só reduz.
+      var ajustar = SE.encaixar(pos, esc, z, cheia ? { ampliar: 1.4, preencher: 0.8 } : null);
+      // Tela cheia: abre o espaço entre os itens até a cena ocupar a área (SE.ocupar).
+      function abrirGap(el, k) {
+        return function (px) {
+          el.style.gap = '';
+          var base = parseFloat(getComputedStyle(el).rowGap) || 0;
+          if (px > 0) el.style.gap = Math.round(base + px / Math.max(1, k)) + 'px';
+        };
+      }
+      if (cheia) SE.ocupar(esc, z, { ampliar: 1.4, fracao: 0.76, ajustar: ajustar, aplicar: abrirGap(card, v.detalhe ? 2 : 1) });
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var transicao = SE.segundos('--duracao-transicao', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var suave = SE.token('--cor-texto-suave', '#C9CCD6');
+      var fimSaida = dur - Q;
+
+      var tl = gsap.timeline({ paused: true });
+      if (cheia) {
+        tl.set(fundo, { opacity: 1 }, 0);
+        tl.fromTo(fundo, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: Math.max(4 * Q, transicao), ease: ePadrao, immediateRender: false }, 0);
+      }
+      // A pergunta entra seca (pico) e assenta.
+      tl.set(card, { opacity: 1 }, tPergunta);
+      if (!cheia) tl.fromTo(card, { y: 50, scale: 0.94 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, tPergunta);
+      // Antes da resposta, a pergunta sozinha ocupa o card: cresce até a largura útil (ou a altura do
+      // card inteiro) e fica centrada nele; quando a resposta entra, ela sobe e encolhe para o topo.
+      // (Funções: o GSAP lê na primeira vez que a tween roda, com as fontes já carregadas.)
+      var blocoResposta = document.getElementById(ID + '-bloco-resposta');
+      function medidas() {
+        var h = pergunta.offsetHeight || 1;
+        var w = pergunta.offsetWidth || 1;
+        var htot = blocoResposta.offsetTop + blocoResposta.offsetHeight - pergunta.offsetTop;
+        return { h: h, w: w, htot: htot };
+      }
+      var escSozinha = function () {
+        var x = medidas();
+        return Math.max(1, Math.min(2.4, larguraUtil / x.w, (x.htot * 0.8) / x.h));
+      };
+      // Origem da escala no pé da pergunta: centro da caixa escalada no meio da altura do conteúdo.
+      var desloc = function () {
+        // Tela cheia: a pergunta já fica no lugar dela, no alto, e a linha da resposta (apagada) embaixo:
+        // a área inteira ocupada desde o começo, com a resposta em branco esperando.
+        if (cheia) return 0;
+        var x = medidas();
+        return Math.round(x.htot / 2 - x.h + (x.h * escSozinha()) / 2);
+      };
+      tl.fromTo(pergunta, { y: function () { return desloc() + 30; }, scale: escSozinha }, { y: desloc, scale: escSozinha, duration: entrada, ease: eEntrada, immediateRender: false }, tPergunta);
+      SE.entrarDesfocado(tl, pergunta, tPergunta, entrada, eEntrada);
+      // A resposta: a pergunta sobe, encolhe e apaga, o detalhe aparece e a resposta bate (pico).
+      // A pergunta começa a subir 3 quadros antes, para a resposta não bater em cima dela.
+      var tSobe = Math.max(tPergunta + entrada * 0.5, tResposta - 3 * Q);
+      tl.fromTo(pergunta, { y: desloc, scale: escSozinha }, { y: 0, scale: cheia ? 0.85 : 0.62, color: suave, duration: enfase + (tResposta - tSobe), ease: eEntrada, immediateRender: false }, tSobe);
+      tl.set(resposta, { opacity: 1 }, tResposta);
+      // O detalhe entra quando a pergunta já subiu (não passa por cima dela).
+      var tDetalhe = noQuadro(tResposta + Math.max(2 * Q, enfase * 0.6));
+      tl.set(detalhe, { opacity: 1 }, tDetalhe);
+      tl.fromTo(resposta, { scale: 1.18, y: 20 }, { scale: 1, y: 0, duration: enfase, ease: eEnfase, immediateRender: false }, tResposta);
+      tl.fromTo(detalhe, { y: 16 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, tDetalhe);
+      if (cheia) {
+        // Tela cheia: a linha da resposta já está no lugar com a pergunta, apagada (a resposta em
+        // branco, esperando); quando a resposta bate, ela acende.
+        tl.set(traco, { opacity: 0.3 }, tPergunta);
+        tl.to(traco, { opacity: 1, duration: Math.max(4 * Q, entrada), ease: ePadrao }, tResposta + 2 * Q);
+      } else {
+        tl.set(traco, { opacity: 1 }, tResposta + 2 * Q);
+        tl.fromTo(traco, { scaleX: 0 }, { scaleX: 1, duration: Math.max(4 * Q, entrada), ease: ePadrao, immediateRender: false }, tResposta + 2 * Q);
+      }
+      if (textos.length > 1) {
+        for (var k = 0; k < textos.length; k++) tl.set(resposta, { textContent: textos[k] }, tResposta + k * Q);
+      }
+      if (!cheia) {
+        var inicioSaida = Math.max(tResposta + enfase + 0.3, fimSaida - saida - Q);
+        tl.fromTo(card, { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

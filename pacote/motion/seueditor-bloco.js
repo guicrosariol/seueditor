@@ -22,7 +22,10 @@
  *   entrarDesfocado(tl, alvos, t, duracao, ease)
  *                                    com desfoque > 0, os alvos entram desfocados e ficam nítidos em `duracao` (V02)
  *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
- *   encaixar(pos, esc, z)            põe a interface na zona e reduz a escala até caber (V08)
+ *   encaixar(pos, esc, z, opcoes)    põe a interface na zona e reduz a escala até caber (V08);
+ *                                    { ampliar, preencher }: a cena em tela cheia também amplia (V10)
+ *   cenaCheia(raiz, inicio)          prepara a cena sob medida em tela cheia e devolve a área dela (V10)
+ *   ocupar(esc, z, opcoes)           abre espaço vertical até a cena em tela cheia ocupar a área (V10)
  *   digitacao(el, texto)             texto digitado caractere a caractere, com cursor (V08)
  *   icone(nome), icones              ícones genéricos de linha (SVG 24×24, sem marcas) (V08)
  *   pessoa(instancia)                recortes da pessoa montados para a instância ([data-seueditor-pessoa], T15)
@@ -242,6 +245,13 @@
     switch (nome) {
       case 'tela-cheia':
         return { x: 0, y: 0, w: LARGURA, h: ALTURA };
+      case 'cena-tela-cheia': {
+        // V10: área da cena sob medida em tela cheia. Do topo da safe area até a faixa da legenda,
+        // que fica no pé da safe area, encaixada logo abaixo (motion/cenas/LEIAME.md).
+        var faixa = numero('--legenda-max-linhas', 2) * numero('--legenda-tamanho', 84) * 1.25 + 2 * numero('--espaco-sm', 16);
+        var fimCena = base - faixa - numero('--espaco-md', 32);
+        return { x: esq, y: topo, w: largura, h: Math.max(terco, fimCena - topo) };
+      }
       case 'terco-superior':
         return { x: esq, y: topo, w: largura, h: terco };
       case 'centro':
@@ -310,6 +320,54 @@
     tl.fromTo(alvos, { filter: 'blur(' + px + 'px)' }, { filter: 'blur(0px)', duration: duracao, ease: ease, immediateRender: false }, t);
   }
 
+  // ------------------------------------------------------------ cenas sob medida (V10)
+
+  // Prepara uma cena em tela cheia (motion/cenas/LEIAME.md): marca a classe `cheia` numa filha
+  // (o HyperFrames não aplica #id.classe na raiz), a caixa de QA da tela cheia e um fio curto no pé
+  // da área, que separa a cena da faixa da legenda (a legenda fica logo abaixo, como parte do quadro).
+  // Devolve a área da cena (zona `cena-tela-cheia`).
+  function cenaCheia(raiz, inicio) {
+    var id = raiz.id;
+    var pos = document.getElementById(id + '-posicao');
+    if (pos) pos.classList.add('cheia');
+    raiz.setAttribute('data-qa-caixa', 'tela-cheia');
+    var z = zona('cena-tela-cheia', inicio);
+    var fundo = document.getElementById(id + '-fundo');
+    if (fundo && !document.getElementById(id + '-fio')) {
+      var fio = document.createElement('div');
+      fio.id = id + '-fio';
+      var larg = 120;
+      var esp = numero('--espaco-md', 32);
+      fio.style.cssText =
+        'position:absolute;height:6px;border-radius:6px;width:' + larg + 'px;left:' + Math.round(z.x + z.w / 2 - larg / 2) +
+        'px;top:' + Math.round(z.y + z.h + esp / 2 - 3) + 'px;background:' + token('--cor-acento', '#FFE14D') + ';';
+      fundo.appendChild(fio);
+    }
+    return z;
+  }
+
+  // Cena em tela cheia: abre o espaço vertical da composição até o conteúdo, já na escala final,
+  // cobrir `fracao` da altura da área (a largura costuma limitar a escala: o texto não cresce mais).
+  // `aplicar(px)` distribui os px a mais (nos espaços entre os itens; 0 = desfaz); `ajustar` é a
+  // função devolvida pelo SE.encaixar. Refaz quando as fontes carregam.
+  function ocupar(esc, z, opcoes) {
+    var fr = opcoes.fracao || 0.64;
+    var amp = opcoes.ampliar > 1 ? opcoes.ampliar : 1;
+    function refazer() {
+      opcoes.aplicar(0);
+      var w = esc.offsetWidth, h = esc.offsetHeight;
+      if (w && h) {
+        var sw = Math.min(amp, z.w / w);
+        var alvo = Math.min(z.h, (fr * z.h) / sw);
+        if (h < alvo) opcoes.aplicar(alvo - h);
+      }
+      if (opcoes.ajustar) opcoes.ajustar();
+    }
+    refazer();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refazer, function () {});
+    return refazer;
+  }
+
   // ------------------------------------------------------------ interfaces recriadas (V08)
 
   // Encaixa uma interface na zona: `pos` vira o retângulo da zona (flex, centrado) e `esc`, o
@@ -317,7 +375,11 @@
   // é diagramada no tamanho natural (fontes e paddings do estilo) e só a escala muda com a zona:
   // a área livre de um layout (V05) é mais baixa que os terços. Refaz quando as fontes carregam
   // (a altura depende delas). Devolve a função de ajuste (para chamar depois de um SE.caber).
-  function encaixar(pos, esc, z) {
+  function encaixar(pos, esc, z, opcoes) {
+    // opcoes.ampliar (V10, cena em tela cheia): escala máxima acima de 1, para a cena ocupar a área;
+    // opcoes.preencher: fração de z.h que o conteúdo pode ocupar (padrão 1).
+    var amp = opcoes && opcoes.ampliar > 1 ? opcoes.ampliar : 1;
+    var fr = opcoes && opcoes.preencher > 0 ? Math.min(1, opcoes.preencher) : 1;
     pos.style.left = z.x + 'px';
     pos.style.top = z.y + 'px';
     pos.style.width = z.w + 'px';
@@ -325,7 +387,7 @@
     function ajustar() {
       var w = esc.offsetWidth;
       var h = esc.offsetHeight;
-      var s = w && h ? Math.min(1, z.w / w, z.h / h) : 1;
+      var s = w && h ? Math.min(amp, z.w / w, (z.h * fr) / h) : 1;
       gsap.set(esc, { scale: s, transformOrigin: '50% 50%' });
       esc.setAttribute('data-escala', s.toFixed(3));
     }
@@ -785,6 +847,8 @@
     entrarDesfocado: entrarDesfocado,
     camera: camera,
     encaixar: encaixar,
+    cenaCheia: cenaCheia,
+    ocupar: ocupar,
     digitacao: digitacao,
     icone: icone,
     icones: Object.keys(ICONES),

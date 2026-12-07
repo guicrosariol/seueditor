@@ -136,7 +136,10 @@ Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada u
 
 - `references/direcao-editorial.md`: tipos de momento, ritmo, hierarquia visual, qual bloco para cada momento, exemplos, layouts do vídeo e looks de cor (quando usar cada um pela fala);
 - `references/composicao-hibrida.md`: quando usar o bloco como está (nível 1), adaptar (nível 2) ou criar uma cena (nível 3);
+- `references/cena-sob-medida.md`: a cena de nível 3 que ilustra exatamente uma frase (padrões, `cena criar`, `cena validar`, `cena previa`, limite de custo);
 - `references/sistema-de-estilos.md`: o que vem do estilo, da marca e do aprendizado.
+
+Para cada evento de nível 3, antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
 
 ### 9. Compor, mixar e compor
 
@@ -226,6 +229,9 @@ Todo o resto você decide sozinho, pelas references.
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |
 | `trilha-curta`, `trilha-sem-alinhamento` | Normal com música curta ou sem batida marcada; nada a fazer. |
 | `trilha-alta-na-fala` | Abaixe a trilha (`references/ajustes-e-memoria.md`, "a música tá alta"), sem gravar preferência se o usuário não pediu. |
+| `cena-sem-fala` | Cena de nível 3 sem `fala` ou `nota`: ponha a frase (como se ouve no trecho) e o motivo no evento. |
+| `cena-reprovada` | O `cena validar` achou falhas: corrija cada item (`detalhes.relatorio.itens`) e valide de novo (`references/cena-sob-medida.md`). |
+| `ancora-nao-ouvida` | Uma âncora da cena não está na fala do trecho: use a palavra como está na transcrição. |
 | `qa-reprovado` | Passo 10. |
 | `composicao-desatualizada` | Componha de novo antes de renderizar ou de rodar o QA. |
 | `versao-existente` | Use a próxima versão da `dica` (ou rode `renderizar` sem `--versao`). |

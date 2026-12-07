@@ -18,6 +18,7 @@ import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
 import type { NomeLayout, TrechoLayoutPlano, TrechoLayoutResolvido } from './layout.ts';
 import { FLASH_MAX_S, type TrechoLookPlano, type TrechoLookResolvido } from './looks.ts';
 import { DURACAO_MIN_COLAGEM, ehModoColagem, ITENS_COLAGEM, lerRegiao, ROTULO_MAX, type ModoColagem } from './colagem.ts';
+import { chavesComparaveis, palavrasSignificativas } from './legenda.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -43,6 +44,8 @@ export type EventoPlano = {
   nivel: Nivel;
   cena?: string;
   camada?: 'sobreposto' | 'tela_cheia';
+  /** Nível 3 (V10): o padrão de cena de onde a cena saiu (`seueditor cena criar`). */
+  padrao?: string;
   parametros: Record<string, unknown>;
   zona: ZonaPlano | null;
   nota?: string;
@@ -199,7 +202,46 @@ export type ContextoValidacao = {
   /** Duração da edição (timeline.duracaoS). */
   duracaoS: number;
   pastaProjeto: string;
+  /**
+   * Palavras da fala no tempo editado (`timeline.transcricao.palavras`). Com elas, a `fala` de
+   * uma cena de nível 3 é conferida contra o que se ouve no intervalo do evento (V10).
+   */
+  palavras?: readonly PalavraFalada[];
 };
+
+export type PalavraFalada = { texto: string; inicio: number; fim: number };
+
+/** V10: a fala de uma cena tem de estar no intervalo do evento (com esta folga dos dois lados). */
+export const FOLGA_FALA_S = 0.6;
+/** V10: fração mínima das palavras significativas da `fala` que se ouvem no intervalo do evento. */
+export const FALA_MIN_FRACAO = 0.6;
+
+export type ConferenciaFala = {
+  /** Fração das palavras significativas da `fala` ouvidas no intervalo (1 sem palavras significativas). */
+  fracao: number;
+  significativas: string[];
+  faltando: string[];
+  /** O que se ouve no intervalo (com a folga), para a mensagem. */
+  ouvido: string;
+};
+
+/**
+ * V10, regra do dono: a cena ilustra EXATAMENTE a frase em que entra. Confere se as palavras
+ * significativas da `fala` (3 letras ou mais, ou números; números pelo valor) se ouvem entre
+ * `inicio − FOLGA_FALA_S` e `fim + FOLGA_FALA_S`.
+ */
+export function conferirFala(fala: string, palavras: readonly PalavraFalada[], inicio: number, fim: number): ConferenciaFala {
+  const janela = palavras.filter((p) => p.fim > inicio - FOLGA_FALA_S && p.inicio < fim + FOLGA_FALA_S);
+  const ouvidas = new Set(chavesComparaveis(janela.map((p) => p.texto)));
+  const significativas = palavrasSignificativas(fala);
+  const faltando = significativas.filter((k) => !ouvidas.has(k));
+  return {
+    fracao: significativas.length ? (significativas.length - faltando.length) / significativas.length : 1,
+    significativas,
+    faltando,
+    ouvido: janela.map((p) => p.texto).join(' '),
+  };
+}
 
 export type ResultadoValidacao = { problemas: Problema[]; avisos: Mensagem[]; plano: PlanoResolvido | null };
 
@@ -238,6 +280,20 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     let origemHtml = '';
     if (ev.nivel === 3) {
       if (ev.bloco !== null) add(`${c}.bloco`, 'valor', `\`${c}\` é de nível 3 (cena sob medida): use "bloco": null e "cena": "cenas/<arquivo>.html".`);
+      // V10: a cena ilustra exatamente a frase em que entra; sem a frase e o motivo, não entra.
+      if (!ev.fala?.trim()) {
+        add(`${c}.fala`, 'obrigatorio', `\`${c}\` (${ev.id}) é uma cena sob medida e precisa de "fala": a frase que ela ilustra, como está na transcrição.`);
+      } else if (ctx.palavras) {
+        const f = conferirFala(ev.fala, ctx.palavras, ev.inicio, ev.fim);
+        if (f.fracao < FALA_MIN_FRACAO) {
+          add(
+            `${c}.fala`,
+            'valor',
+            `\`${c}\` (${ev.id}): a fala "${ev.fala}" não é a que se ouve de ${seg(ev.inicio)} a ${seg(ev.fim)} ("${f.ouvido}"); faltam ${f.faltando.join(', ')}. Ajuste o intervalo ou a fala.`,
+          );
+        }
+      }
+      if (!ev.nota?.trim()) add(`${c}.nota`, 'obrigatorio', `\`${c}\` (${ev.id}) é uma cena sob medida e precisa de "nota": por que esta cena ilustra esta frase.`);
       if (!ev.cena) {
         add(`${c}.cena`, 'obrigatorio', `\`${c}\` é de nível 3 e precisa de "cena" (HTML no projeto, ex.: cenas/selo.html).`);
       } else {

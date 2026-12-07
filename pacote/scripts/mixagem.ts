@@ -788,7 +788,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
   const arqDecupagem = join(pasta, ARQUIVO_DECUPAGEM);
   let plano: PlanoResolvido | null = null;
   if (existsSync(arqDecupagem)) {
-    const v = validarDecupagem(lerJsonDecupagem(arqDecupagem), { catalogo: lerCatalogoMotion(), duracaoS: tl.duracaoS, pastaProjeto: pasta });
+    const v = validarDecupagem(lerJsonDecupagem(arqDecupagem), { catalogo: lerCatalogoMotion(), duracaoS: tl.duracaoS, pastaProjeto: pasta, palavras: tl.transcricao.palavras });
     if (!v.plano) throw erroDecupagemInvalida(arqDecupagem, v.problemas);
     plano = v.plano;
   } else {

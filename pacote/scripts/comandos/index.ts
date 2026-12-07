@@ -5,6 +5,7 @@ import type { Comando } from '../cli.ts';
 import { aprendizado } from './aprendizado.ts';
 import { autoteste } from './autoteste.ts';
 import { catalogo } from './catalogo.ts';
+import { cena } from './cena.ts';
 import { compor } from './compor.ts';
 import { cortes } from './cortes.ts';
 import { estilo } from './estilo.ts';
@@ -27,4 +28,4 @@ import { transcrever } from './transcrever.ts';
 import { transcricao } from './transcricao.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao, motor, tomadas, receber, normalizar, transcrever, transcricao, cortes, rastrear, conferirGravacao, folha, extras, estilo, perfil, marca, catalogo, musica, compor, mixar, previa, renderizar, qa, aprendizado, autoteste];
+export const comandos: Comando[] = [versao, motor, tomadas, receber, normalizar, transcrever, transcricao, cortes, rastrear, conferirGravacao, folha, extras, estilo, perfil, marca, catalogo, musica, cena, compor, mixar, previa, renderizar, qa, aprendizado, autoteste];

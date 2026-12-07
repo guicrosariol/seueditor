@@ -4,9 +4,13 @@ Para cada momento do plano, decida **de cima para baixo** e pare no primeiro que
 
 1. **Nível 1, bloco do catálogo como está.** Algum bloco faz o que o momento pede só com parâmetros (texto, número, itens, zona)? Use-o. É o caso de 80–90% dos eventos.
 2. **Nível 2, adaptar um bloco.** Um bloco atende 80% e falta um ajuste de layout, de quantidade ou de ritmo que os parâmetros não dão (ex.: uma lista com o número em outra cor, um card com uma segunda linha). Copie e edite.
-3. **Nível 3, cena sob medida.** O momento pede algo único que nenhum bloco aproxima: um gráfico com os números reais da fala, um selo, uma interface simulada, um funil específico. Escreva uma cena nova com o mesmo contrato de um bloco.
+3. **Nível 3, cena sob medida.** A frase tem uma estrutura que nenhum bloco aproxima: números lado a lado, etapas em ordem, antes e hoje, pergunta e resposta, uma parte do rosto. Parta de um padrão de cena (`seueditor cena criar`) e ilustre **exatamente** aquela frase: `references/cena-sob-medida.md`.
 
-Prefira sempre o nível mais baixo: blocos do catálogo já foram aprovados, medidos e têm os SFX certos. No máximo **uma ou duas** cenas de nível 2/3 por vídeo (elas contam como motion pesado no ritmo).
+O nível 3 é de primeira classe (DV4): não há número máximo de cenas por vídeo. Use o nível 1 quando um bloco já diz o mesmo só com parâmetros (foi aprovado, medido e tem os SFX certos); use a cena quando a frase pede. Os limites são outros:
+
+- toda cena de nível 3 leva `fala` (a frase, como se ouve no trecho) e `nota` (o motivo); sem elas, o plano não passa;
+- cenas e blocos de nível 2/3 contam como **motion pesado**: no máximo 8 s seguidos, depois um respiro de ao menos 1 s só com a pessoa e a legenda (`references/direcao-editorial.md`, seção 3);
+- o custo de render das cenas tem limite por cena e por vídeo (o `cena validar` avisa).
 
 ## Nível 1
 
@@ -38,8 +42,12 @@ Para voltar ao bloco original, apague a pasta da cópia e componha, ou volte o e
 ```json
 { "id": "e14-selo", "tipo_momento": "prova_social", "inicio": 51.1, "fim": 53.0,
   "bloco": null, "nivel": 3, "cena": "cenas/selo-editado.html", "camada": "sobreposto", "zona": "terco-superior",
-  "parametros": { "texto": "EDITADO POR IA", "detalhe": "sem abrir o editor" } }
+  "parametros": { "texto": "EDITADO POR IA", "detalhe": "sem abrir o editor" },
+  "fala": "Eu só gravei e a IA editou tudo.",
+  "nota": "A frase é o resultado do vídeo: o selo carimba 'editado por IA' no 'editou'." }
 ```
+
+Na maioria das vezes, comece de um padrão: `seueditor cena criar <p> <evento> --padrao <id>` copia o esqueleto e calcula os instantes pela fala (`references/cena-sob-medida.md`). O exemplo abaixo é o esqueleto mínimo, para quando nenhum padrão serve.
 
 - `cena`: o HTML, relativo à pasta do projeto (`projetos/<p>/cenas/<nome>.html`).
 - `camada`: `sobreposto` (por cima da pessoa) ou `tela_cheia` (cobre o quadro, como um B-roll gráfico, 1,5–4 s).
@@ -101,6 +109,7 @@ Regras (o QA e o lint do HyperFrames cobram):
 
 ### Conferir
 
+0. `seueditor cena validar <p> <evento>` e `seueditor cena previa <p> <evento>`, antes de compor (`references/cena-sob-medida.md`).
 1. `seueditor compor <p>`: o lint do HyperFrames roda no fim; erro de lint é erro na cena.
 2. `seueditor qa <p>` e a folha `problemas.png`: a cena passa pelas mesmas regras de safe area, rosto, colisão e disputa de atenção que um bloco.
 3. Olhe a cena no rascunho (`seueditor previa <p> --rascunho`) ou na folha `transicoes.png` se for `tela_cheia`.

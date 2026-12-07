@@ -268,6 +268,40 @@ function normalizarCaixas(m: MedicaoVisual, q: QuadroMedido, fps: number): (Caix
   });
 }
 
+/**
+ * V10: a legenda não atravessa a entrada nem a saída de uma cena em tela cheia (nem de uma colagem que
+ * cobre a tela): a frase que começa sobre o fundo da cena e termina sobre a pessoa fica solta (a
+ * posição e o fundo mudam no meio dela). Uma frase atravessa a troca quando começa pelo menos 2 quadros
+ * antes e termina pelo menos 2 quadros depois dela.
+ */
+export function analisarLegendaNasTrocas(
+  frases: readonly { id: string; quadroInicio: number; quadroFim: number; linhas?: readonly string[] }[],
+  trocas: readonly { q: number; instancia: string; lado: 'entrada' | 'saida' }[],
+  fps: number,
+): ItemQa[] {
+  const ruins: { frase: string; texto: string; troca: (typeof trocas)[number]; antesS: number; depoisS: number }[] = [];
+  for (const t of trocas) {
+    for (const f of frases) {
+      if (f.quadroInicio <= t.q - 2 && f.quadroFim >= t.q + 2) ruins.push({ frase: f.id, texto: (f.linhas ?? []).join(' '), troca: t, antesS: (t.q - f.quadroInicio) / fps, depoisS: (f.quadroFim - t.q) / fps });
+    }
+  }
+  if (!trocas.length) return [];
+  const p = ruins[0];
+  return [{
+    id: 'legenda-troca-tela-cheia',
+    regra: 'legenda-troca-tela-cheia',
+    categoria: 'visual',
+    estado: ruins.length ? 'falha' : 'ok',
+    camada: 'legenda',
+    ...(p ? { instancia: p.troca.instancia, t: p.troca.q / fps, inicio: (p.troca.q / fps) - p.antesS, fim: (p.troca.q / fps) + p.depoisS } : {}),
+    mensagem: p
+      ? `A legenda atravessa a ${p.troca.lado} da tela cheia ${p.troca.instancia} em ${(p.troca.q / fps).toFixed(2).replace('.', ',')} s: a frase ${p.frase}${p.texto ? ` ("${p.texto}")` : ''} segue ${p.depoisS.toFixed(2).replace('.', ',')} s depois da troca${ruins.length > 1 ? ` (e mais ${ruins.length - 1})` : ''}.`
+      : `Nenhuma frase da legenda atravessa a entrada ou a saída das ${trocas.length / 2} tela(s) cheia(s).`,
+    ...(p ? { dica: 'Componha de novo (`seueditor compor`): o plano da legenda quebra a frase na troca. Se persistir, ajuste o início ou o fim da cena para a pausa da fala.' } : {}),
+    ...(ruins.length ? { medidas: { frases: ruins.map((r) => ({ frase: r.frase, instancia: r.troca.instancia, lado: r.troca.lado, antesS: Number(r.antesS.toFixed(3)), depoisS: Number(r.depoisS.toFixed(3)) })) } } : {}),
+  }];
+}
+
 /** Regras visuais sobre as caixas medidas quadro a quadro no Chrome. */
 export function analisarVisual(e: EntradaVisual): ItemQa[] {
   const L = LIMIARES_QA;
@@ -326,7 +360,8 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
     if (z) {
       const zonas = { olhos: zonaNaTela(z.olhos, q.camera), boca: zonaNaTela(z.boca, q.camera), rosto: zonaNaTela(z.rosto, q.camera) };
       for (const c of caixas) {
-        if (c.papel === 'legenda' || atras.has(c.instancia)) continue;
+        // A marca no rosto (cena V10: o traço e a linha guia) é desenhada sobre o rosto de propósito.
+        if (c.papel === 'legenda' || c.papel === 'marca-rosto' || atras.has(c.instancia)) continue;
         const leg = c.papel === 'legenda-texto';
         for (const alvo of ['olhos', 'boca'] as const) {
           const zz = zonas[alvo];

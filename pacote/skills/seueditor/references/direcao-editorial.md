@@ -26,7 +26,9 @@ Leia a fala inteira e marque os momentos. Nem toda frase precisa de bloco: o nor
 | `enquadramento` | explicação longa, sem nada para destacar | `punch-in-olhos` suave (micro-variação) | 1–4 s |
 | `overlay_ambiente` | momento emotivo ou de atenção no rosto; acabamento de um trecho | `spotlight-rosto`; `barra-progresso` em listas longas; texturas `grao-filme`, `scanlines`, `vinheta` (seção 5.1) | 1,5–3 s (texturas até 60) |
 | `transicao` | troca de assunto/exemplo, com corte | `flash-transicao`, `borrao-movimento`, `glitch-rgb`, `zoom-impacto` ou `rasgo-papel`, **exatamente no quadro do corte** (`juncoes[].t`) | 0,3–1,4 s (cada bloco tem a sua faixa) |
-| `prova_social` / `outro` | algo único da fala | cena de nível 3 (`references/composicao-hibrida.md`) | 1,2–4 s |
+| `prova_social` / `outro` | algo único da fala | cena de nível 3 (`references/cena-sob-medida.md`) | 1,2–4 s |
+
+Cena sob medida (nível 3) em qualquer tipo de momento: quando a frase tem uma estrutura que um bloco só aproxima (números lado a lado, etapas em ordem, antes e hoje, pergunta e resposta, uma parte do rosto), crie a cena daquela frase (`references/cena-sob-medida.md`). Não há número máximo de cenas (DV4); valem o ritmo abaixo e o limite de custo de render do vídeo. Toda cena leva `fala` e `nota`, e nada de look de cor ou troca de layout que a frase não peça.
 | `explicacao` | história, conexão pessoal | **respiro**: só a pessoa e a legenda (nenhum evento) | — |
 | `cta` | "segue", "comenta", "toque em…" | `cta-arroba` (o @ vem do perfil); `comentario-cta` para "comenta a palavra X"; `cursor-clique` para "toque em…", "clica em…" (seção 5.3) | 2–6 s, terminando no fim |
 | `ui_mockup` | a fala descreve uma tela: pedir à IA, receber mensagem, instalar app, editar na linha do tempo, marcar tarefas | interfaces recriadas (seção 5.3) | 1,2–8 s (cada bloco tem a sua faixa) |
@@ -37,7 +39,7 @@ Os números vêm do estilo (`movimento.ritmo`). No Dinâmico / Creator:
 
 - **Gancho antes de 3 s**, sempre (o QA reprova sem ele).
 - **Nada estático por mais de 6 s**: sem corte, bloco, extra nem punch-in por mais de 1,5× o maior `intervalo_corte_s` (4 s) é aviso; acima de 2× (8 s) é falha. Num trecho longo sem corte, ponha um punch-in suave ou uma ênfase no meio.
-- **No máximo 8 s de motion pesado seguido** (`max_motion_seguido_s`; blocos de nível 2/3 e extras contam como pesados). Depois, abra um respiro de ao menos 1 s só com a pessoa e a legenda.
+- **No máximo 8 s de motion pesado seguido** (`max_motion_seguido_s`; blocos de nível 2/3, cenas sob medida e extras contam como pesados). Depois, abra um respiro de ao menos 1 s só com a pessoa e a legenda. Vale também com muitas cenas de nível 3: entre duas cenas que juntas passam de 8 s, o respiro é obrigatório.
 - **Alterne**: bloco → respiro → punch-in → bloco. Dois blocos grandes seguidos sem respiro cansam; o mesmo bloco três vezes seguidas vira template.
 - **Entre no tempo da palavra**: o bloco começa 0,1 s antes da palavra-chave (`inicio` da palavra − 0,1) e termina quando a ideia acaba, dentro da duração recomendada.
 - **Virada pede quebra**: punch-in seco no corte, flash ou ênfase curta, e o `mixar` já faz um mini-silêncio de 200 ms na trilha antes de eventos `virada` e `transicao`.
@@ -190,7 +192,7 @@ O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está e
 
 Campos do plano: `legenda` (`ativa`; opcional `linha_base_pct`, seção 4), `trilha` (opcional, seção 8), `layout` (opcional, seção 9), `eventos`, `extras`.
 
-Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; opcionais `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`), `legenda` (`auto`, `manter` ou `ocultar`: a legenda enquanto o evento está na tela; seção 4), `cena` e `camada` (nível 3). Extras: `references/extras.md`.
+Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`; **obrigatórias no nível 3**), `legenda` (`auto`, `manter` ou `ocultar`: a legenda enquanto o evento está na tela; seção 4), `cena`, `camada` e `padrao` (nível 3; `references/cena-sob-medida.md`). Extras: `references/extras.md`.
 
 ## 7. Como calcular os tempos
 

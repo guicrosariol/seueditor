@@ -1,0 +1,376 @@
+<!--
+  Padrão de cena (V10): linha do tempo. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando a frase passa por momentos no tempo: "antes… hoje…", "em 2019… em 2024…", "no começo… depois… agora".
+  De 2 a 4 paradas; cada uma tem um rótulo curto (`datas`: ANTES, HOJE, 2019) e o que aconteceu (`eventos`).
+  Cada parada aparece seca no seu instante (`marcas`, em segundos desde o começo da cena; o
+  `seueditor cena criar` tira das `ancoras` da fala) e a linha cresce até ela; a anterior fica apagada.
+  Em `zona: tela-cheia` (camada tela_cheia) a linha é vertical, sobre o fundo do estilo, e corta seca no fim:
+  as paradas ocupam a altura toda da área desde o começo (as que ainda não chegaram ficam apagadas, no
+  lugar delas) e os rótulos crescem até a largura da coluna (todos no mesmo tamanho);
+  numa zona baixa (terço) a linha é horizontal, num card, e sai como os blocos.
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: as marcas.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      --_data: 64px;
+      --_texto: 38px;
+      --_ponto: 30px;
+      --_linha: 6px;
+      --_gap: var(--espaco-md, 32px);
+    }
+    /* Tela cheia: tipografia de display (escala do gancho-cinetico), composição centrada na área. */
+    #__BLOCO__ .cheia {
+      --_data: calc(var(--tamanho-gancho, 150px) * 1.7);
+      --_texto: max(64px, calc(var(--tamanho-corpo, 46px) * 1.5));
+      --_ponto: 56px;
+      --_linha: 10px;
+      --_gap: var(--espaco-xl, 80px);
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background:
+        radial-gradient(110% 60% at 88% 4%, color-mix(in srgb, var(--cor-acento, #FFE14D) 16%, transparent), transparent 62%),
+        var(--cor-superficie, #1A1A24);
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .painel {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-md, 32px);
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .cheia .painel {
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+      gap: var(--espaco-lg, 56px);
+    }
+    #__BLOCO__ .cheia .titulo {
+      font-size: calc(var(--tamanho-rotulo, 36px) * 1.5);
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(36px, var(--tamanho-rotulo, 36px));
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .trilho {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--_gap);
+    }
+    #__BLOCO__ .horizontal .trilho {
+      flex-direction: row;
+    }
+    #__BLOCO__ .parada {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-xs, 8px);
+      padding-left: calc(var(--_ponto) + var(--espaco-md, 32px));
+    }
+    #__BLOCO__ .horizontal .parada {
+      flex: 1 1 0;
+      min-width: 0;
+      align-items: center;
+      text-align: center;
+      padding-left: 0;
+      padding-top: calc(var(--_data) * 1.05 + var(--_ponto) + var(--espaco-sm, 16px));
+    }
+    #__BLOCO__ .seg {
+      position: absolute;
+      left: calc(var(--_ponto) / 2 - var(--_linha) / 2);
+      top: calc(var(--_data) * 0.55);
+      width: var(--_linha);
+      height: calc(100% + var(--_gap));
+      border-radius: var(--_linha);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 16%, transparent);
+    }
+    #__BLOCO__ .seg .cheio {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--_linha);
+      background: var(--cor-acento, #FFE14D);
+      transform-origin: 50% 0%;
+    }
+    #__BLOCO__ .horizontal .seg {
+      left: 50%;
+      top: calc(var(--_data) * 1.05 + var(--_ponto) / 2 - var(--_linha) / 2);
+      width: calc(100% + var(--_gap));
+      height: var(--_linha);
+    }
+    #__BLOCO__ .horizontal .seg .cheio {
+      transform-origin: 0% 50%;
+    }
+    #__BLOCO__ .ponto {
+      position: absolute;
+      left: 0;
+      top: calc(var(--_data) * 0.55 - var(--_ponto) / 2);
+      box-sizing: border-box;
+      width: var(--_ponto);
+      height: var(--_ponto);
+      border-radius: 50%;
+      border: calc(var(--_linha) * 0.9) solid var(--cor-acento, #FFE14D);
+      background: var(--cor-superficie, #1A1A24);
+      opacity: 0;
+    }
+    #__BLOCO__ .horizontal .ponto {
+      left: calc(50% - var(--_ponto) / 2);
+      top: calc(var(--_data) * 1.05);
+    }
+    #__BLOCO__ .horizontal .data {
+      align-self: center;
+    }
+    #__BLOCO__ .data {
+      align-self: flex-start;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--_data);
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .horizontal .data {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--_texto);
+      line-height: 1.15;
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-linha-do-tempo"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.6,"min":1.6,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"terco-superior"},
+      {"id":"titulo","type":"string","label":"Título (opcional)","default":"","maxLength":28},
+      {"id":"datas","type":"string","label":"Rótulos das paradas (um por linha: ANTES, HOJE, 2019)","default":"ANTES\nHOJE","maxLength":12,"maxItems":4,"minItems":2},
+      {"id":"eventos","type":"string","label":"O que aconteceu em cada parada (um por linha)","default":"Era caro e lento\nA IA faz","maxLength":34,"maxItems":4},
+      {"id":"marcas","type":"string","label":"Instante de cada parada (s desde o começo da cena, um por linha)","default":""}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-esc">
+        <div id="__BLOCO__-painel" class="painel" data-qa-caixa="card">
+          <div id="__BLOCO__-titulo" class="titulo"></div>
+          <div id="__BLOCO__-trilho" class="trilho"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.6, Number(v.duracao_s) || 3.6);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var cheia = v.zona === 'tela-cheia';
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+
+      // Instantes: `marcas` (s desde o começo da cena), ou distribuídos entre `de` e `ate`.
+      function marcas(n, de, ate) {
+        var m = SE.lista(v.marcas).map(Number);
+        var out = [];
+        var ant = 0;
+        for (var i = 0; i < n; i++) {
+          var t = isFinite(m[i]) ? m[i] : de + (n > 1 ? ((ate - de) * i) / (n - 1) : 0);
+          t = noQuadro(Math.max(ant, Math.min(dur - 0.4, Math.max(0, t))));
+          out.push(t);
+          ant = t;
+        }
+        return out;
+      }
+
+      var datas = SE.lista(v.datas).slice(0, 4);
+      var eventos = SE.lista(v.eventos);
+      var n = Math.max(1, datas.length);
+      // Área: a zona, ou (tela cheia) a área da cena, com a legenda encaixada logo abaixo.
+      var z = cheia ? SE.cenaCheia(raiz, inicio) : SE.zona(v.zona, inicio) || SE.zona('terco-superior', inicio);
+      var vertical = cheia || z.h >= 600;
+
+      var fundo = document.getElementById(ID + '-fundo');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-esc');
+      var painel = document.getElementById(ID + '-painel');
+      var titulo = document.getElementById(ID + '-titulo');
+      var trilho = document.getElementById(ID + '-trilho');
+      if (!vertical) esc.classList.add('horizontal');
+      if (!cheia) painel.setAttribute('data-qa-card', '');
+      titulo.textContent = v.titulo || '';
+      if (!v.titulo) titulo.style.display = 'none';
+      if (cheia) painel.style.maxWidth = z.w + 'px';
+      else painel.style.width = z.w + 'px';
+
+      var paradas = datas.map(function (d, i) {
+        var p = document.createElement('div');
+        p.className = 'parada';
+        p.id = ID + '-parada' + i;
+        var seg = null;
+        if (i < n - 1) {
+          seg = document.createElement('div');
+          seg.className = 'seg';
+          var cheio = document.createElement('div');
+          cheio.className = 'cheio';
+          cheio.id = ID + '-cheio' + i;
+          seg.appendChild(cheio);
+          p.appendChild(seg);
+        }
+        var ponto = document.createElement('div');
+        ponto.className = 'ponto';
+        ponto.id = ID + '-ponto' + i;
+        var data = document.createElement('div');
+        data.className = 'data';
+        data.id = ID + '-data' + i;
+        data.textContent = d;
+        var texto = document.createElement('div');
+        texto.className = 'texto';
+        texto.id = ID + '-texto' + i;
+        texto.textContent = eventos[i] || '';
+        p.appendChild(ponto);
+        p.appendChild(data);
+        p.appendChild(texto);
+        trilho.appendChild(p);
+        return { p: p, cheio: seg ? seg.firstChild : null, ponto: ponto, data: data, texto: texto };
+      });
+
+      // Cabe: os rótulos e os textos encolhem juntos; a escala do conjunto fecha na zona.
+      var larguraTexto = cheia ? z.w - 56 - 32 - 8 : vertical ? z.w - 2 * 56 - 80 : (z.w - 2 * 56) / n - 16;
+      paradas.forEach(function (x) {
+        x.texto.style.maxWidth = larguraTexto + 'px';
+        if (!cheia) SE.caber(x.data, larguraTexto, 0, 40);
+      });
+      // Tela cheia: os rótulos crescem até a largura da coluna, todos no mesmo tamanho (o do mais largo).
+      function igualar() {
+        var base = 0, fator = 1;
+        paradas.forEach(function (x) { x.data.style.fontSize = ''; });
+        paradas.forEach(function (x) {
+          base = parseFloat(getComputedStyle(x.data).fontSize) || 120;
+          var w = x.data.scrollWidth;
+          if (w > 0) fator = Math.min(fator, larguraTexto / w);
+        });
+        var px = Math.max(96, Math.floor(base * fator));
+        paradas.forEach(function (x) { x.data.style.fontSize = px + 'px'; });
+      }
+      if (cheia) {
+        igualar();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(igualar, function () {});
+      }
+      // Tela cheia: amplia até o conteúdo ocupar a área (centrado); num card, só reduz.
+      var ajustar = SE.encaixar(pos, esc, z, cheia ? { ampliar: 1.6, preencher: 0.8 } : null);
+      // Tela cheia: abre o espaço entre as paradas (a linha acompanha: --_gap) até ocupar a área.
+      if (cheia) {
+        SE.ocupar(esc, z, {
+          ampliar: 1.6,
+          fracao: 0.8,
+          ajustar: ajustar,
+          aplicar: function (px) {
+            painel.style.removeProperty('--_gap');
+            var base = parseFloat(getComputedStyle(trilho).rowGap) || 0;
+            if (px > 0) painel.style.setProperty('--_gap', Math.round(base + px / Math.max(1, n - 1)) + 'px');
+          },
+        });
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var transicao = SE.segundos('--duracao-transicao', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var acento = SE.token('--cor-acento', '#FFE14D');
+
+      var t0 = cheia ? noQuadro(Math.min(0.2, transicao)) : 0;
+      var M = marcas(n, t0 + 0.1, Math.max(t0 + 0.1, dur * 0.6));
+      var fimSaida = dur - Q;
+
+      var tl = gsap.timeline({ paused: true });
+      if (cheia) {
+        // O fundo do estilo sobe e cobre o quadro (corte seco no fim: a pessoa volta).
+        tl.set(fundo, { opacity: 1 }, 0);
+        tl.fromTo(fundo, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: Math.max(4 * Q, transicao), ease: ePadrao, immediateRender: false }, 0);
+      }
+      tl.set(painel, { opacity: 1 }, 0);
+      if (!cheia) tl.fromTo(painel, { y: 50, scale: 0.95 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      if (v.titulo) {
+        tl.fromTo(titulo, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+      }
+      paradas.forEach(function (x, i) {
+        var t = M[i];
+        // A linha chega na parada no instante dela.
+        if (i > 0 && paradas[i - 1].cheio) {
+          var c = paradas[i - 1].cheio;
+          var de = Math.max(M[i - 1] + Q, t - 0.35);
+          tl.fromTo(c, vertical ? { scaleY: 0 } : { scaleX: 0 }, vertical ? { scaleY: 1, duration: Math.max(Q, t - de), ease: ePadrao, immediateRender: false } : { scaleX: 1, duration: Math.max(Q, t - de), ease: ePadrao, immediateRender: false }, de);
+        }
+        tl.set([x.ponto, x.data, x.texto], { opacity: 1 }, t);
+        tl.set(x.ponto, { backgroundColor: acento }, t);
+        tl.fromTo(x.ponto, { scale: 1.8 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t);
+        tl.fromTo([x.data, x.texto], vertical ? { x: -40 } : { y: 24 }, vertical ? { x: 0, duration: entrada, ease: eEntrada, immediateRender: false } : { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+        SE.entrarDesfocado(tl, [x.data, x.texto], t, entrada, eEntrada);
+        if (i > 0) {
+          var a = paradas[i - 1];
+          tl.to([a.data, a.texto], { opacity: 0.45, duration: entrada, ease: eEntrada }, t);
+        }
+      });
+      // Tela cheia: as paradas que ainda não chegaram já estão no lugar, apagadas (o espaço é delas).
+      if (cheia) {
+        paradas.forEach(function (x, i) {
+          if (M[i] <= t0 + Q) return;
+          tl.set([x.data, x.texto], { opacity: 0.16 }, t0);
+          tl.set(x.ponto, { opacity: 0.4 }, t0);
+        });
+      }
+      // As linhas que ainda não cresceram começam vazias.
+      paradas.forEach(function (x) { if (x.cheio) tl.set(x.cheio, vertical ? { scaleY: 0 } : { scaleX: 0 }, 0); });
+      if (!cheia) {
+        var inicioSaida = Math.max(M[n - 1] + enfase, fimSaida - saida - Q);
+        tl.fromTo(painel, { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

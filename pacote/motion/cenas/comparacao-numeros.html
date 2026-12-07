@@ -1,0 +1,335 @@
+<!--
+  Padrão de cena (V10): comparação de números. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando a frase põe 2 ou 3 números lado a lado: "o aluguel é 4 mil, a parcela é 6 mil",
+  "eu levava 180 minutos, agora levo 12", "R$ 1,1 milhão aqui contra R$ 1,6 milhão no bairro ao lado".
+  Uma barra por número, com o comprimento proporcional ao valor: cada barra cresce no seu instante
+  (`marcas`, em segundos desde o começo da cena; o `seueditor cena criar` tira das `ancoras` da fala)
+  enquanto o número conta até o valor. A barra do `destaque` (1, 2 ou 3; padrão: a última) fica na cor
+  de acento; as outras, na cor de texto suave. Valores no formato brasileiro na tela (1.100.000; 2,5).
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: as marcas.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      /* Legível no celular: rótulos com pelo menos 36 px no card (o validar reprova abaixo de 30 px na tela). */
+      --_rotulo: max(36px, var(--tamanho-rotulo, 36px));
+      --_valor: 80px;
+      --_barra: 40px;
+    }
+    /* Tela cheia: o rótulo em cima e o valor na escala do gancho, ocupando a área. */
+    #__BLOCO__ .cheia {
+      --_rotulo: calc(var(--tamanho-rotulo, 36px) * 1.4);
+      --_valor: calc(var(--tamanho-gancho, 150px) * 1.2);
+      --_barra: 72px;
+    }
+    #__BLOCO__ .linhas {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    #__BLOCO__ .cheia .linhas {
+      gap: 88px;
+    }
+    #__BLOCO__ .cheia .cabeca {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background:
+        radial-gradient(100% 50% at 100% 100%, color-mix(in srgb, var(--cor-acento, #FFE14D) 14%, transparent), transparent 62%),
+        var(--cor-superficie, #1A1A24);
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .painel {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-md, 32px);
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .cheia .painel {
+      background: transparent;
+      box-shadow: none;
+      padding: 0 var(--espaco-sm, 16px);
+      gap: var(--espaco-xl, 80px);
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(36px, var(--tamanho-rotulo, 36px));
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .linha {
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-xs, 8px);
+      opacity: 0;
+    }
+    #__BLOCO__ .cabeca {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--espaco-md, 32px);
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--_rotulo);
+      line-height: 1.15;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .valor {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--_valor);
+      line-height: 1;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #__BLOCO__ .linha.destaque .valor {
+      color: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .trilho {
+      position: relative;
+      height: var(--_barra);
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 10%, transparent);
+      overflow: hidden;
+    }
+    #__BLOCO__ .barra {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-texto-suave, #C9CCD6);
+      transform-origin: 0% 50%;
+    }
+    #__BLOCO__ .linha.destaque .barra {
+      background: var(--cor-acento, #FFE14D);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-comparacao-numeros"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.6,"min":1.6,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"terco-superior"},
+      {"id":"titulo","type":"string","label":"Título (opcional)","default":"","maxLength":30},
+      {"id":"rotulos","type":"string","label":"Rótulo de cada número (um por linha)","default":"Antes\nCom a IA","maxLength":20,"maxItems":3,"minItems":2},
+      {"id":"valores","type":"string","label":"Valores (números, um por linha; 1100000 ou 2.5)","default":"180\n12","maxItems":3,"minItems":2},
+      {"id":"prefixo","type":"string","label":"Prefixo dos valores (ex.: R$)","default":"","maxLength":4},
+      {"id":"sufixo","type":"string","label":"Sufixo dos valores (ex.: min, %, mil)","default":" min","maxLength":6},
+      {"id":"casas_decimais","type":"number","label":"Casas decimais","default":0,"min":0,"max":2},
+      {"id":"destaque","type":"number","label":"Número em destaque (1 a 3; 0 = o último)","default":0,"min":0,"max":3},
+      {"id":"marcas","type":"string","label":"Instante de cada número (s desde o começo da cena, um por linha)","default":""}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-esc">
+        <div id="__BLOCO__-painel" class="painel" data-qa-caixa="grafico">
+          <div id="__BLOCO__-titulo" class="titulo"></div>
+          <div id="__BLOCO__-linhas" class="linhas"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.6, Number(v.duracao_s) || 3.6);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var cheia = v.zona === 'tela-cheia';
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+
+      function marcas(n, de, ate) {
+        var m = SE.lista(v.marcas).map(Number);
+        var out = [];
+        var ant = 0;
+        for (var i = 0; i < n; i++) {
+          var t = isFinite(m[i]) ? m[i] : de + (n > 1 ? ((ate - de) * i) / (n - 1) : 0);
+          t = noQuadro(Math.max(ant, Math.min(dur - 0.6, Math.max(0, t))));
+          out.push(t);
+          ant = t;
+        }
+        return out;
+      }
+
+      var rotulos = SE.lista(v.rotulos).slice(0, 3);
+      var valores = SE.lista(v.valores).slice(0, 3).map(function (s) { return Math.max(0, Number(String(s).replace(',', '.')) || 0); });
+      var n = Math.max(1, Math.min(rotulos.length || valores.length, 3));
+      var casas = Math.max(0, Math.min(2, Math.round(Number(v.casas_decimais) || 0)));
+      var destaque = Math.round(Number(v.destaque) || 0);
+      destaque = destaque >= 1 && destaque <= n ? destaque - 1 : n - 1;
+      var maximo = Math.max.apply(null, valores.concat([1e-9]));
+      var prefixo = v.prefixo ? String(v.prefixo) + ' ' : '';
+      var sufixo = String(v.sufixo || '');
+      function formatar(x) {
+        var p = x.toFixed(casas).split('.');
+        return prefixo + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (casas ? ',' + p[1] : '') + sufixo;
+      }
+
+      // Área: a zona, ou (tela cheia) a área da cena, com a legenda encaixada logo abaixo.
+      var z = cheia ? SE.cenaCheia(raiz, inicio) : SE.zona(v.zona, inicio) || SE.zona('terco-superior', inicio);
+      var fundo = document.getElementById(ID + '-fundo');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-esc');
+      var painel = document.getElementById(ID + '-painel');
+      var titulo = document.getElementById(ID + '-titulo');
+      var caixaLinhas = document.getElementById(ID + '-linhas');
+      if (!cheia) painel.setAttribute('data-qa-card', '');
+      titulo.textContent = v.titulo || '';
+      if (!v.titulo) titulo.style.display = 'none';
+      painel.style.width = z.w + 'px';
+
+      var linhas = [];
+      for (var i = 0; i < n; i++) {
+        var l = document.createElement('div');
+        l.className = 'linha' + (i === destaque ? ' destaque' : '');
+        l.id = ID + '-linha' + i;
+        var cab = document.createElement('div');
+        cab.className = 'cabeca';
+        var r = document.createElement('div');
+        r.className = 'rotulo';
+        r.textContent = rotulos[i] || '';
+        var val = document.createElement('div');
+        val.className = 'valor';
+        val.id = ID + '-valor' + i;
+        val.textContent = formatar(valores[i] || 0);
+        cab.appendChild(r);
+        cab.appendChild(val);
+        var tr = document.createElement('div');
+        tr.className = 'trilho';
+        var b = document.createElement('div');
+        b.className = 'barra';
+        b.id = ID + '-barra' + i;
+        b.style.width = Math.max(2, (100 * (valores[i] || 0)) / maximo) + '%';
+        tr.appendChild(b);
+        l.appendChild(cab);
+        l.appendChild(tr);
+        caixaLinhas.appendChild(l);
+        linhas.push({ l: l, valor: val, barra: b, rotulo: r, alvo: valores[i] || 0 });
+      }
+      // O valor final é o mais largo da contagem (algarismos de largura fixa): fixa a largura dele.
+      // O valor fica com até 55% da largura; o rótulo, com o resto. Refaz quando as fontes chegam
+      // (medidas com a fonte do estilo, não com a de reserva).
+      var larguraUtil = cheia ? z.w - 32 : z.w - 2 * 56;
+      function reduzir(el, largura, min) {
+        el.style.fontSize = '';
+        var tamanho = parseFloat(getComputedStyle(el).fontSize) || 32;
+        while (el.scrollWidth > largura && tamanho > min) {
+          tamanho -= 2;
+          el.style.fontSize = tamanho + 'px';
+        }
+      }
+      function medir() {
+        linhas.forEach(function (x) {
+          x.valor.style.minWidth = '';
+          // Tela cheia: rótulo em cima, o valor tem a largura toda.
+          reduzir(x.valor, Math.round(larguraUtil * (cheia ? 1 : 0.55)), cheia ? 72 : 48);
+          x.valor.style.minWidth = Math.ceil(x.valor.scrollWidth) + 'px';
+          reduzir(x.rotulo, cheia ? larguraUtil : larguraUtil - x.valor.scrollWidth - 32, cheia ? 40 : 32);
+        });
+      }
+      medir();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(medir, function () {});
+      var ajustar = SE.encaixar(pos, esc, z, cheia ? { preencher: 0.85 } : null);
+      // Tela cheia: abre o espaço entre os itens até a cena ocupar a área (SE.ocupar).
+      function abrirGap(el, k) {
+        return function (px) {
+          el.style.gap = '';
+          var base = parseFloat(getComputedStyle(el).rowGap) || 0;
+          if (px > 0) el.style.gap = Math.round(base + px / Math.max(1, k)) + 'px';
+        };
+      }
+      if (cheia) SE.ocupar(esc, z, { fracao: 0.76, ajustar: ajustar, aplicar: abrirGap(caixaLinhas, n - 1) });
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var transicao = SE.segundos('--duracao-transicao', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var t0 = cheia ? noQuadro(Math.min(0.2, transicao)) : 0;
+      var M = marcas(n, t0 + 0.1, Math.max(t0 + 0.1, dur * 0.5));
+      var CRESCE = 0.6;
+      var fimSaida = dur - Q;
+
+      var tl = gsap.timeline({ paused: true });
+      if (cheia) {
+        tl.set(fundo, { opacity: 1 }, 0);
+        tl.fromTo(fundo, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: Math.max(4 * Q, transicao), ease: ePadrao, immediateRender: false }, 0);
+      }
+      tl.set(painel, { opacity: 1 }, 0);
+      if (!cheia) tl.fromTo(painel, { y: 50, scale: 0.95 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      if (v.titulo) tl.fromTo(titulo, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+      linhas.forEach(function (x, i) {
+        var t = M[i];
+        tl.set(x.barra, { scaleX: 0 }, 0);
+        if (cheia && t > t0 + Q) {
+          // Tela cheia: a linha já está no lugar desde o começo (rótulo apagado e o trilho vazio);
+          // no instante dela o rótulo acende e o número entra.
+          tl.set(x.l, { opacity: 1 }, t0);
+          tl.set(x.valor, { opacity: 0 }, t0);
+          tl.set(x.rotulo, { opacity: 0.35 }, t0);
+          tl.set([x.valor, x.rotulo], { opacity: 1 }, t);
+          tl.fromTo(x.valor, { y: 24 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+          SE.entrarDesfocado(tl, x.valor, t, entrada, eEntrada);
+        } else {
+          tl.set(x.l, { opacity: 1 }, t);
+          tl.fromTo(x.l, { y: 24 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+          SE.entrarDesfocado(tl, x.l, t, entrada, eEntrada);
+        }
+        tl.fromTo(x.barra, { scaleX: 0 }, { scaleX: 1, duration: CRESCE, ease: ePadrao, immediateRender: false }, t);
+        // O número conta junto com a barra, quadro a quadro.
+        var nq = Math.round(CRESCE / Q);
+        var de = x.alvo * 0.2;
+        for (var q = 0; q <= nq; q++) {
+          var f = ePadrao(q / nq);
+          tl.set(x.valor, { textContent: formatar(q === nq ? x.alvo : de + (x.alvo - de) * f) }, t + q * Q);
+        }
+      });
+      if (!cheia) {
+        var inicioSaida = Math.max(M[n - 1] + CRESCE + 0.2, fimSaida - saida - Q);
+        tl.fromTo(painel, { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

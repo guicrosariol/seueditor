@@ -132,6 +132,54 @@ export function valoresDaInstancia(bloco: Pick<BlocoMotion, 'parametros'> | null
   return { ...v, ...reservados };
 }
 
+/** Variável declarada num `bloco.html` ou numa cena (`data-composition-variables`, contrato 2.3). */
+export type VariavelDeclarada = {
+  id: string;
+  type: string;
+  label?: string;
+  default?: unknown;
+  /** Limite de caracteres (de cada item, numa lista um por linha). */
+  maxLength?: number;
+  /** V10: numa lista (um item por linha), quantos itens no máximo e no mínimo. */
+  maxItems?: number;
+  minItems?: number;
+  min?: number;
+  max?: number;
+  options?: { value: string }[];
+};
+
+/** As variáveis declaradas na raiz de um `bloco.html` ou de uma cena; null se não houver ou não for JSON. */
+export function variaveisDeclaradas(html: string): VariavelDeclarada[] | null {
+  const m = /data-composition-variables='([^']*)'/.exec(html);
+  if (!m) return null;
+  try {
+    const v = JSON.parse(m[1]!.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')) as unknown;
+    return Array.isArray(v) ? (v as VariavelDeclarada[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * V10: os padrões declarados numa cena de nível 3, no formato que `valoresDaInstancia` lê.
+ * O HyperFrames junta os padrões com os valores do host; o QA monta só com os valores do
+ * host. Passar os padrões no host deixa o QA, a prévia e o render iguais.
+ */
+export function padroesDaCena(arquivoHtml: string): Pick<BlocoMotion, 'parametros'> {
+  let vars: VariavelDeclarada[] | null = null;
+  try {
+    vars = variaveisDeclaradas(readFileSync(arquivoHtml, 'utf8'));
+  } catch {
+    vars = null;
+  }
+  const parametros: Record<string, { padrao: unknown }> = {};
+  for (const x of vars ?? []) {
+    if (['duracao_s', 'inicio_s', 'zona'].includes(x.id) || x.default === undefined) continue;
+    parametros[x.id] = { padrao: x.default };
+  }
+  return { parametros } as unknown as Pick<BlocoMotion, 'parametros'>;
+}
+
 // ------------------------------------------------------------ escape
 
 export const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

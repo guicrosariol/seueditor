@@ -1,0 +1,244 @@
+<!--
+  Padrão de cena (V10): citação. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando a frase é uma declaração para guardar: um depoimento ("Eu só gravei e a IA editou tudo."),
+  uma regra, uma frase de efeito do próprio criador ou de alguém que ele cita.
+  Aspas grandes na cor de acento e a frase inteira, apagada; cada palavra acende no instante em que é
+  dita (`marcas`: uma por palavra, em s desde o começo da cena; o `seueditor cena criar` tira da
+  transcrição). As palavras do `destaque` ficam na cor de acento. O `autor` (opcional) entra no fim.
+  Como a cena mostra a própria fala, ponha `"legenda": "ocultar"` no evento (a legenda repetiria a frase).
+  Em `zona: tela-cheia` (camada tela_cheia) fica sobre o fundo do estilo e corta seco no fim.
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: 0 (aspas) e as marcas.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      --_frase: 72px;
+      --_aspas: 200px;
+    }
+    #__BLOCO__ .cheia {
+      --_frase: calc(var(--tamanho-gancho, 150px) * 1.1);
+      --_aspas: 360px;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background:
+        radial-gradient(90% 50% at 15% 10%, color-mix(in srgb, var(--cor-acento, #FFE14D) 15%, transparent), transparent 60%),
+        var(--cor-superficie, #1A1A24);
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px) var(--espaco-lg, 56px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .cheia .card {
+      background: transparent;
+      box-shadow: none;
+      padding: 0 var(--espaco-sm, 16px);
+      gap: var(--espaco-md, 32px);
+    }
+    #__BLOCO__ .aspas {
+      height: calc(var(--_aspas) * 0.42);
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--_aspas);
+      line-height: 0.82;
+      color: var(--cor-acento, #FFE14D);
+      transform-origin: 0% 0%;
+    }
+    #__BLOCO__ .frase {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-size: var(--_frase);
+      line-height: 1.08;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .palavra {
+      opacity: 0.2;
+    }
+    #__BLOCO__ .palavra.destaque {
+      color: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .autor {
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(36px, var(--tamanho-rotulo, 36px));
+      letter-spacing: 0.04em;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .autor i {
+      flex: none;
+      width: 56px;
+      height: 5px;
+      border-radius: 5px;
+      background: var(--cor-acento, #FFE14D);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-citacao"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.2,"min":1.6,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"terco-superior"},
+      {"id":"texto","type":"string","label":"Frase (como foi dita)","default":"Eu só gravei e a IA editou tudo.","maxLength":80},
+      {"id":"destaque","type":"string","label":"Palavras em destaque (opcional, seguidas, da frase)","default":"","maxLength":30},
+      {"id":"autor","type":"string","label":"Autor (opcional)","default":"","maxLength":32},
+      {"id":"marcas","type":"string","label":"Instante de cada palavra (s desde o começo da cena, um por linha)","default":""}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-esc">
+        <div id="__BLOCO__-card" class="card" data-qa-caixa="card">
+          <div id="__BLOCO__-aspas" class="aspas">&ldquo;</div>
+          <div id="__BLOCO__-frase" class="frase"></div>
+          <div id="__BLOCO__-autor" class="autor"><i></i><span id="__BLOCO__-autor-texto"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.6, Number(v.duracao_s) || 3.2);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var cheia = v.zona === 'tela-cheia';
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+      var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]/g, '').toLowerCase(); };
+
+
+      var palavras = String(v.texto || '').trim().split(/\s+/).filter(Boolean);
+      var n = Math.max(1, palavras.length);
+      // Área: a zona, ou (tela cheia) a área da cena, com a legenda encaixada logo abaixo.
+      var z = cheia ? SE.cenaCheia(raiz, inicio) : SE.zona(v.zona, inicio) || SE.zona('terco-superior', inicio);
+      var fundo = document.getElementById(ID + '-fundo');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-esc');
+      var card = document.getElementById(ID + '-card');
+      var aspas = document.getElementById(ID + '-aspas');
+      var frase = document.getElementById(ID + '-frase');
+      var autor = document.getElementById(ID + '-autor');
+      if (!cheia) card.setAttribute('data-qa-card', '');
+      document.getElementById(ID + '-autor-texto').textContent = v.autor || '';
+      if (!v.autor) autor.style.display = 'none';
+
+      // Destaque: a primeira sequência de palavras da frase igual ao `destaque` (sem acento nem pontuação).
+      var alvo = String(v.destaque || '').trim().split(/\s+/).map(norm).filter(Boolean);
+      var emDestaque = {};
+      if (alvo.length) {
+        for (var k = 0; k + alvo.length <= palavras.length; k++) {
+          var ok = alvo.every(function (a, j) { return norm(palavras[k + j]) === a; });
+          if (ok) { for (var j = 0; j < alvo.length; j++) emDestaque[k + j] = true; break; }
+        }
+      }
+      var spans = palavras.map(function (p, i) {
+        var s = document.createElement('span');
+        s.className = 'palavra' + (emDestaque[i] ? ' destaque' : '');
+        s.id = ID + '-p' + i;
+        s.textContent = p;
+        frase.appendChild(s);
+        if (i < palavras.length - 1) frase.appendChild(document.createTextNode(' '));
+        return s;
+      });
+
+      card.style.width = z.w + 'px';
+      var fs = function (el) { return parseFloat(getComputedStyle(el).fontSize) || 0; };
+      var resto = fs(aspas) * 0.42 + (v.autor ? fs(autor) * 1.3 + 32 : 0) + (cheia ? 64 : 32 + 56 + 32);
+      var larguraFrase = z.w - (cheia ? 32 : 2 * 56) - 4;
+      frase.style.width = larguraFrase + 'px';
+      // Tela cheia: a frase cresce até a escala do gancho e encolhe só o que precisar para caber na área.
+      SE.caber(frase, larguraFrase, Math.max(120, (cheia ? z.h * 0.85 : z.h) - resto), cheia ? 72 : 40);
+      var ajustar = SE.encaixar(pos, esc, z);
+      // Tela cheia: abre o espaço entre os itens até a cena ocupar a área (SE.ocupar).
+      function abrirGap(el, k) {
+        return function (px) {
+          el.style.gap = '';
+          var base = parseFloat(getComputedStyle(el).rowGap) || 0;
+          if (px > 0) el.style.gap = Math.round(base + px / Math.max(1, k)) + 'px';
+        };
+      }
+      if (cheia) SE.ocupar(esc, z, { ajustar: ajustar, aplicar: abrirGap(card, v.autor ? 2 : 1) });
+
+      // Instantes: um por palavra (da fala), ou distribuídos.
+      var m = SE.lista(v.marcas).map(Number);
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var transicao = SE.segundos('--duracao-transicao', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var t0 = cheia ? noQuadro(Math.min(0.2, transicao)) : 0;
+      var ultimo = Math.max(t0 + 0.2, dur * 0.7);
+      var M = [];
+      var ant = t0;
+      for (var i = 0; i < n; i++) {
+        var t = isFinite(m[i]) ? m[i] : t0 + 0.1 + ((ultimo - t0 - 0.1) * i) / Math.max(1, n - 1);
+        t = noQuadro(Math.max(ant, Math.min(dur - 0.3, Math.max(t0, t))));
+        M.push(t);
+        ant = t;
+      }
+      var fimSaida = dur - Q;
+
+      var tl = gsap.timeline({ paused: true });
+      if (cheia) {
+        tl.set(fundo, { opacity: 1 }, 0);
+        tl.fromTo(fundo, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: Math.max(4 * Q, transicao), ease: ePadrao, immediateRender: false }, 0);
+      }
+      tl.set(card, { opacity: 1 }, 0);
+      if (!cheia) tl.fromTo(card, { y: 50, scale: 0.95 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // As aspas batem (pico) e a frase aparece inteira, apagada.
+      tl.fromTo(aspas, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t0);
+      tl.fromTo(frase, { y: 24 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+      SE.entrarDesfocado(tl, frase, t0, entrada, eEntrada);
+      // Cada palavra acende quando é dita.
+      spans.forEach(function (s, i) {
+        tl.set(s, { opacity: 1 }, M[i]);
+      });
+      if (v.autor) {
+        var tAutor = noQuadro(Math.min(dur - 0.4, M[n - 1] + 0.2));
+        tl.set(autor, { opacity: 1 }, tAutor);
+        tl.fromTo(autor, { x: -24 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, tAutor);
+      }
+      if (!cheia) {
+        var inicioSaida = Math.max(M[n - 1] + 0.3, fimSaida - saida - Q);
+        tl.fromTo(card, { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
