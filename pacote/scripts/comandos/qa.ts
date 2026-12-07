@@ -60,7 +60,7 @@ import {
 } from '../qa.ts';
 import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
-import { cinzaComLayout, easingLayout, LAYOUT_DO_ESTILO, LAYOUTS_COM_AREA_LIVRE, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
+import { alvosAreaLivre, cinzaComLayout, easingLayout, LAYOUT_DO_ESTILO, LAYOUTS_COM_AREA_LIVRE, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
 import { avaliarLeitura, LIMIARES_LEITURA, type PlanoColagem } from '../colagem.ts';
 import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
 import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
@@ -207,7 +207,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   }
 
   // V11: área livre vazia. Fotos da composição (sem a legenda, vídeos pretos) a cada 0,1 s nos
-  // trechos de layout com área livre (fora da transição) e nas telas que tiram a pessoa (print,
+  // trechos de layout com área livre (com as transições, V13) e nas telas que tiram a pessoa (print,
   // colagem ou cena de nível 3 em tela cheia): só o fundo do estilo por mais de 0,3 s é falha.
   {
     const PASSO_VAZIA = 3;
@@ -219,12 +219,9 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       ...plano.eventos.filter((e) => e.nivel === 3 && e.camadaFinal === 'tela_cheia').map((e) => ({ id: e.id, quadros: e.quadros })),
     ];
     const emSemPessoa = (q: number) => semPessoa.some((x) => q >= x.quadros[0] && q < x.quadros[1]);
-    for (const seg of planoLayout?.ativo ? planoLayout.segmentos : []) {
-      const area = seg.estado.areaLivre;
-      if (!area || !(LAYOUTS_COM_AREA_LIVRE as readonly string[]).includes(seg.estado.layout)) continue;
-      for (let q = seg.q0 + seg.transicaoQ; q < Math.min(seg.q1, quadros); q += PASSO_VAZIA) {
-        if (!emSemPessoa(q)) alvos.push({ q, trecho: `${seg.estado.layout}-${arred(seg.q0 / fps, 2)}`, tipo: 'area-livre', layout: seg.estado.layout, caixa: area });
-      }
+    // V13: com as transições de abertura e de saída, e só a parte da área que o vídeo não cobre.
+    for (const a of planoLayout?.ativo ? alvosAreaLivre(planoLayout, quadros, PASSO_VAZIA) : []) {
+      if (!emSemPessoa(a.q)) alvos.push({ q: a.q, trecho: `${a.segmento.estado.layout}-${arred(a.segmento.q0 / fps, 2)}`, tipo: 'area-livre', layout: a.segmento.estado.layout, caixa: a.caixa });
     }
     for (const x of semPessoa) {
       for (let q = x.quadros[0]; q < Math.min(x.quadros[1], quadros); q += PASSO_VAZIA) alvos.push({ q, trecho: x.id, tipo: 'tela-sem-pessoa', caixa: { x: 0, y: 0, w: 1080, h: 1920 } });
@@ -487,7 +484,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     }
   }
   const cortadas = tl.transcricao.cortadasNoMeio.map((c) => ({ clipe: c.clipe, indice: c.indice, texto: c.texto, tEditado: paraEditado(tl, c.clipe, (c.inicio + c.fim) / 2, { encaixar: 'proximo' }) }));
-  itens.push(...analisarCortesPalavra(bordas, palavrasClipe, cortadas));
+  itens.push(...analisarCortesPalavra(bordas, palavrasClipe, cortadas, bordasConfirmadas(pasta, tl)));
   if (legenda) {
     const planoPalavras = frases.flatMap((f) => f.palavras.map((p) => ({ frase: f.id, texto: p.texto, quadro: p.quadro, indice: p.indice })));
     itens.push(...analisarLegendaSincronia(planoPalavras, palavrasDaTimeline(tl), fps));
@@ -667,3 +664,41 @@ export const qa: Comando = {
     return { dados: { ...r, arquivo: join(pasta, ARQUIVO_QA) }, avisos, texto: linhas.join('\n') };
   },
 };
+
+/**
+ * As bordas que a conferência (`cortes conferir`) confirma: medidas em silêncio ou num vale quase silencioso
+ * (até `bordaQuaseSilencioDb` acima do limiar do clipe), ou com a re-transcrição do áudio editado sem nenhuma
+ * diferença a até 1 s. Só vale a conferência da timeline atual (mesma duração e gravada depois do
+ * timeline.json); sem ela, nenhuma borda ganha folga.
+ */
+function bordasConfirmadas(pasta: string, tl: Timeline): ((b: BordaCorte) => boolean) | undefined {
+  const arq = join(pasta, 'trabalho', 'cortes', 'conferencia.json');
+  const arqTl = join(pasta, 'timeline.json');
+  if (!existsSync(arq) || !existsSync(arqTl) || statSync(arq).mtimeMs < statSync(arqTl).mtimeMs) return undefined;
+  try {
+    const c = JSON.parse(readFileSync(arq, 'utf8')) as {
+      duracaoTimelineS?: number;
+      bordas?: { falhas?: { clipe: string; t: number; lado: string; nivelDb?: number }[] };
+      retranscricao?: { obtidas?: number; diferencas?: { t: number }[] } | null;
+    };
+    if (typeof c.duracaoTimelineS !== 'number' || Math.abs(c.duracaoTimelineS - tl.duracaoS) > 0.002 || !Array.isArray(c.bordas?.falhas)) return undefined;
+    const falhas = c.bordas.falhas;
+    const limiar = new Map<string, number>();
+    try {
+      const k = JSON.parse(readFileSync(join(pasta, ARQUIVO_CORTES), 'utf8')) as { clipes: { clipe: string; limiarDb?: number }[] };
+      for (const x of k.clipes) if (typeof x.limiarDb === 'number') limiar.set(x.clipe, x.limiarDb);
+    } catch {
+      // sem cortes.json: só o silêncio medido e a re-transcrição contam
+    }
+    const rt = c.retranscricao && (c.retranscricao.obtidas ?? 0) > 0 && Array.isArray(c.retranscricao.diferencas) ? c.retranscricao.diferencas : null;
+    return (b) => {
+      const f = falhas.find((x) => x.clipe === b.clipe && x.lado === b.lado && Math.abs(x.t - b.tOriginal) < 0.002);
+      if (!f) return true;
+      const l = limiar.get(b.clipe);
+      if (l !== undefined && typeof f.nivelDb === 'number' && f.nivelDb <= l + LIMIARES_QA.bordaQuaseSilencioDb) return true;
+      return rt !== null && !rt.some((d) => Math.abs(d.t - b.t) <= 1);
+    };
+  } catch {
+    return undefined;
+  }
+}

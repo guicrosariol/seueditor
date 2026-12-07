@@ -136,6 +136,14 @@ export const LIMIARES_QA = {
   intervaloCortePadraoS: 4,
   /** Borda de corte dentro de uma palavra por mais que isso (dos dois lados) = corte no meio da palavra. */
   bordaPalavraTolS: 0.03,
+  /**
+   * Folga extra quando a conferência (`cortes conferir`) confirma a borda (nível até `bordaQuaseSilencioDb` acima
+   * do limiar de silêncio, ou re-transcrição sem diferença ali): o whisper erra a ponta da palavra em até ~0,1 s
+   * (V13: "genérico" acabava 53 ms antes; "chata", 80 ms antes).
+   */
+  bordaPalavraFolgaConfirmadaS: 0.1,
+  /** Borda até tantos dB acima do limiar de silêncio do clipe é vale entre palavras (conferência). */
+  bordaQuaseSilencioDb: 6,
   /** A palavra ativa da legenda pode entrar até 0,1 s antes da palavra ou sair até 0,1 s depois. */
   legendaJanelaTolS: 0.1,
   /** Áudio (D20). */
@@ -580,9 +588,11 @@ export function percentilCinza(cinza: Uint8Array, w: number, h: number, caixa: C
  * Limiares de `layout-area-vazia` (decisão provisória): um pixel é "conteúdo" quando se afasta mais
  * de `difCinza` da mediana da área (o fundo do estilo); a área tem conteúdo visível com pelo menos
  * `fracaoMin` dos pixels assim (`fracaoMinTela` na tela inteira sem a pessoa, onde uma cena de
- * traços finos ocupa pouco da tela). Vazia por mais que `folgaS` (a folga do layout) é falha.
+ * traços finos ocupa pouco da tela). Vazia por mais que `folgaS` é falha. V13: 0,2 s (era a folga do
+ * layout, 0,3 s): o dono reprova a metade vazia que aparece num quadro de 1 s da folha, e com a folga de
+ * 0,3 s e sem medir as transições um vão de até ~0,6 s passava.
  */
-export const LIMIARES_AREA_VAZIA = { difCinza: 24, fracaoMin: 0.015, fracaoMinTela: 0.005, folgaS: 0.3 } as const;
+export const LIMIARES_AREA_VAZIA = { difCinza: 24, fracaoMin: 0.015, fracaoMinTela: 0.005, folgaS: 0.2 } as const;
 
 /** Fração dos pixels de `caixa` (px do quadro 1080×1920) que se afastam do fundo (a mediana da caixa). */
 export function fracaoConteudo(cinza: Uint8Array, w: number, h: number, caixa: Caixa, dif: number = LIMIARES_AREA_VAZIA.difCinza): number | null {
@@ -1060,13 +1070,27 @@ export type BordaCorte = { t: number; clipe: string; lado: 'saida' | 'entrada'; 
 export type PalavraClipe = { clipe: string; indice: number; texto: string; inicio: number; fim: number };
 
 /** Corte no meio de palavra: borda de corte (tempo original) dentro de uma palavra ancorada. */
-export function analisarCortesPalavra(bordas: readonly BordaCorte[], palavras: readonly PalavraClipe[], cortadasNoMeio: readonly { clipe: string; indice: number; texto: string; tEditado: number | null }[] = []): ItemQa[] {
+export function analisarCortesPalavra(
+  bordas: readonly BordaCorte[],
+  palavras: readonly PalavraClipe[],
+  cortadasNoMeio: readonly { clipe: string; indice: number; texto: string; tEditado: number | null }[] = [],
+  /** Diz se a conferência confirma esta borda (silêncio ou re-transcrição limpa); sem conferência atual, não passe nada. */
+  confirmada?: (b: BordaCorte) => boolean,
+): ItemQa[] {
   const tol = LIMIARES_QA.bordaPalavraTolS;
+  const folga = LIMIARES_QA.bordaPalavraFolgaConfirmadaS;
   const itens: ItemQa[] = [];
   const vistos = new Set<string>();
+  const aceitas = new Set<string>();
   for (const b of bordas) {
-    const p = palavras.find((w) => w.clipe === b.clipe && b.tOriginal > w.inicio + tol && b.tOriginal < w.fim - tol);
+    const p = palavras.find((w) => w.clipe === b.clipe && b.tOriginal > w.inicio && b.tOriginal < w.fim);
     if (!p) continue;
+    const ponta = Math.min(b.tOriginal - p.inicio, p.fim - b.tOriginal);
+    // Na tolerância, ou confirmada pela conferência a menos de `folga` da ponta (o whisper errou a ponta; a fala está inteira).
+    if (ponta <= tol || ((confirmada?.(b) ?? false) && ponta <= folga)) {
+      aceitas.add(`${p.clipe}#${p.indice}`);
+      continue;
+    }
     const chave = `${p.clipe}#${p.indice}`;
     vistos.add(chave);
     itens.push({
@@ -1079,7 +1103,7 @@ export function analisarCortesPalavra(bordas: readonly BordaCorte[], palavras: r
   }
   for (const c of cortadasNoMeio) {
     const chave = `${c.clipe}#${c.indice}`;
-    if (vistos.has(chave)) continue;
+    if (vistos.has(chave) || aceitas.has(chave)) continue;
     itens.push({
       id: `corte-palavra/${chave}`, regra: 'corte-palavra', categoria: 'sincronia', estado: 'falha', camada: 'cortes',
       ...(c.tEditado !== null ? { t: arred(c.tEditado), inicio: arred(c.tEditado), fim: arred(c.tEditado) } : {}),

@@ -97,6 +97,27 @@ describe('blocos base (T14): catálogo', () => {
     }
   });
 
+  it('a palavra opcional que entra no lugar (nova, final) não tem padrão inventado (V13)', () => {
+    // Sem `nova`, a palavra riscada saía com "COLAR" embaixo, um texto que ninguém falou.
+    for (const [bloco, param] of [['palavra-riscada', 'nova'], ['palavra-roleta', 'final']] as const) {
+      const b = porId.get(bloco)!;
+      assert.equal(b.parametros[param]!.padrao, '', `${bloco}.${param}: padrão vazio no catálogo`);
+      assert.equal(variaveisHtml(b).find((v) => v.id === param)!.default, '', `${bloco}.${param}: padrão vazio no HTML`);
+    }
+  });
+
+  it('texto sem fundo próprio (data-qa-fundo) tem cor própria: o QA mede a cor do elemento, não a herdada (V13)', () => {
+    // frase-desfoque, sublinhado-desenhado, gancho-cartaz, texto-glitch e texto-neon pintavam os filhos;
+    // a caixa medida herdava a cor da página e o contraste-blocos falhava em fundo escuro (1,06:1 a 1,37:1).
+    for (const b of cat.blocos) {
+      const h = html(b);
+      for (const m of h.matchAll(/class="([\w-]+)"[^>]*data-qa-caixa="texto"[^>]*data-qa-fundo/g)) {
+        const regra = new RegExp(`#__BLOCO__ \\.${m[1]}\\s*\\{([^}]*)\\}`).exec(h);
+        assert.ok(regra && /(^|[;\s])color\s*:/.test(regra[1]!), `${b.id}: .${m[1]} (caixa de texto do QA) sem color própria`);
+      }
+    }
+  });
+
   it('todo texto tem max_chars, e o HTML declara o mesmo limite (maxLength) e o mesmo padrão', () => {
     for (const b of cat.blocos) {
       const vars = new Map(variaveisHtml(b).map((v) => [v.id, v]));
@@ -334,6 +355,80 @@ describe(`blocos base (T14) no Chrome do motor: ${marca.nome}`, { skip: PULAR },
               assert.ok(c.y >= safe.topo - 1 && c.y + c.h <= safe.base + 1, `${onde} sai da safe area na vertical`);
             }
           }
+        }
+      }
+    }
+  });
+
+  it('palavra-riscada: as palavras entram crescendo sem sair da safe area pelos lados (V13)', async () => {
+    // "SEM SOM" entrava a 1,45× e passava 55 px da borda direita no quadro do pop (0,80 s).
+    const b = porId.get('palavra-riscada')!;
+    for (const [riscada, nova] of [['SOM', 'SEM SOM'], ['SOM', 'X'.repeat(16)]] as const) {
+      await montar(b, valores(b, 2, b.zona_padrao, { riscada, nova }));
+      for (const t of [0, Q, 0.8, 0.8 + Q, 0.8 + 2 * Q]) {
+        for (const c of await pagina.evaluate<{ papel: string; x: number; w: number }[]>(`window.caixas('inst', ${t})`)) {
+          assert.ok(c.x >= safe.esq - 1 && c.x + c.w <= safe.dir + 1, `${nova} em ${t.toFixed(2)} s (${c.papel}): ${Math.round(c.x)}–${Math.round(c.x + c.w)} sai da safe`);
+        }
+      }
+    }
+  });
+
+  it('palavra-riscada com tarja: a placa cobre só a palavra riscada até a nova entrar, e cresce com ela (V13)', async () => {
+    // "PROGRAMAR" ficava num card com a altura da segunda linha, vazio embaixo até 0,8 s.
+    const b = porId.get('palavra-riscada')!;
+    const placa = (t: number) => pagina.evaluate<{ y: number; h: number; velha: { y: number; h: number } }>(`(function () {
+      window.__timelines.inst.seek(${t} + 0.0005, false);
+      var r = document.getElementById('inst-reforco').getBoundingClientRect();
+      var v = document.getElementById('inst-velha').getBoundingClientRect();
+      return { y: r.top, h: r.height, velha: { y: v.top, h: v.height } };
+    })()`);
+    await montar(b, valores(b, 2.2, b.zona_padrao, { riscada: 'PROGRAMAR', nova: 'TAMBÉM NÃO', fundo: 'tarja' }));
+    for (const t of [0.5, 0.6]) {
+      const p = await placa(t);
+      // Só a palavra riscada (folga de 14 px em cima e embaixo), sem espaço reservado para a nova.
+      assert.ok(p.y + p.h <= p.velha.y + p.velha.h + 14 + 2, `${t} s: a placa desce ${Math.round(p.y + p.h - p.velha.y - p.velha.h)} px abaixo da palavra riscada`);
+    }
+    // No quadro em que a palavra nova bate (0,8 s), a placa já tem a altura final: o texto nunca sai do card.
+    const nova = await pagina.evaluate<{ fundo: number; placa: number }>(`(function () {
+      window.__timelines.inst.seek(0.8 + 0.0005, false);
+      return { fundo: document.getElementById('inst-nova').offsetTop + document.getElementById('inst-nova').offsetHeight, placa: document.getElementById('inst-reforco').offsetTop + document.getElementById('inst-reforco').offsetHeight };
+    })()`);
+    assert.ok(nova.placa >= nova.fundo, `em 0,8 s a palavra nova passa ${nova.fundo - nova.placa} px da placa`);
+    const depois = await placa(1.4);
+    const antes = await placa(0.5);
+    assert.ok(depois.h > antes.h * 1.6, `a placa não cresceu com a palavra nova: ${Math.round(antes.h)} → ${Math.round(depois.h)} px`);
+    // Sem palavra nova, a placa já nasce do tamanho final e não muda.
+    await montar(b, valores(b, 2.2, b.zona_padrao, { riscada: 'PROGRAMAR', nova: '', fundo: 'tarja' }));
+    assert.equal(Math.round((await placa(0.5)).h), Math.round((await placa(1.4)).h));
+  });
+
+  it('gancho-cartaz com tarja: a placa cresce com as linhas, sem retângulo vazio embaixo da 1ª (V13)', async () => {
+    // "A IA VAI" ficava 0,6 s sobre uma placa com a altura das três linhas.
+    const b = porId.get('gancho-cartaz')!;
+    await montar(b, valores(b, 2.3, b.zona_padrao, { texto: 'A IA VAI SUBSTITUIR O CRIADOR?', destaque: 'SUBSTITUIR', fundo: 'tarja' }));
+    const medir = (t: number) => pagina.evaluate<{ placa: number; linhas: number[] }>(`(function () {
+      window.__timelines.inst.seek(${t} + 0.0005, false);
+      var r = document.getElementById('inst-reforco');
+      return { placa: r.offsetTop + r.offsetHeight, linhas: Array.prototype.map.call(document.querySelectorAll('#inst .linha'), function (e) { return e.offsetParent.offsetTop + e.offsetTop + e.offsetHeight; }) };
+    })()`);
+    const cedo = await medir(0.3);
+    assert.equal(cedo.linhas.length, 3);
+    assert.ok(cedo.placa <= cedo.linhas[0]! + 14 + 2, `em 0,3 s a placa desce ${Math.round(cedo.placa - cedo.linhas[0]!)} px abaixo da 1ª linha`);
+    // No quadro em que cada linha bate, a placa já a cobre.
+    for (const [t, k] of [[0.6, 1], [0.7, 2]] as const) {
+      const m = await medir(t);
+      assert.ok(m.placa >= m.linhas[k]!, `em ${t} s a linha ${k + 1} passa ${Math.round(m.linhas[k]! - m.placa)} px da placa`);
+    }
+  });
+
+  it('seta-desenhada: o texto entra crescendo sem sair da safe area pelos lados (V13)', async () => {
+    // "COMENTA AQUI" (seta para baixo) entrava a 1,2× e passava 28 px da borda direita no primeiro quadro.
+    const b = porId.get('seta-desenhada')!;
+    for (const texto of ['COMENTA AQUI', 'X'.repeat(18)]) {
+      await montar(b, valores(b, 2, b.zona_padrao, { texto, direcao: 'baixo' }));
+      for (const t of [0, Q, 2 * Q, 0.2, 0.2 + Q]) {
+        for (const c of await pagina.evaluate<{ papel: string; x: number; w: number }[]>(`window.caixas('inst', ${t})`)) {
+          assert.ok(c.x >= safe.esq - 1 && c.x + c.w <= safe.dir + 1, `${texto} em ${t.toFixed(2)} s (${c.papel}): ${Math.round(c.x)}–${Math.round(c.x + c.w)} sai da safe`);
         }
       }
     }

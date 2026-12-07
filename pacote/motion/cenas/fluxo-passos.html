@@ -304,6 +304,13 @@
       itens.forEach(function (x) {
         x.textos.style.maxWidth = larguraTexto + 'px';
         if (vertical) { x.principal.style.whiteSpace = 'nowrap'; SE.caber(x.principal, larguraTexto, 0, cheia ? 56 : 40); }
+        // Lado a lado: uma palavra não quebra e passava da coluna, encostando na vizinha ("GraveiMandei", V13).
+        // Todos ficam no menor tamanho que coube, para os passos terem o mesmo peso.
+        else SE.caber(x.principal, larguraTexto, 0, 36, function (el) {
+          el.__cabe = parseFloat(el.style.fontSize);
+          var menor = Math.min.apply(null, itens.map(function (y) { return y.principal.__cabe || Infinity; }));
+          itens.forEach(function (y) { if (y.principal.__cabe) y.principal.style.fontSize = menor + 'px'; });
+        });
       });
       // Tela cheia: amplia até o conteúdo ocupar a área (centrado); num card, só reduz.
       // Num card: se a zona não comporta os detalhes com o texto principal e o detalhe no tamanho

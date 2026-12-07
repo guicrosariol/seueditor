@@ -16,6 +16,7 @@ import {
   cinzaComLayout,
   DIVISAO_PX,
   estadoDoLayout,
+  alvosAreaLivre,
   htmlLayout,
   LAYOUT_DO_ESTILO,
   limitesCabeca,
@@ -59,7 +60,7 @@ function amostra(t: number, x0: number, y0: number, x1: number, y1: number): Amo
 /** Rosto de 10 s, a 10 Hz, com a cabeça em 300–780 × 700–1500 px. */
 const rosto = { amostras: Array.from({ length: 100 }, (_, i) => amostra(i / 10, 300, 700, 780, 1500)) };
 
-function plano(trechos: { inicio: number; fim: number; layout: string; copias?: number }[], padrao = 'tela-cheia'): PlanoLayout {
+function plano(trechos: { inicio: number; fim: number; layout: string; copias?: number; rotulos?: string[] }[], padrao = 'tela-cheia'): PlanoLayout {
   const segs = segmentosDoPlano(
     trechos.map((t) => ({ ...t, layout: t.layout as never, quadros: [Math.round(t.inicio * 30), Math.round(t.fim * 30)] as [number, number] })),
     padrao as never,
@@ -115,19 +116,19 @@ describe('layout: padrão do estilo só onde há bloco (rodada 2)', () => {
     assert.equal(ocupaAreaLivre({ ...base, camadaFinal: 'sobreposto', bloco: 'barra-progresso' }), false);
   });
 
-  it('o layout vale do bloco (menos a transição, até a folga de 0,3 s) ao fim dele; no resto, tela cheia', () => {
+  it('V13: o layout abre junto com o bloco e começa a fechar uma transição antes do fim dele; no resto, tela cheia', () => {
     const { segs } = comEstilo([q(20, 24)]);
     assert.deepEqual(segs.map((s) => [s.q0, s.q1, s.trecho.layout, s.origem]), [
-      [0, 591, 'tela-cheia', 'padrao'],
-      [591, 720, 'metade-inferior', 'padrao'],
-      [720, 1800, 'tela-cheia', 'padrao'],
+      [0, 600, 'tela-cheia', 'padrao'],
+      [600, 710, 'metade-inferior', 'padrao'],
+      [710, 1800, 'tela-cheia', 'padrao'],
     ]);
   });
 
   it('V11: dois blocos com buraco até a folga (0,3 s) viram um trecho só; buraco maior volta para tela cheia', () => {
     assert.equal(FOLGA_LAYOUT_Q, 9);
-    assert.deepEqual(comEstilo([q(20, 23), [698, 810]]).est.map((t) => t.quadros), [[591, 810]]);
-    assert.deepEqual(comEstilo([q(20, 23), q(24, 27)]).est.map((t) => t.quadros), [[591, 690], [711, 810]]);
+    assert.deepEqual(comEstilo([q(20, 23), [698, 810]]).est.map((t) => t.quadros), [[600, 800]]);
+    assert.deepEqual(comEstilo([q(20, 23), q(24, 27)]).est.map((t) => t.quadros), [[600, 680], [720, 800]]);
   });
 
   it('V11: o layout do estilo nunca deixa a área livre vazia por mais que a folga', () => {
@@ -144,11 +145,11 @@ describe('layout: padrão do estilo só onde há bloco (rodada 2)', () => {
 
   it('sobra curta até o começo ou um trecho do plano é engolida; trecho curto é estendido; o plano vence', () => {
     const { est } = comEstilo([q(0.2, 2), q(10, 10.3), q(10.7, 10.95)], [{ inicio: 11, fim: 15, layout: 'tela-cheia' }]);
-    assert.deepEqual(est.map((t) => t.quadros), [[0, 60], [291, 309], [318, 330]]);
+    assert.deepEqual(est.map((t) => t.quadros), [[0, 50], [291, 310], [319, 330]]);
     // Bloco dentro de um trecho do plano: o plano manda, o estilo não entra.
     assert.deepEqual(comEstilo([q(12, 14)], [{ inicio: 11, fim: 15, layout: 'tela-cheia' }]).est, []);
     // Curto: cresce só dentro da folga (bloco de 6 quadros: 9 antes, 9 depois).
-    assert.deepEqual(comEstilo([q(5, 5.2)]).est.map((t) => t.quadros), [[141, 165]]);
+    assert.deepEqual(comEstilo([q(5, 5.2)]).est.map((t) => t.quadros), [[141, 160]]);
   });
 
   it('o layout.padrao explícito do plano vale no vídeo todo', () => {
@@ -261,6 +262,34 @@ describe('layout: fundo em cinza e marcação', () => {
     assert.ok(h.anim.some((l) => l.includes("'#layout-v1'") && l.includes('1.9995')));
     assert.equal(h.copias((i) => `<video id="c${i}"></video>`).length, 1);
     assert.equal(h.antes.length, 3);
+  });
+
+  it('área livre para o QA: mede a transição de abertura e a de saída, sem a parte que o vídeo cobre (V13)', () => {
+    // Antes só se media do fim da transição de abertura até o fim do trecho: o vão com o layout
+    // ainda abrindo antes do bloco e fechando depois dele (0:06 e 0:14 do vídeo 1) passava.
+    const p = plano([{ inicio: 2, fim: 4, layout: 'metade-inferior' }]);
+    const seg = p.segmentos.find((s) => s.estado.layout === 'metade-inferior')!;
+    const prox = p.segmentos[p.segmentos.indexOf(seg) + 1]!;
+    assert.ok(seg.transicaoQ > 0 && prox.transicaoQ > 0);
+    const alvos = alvosAreaLivre(p, 300, 1);
+    const qs = alvos.map((a) => a.q);
+    assert.ok(qs.includes(seg.q0 + seg.transicaoQ - 1), 'fim da transição de abertura');
+    assert.ok(qs.includes(seg.q1 + 1), 'começo da transição de saída');
+    assert.ok(!qs.includes(seg.q1 + prox.transicaoQ), 'depois da saída, não');
+    const area = seg.estado.areaLivre!;
+    const meioSaida = alvos.find((a) => a.q === seg.q1 + Math.floor(prox.transicaoQ / 2));
+    assert.ok(!meioSaida || meioSaida.caixa.h < area.h, 'na saída o vídeo já cobre parte da área');
+    assert.equal(alvos.find((a) => a.q === seg.q0 + seg.transicaoQ + 3)!.caixa.h, area.h);
+  });
+
+  it('grade: o rótulo das células de baixo fica abaixo da faixa da legenda, que está na divisão (V13)', () => {
+    const p = plano([{ inicio: 2, fim: 4, layout: 'grade', copias: 3, rotulos: ['LIMPO', 'REVISTA', 'COLORIDO'] }]);
+    const h = htmlLayout(p, tk, { trilhaRotulos: 80, adiantoS: 0.0005 });
+    const tops = h.rotulos.map((r) => Number(/top: (\d+(?:\.\d+)?)px/.exec(r)![1]));
+    assert.equal(tops.length, 3);
+    const meiaLegenda = (1 * 56 * 1.1) / 2; // tokens do teste: 1 linha de 56 px
+    assert.ok(tops[0]! < DIVISAO_PX - meiaLegenda - 57, `rótulo de cima acima da legenda (${tops[0]})`);
+    for (const y of tops.slice(1)) assert.ok(y >= DIVISAO_PX + meiaLegenda, `rótulo de baixo em ${y} invade a faixa da legenda`);
   });
 });
 

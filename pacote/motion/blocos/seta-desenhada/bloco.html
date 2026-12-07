@@ -267,12 +267,14 @@
       // t = 0: o texto entra (pico: pop-seco).
       tl.set(texto, { opacity: 1 }, 0);
       var pop = Math.min(enfase + 0.04, T_SETA - 2 * Q);
-      tl.fromTo(texto, { scale: 1.2 }, { scale: 1, duration: pop, ease: eEnfase, immediateRender: false }, 0);
+      // A escala de entrada nunca passa da largura da zona (V13: "COMENTA AQUI" saía 28 px pela borda).
+      function escalaMax(s) { return function () { return Math.max(1, Math.min(s, (z.w - 8) / Math.max(1, texto.offsetWidth))); }; }
+      tl.fromTo(texto, { scale: escalaMax(1.2) }, { scale: 1, duration: pop, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, texto, 0, pop, eEntrada);
       // t = 0,20: a seta é desenhada (pico: whoosh-curto) e a ponta fecha em seguida.
       desenhar(tl, haste, T_SETA, 0.22, 0.3);
       // O texto dá um pulo quando a seta sai dele.
-      tl.fromTo(texto, { scale: 1.08 }, { scale: 1, duration: Math.max(0.16, enfase), ease: eEnfase, immediateRender: false }, T_SETA);
+      tl.fromTo(texto, { scale: escalaMax(1.08) }, { scale: 1, duration: Math.max(0.16, enfase), ease: eEnfase, immediateRender: false }, T_SETA);
       desenhar(tl, ponta, T_SETA + 0.24, 0.1, 0.3);
       ferver(tl, haste, vsHaste, T_SETA + 0.4, inicioSaida);
       // A seta dá um pequeno empurrão na direção dela (convite a olhar).

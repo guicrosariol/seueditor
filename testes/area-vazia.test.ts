@@ -33,9 +33,11 @@ describe('layout-area-vazia (V11)', () => {
     return out;
   };
 
-  it('área livre vazia por mais que a folga (0,3 s) é falha; até a folga, ok', () => {
-    assert.equal(LIMIARES_AREA_VAZIA.folgaS, 0.3);
-    const ok = analisarAreaVazia(amostras([0, 9]), 30, 3);
+  it('área livre vazia por mais que a folga (0,2 s, V13) é falha; até a folga, ok', () => {
+    assert.equal(LIMIARES_AREA_VAZIA.folgaS, 0.2);
+    const ok = analisarAreaVazia(amostras([0, 6]), 30, 3);
+    // V13: 0,3 s vazios (0:06 do vídeo 1, com o layout abrindo antes do bloco) agora falham.
+    assert.equal(analisarAreaVazia(amostras([0, 9]), 30, 3)[0]!.estado, 'falha');
     assert.deepEqual(ok.map((i) => i.estado), ['ok']);
     const falha = analisarAreaVazia(amostras([30, 60]), 30, 3);
     assert.equal(falha.length, 1);

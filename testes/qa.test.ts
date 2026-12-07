@@ -310,6 +310,23 @@ describe('QA: sincronia', () => {
     assert.equal(analisarCortesPalavra([{ t: 1, clipe: 'clipe-01', lado: 'saida', tOriginal: 10.55 }], palavras)[0]!.estado, 'ok');
   });
 
+  it('borda confirmada pela conferência perto da ponta da palavra passa; no meio da palavra ou sem conferência, falha (V13)', () => {
+    const perto = { t: 5, clipe: 'clipe-01', lado: 'saida' as const, tOriginal: 10.45 }; // 50 ms antes do fim de "músculo"
+    const meio = { t: 6, clipe: 'clipe-01', lado: 'entrada' as const, tOriginal: 10.85 };
+    const cortada = [{ clipe: 'clipe-01', indice: 0, texto: 'músculo', tEditado: 5 }];
+    // Sem conferência: o whisper manda.
+    assert.equal(analisarCortesPalavra([perto], palavras, cortada).filter((i) => i.estado === 'falha').length, 1);
+    // Conferência confirmou a borda: o whisper errou a ponta; nem a borda nem a marca da timeline falham.
+    assert.equal(analisarCortesPalavra([perto], palavras, cortada, () => true)[0]!.estado, 'ok');
+    // Confirmação no meio da palavra não basta (pausa dentro da palavra é corte de verdade).
+    assert.equal(analisarCortesPalavra([meio], palavras, [], () => true)[0]!.estado, 'falha');
+    // A folga confirmada vai até 0,1 s da ponta ("chata" acabava 80 ms antes); mais longe, falha.
+    assert.equal(analisarCortesPalavra([{ ...perto, tOriginal: 10.41 }], palavras, [], () => true)[0]!.estado, 'ok');
+    assert.equal(analisarCortesPalavra([{ ...perto, tOriginal: 10.38 }], palavras, [], () => true)[0]!.estado, 'falha');
+    // Borda não confirmada: falha mesmo perto da ponta.
+    assert.equal(analisarCortesPalavra([perto], palavras, [], () => false)[0]!.estado, 'falha');
+  });
+
   it('palavra ativa fora da fala; palavra sem duração usa a janela das vizinhas; texto diferente = legenda desatualizada', () => {
     const fala = [
       { texto: 'o', inicio: 1.0, fim: 1.2 },

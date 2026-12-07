@@ -440,6 +440,35 @@ describe('padrões nos 4 estilos (Chrome do motor)', { skip: PULAR }, () => {
       assert.deepEqual([...falhas, ...erros], []);
     });
   }
+  it('fluxo-passos com 4 passos lado a lado: os textos não se encostam, em nenhum estilo (V13)', async () => {
+    // No Editorial, "Gravei", "Mandei", "Ajustei" e "Postei" saíam colados ("GraveiMandeiAjustei"): a palavra
+    // não quebrava e passava da coluna.
+    const falhas: string[] = [];
+    for (const marca of MARCAS) {
+      const dir = join(tmp, 'estilos', marca.id);
+      if (!existsSync(join(dir, 'pagina.html'))) {
+        mkdirSync(dir, { recursive: true });
+        gravarAssets(marca, join(dir, 'assets'));
+        writeFileSync(join(dir, 'pagina.html'), PAGINA);
+      }
+      await p.goto(pathToFileURL(join(dir, 'pagina.html')).href, { waitUntil: 'load' });
+      for (const passos of ['Gravei\nMandei\nAjustei\nPostei', 'Roteirizo\nGravação\nEdição\nPublicação']) {
+        await p.evaluate(`window.montar(${JSON.stringify(htmlPadrao('fluxo-passos.html'))}, 'inst', ${JSON.stringify({ duracao_s: 4, inicio_s: 0, zona: 'terco-superior', titulo: '4 passos', passos })})`);
+        await p.evaluate('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 150)))');
+        await p.evaluate("void window.__timelines.inst.seek(3.5, false)");
+        const caixas = await p.evaluate<{ l: number; r: number; px: number }[]>(`Array.prototype.map.call(document.querySelectorAll('#inst .principal'), function (e) {
+          var r = e.getBoundingClientRect(); var f = r.height / (e.offsetHeight || 1);
+          return { l: r.left, r: r.left + Math.max(r.width, e.scrollWidth * f), px: parseFloat(getComputedStyle(e).fontSize) * f };
+        })`);
+        for (let i = 1; i < caixas.length; i++) {
+          if (caixas[i]!.l < caixas[i - 1]!.r + 4) falhas.push(`${marca.nome}: "${passos.split('\n')[i - 1]}" encosta em "${passos.split('\n')[i]}"`);
+        }
+        for (const c of caixas) if (c.px < LIMITES_CENA.fonteMinPx - 0.5) falhas.push(`${marca.nome}: fonte de ${c.px.toFixed(1)} px`);
+      }
+    }
+    assert.deepEqual(falhas, []);
+  });
+
   it('fluxo-passos num card: sem espaço para os detalhes no tamanho legível, eles saem e o QA recebe o aviso', async () => {
     const marca = MARCAS[0]!;
     const dir = join(tmp, 'estilos', marca.id);

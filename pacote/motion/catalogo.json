@@ -1824,7 +1824,7 @@
           "descricao": "A palavra que entra no lugar. Vazio: só risca.",
           "obrigatorio": false,
           "max_chars": 16,
-          "padrao": "COLAR",
+          "padrao": "",
           "exemplo": "MÉTODO"
         },
         "fundo": {
@@ -2338,7 +2338,7 @@
           "descricao": "A palavra em que a roleta para. Vazio: a última opção.",
           "obrigatorio": false,
           "max_chars": 14,
-          "padrao": "SIMPLES",
+          "padrao": "",
           "exemplo": "SIMPLES"
         }
       },

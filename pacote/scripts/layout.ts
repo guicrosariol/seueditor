@@ -151,9 +151,10 @@ export const LAYOUTS_COM_AREA_LIVRE: readonly NomeLayout[] = ['metade-inferior',
 
 /**
  * Trechos do `layout_padrao` do estilo (V05, sem `layout.padrao` no plano): o layout do estilo só
- * vale enquanto um bloco ocupa a área livre (V11: área livre nunca vazia). Abre no máximo
- * `folga` antes do bloco (a transição começa ali; o vídeo chega ao lugar enquanto o bloco entra)
- * e fecha no fim dele. Blocos com buraco menor que `juntar` (padrão: a folga) viram um trecho só;
+ * vale enquanto um bloco ocupa a área livre (V11: área livre nunca vazia). V13: abre junto com o
+ * bloco (o vídeo anda para o lugar enquanto o bloco entra) e começa a fechar uma transição antes do
+ * fim dele (o vídeo volta enquanto o bloco sai): a área livre nunca aparece sem o bloco. Antes abria
+ * até a folga antes e fechava depois da saída, e a metade vazia aparecia na folha (0:06 e 0:14). Blocos com buraco menor que `juntar` (padrão: a folga) viram um trecho só;
  * buraco maior volta para tela cheia. Uma sobra de tela cheia menor que a folga até o começo, o
  * fim ou um trecho do plano é engolida. Trecho menor que `minimo` só cresce dentro da folga.
  * Os trechos do plano vencem: o do estilo só preenche o que eles não cobrem.
@@ -169,7 +170,8 @@ export function trechosDoEstilo(
   const folga = opcoes.folga ?? FOLGA_LAYOUT_Q;
   const juntar = opcoes.juntar ?? folga;
   const minimo = opcoes.minimo ?? MIN_TRECHO_LAYOUT_Q;
-  const antes = Math.min(opcoes.transicaoQ, folga);
+  const antes = 0;
+  const fecho = opcoes.transicaoQ;
   const exp = explicitos.map((t) => [Math.max(0, t.quadros[0]), Math.min(quadros, t.quadros[1])] as [number, number]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
   // Faixas livres (fora dos trechos do plano).
   const livres: [number, number][] = [];
@@ -208,6 +210,7 @@ export function trechosDoEstilo(
       }
       fimAnt = r[1];
       if (l1 - r[1] <= folga) r[1] = l1;
+      else r[1] = Math.max(r[0] + 1, r[1] - fecho);
     }
     // Curto: cresce só dentro da folga e sem engolir a tela cheia até o vizinho.
     juntos.forEach((r, i) => {
@@ -699,6 +702,9 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
   let trilha = opcoes.trilhaRotulos;
   const topo = num(tk, '--safe-topo', 240);
   const esq = num(tk, '--safe-esquerda', 64);
+  // A legenda da grade fica na divisão (`linhaBase`): o rótulo das células de baixo desce para depois dela (V13).
+  const meiaLegenda = (num(tk, '--legenda-max-linhas', 2) * num(tk, '--legenda-tamanho', 84) * 1.1) / 2;
+  const abaixoDaLegenda = Math.ceil(DIVISAO_PX + meiaLegenda + num(tk, '--espaco-md', 32));
   for (const s of plano.segmentos) {
     if (s.estado.layout !== 'grade') continue;
     const q0 = s.q0 + s.transicaoQ;
@@ -707,7 +713,7 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
       if (!texto) return;
       const c = s.estado.copias[i]!.tela;
       const x = Math.max(c.x + 24, esq);
-      const y = Math.max(c.y + 24, topo);
+      const y = Math.max(c.y + 24, topo, c.y >= DIVISAO_PX ? abaixoDaLegenda : 0);
       if (y + 80 > c.y + c.h) return;
       const ini = q0 / FPS;
       rotulos.push(
@@ -731,4 +737,42 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
 
 function escHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/**
+ * Quadros em que a área livre de um layout aparece na tela (V13, `layout-area-vazia`): o trecho com
+ * área livre inteiro, a transição de abertura incluída, e a transição de saída (os primeiros quadros
+ * do trecho seguinte, quando o layout ainda está na tela fechando). Em cada quadro, a caixa medida é
+ * a área livre menos a parte que a cópia do vídeo cobre naquele quadro (na transição ela anda); a
+ * caixa sai quando sobra menos de `minFracao` da área. Antes, só se media depois da transição de
+ * abertura e nada da de saída: o vão do bloco que já saiu com o layout ainda aberto passava.
+ */
+export function alvosAreaLivre(
+  plano: Pick<PlanoLayout, 'segmentos'>,
+  quadros: number,
+  passoQ: number,
+  minFracao = 0.25,
+): { q: number; segmento: SegmentoLayout; caixa: Caixa }[] {
+  const out: { q: number; segmento: SegmentoLayout; caixa: Caixa }[] = [];
+  const segs = plano.segmentos;
+  segs.forEach((seg, i) => {
+    const area = seg.estado.areaLivre;
+    if (!area || !LAYOUTS_COM_AREA_LIVRE.includes(seg.estado.layout)) return;
+    const prox = segs[i + 1];
+    const fim = Math.min(quadros, prox && prox.transicaoQ > 0 ? seg.q1 + prox.transicaoQ : seg.q1);
+    for (let q = seg.q0; q < fim; q += passoQ) {
+      const g = quadroLayout(plano, q);
+      const tela = g?.copias[0]?.tela;
+      let caixa: Caixa = area;
+      if (tela) {
+        // A parte da área livre fora da tela do vídeo (acima ou abaixo dela, a que sobrar maior).
+        const cima = Math.max(0, Math.min(area.y + area.h, tela.y) - area.y);
+        const baixo = Math.max(0, area.y + area.h - Math.max(area.y, tela.y + tela.h));
+        const cruzaX = tela.x < area.x + area.w && area.x < tela.x + tela.w;
+        if (cruzaX && (cima < area.h || baixo < area.h)) caixa = cima >= baixo ? { ...area, h: cima } : { ...area, y: area.y + area.h - baixo, h: baixo };
+      }
+      if (caixa.h >= area.h * minFracao) out.push({ q, segmento: seg, caixa });
+    }
+  });
+  return out;
 }

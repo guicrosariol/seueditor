@@ -98,7 +98,7 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
       {"id":"riscada","type":"string","label":"Palavra riscada","default":"REDIGITAR","maxLength":16},
-      {"id":"nova","type":"string","label":"Palavra nova","default":"COLAR","maxLength":16},
+      {"id":"nova","type":"string","label":"Palavra nova","default":"","maxLength":16},
       {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
     ]'
   >
@@ -226,30 +226,47 @@
         while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
         return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
       }
-      function ajustarReforco() {
-        if (!comTarja) return;
+      // V13: a placa cresce quando a palavra nova entra. Antes ela já nascia com a altura das duas
+      // linhas e sobrava um retângulo vazio embaixo da palavra riscada até t = 0,8 s. As duas
+      // caixas (só a velha; velha + nova) vão em variáveis CSS e `--_cresce` (0 → 1) interpola entre elas.
+      function caixaDe(els, px, py) {
         var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        textos.forEach(function (e) {
+        els.forEach(function (e) {
           if (e.style.display === 'none') return;
           var r = relativo(e);
           x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
         });
-        if (!(x1 > x0)) return;
-        var px = 28, py = 14;
+        if (!(x1 > x0)) return null;
         var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
         var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
-        reforco.style.left = l + 'px';
-        reforco.style.top = t + 'px';
-        reforco.style.width = r - l + 'px';
-        reforco.style.height = b - t + 'px';
+        return { l: l, t: t, w: r - l, h: b - t, folga: Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1) };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var px = 28, py = 14;
+        var c1 = caixaDe(textos, px, py);
+        if (!c1) return;
+        var c0 = (temNova && caixaDe([velha], px, py)) || c1;
+        [['l', 'left'], ['t', 'top'], ['w', 'width'], ['h', 'height']].forEach(function (k) {
+          reforco.style.setProperty('--_' + k[0] + '0', c0[k[0]] + 'px');
+          reforco.style.setProperty('--_' + k[0] + '1', c1[k[0]] + 'px');
+          reforco.style[k[1]] = 'calc(var(--_' + k[0] + '0) + (var(--_' + k[0] + '1) - var(--_' + k[0] + '0)) * var(--_cresce, 1))';
+        });
         // QA texto-na-borda (CONTRATO 2.7): a placa é o card dos textos, com a folga px × py.
-        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+        reforco.setAttribute('data-qa-card', c1.folga);
         textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
       }
       function reforcoNaTimeline(tl, t0) {
         if (!comTarja) return;
         tl.set(reforco, { opacity: 1 }, t0);
         tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+        // Só a palavra riscada até a nova entrar: a placa desce nos 0,16 s antes e está pronta no
+        // quadro em que a palavra nova bate (o texto nunca fica fora do card).
+        if (temNova) {
+          var cresce = 0.16;
+          tl.set(reforco, { '--_cresce': 0 }, t0);
+          tl.fromTo(reforco, { '--_cresce': 0 }, { '--_cresce': 1, duration: cresce, ease: ePadrao, immediateRender: false }, T_NOVA - cresce);
+        }
         tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
       }
 
@@ -278,7 +295,7 @@
       tl.set(velha, { opacity: 1 }, 0);
       // A batida termina 2 quadros antes do risco (o SFX do risco cai num quadro parado).
       var pop = Math.min(enfase + 0.04, T_RISCO - 2 * Q);
-      tl.fromTo(velha, { scale: 1.2 }, { scale: 1, duration: pop, ease: eEnfase, immediateRender: false }, 0);
+      tl.fromTo(velha, { scale: function () { return Math.max(1, Math.min(1.2, (z.w - 8) / Math.max(1, velha.offsetWidth))); } }, { scale: 1, duration: pop, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, velha, 0, pop, eEntrada);
       // t = 0,40: o risco atravessa (pico: whoosh-curto); a palavra apaga para 55%.
       desenhar(tl, r1, T_RISCO, 0.18, 0.25);
@@ -292,9 +309,10 @@
       tl.fromTo(velha, { x: 14, rotation: -2 }, { x: 0, rotation: 0, duration: 0.16, ease: eEnfase, immediateRender: false }, T_RISCO + Q);
       tl.fromTo(velha, { opacity: 1 }, { opacity: 0.55, duration: 0.2, ease: ePadrao, immediateRender: false }, T_RISCO + 0.1);
       // t = 0,80: a palavra nova bate embaixo (pico: pop-seco); sem ela, a riscada dá um tranco.
+      // A escala de entrada nunca passa da largura da zona (V13: "SEM SOM" saía 55 px pela borda).
       if (temNova) {
         tl.set(nova, { opacity: 1 }, T_NOVA);
-        tl.fromTo(nova, { scale: 1.45 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_NOVA);
+        tl.fromTo(nova, { scale: function () { return Math.max(1, Math.min(1.45, (z.w - 8) / Math.max(1, nova.offsetWidth))); } }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_NOVA);
         SE.entrarDesfocado(tl, nova, T_NOVA, enfase + 0.06, eEntrada);
       } else {
         tl.fromTo(grupo, { x: -18 }, { x: 0, duration: 0.2, ease: eEnfase, immediateRender: false }, T_NOVA);

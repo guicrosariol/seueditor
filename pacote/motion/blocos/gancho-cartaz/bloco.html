@@ -34,6 +34,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      /* A cor de quem o QA mede (contraste-blocos): a mesma do texto visível (V13). */
+      color: var(--cor-texto, #FFFFFF);
     }
     #__BLOCO__ .linha {
       position: relative;
@@ -255,7 +257,17 @@
         reforco.style.left = l + 'px';
         reforco.style.top = t + 'px';
         reforco.style.width = r - l + 'px';
-        reforco.style.height = b - t + 'px';
+        // V13: a placa cresce junto com as linhas. Antes ela nascia com a altura do cartaz inteiro e
+        // "A IA VAI" ficava 0,6 s sobre um retângulo vazio. `--_hk` é a altura com as linhas até a k-ésima;
+        // `--_ck` (0 → 1, na timeline) soma o degrau de cada linha quando ela entra.
+        var alturas = els.map(function (e) { var r = relativo(e); return Math.min(z.h, r.y + r.h + py) - t; });
+        alturas[alturas.length - 1] = b - t;
+        var conta = 'var(--_h0)';
+        alturas.forEach(function (h, k) {
+          reforco.style.setProperty('--_h' + k, h + 'px');
+          if (k) conta += ' + (var(--_h' + k + ') - var(--_h' + (k - 1) + ')) * var(--_c' + k + ', 1)';
+        });
+        reforco.style.height = 'calc(' + conta + ')';
         // QA texto-na-borda (CONTRATO 2.7): a placa é o card dos textos, com a folga px × py.
         reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
         textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
@@ -276,15 +288,18 @@
       // As linhas de antes do destaque entram secas até 0,4 s (a 1ª em t = 0: pop-seco); as de depois
       // do destaque entram com ele.
       var iDest = els.indexOf(destaqueEl);
+      var tDest = iDest === 0 ? 0 : T_DESTAQUE;
+      var entradas = els.map(function (e, i) {
+        return e === destaqueEl ? tDest : i > iDest ? T_DESTAQUE + 3 * Q : iDest > 1 ? Math.round((i * 12) / (iDest - 1)) * Q : 0;
+      });
       els.forEach(function (e, i) {
         if (e === destaqueEl) return;
-        var t = i > iDest ? T_DESTAQUE + 3 * Q : iDest > 1 ? Math.round((i * 12) / (iDest - 1)) * Q : 0;
+        var t = entradas[i];
         tl.set(e, { opacity: 1 }, t);
         tl.fromTo(e, { y: 36, scale: 1.06 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t);
         SE.entrarDesfocado(tl, e, t, entrada, eEntrada);
       });
       // Destaque: se é a 1ª linha (frase de uma linha só), ele aparece em t = 0 e só a tarja bate em 0,6 s.
-      var tDest = iDest === 0 ? 0 : T_DESTAQUE;
       tl.set(destaqueEl, { opacity: 1 }, tDest);
       // Sobra do destaque limitada à zona (V11: nada sai pela borda na entrada).
       var sobraMax = function (k) { return function () { return Math.max(1, Math.min(k, (z.w - 8) / Math.max(1, destaqueEl.offsetWidth))); }; };
@@ -300,6 +315,15 @@
         if (iDest === 0) tl.fromTo(destaqueEl, { scale: sobraMax(1.16) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       } else if (iDest === 0) {
         tl.fromTo(destaqueEl, { scale: sobraMax(1.16) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+      }
+      // A placa desce nos 0,16 s antes de cada linha entrar e está pronta no quadro em que ela bate.
+      if (comTarja) {
+        els.forEach(function (e, k) {
+          if (!k || entradas[k] <= entradas[k - 1]) return;
+          var de = Math.max(entradas[k - 1], entradas[k] - 0.16);
+          tl.set(reforco, { ['--_c' + k]: 0 }, 0);
+          tl.fromTo(reforco, { ['--_c' + k]: 0 }, { ['--_c' + k]: 1, duration: entradas[k] - de, ease: ePadrao, immediateRender: false }, de);
+        });
       }
       // Saída: o cartaz encolhe e some, um quadro antes do fim.
       tl.fromTo(cartaz, { scale: 1, opacity: 1 }, { scale: 0.9, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
