@@ -2,7 +2,7 @@
   "$schema": "./estilo.schema.json",
   "id": "editorial",
   "nome": "Editorial",
-  "descricao": "Visual de revista: serifa de display com destaques em itálico dourado, grotesca pesada na legenda e nos textos de apoio, verde-garrafa, creme e dourado. Movimento mais lento, entradas com desfoque, SFX discretos e trilha calma.",
+  "descricao": "Visual de revista: serifa de display com destaques em itálico dourado, grotesca pesada nos textos de apoio, legenda numa caixa verde com a serifa (as palavras acendem conforme a fala), verde-garrafa, creme e dourado. Movimento mais lento, entradas com desfoque, SFX discretos e trilha calma.",
   "quando_usar": "Sugira para conteúdo de autoridade e bastidor: negócios, carreira, arquitetura e imóveis de alto padrão, design, moda, gastronomia, cultura, livros, tecnologia contada com calma. Tom seguro, sofisticado, de quem explica sem gritar; público adulto que valoriza acabamento. Evite em humor, desafio, react, unboxing e conteúdo de energia alta (aí é o Dinâmico/Creator).",
   "versao": 1,
   "formato": "9:16",
@@ -92,7 +92,22 @@
       "italico_ativa": true,
       "peso_ativa": 400,
       "caixa_ativa": "baixa",
-      "tamanho_ativa_pct": 145
+      "tamanho_ativa_pct": 145,
+      "tipo": "caixa-progressiva",
+      "progressiva": {
+        "fonte": "display",
+        "peso": 400,
+        "caixa": "original",
+        "tamanho_pct": 125,
+        "opacidade_futura": 0.4,
+        "transicao_ms": 180,
+        "fundo": "superficie",
+        "opacidade_fundo": 0.88,
+        "raio": "medio",
+        "padding_x_px": 40,
+        "padding_y_px": 16,
+        "filete": "acento"
+      }
     },
     "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
     "respeitar_safe_area": true,

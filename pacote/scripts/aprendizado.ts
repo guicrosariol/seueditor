@@ -212,6 +212,7 @@ export const CHAVES_ESTILO: Readonly<Record<Exclude<SecaoAprendizado, 'cortes'>,
   },
   legenda: {
     tamanho_px: { caminho: 'camera_e_legenda.legenda.tamanho_px', tipo: 'numero', descricao: 'tamanho da letra (px no 1080×1920)' },
+    tipo: { caminho: 'camera_e_legenda.legenda.tipo', tipo: 'texto', descricao: 'palavra-ativa | mista | caixa-progressiva' },
     caixa: { caminho: 'camera_e_legenda.legenda.caixa', tipo: 'texto', descricao: 'alta | baixa | original' },
     cor_ativa: { caminho: 'camera_e_legenda.legenda.cor_ativa', tipo: 'texto', descricao: 'cor da palavra falada (nome do estilo ou #hex)' },
     cor_inativa: { caminho: 'camera_e_legenda.legenda.cor_inativa', tipo: 'texto', descricao: 'cor das outras palavras (nome do estilo ou #hex)' },

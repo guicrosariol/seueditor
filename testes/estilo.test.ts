@@ -276,7 +276,7 @@ describe('marca do perfil sobre o estilo', () => {
     assert.equal(comMarca.get('--marca-arroba'), '"@ana"');
     assert.equal(comMarca.get('--legenda-cor-ativa'), 'var(--cor-acento)');
     for (const [nome, valor] of semMarca) {
-      if (/^--(easing|duracao|mola|punch-in|ritmo|stagger|permanencia|tamanho|safe|legenda-(tamanho|caixa|linha-base|max))/.test(nome)) {
+      if (/^--(easing|duracao|mola|punch-in|ritmo|stagger|permanencia|tamanho|safe|legenda-(tamanho|caixa$|caixa-(caixa|tamanho|raio|padding|opacidade)|linha-base|max))/.test(nome)) {
         assert.equal(comMarca.get(nome), valor, nome);
       }
     }

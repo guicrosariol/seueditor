@@ -24,12 +24,24 @@ Quatro camadas, da mais fraca para a mais forte:
 | Estilo | Cara | Sugira quando |
 | --- | --- | --- |
 | `dinamico-creator` (padrão) | caixa alta pesada, amarelo, punch-ins, SFX percussivos, cortes secos rápidos | humor, desafio, react, unboxing, dica rápida, conteúdo de energia alta; público amplo e jovem |
-| `editorial` | revista: serifa de display com destaque em *itálico dourado*, grotesca pesada, verde-garrafa/creme/dourado, entradas mais lentas com desfoque, SFX discretos (sem `pop-seco`), trilha calma | autoridade e bastidor: negócios, carreira, arquitetura e imóveis de alto padrão, design, moda, gastronomia, cultura, livros, tecnologia contada com calma; tom seguro, de quem explica sem gritar; público adulto que valoriza acabamento |
+| `editorial` | revista: serifa de display com destaque em *itálico dourado*, grotesca pesada, legenda em caixa verde com a serifa, verde-garrafa/creme/dourado, entradas mais lentas com desfoque, SFX discretos (sem `pop-seco`), trilha calma | autoridade e bastidor: negócios, carreira, arquitetura e imóveis de alto padrão, design, moda, gastronomia, cultura, livros, tecnologia contada com calma; tom seguro, de quem explica sem gritar; público adulto que valoriza acabamento |
 
 - Na dúvida, pergunte ao usuário mostrando os dois em uma frase cada. Não troque o estilo de um projeto aprovado sem pedir.
 - Para usar: `"estilo": "editorial"` no `decupagem.json` (ou `estilo: editorial` no `perfil.md`) e, uma vez por máquina, `seueditor estilo fontes editorial` para baixar as fontes (Instrument Serif e Inter Tight, licença OFL). Sem elas o `compor` para com `fontes-ausentes`.
-- No Editorial os blocos mudam sozinhos pelo estilo: o destaque do `gancho-cinetico` e do `enfase-palavra` vira itálico dourado em minúsculas (sem tarja), a palavra ativa da legenda vira serifa itálica maior, e as entradas ganham desfoque. Você escreve o plano igual; só prefira frases curtas no gancho (a serifa ocupa mais largura).
+- No Editorial os blocos mudam sozinhos pelo estilo: o destaque do `gancho-cinetico` e do `enfase-palavra` vira itálico dourado em minúsculas (sem tarja), a legenda vira a `caixa-progressiva` (abaixo) e as entradas ganham desfoque. Você escreve o plano igual; só prefira frases curtas no gancho (a serifa ocupa mais largura).
 - O Editorial é mais lento: entradas de 520 ms, cortes mais espaçados (`intervalo_corte_s` 2,5–6) e menos motion seguido. Planeje menos blocos por minuto do que no Creator.
+
+### Tipos de legenda
+
+A legenda tem três tipos (`camera_e_legenda.legenda.tipo`). Cada estilo tem o seu, mas o tipo é independente do estilo: qualquer vídeo pode usar qualquer um.
+
+| Tipo | Como fica | Padrão em |
+| --- | --- | --- |
+| `palavra-ativa` | A palavra falada muda de cor (ou ganha tarja) e cresce um pouco; contorno sobre o vídeo. | Dinâmico/Creator |
+| `mista` | A palavra falada troca de fonte (no Editorial: serifa itálica dourada no meio da grotesca em caixa alta). Só faz diferença num estilo com fonte mista. | (era o do Editorial antes) |
+| `caixa-progressiva` | A frase inteira numa caixa, tudo na mesma fonte; o que ainda vai ser dito fica apagado e acende palavra por palavra. | Editorial |
+
+- Só neste vídeo: `"legenda": { "tipo": "caixa-progressiva" }` no `decupagem.json`. Para todos os próximos: `aprendizado gravar --secao legenda --chave tipo --valor caixa-progressiva` (frases do usuário em `references/ajustes-e-memoria.md`).
 
 ## 3. O que tem num estilo (`estilo.json`)
 
@@ -37,7 +49,7 @@ Quatro camadas, da mais fraca para a mais forte:
 | --- | --- | --- |
 | `tokens` | cores, fontes (`italico` opcional), tamanhos, raios, sombras, espaçamentos, safe area, `reforco_texto` (tarja atrás dos blocos de texto sobre fundo claro: `cor`, `opacidade`), `tipografia` opcional (`destaque`: `tarja` ou `italico`, `caixa_destaque`, `contorno_titulo_px`) | blocos (variáveis CSS), legenda, QA |
 | `movimento` | easings, durações, mola, punch-in, `desfoque_entrada_px` opcional, `ritmo` (`intervalo_corte_s`, `densidade_motion`, `max_motion_seguido_s`) | blocos, QA de ritmo, você ao planejar |
-| `camera_e_legenda` | legenda (fonte, tamanho, caixa, cores, contorno, posição, linhas; opcional: fonte, itálico, peso, caixa e tamanho próprios da palavra ativa, a legenda mista) e punch-in | `compor`, QA |
+| `camera_e_legenda` | legenda (fonte, tamanho, caixa, cores, contorno, posição, linhas; opcional: `tipo`, os `*_ativa` da legenda mista e `progressiva`, os tokens da caixa) e punch-in | `compor`, QA |
 | `som` | loudness, voz, `musica` (climas, `volume_fala_db`, `volume_pausa_db`, fades), ducking, `sfx` | `mixar` |
 | `cortes` | `silencio_min_ms`, `respiro_ms`, retake, tropeços, pausa dramática | `cortes sugerir` |
 

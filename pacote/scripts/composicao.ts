@@ -38,7 +38,7 @@ import {
   type PlanoResolvido,
 } from './decupagem.ts';
 import { ErroSeuEditor } from './erros.ts';
-import { variaveisCss } from './estilo.ts';
+import { tipoLegenda, variaveisCss, type TipoLegenda } from './estilo.ts';
 import {
   configDoEstilo,
   FOLGA_CONTRASTE,
@@ -834,7 +834,7 @@ export type DadosCompor = {
   perfil: string | null;
   audio: { origem: 'audio-final' | 'timeline'; arquivo: string };
   instancias: InstanciaMontada[];
-  legenda: { frases: number; desvios: number; semSaida: number; ocultas: NonNullable<PlanoLegenda['ocultas']>; avisos: PlanoLegenda['avisos'] } | null;
+  legenda: { tipo: TipoLegenda; frases: number; desvios: number; semSaida: number; ocultas: NonNullable<PlanoLegenda['ocultas']>; avisos: PlanoLegenda['avisos'] } | null;
   /**
    * Preferências do `aprendizado.md` que mudaram o visual e a legenda neste compor (como o
    * `dados.aprendizado` do `mixar` para o áudio): id, valor efetivo e o valor do estilo.
@@ -1176,7 +1176,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
     // "Legenda menor/maior" (aprendizado `tamanho_px`) vira escala sobre o encaixe no tamanho do estilo.
     const ajusteTamanho = estilo.aprendizado?.aplicados.find((a) => a.id === 'legenda/tamanho_px');
-    const config = configDoEstilo(estilo.estilo, FPS, typeof ajusteTamanho?.anterior === 'number' ? { tamanhoReferenciaPx: ajusteTamanho.anterior } : {});
+    // Tipo de legenda (V02): o do plano (só deste vídeo) vence o do aprendizado, que vence o do estilo.
+    const tipo = plano.legendaTipo ?? tipoLegenda(estilo.estilo.camera_e_legenda.legenda);
+    const config = configDoEstilo(estilo.estilo, FPS, { tipo, ...(typeof ajusteTamanho?.anterior === 'number' ? { tamanhoReferenciaPx: ajusteTamanho.anterior } : {}) });
     let contraste: ContrasteLegenda | null = null;
     if (plano.legendaLinhaBasePct !== null) {
       config.linhaBase = plano.legendaLinhaBasePct / 100;
@@ -1190,10 +1192,20 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         tempos.fundoCompostoS = r.tempoS;
       }
       const contornoPx = parseFloat(resolverToken(tk, '--legenda-contorno-largura') ?? '0') || 0;
+      // Com caixa (caixa-progressiva), o contraste é do texto contra a caixa: o fundo quase não pesa
+      // e não empurra a legenda (só se a caixa for bem translúcida).
+      const corCaixa = tipo === 'caixa-progressiva' ? corHex(resolverToken(tk, '--legenda-caixa-cor') ?? '') : null;
+      const opCaixa = parseFloat(resolverToken(tk, '--legenda-caixa-opacidade') ?? '');
       contraste = {
         fundo,
         luminanciaTexto: luminanciaHex(resolverToken(tk, '--legenda-cor-inativa') ?? resolverToken(tk, '--cor-texto') ?? '#FFFFFF'),
-        minimo: contornoPx >= LIMIARES_QA.contornoMinPx ? LIMIARES_QA.contrasteMinComContorno : LIMIARES_QA.contrasteMinSemApoio,
+        minimo:
+          tipo === 'caixa-progressiva'
+            ? LIMIARES_QA.contrasteMinComCaixa
+            : contornoPx >= LIMIARES_QA.contornoMinPx
+              ? LIMIARES_QA.contrasteMinComContorno
+              : LIMIARES_QA.contrasteMinSemApoio,
+        ...(tipo === 'caixa-progressiva' ? { caixa: { cinza: cinzaDeHex(corCaixa ?? '#1A1A24'), opacidade: Number.isFinite(opCaixa) ? opCaixa : 0.9 } } : {}),
       };
     }
     planoLegenda = planejarLegenda({
@@ -1246,6 +1258,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       instancias,
       legenda: planoLegenda
         ? {
+            tipo: planoLegenda.tipo ?? 'palavra-ativa',
             frases: planoLegenda.frases.length,
             desvios: planoLegenda.frases.filter((f) => f.motivo === 'desvio').length,
             semSaida: planoLegenda.frases.filter((f) => f.motivo === 'sem-saida').length,

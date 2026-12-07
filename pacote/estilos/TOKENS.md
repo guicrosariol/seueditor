@@ -2,7 +2,7 @@
 
 Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`. Estilos-base: `dinamico-creator.json` (v1, D21) e `editorial.json` (v2, V02).
 
-Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa` da legenda, `italico` nas fontes e `quando_usar`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
+Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa`, `tipo` e `progressiva` da legenda, `italico` nas fontes e `quando_usar`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
 
 `seueditor estilo css <estilo> [--perfil perfil.md]` gera um bloco `:root { ... }` com **todas** as variáveis abaixo, nesta ordem e com estes nomes. Os blocos de motion (T13, T14) e as cenas sob medida consomem só estas variáveis, sempre com fallback (`var(--cor-acento, #FFE14D)`). Um teste confere que cada variável desta tabela sai no CSS e que o CSS não tem variável fora dela.
 
@@ -108,7 +108,17 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--transicao-padrao` | `movimento.ritmo.transicao_padrao` | `corte-seco`, `flash`, `whip` ou `dissolver`. |
 | `--desfoque-entrada` | `movimento.desfoque_entrada_px` (opcional, padrão `0`; V02) | Desfoque com que os textos e cards entram, até ficarem nítidos no fim da entrada (`SeuEditor.entrarDesfocado`). No flash de transição, a imagem embaixo sai com o dobro desse desfoque. `0px` = entradas secas (Dinâmico/Creator). |
 
-### Legenda palavra-ativa (`camera_e_legenda.legenda`)
+### Legenda (`camera_e_legenda.legenda`)
+
+**Tipos de legenda** (`legenda.tipo`, V02). O vídeo pode trocar o tipo no plano (`legenda.tipo` no `decupagem.json`) e o usuário, para todos os vídeos, no aprendizado (`legenda/tipo`); o `compor` grava o tipo efetivo no plano da legenda, que vence `--legenda-tipo`.
+
+| Tipo | Como fica | Tokens próprios |
+| --- | --- | --- |
+| `palavra-ativa` | A palavra falada muda de cor, ganha tarja ou sublinhado e cresce um pouco; contorno e sombra sobre o vídeo. Padrão do Dinâmico/Creator. | `cor_ativa`, `destaque_ativa`, `fundo_ativa`, `escala_ativa`, `contorno`, `sombra` |
+| `mista` | Igual à `palavra-ativa`, mas a palavra falada troca de fonte (ex.: serifa itálica no meio da grotesca). Sem os `*_ativa`, sai igual à `palavra-ativa`. | `fonte_ativa`, `italico_ativa`, `peso_ativa`, `caixa_ativa`, `tamanho_ativa_pct` |
+| `caixa-progressiva` | A frase inteira numa caixa (cor de superfície, cantos do estilo), tudo na mesma fonte; as palavras ainda não ditas ficam apagadas e acendem uma a uma. A caixa não muda de tamanho. Padrão do Editorial. | `progressiva.*` (fonte, peso, caixa, tamanho, opacidade das futuras, transição, cor/opacidade/raio/padding da caixa, filete) |
+
+Sem `tipo`, vale `mista` se algum `*_ativa` difere da palavra inativa e `palavra-ativa` se não (estilos da v1). O tamanho (`tamanho_px`, e o ajuste `legenda/tamanho_px` do aprendizado) vale igual nos três tipos: na `caixa-progressiva`, o padding da caixa acompanha a escala.
 
 | Variável | Origem | Uso |
 | --- | --- | --- |
@@ -129,12 +139,25 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--legenda-max-palavras` | `legenda.max_palavras_por_linha` | Quebra das linhas (JS). |
 | `--legenda-max-linhas` | `legenda.max_linhas` | |
 | `--legenda-max-chars` | `legenda.max_chars_por_linha` | |
-| `--legenda-mista` | `1` se algum campo `*_ativa` abaixo difere da palavra inativa, senão `0` | Liga a legenda em fonte mista (V02): a palavra ativa troca de fonte e cada palavra reserva a largura das duas formas, para a linha não pular. |
+| `--legenda-tipo` | `legenda.tipo` (padrão: `mista` com fonte mista, senão `palavra-ativa`) | Tipo de legenda do estilo (V02); o `tipo` do plano da legenda vence. |
+| `--legenda-mista` | `1` se o tipo do estilo é `mista`, senão `0` | Informativo (V02): o bloco decide pelo tipo. Na `mista`, a palavra ativa troca de fonte e cada palavra reserva a largura das duas formas, para a linha não pular. |
 | `--legenda-ativa-fonte` | `legenda.fonte_ativa` (padrão: `legenda.fonte`) | `var(--fonte-<papel>)` da palavra ativa (Editorial: a serifa display). |
 | `--legenda-ativa-estilo` | `legenda.italico_ativa` (padrão `false`) | `font-style` da palavra ativa: `italic` ou `normal`. Itálico pede `italico: true` na fonte. |
 | `--legenda-ativa-peso` | `legenda.peso_ativa` (padrão: `legenda.peso`) | Peso da palavra ativa (um dos pesos da fonte dela). |
 | `--legenda-ativa-caixa` | `legenda.caixa_ativa` (padrão: `legenda.caixa`) | `text-transform` da palavra ativa. |
 | `--legenda-ativa-tamanho` | `legenda.tamanho_ativa_pct` / 100 (padrão `1`) | Tamanho da palavra ativa em relação ao resto da linha (compensa o olho pequeno de uma serifa). A altura da linha não muda. |
+| `--legenda-opacidade-futura` | `legenda.progressiva.opacidade_futura` (padrão `0.4`) | `caixa-progressiva`: opacidade das palavras ainda não ditas. |
+| `--legenda-transicao-palavra` | `legenda.progressiva.transicao_ms` (padrão `140ms`) | `caixa-progressiva`: quanto a palavra leva para acender, a partir do quadro dela. |
+| `--legenda-caixa-fonte` | `legenda.progressiva.fonte` (padrão: `legenda.fonte`) | `caixa-progressiva`: `var(--fonte-<papel>)` de todas as palavras (Editorial: a serifa display). |
+| `--legenda-caixa-peso` | `legenda.progressiva.peso` (padrão: `legenda.peso`) | |
+| `--legenda-caixa-caixa` | `legenda.progressiva.caixa` (padrão: `legenda.caixa`) | `text-transform` do texto na caixa. |
+| `--legenda-caixa-tamanho` | `legenda.progressiva.tamanho_pct` / 100 (padrão `1`) | Multiplica `--legenda-tamanho` (uma serifa pede letra maior). O plano da legenda já usa esse tamanho. |
+| `--legenda-caixa-cor` | `legenda.progressiva.fundo` (padrão `superficie`) | Cor da caixa atrás da frase. O QA mede o contraste do texto contra ela. |
+| `--legenda-caixa-opacidade` | `legenda.progressiva.opacidade_fundo` (padrão `0.9`) | Opacidade da caixa (abaixo de 1, o vídeo aparece de leve através dela). |
+| `--legenda-caixa-raio` | `legenda.progressiva.raio` (padrão `medio`) | `var(--raio-<nome>)` dos cantos da caixa. |
+| `--legenda-caixa-padding-x` | `legenda.progressiva.padding_x_px` (padrão: 42% de `tamanho_px`) | Folga lateral entre o texto e a caixa, no tamanho do estilo (o plano da legenda leva o valor já na escala do ajuste do usuário). |
+| `--legenda-caixa-padding-y` | `legenda.progressiva.padding_y_px` (padrão: 20% de `tamanho_px`) | Folga em cima e embaixo. |
+| `--legenda-caixa-filete` | `legenda.progressiva.filete` (opcional) | Linha fina por dentro da caixa, a 55% de opacidade (`color-mix`); `transparent` sem filete. |
 
 ### Marca (`perfil.md`)
 

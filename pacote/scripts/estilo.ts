@@ -111,6 +111,15 @@ export type Estilo = {
       peso_ativa?: number;
       caixa_ativa?: 'alta' | 'baixa' | 'original';
       tamanho_ativa_pct?: number;
+      /**
+       * Tipo de legenda (V02): `palavra-ativa` (a palavra falada muda de cor ou ganha tarja),
+       * `mista` (a palavra ativa troca de fonte, campos `*_ativa`) ou `caixa-progressiva` (a frase
+       * numa caixa, as palavras ainda não ditas apagadas). Padrão: `mista` se algum `*_ativa` difere
+       * da palavra inativa, senão `palavra-ativa` (o comportamento da v1).
+       */
+      tipo?: TipoLegenda;
+      /** Tokens da `caixa-progressiva` (todos opcionais; padrões em `progressivaEfetiva`). */
+      progressiva?: ProgressivaEstilo;
     };
     punch_in: { ativo: boolean; nos_cortes: boolean; alternar: boolean; centro: 'olhos' | 'rosto' | 'quadro' };
     respeitar_safe_area: boolean;
@@ -203,6 +212,71 @@ export function localizarEstilo(ref: string, env: Ambiente = process.env): Estil
   });
 }
 
+// ---------------------------------------------------------------- tipos de legenda (V02)
+
+export const TIPOS_LEGENDA = ['palavra-ativa', 'mista', 'caixa-progressiva'] as const;
+export type TipoLegenda = (typeof TIPOS_LEGENDA)[number];
+type CaixaTexto = 'alta' | 'baixa' | 'original';
+
+export type ProgressivaEstilo = {
+  fonte?: PapelFonte;
+  peso?: number;
+  caixa?: CaixaTexto;
+  tamanho_pct?: number;
+  opacidade_futura?: number;
+  transicao_ms?: number;
+  fundo?: RefCor;
+  opacidade_fundo?: number;
+  raio?: 'pequeno' | 'medio' | 'grande';
+  padding_x_px?: number;
+  padding_y_px?: number;
+  /** Linha fina por dentro da caixa (cor; desenhada a 55% de opacidade). Ausente: sem filete. */
+  filete?: RefCor;
+};
+
+/** `caixa-progressiva` com os padrões preenchidos (os de um estilo sem o objeto `progressiva`, como o Creator). */
+export type Progressiva = Required<Omit<ProgressivaEstilo, 'filete'>> & { filete: RefCor | null };
+/** Opacidade do filete da caixa progressiva. */
+export const OPACIDADE_FILETE = 0.55;
+
+type Legenda = Estilo['camera_e_legenda']['legenda'];
+
+/** A palavra ativa tem forma própria (fonte, itálico, peso, caixa ou tamanho): a legenda mista. */
+export function temFonteMista(leg: Legenda): boolean {
+  const papelAtiva = leg.fonte_ativa ?? leg.fonte;
+  const pesoAtiva = leg.peso_ativa ?? leg.peso;
+  const caixaAtiva = leg.caixa_ativa ?? leg.caixa;
+  const tamanhoAtiva = (leg.tamanho_ativa_pct ?? 100) / 100;
+  return papelAtiva !== leg.fonte || !!leg.italico_ativa || pesoAtiva !== leg.peso || caixaAtiva !== leg.caixa || tamanhoAtiva !== 1;
+}
+
+/** Tipo de legenda do estilo: `legenda.tipo` ou, sem ele, `mista` se há fonte mista, senão `palavra-ativa`. */
+export function tipoLegenda(leg: Legenda): TipoLegenda {
+  return leg.tipo ?? (temFonteMista(leg) ? 'mista' : 'palavra-ativa');
+}
+
+/** Padding padrão da caixa, em fração do tamanho da legenda (estilo sem `padding_*_px`). */
+export const PADDING_CAIXA_PADRAO = { x: 0.42, y: 0.2 };
+
+/** Tokens da `caixa-progressiva` com os padrões (fonte, peso e caixa da legenda; caixa na cor de superfície). */
+export function progressivaEfetiva(leg: Legenda): Progressiva {
+  const p = leg.progressiva ?? {};
+  return {
+    fonte: p.fonte ?? leg.fonte,
+    peso: p.peso ?? leg.peso,
+    caixa: p.caixa ?? leg.caixa,
+    tamanho_pct: p.tamanho_pct ?? 100,
+    opacidade_futura: p.opacidade_futura ?? 0.4,
+    transicao_ms: p.transicao_ms ?? 140,
+    fundo: p.fundo ?? 'superficie',
+    opacidade_fundo: p.opacidade_fundo ?? 0.9,
+    raio: p.raio ?? 'medio',
+    padding_x_px: p.padding_x_px ?? Math.round(PADDING_CAIXA_PADRAO.x * leg.tamanho_px),
+    padding_y_px: p.padding_y_px ?? Math.round(PADDING_CAIXA_PADRAO.y * leg.tamanho_px),
+    filete: p.filete ?? null,
+  };
+}
+
 // ---------------------------------------------------------------- validação
 
 function ehHex(v: string): boolean {
@@ -221,6 +295,8 @@ function validarSemantica(e: Estilo): Problema[] {
     ['camera_e_legenda.legenda.cor_inativa', leg.cor_inativa],
     ['camera_e_legenda.legenda.fundo_ativa', leg.fundo_ativa],
     ['camera_e_legenda.legenda.contorno.cor', leg.contorno.cor],
+    ['camera_e_legenda.legenda.progressiva.fundo', leg.progressiva?.fundo],
+    ['camera_e_legenda.legenda.progressiva.filete', leg.progressiva?.filete],
     ['tokens.reforco_texto.cor', e.tokens.reforco_texto?.cor],
   ];
   for (const [caminho, valor] of refsCor) {
@@ -252,6 +328,17 @@ function validarSemantica(e: Estilo): Problema[] {
       add(
         'camera_e_legenda.legenda.italico_ativa',
         `\`camera_e_legenda.legenda.italico_ativa\` pede itálico, mas a fonte "${papel}" (${fa.familia}) não tem \`italico: true\` em \`tokens.fontes.${papel}\`.`,
+      );
+    }
+  }
+  // Caixa progressiva (V02): a fonte dela precisa ter o peso.
+  if (leg.progressiva && (leg.progressiva.fonte || leg.progressiva.peso !== undefined)) {
+    const pr = progressivaEfetiva(leg);
+    const fp = e.tokens.fontes[pr.fonte];
+    if (fp && !fp.pesos.includes(pr.peso)) {
+      add(
+        'camera_e_legenda.legenda.progressiva.peso',
+        `\`camera_e_legenda.legenda.progressiva.peso\` é ${pr.peso}, mas a fonte "${pr.fonte}" (${fp.familia}) só tem os pesos ${fp.pesos.join(', ')} em \`tokens.fontes.${pr.fonte}.pesos\`.`,
       );
     }
   }
@@ -398,6 +485,12 @@ export function aplicarMarca(estilo: Estilo, marca: Marca | null | undefined): E
     const pa = final.tokens.fontes[leg.fonte_ativa ?? leg.fonte].pesos;
     if (!pa.includes(leg.peso_ativa)) leg.peso_ativa = [...pa].sort((a, b) => Math.abs(a - leg.peso_ativa!) - Math.abs(b - leg.peso_ativa!) || b - a)[0]!;
   }
+  // E a caixa progressiva (V02), idem.
+  if (leg.progressiva?.peso !== undefined) {
+    const pp = final.tokens.fontes[leg.progressiva.fonte ?? leg.fonte].pesos;
+    const alvo = leg.progressiva.peso;
+    if (!pp.includes(alvo)) leg.progressiva.peso = [...pp].sort((a, b) => Math.abs(a - alvo) - Math.abs(b - alvo) || b - a)[0]!;
+  }
 
   const problemas = validarEstilo(final);
   if (problemas.length) throw erroEstiloInvalido(`${estilo.id} + perfil.md`, problemas);
@@ -508,18 +601,35 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('legenda', 'legenda-max-palavras', leg.max_palavras_por_linha);
   v('legenda', 'legenda-max-linhas', leg.max_linhas);
   v('legenda', 'legenda-max-chars', leg.max_chars_por_linha);
-  // Legenda em fonte mista (V02). Sem os campos, a palavra ativa usa a mesma fonte do resto e `--legenda-mista` é 0.
+  // Tipo de legenda (V02): o do estilo; o compor pode trocar por vídeo (plano ou aprendizado) no plano da legenda.
+  const tipo = tipoLegenda(leg);
+  v('legenda', 'legenda-tipo', tipo);
+  // Legenda em fonte mista (V02). `--legenda-mista` é 1 quando o tipo do estilo é `mista`; os
+  // `--legenda-ativa-*` saem sempre (sem os campos, iguais à palavra inativa).
   const papelAtiva = leg.fonte_ativa ?? leg.fonte;
   const pesoAtiva = leg.peso_ativa ?? leg.peso;
   const caixaAtiva = leg.caixa_ativa ?? leg.caixa;
   const tamanhoAtiva = (leg.tamanho_ativa_pct ?? 100) / 100;
-  const mista = papelAtiva !== leg.fonte || !!leg.italico_ativa || pesoAtiva !== leg.peso || caixaAtiva !== leg.caixa || tamanhoAtiva !== 1;
-  v('legenda', 'legenda-mista', mista ? 1 : 0);
+  v('legenda', 'legenda-mista', tipo === 'mista' ? 1 : 0);
   v('legenda', 'legenda-ativa-fonte', `var(--fonte-${papelAtiva})`);
   v('legenda', 'legenda-ativa-estilo', leg.italico_ativa ? 'italic' : 'normal');
   v('legenda', 'legenda-ativa-peso', pesoAtiva);
   v('legenda', 'legenda-ativa-caixa', CAIXA[caixaAtiva]);
   v('legenda', 'legenda-ativa-tamanho', tamanhoAtiva);
+  // Caixa progressiva (V02): saem sempre (com os padrões), para o plano poder escolher o tipo por vídeo.
+  const pr = progressivaEfetiva(leg);
+  v('legenda', 'legenda-opacidade-futura', pr.opacidade_futura);
+  v('legenda', 'legenda-transicao-palavra', ms(pr.transicao_ms));
+  v('legenda', 'legenda-caixa-fonte', `var(--fonte-${pr.fonte})`);
+  v('legenda', 'legenda-caixa-peso', pr.peso);
+  v('legenda', 'legenda-caixa-caixa', CAIXA[pr.caixa]);
+  v('legenda', 'legenda-caixa-tamanho', pr.tamanho_pct / 100);
+  v('legenda', 'legenda-caixa-cor', refCor(pr.fundo));
+  v('legenda', 'legenda-caixa-opacidade', pr.opacidade_fundo);
+  v('legenda', 'legenda-caixa-raio', `var(--raio-${pr.raio})`);
+  v('legenda', 'legenda-caixa-padding-x', px(pr.padding_x_px));
+  v('legenda', 'legenda-caixa-padding-y', px(pr.padding_y_px));
+  v('legenda', 'legenda-caixa-filete', pr.filete ? `color-mix(in srgb, ${refCor(pr.filete)} ${Math.round(OPACIDADE_FILETE * 100)}%, transparent)` : 'transparent');
 
   v('marca', 'marca-nome', textoCss(marca?.nome ?? ''));
   v('marca', 'marca-arroba', textoCss(marca?.arroba ?? ''));

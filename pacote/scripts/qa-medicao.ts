@@ -103,7 +103,8 @@ const SCRIPT_PAGINA = `
   window.__qaTokens = function () {
     var cs = getComputedStyle(document.documentElement);
     var nomes = ['--cor-texto', '--cor-acento', '--legenda-cor-inativa', '--legenda-cor-ativa', '--legenda-contorno-largura', '--legenda-contorno-cor',
-      '--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita', '--cor-fundo', '--reforco-texto-cor', '--reforco-texto-opacidade'];
+      '--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita', '--cor-fundo', '--reforco-texto-cor', '--reforco-texto-opacidade',
+      '--legenda-tipo', '--legenda-caixa-cor', '--legenda-caixa-opacidade'];
     var out = {};
     nomes.forEach(function (n) { out[n] = cs.getPropertyValue(n).trim(); });
     return out;

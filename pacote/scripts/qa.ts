@@ -102,6 +102,11 @@ export const LIMIARES_QA = {
   contrasteMinSemApoio: 3,
   contornoMinPx: 3,
   /**
+   * Legenda em caixa (`caixa-progressiva`, V02): o contraste é do texto contra a caixa (misturada
+   * com o fundo, se translúcida). O mínimo do WCAG para texto grande.
+   */
+  contrasteMinComCaixa: 3,
+  /**
    * Contraste mínimo do texto dos blocos sem fundo próprio (ênfase, gancho, texto atrás da
    * pessoa) com o vídeo, já com o véu de reforço: o mesmo da legenda com contorno (texto display
    * grande com contorno ou sombra dura). Mesma métrica (percentil 90 da luminância sob a caixa).
@@ -556,13 +561,30 @@ export function luminanciaComVeu(v: number, alfa: number, cinzaVeu: number): num
 
 export type AmostraContraste = { frase: string; inicio: number; fim: number; t: number; luminanciaFundo: number; caixa?: Caixa };
 
-/** Contraste da legenda por frase, contra o pior instante amostrado (maior luminância do fundo). */
-export function analisarContraste(amostras: readonly AmostraContraste[], cores: { texto: string; ativa: string; contornoPx: number }): ItemQa[] {
+/** Cinza sRGB (0–255) de uma luminância relativa (o inverso de `linear`). */
+export function cinzaDeLuminancia(l: number): number {
+  const s = l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055;
+  return Math.min(255, Math.max(0, s * 255));
+}
+
+/**
+ * Contraste da legenda por frase, contra o pior instante amostrado (maior luminância do fundo).
+ * Com `caixa` (legenda `caixa-progressiva`, V02), o fundo do texto é a caixa: a cor dela
+ * misturada com o vídeo na opacidade dela (o vídeo só pesa se a caixa for translúcida), contra
+ * `contrasteMinComCaixa`.
+ */
+export function analisarContraste(
+  amostras: readonly AmostraContraste[],
+  cores: { texto: string; ativa: string; contornoPx: number; caixa?: { cor: string; opacidade: number } | null },
+): ItemQa[] {
   const L = LIMIARES_QA;
+  const caixa = cores.caixa ?? null;
   const comApoio = cores.contornoPx >= L.contornoMinPx;
-  const minimo = comApoio ? L.contrasteMinComContorno : L.contrasteMinSemApoio;
+  const minimo = caixa ? L.contrasteMinComCaixa : comApoio ? L.contrasteMinComContorno : L.contrasteMinSemApoio;
   const lt = luminanciaHex(cores.texto);
   const la = luminanciaHex(cores.ativa);
+  const cinzaCaixa = caixa ? cinzaDeHex(caixa.cor) : 0;
+  const atras = (l: number) => (caixa ? luminanciaComVeu(cinzaDeLuminancia(l), caixa.opacidade, cinzaCaixa) : l);
   const porFrase = new Map<string, AmostraContraste>();
   for (const a of amostras) {
     const v = porFrase.get(a.frase);
@@ -571,23 +593,31 @@ export function analisarContraste(amostras: readonly AmostraContraste[], cores: 
   const itens: ItemQa[] = [];
   let pior = Infinity;
   for (const a of porFrase.values()) {
-    const c = razaoContraste(lt, a.luminanciaFundo);
+    const lf = atras(a.luminanciaFundo);
+    const c = razaoContraste(lt, lf);
     pior = Math.min(pior, c);
     if (c < minimo) {
       itens.push({
         id: `contraste-legenda/${a.frase}`, regra: 'contraste-legenda', categoria: 'visual', estado: 'falha', camada: 'legenda', instancia: a.frase,
         t: arred(a.t), inicio: arred(a.inicio), fim: arred(a.fim),
-        mensagem: `A legenda ${a.frase} tem contraste ${c.toFixed(2)}:1 com o fundo (mínimo ${minimo}:1) perto de ${fmt(a.t)}.`,
-        dica: comApoio
-          ? 'O fundo é claro demais sob a legenda e um bloco ocupa o lugar legível: mude a `zona` do bloco desse trecho (rosto alto + roupa clara: blocos no terço inferior) e componha de novo; em último caso, fixe a altura só deste vídeo com `legenda.linha_base_pct` no decupagem.json.'
-          : 'Ligue o contorno da legenda no estilo (`contorno.largura_px` ≥ 3) ou mude a cor do texto.',
-        medidas: { ...(a.caixa ? { caixa: caixaPx(a.caixa) } : {}), contraste: arred(c, 2), contrasteAtiva: arred(razaoContraste(la, a.luminanciaFundo), 2), luminanciaFundoP90: arred(a.luminanciaFundo, 3), minimo, comContorno: comApoio },
+        mensagem: caixa
+          ? `A legenda ${a.frase} tem contraste ${c.toFixed(2)}:1 com a caixa (mínimo ${minimo}:1) perto de ${fmt(a.t)}.`
+          : `A legenda ${a.frase} tem contraste ${c.toFixed(2)}:1 com o fundo (mínimo ${minimo}:1) perto de ${fmt(a.t)}.`,
+        dica: caixa
+          ? 'A caixa da legenda não separa o texto do vídeo: no estilo, escureça `progressiva.fundo` ou suba `progressiva.opacidade_fundo` (ou mude a cor do texto, `cor_inativa`).'
+          : comApoio
+            ? 'O fundo é claro demais sob a legenda e um bloco ocupa o lugar legível: mude a `zona` do bloco desse trecho (rosto alto + roupa clara: blocos no terço inferior) e componha de novo; em último caso, fixe a altura só deste vídeo com `legenda.linha_base_pct` no decupagem.json.'
+            : 'Ligue o contorno da legenda no estilo (`contorno.largura_px` ≥ 3) ou mude a cor do texto.',
+        medidas: {
+          ...(a.caixa ? { caixa: caixaPx(a.caixa) } : {}), contraste: arred(c, 2), contrasteAtiva: arred(razaoContraste(la, lf), 2), luminanciaFundoP90: arred(a.luminanciaFundo, 3), minimo, comContorno: comApoio,
+          ...(caixa ? { comCaixa: true, luminanciaAtras: arred(lf, 3) } : {}),
+        },
       });
     }
   }
   if (!itens.length) {
-    itens.push(itemOk('contraste-legenda', 'visual', porFrase.size ? `Contraste da legenda ok (pior ${pior.toFixed(2)}:1; mínimo ${minimo}:1).` : 'Sem legenda para medir.', {
-      frases: porFrase.size, piorContraste: Number.isFinite(pior) ? arred(pior, 2) : null, minimo, comContorno: comApoio,
+    itens.push(itemOk('contraste-legenda', 'visual', porFrase.size ? `Contraste da legenda ok (pior ${pior.toFixed(2)}:1${caixa ? ' contra a caixa' : ''}; mínimo ${minimo}:1).` : 'Sem legenda para medir.', {
+      frases: porFrase.size, piorContraste: Number.isFinite(pior) ? arred(pior, 2) : null, minimo, comContorno: comApoio, ...(caixa ? { comCaixa: true } : {}),
     }));
   }
   return itens;
@@ -658,9 +688,11 @@ export function analisarTextoNaBorda(quadros: readonly QuadroMedido[], fps: numb
   const piores = new Map<string, Pior>();
   let medidos = 0;
   const instancias = new Set<string>();
+  let legendaEmCaixa = false;
   for (const qm of quadros) {
     for (const c of qm.cards ?? []) {
       medidos++;
+      if (c.bloco === 'legenda-palavra-ativa') legendaEmCaixa = true;
       const chave = `${c.instancia ?? '?'}|${c.papel}`;
       instancias.add(chave);
       const folgas = {
@@ -687,15 +719,22 @@ export function analisarTextoNaBorda(quadros: readonly QuadroMedido[], fps: numb
   for (const [chave, p] of piores) {
     const ini = Math.min(...p.qs) / fps;
     const fim = (Math.max(...p.qs) + 1) / fps;
+    // A caixa da legenda (`caixa-progressiva`, V02) também é medida: a frase encosta na borda dela.
+    const leg = p.c.bloco === 'legenda-palavra-ativa';
+    const lado = `${p.lado === 'topo' || p.lado === 'base' ? 'de' : 'da'} ${p.lado}`;
     itens.push({
-      id: `texto-na-borda/${chave.replace('|', '/')}`, regra: 'texto-na-borda', categoria: 'visual', estado: 'falha', camada: 'plano',
+      id: `texto-na-borda/${chave.replace('|', '/')}`, regra: 'texto-na-borda', categoria: 'visual', estado: 'falha', camada: leg ? 'legenda' : 'plano',
       instancia: p.c.instancia ?? undefined, bloco: p.c.bloco, t: arred(p.q / fps), inicio: arred(ini), fim: arred(fim),
-      mensagem: `O texto do bloco ${p.c.instancia ?? '?'}${p.c.bloco ? ` (${p.c.bloco})` : ''} encosta na borda ${p.lado === 'topo' || p.lado === 'base' ? 'de' : 'da'} ${p.lado} do card: folga de ${p.folga.toFixed(1)} px (mínimo ${p.minimo.toFixed(1)} px, ${Math.round(fr * 100)}% do padding) perto de ${fmt(p.q / fps)}, em ${p.qs.length} quadro(s).`,
-      dica: 'Encurte o texto do evento (ou troque a zona por uma mais larga) e componha de novo. Se o texto já é curto, o bloco não está cabendo sozinho: é um defeito do bloco (numa cópia de nível 2, corrija o ajuste de tamanho).',
+      mensagem: leg
+        ? `O texto da legenda (${p.c.instancia ?? '?'}) encosta na borda ${lado} da caixa: folga de ${p.folga.toFixed(1)} px (mínimo ${p.minimo.toFixed(1)} px, ${Math.round(fr * 100)}% do padding) perto de ${fmt(p.q / fps)}, em ${p.qs.length} quadro(s).`
+        : `O texto do bloco ${p.c.instancia ?? '?'}${p.c.bloco ? ` (${p.c.bloco})` : ''} encosta na borda ${lado} do card: folga de ${p.folga.toFixed(1)} px (mínimo ${p.minimo.toFixed(1)} px, ${Math.round(fr * 100)}% do padding) perto de ${fmt(p.q / fps)}, em ${p.qs.length} quadro(s).`,
+      dica: leg
+        ? 'Componha de novo. Se persistir, é um defeito do bloco da legenda (o texto da frase não cabe na caixa): confira `progressiva.padding_x_px` e `padding_y_px` do estilo.'
+        : 'Encurte o texto do evento (ou troque a zona por uma mais larga) e componha de novo. Se o texto já é curto, o bloco não está cabendo sozinho: é um defeito do bloco (numa cópia de nível 2, corrija o ajuste de tamanho).',
       medidas: { caixa: caixaPx(p.c.texto), caixaBloco: caixaPx(p.c.card), lado: p.lado, folga: arred(p.folga, 1), minimo: arred(p.minimo, 1), quadros: p.qs.length },
     });
   }
-  if (!itens.length) itens.push(itemOk('texto-na-borda', 'visual', instancias.size ? `Textos dentro dos cards com folga (${instancias.size} card(s), ${medidos} medições).` : 'Sem bloco com fundo próprio para medir.', { cards: instancias.size, medicoes: medidos, fracaoPadding: fr }));
+  if (!itens.length) itens.push(itemOk('texto-na-borda', 'visual', instancias.size ? `Textos dentro dos cards${legendaEmCaixa ? ' e da caixa da legenda' : ''} com folga (${instancias.size} card(s), ${medidos} medições).` : 'Sem bloco com fundo próprio para medir.', { cards: instancias.size, medicoes: medidos, fracaoPadding: fr, ...(legendaEmCaixa ? { legendaEmCaixa: true } : {}) }));
   return itens.sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
 }
 

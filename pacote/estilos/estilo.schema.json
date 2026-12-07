@@ -250,7 +250,30 @@
             "italico_ativa": { "type": "boolean", "description": "Opcional. A palavra ativa em itálico (a fonte de `fonte_ativa` precisa de `italico: true`). Padrão: false." },
             "peso_ativa": { "$ref": "#/$defs/peso", "description": "Opcional. Peso da palavra ativa. Padrão: `peso` (ou o maior peso de `fonte_ativa`, se ela não tiver esse)." },
             "caixa_ativa": { "enum": ["alta", "baixa", "original"], "description": "Opcional. Caixa da palavra ativa. Padrão: `caixa`." },
-            "tamanho_ativa_pct": { "type": "number", "minimum": 60, "maximum": 200, "description": "Opcional. Tamanho da palavra ativa em % do resto da linha (compensa o olho menor de uma serifa). Padrão: 100." }
+            "tamanho_ativa_pct": { "type": "number", "minimum": 60, "maximum": 200, "description": "Opcional. Tamanho da palavra ativa em % do resto da linha (compensa o olho menor de uma serifa). Padrão: 100." },
+            "tipo": {
+              "enum": ["palavra-ativa", "mista", "caixa-progressiva"],
+              "description": "Opcional. Tipo de legenda: palavra-ativa (a palavra falada muda de cor ou ganha tarja), mista (a palavra ativa troca de fonte, campos *_ativa) ou caixa-progressiva (a frase inteira numa caixa, as palavras ainda não ditas apagadas). Padrão: mista se algum *_ativa difere da palavra inativa, senão palavra-ativa."
+            },
+            "progressiva": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Opcional. Tokens da caixa-progressiva; cada campo tem padrão (estilo sem o objeto também mostra a caixa).",
+              "properties": {
+                "fonte": { "enum": ["display", "corpo", "legenda"], "description": "Papel de fonte das palavras na caixa (todas iguais). Padrão: `fonte`." },
+                "peso": { "$ref": "#/$defs/peso", "description": "Padrão: `peso`." },
+                "caixa": { "enum": ["alta", "baixa", "original"], "description": "Caixa do texto. Padrão: `caixa`." },
+                "tamanho_pct": { "type": "number", "minimum": 60, "maximum": 160, "description": "Tamanho da letra em % de `tamanho_px` (uma serifa pede mais). Padrão: 100." },
+                "opacidade_futura": { "type": "number", "minimum": 0.1, "maximum": 0.9, "description": "Opacidade das palavras ainda não ditas. Padrão: 0.4." },
+                "transicao_ms": { "type": "number", "minimum": 0, "maximum": 600, "description": "Duração do acender de cada palavra. Padrão: 140." },
+                "fundo": { "$ref": "#/$defs/ref_cor", "description": "Cor da caixa. Padrão: superficie." },
+                "opacidade_fundo": { "type": "number", "minimum": 0.5, "maximum": 1, "description": "Opacidade da caixa. Padrão: 0.9." },
+                "raio": { "enum": ["pequeno", "medio", "grande"], "description": "Raio dos cantos (tokens.raios). Padrão: medio." },
+                "padding_x_px": { "type": "number", "minimum": 8, "maximum": 120, "description": "Folga entre o texto e a borda, dos lados (no tamanho do estilo). Padrão: 42% de tamanho_px." },
+                "padding_y_px": { "type": "number", "minimum": 4, "maximum": 80, "description": "Folga em cima e embaixo. Padrão: 20% de tamanho_px." },
+                "filete": { "$ref": "#/$defs/ref_cor", "description": "Cor de uma linha fina por dentro da caixa (a 55% de opacidade), a moldura de revista. Padrão: sem filete." }
+              }
+            }
           }
         },
         "punch_in": {

@@ -14,8 +14,8 @@
 // (como o rosto da edição, CONTRATO 2.5); o bloco lê com `SeuEditor.legenda()`.
 
 import { paraOriginal, type Timeline } from './cortes.ts';
-import type { Estilo } from './estilo.ts';
-import { linear, razaoContraste } from './qa.ts';
+import { progressivaEfetiva, tipoLegenda, type Estilo, type TipoLegenda } from './estilo.ts';
+import { linear, luminanciaComVeu, razaoContraste } from './qa.ts';
 import { amostraEm, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 
 export const VERSAO_LEGENDA = 1;
@@ -28,6 +28,13 @@ const FIM_DE_FRASE = /[.!?…]["')\]]*$/;
 const PONTUACAO_FINAL = /[.,;:…]+$/;
 
 export type ConfigLegenda = {
+  /**
+   * Tipo de legenda (V02). Na `caixa-progressiva`, a folga (`folgaX`, `folgaY`) é o padding da caixa
+   * e a altura da frase já inclui a caixa inteira. Ausente: `palavra-ativa`.
+   */
+  tipo?: TipoLegenda;
+  /** Largura média de um caractere (fração do tamanho da fonte), para estimar a largura do texto. Padrão: 0,68 (caixa alta). */
+  larguraCaractere?: number;
   fps: number;
   quadro: { largura: number; altura: number };
   /** Safe area em px (topo, base, esquerda, direita): a interface do app cobre essas faixas. */
@@ -66,12 +73,37 @@ export type ConfigLegenda = {
   margemBlocoPx: number;
 };
 
-/** Configuração a partir do estilo (`camera_e_legenda.legenda`, safe area, permanência mínima). */
-export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoReferenciaPx?: number } = {}): ConfigLegenda {
+/**
+ * Configuração a partir do estilo (`camera_e_legenda.legenda`, safe area, permanência mínima).
+ * `tipo`: o tipo escolhido para o vídeo (plano); sem ele, o do estilo (`legenda.tipo`, com o aprendizado).
+ * Na `caixa-progressiva`, o tamanho é `tamanho_px × progressiva.tamanho_pct` e a folga é o padding da
+ * caixa, os dois na mesma escala do ajuste do usuário (`tamanhoReferenciaPx`).
+ */
+export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoReferenciaPx?: number; tipo?: TipoLegenda | null } = {}): ConfigLegenda {
   const leg = estilo.camera_e_legenda.legenda;
   const sa = estilo.tokens.safe_area;
   const linhaBase = leg.posicao === 'centro' ? 0.5 : leg.linha_base_pct / 100;
+  const tipo = opcoes.tipo ?? tipoLegenda(leg);
+  const ref = opcoes.tamanhoReferenciaPx ?? leg.tamanho_px;
+  let tamanhoPx = leg.tamanho_px;
+  let tamanhoReferenciaPx = ref;
+  let folgaX = 20;
+  let folgaY = Math.ceil(leg.tamanho_px * 0.14);
+  let larguraCaractere = LARGURA_CARACTERE;
+  if (tipo === 'caixa-progressiva') {
+    // Padding do estilo no tamanho de referência, na escala do ajuste ("legenda menor" encolhe a caixa junto).
+    const pr = progressivaEfetiva({ ...leg, tamanho_px: ref });
+    const escala = ref > 0 ? leg.tamanho_px / ref : 1;
+    const fator = pr.tamanho_pct / 100;
+    tamanhoPx = leg.tamanho_px * fator;
+    tamanhoReferenciaPx = ref * fator;
+    folgaX = Math.round(pr.padding_x_px * escala);
+    folgaY = Math.round(pr.padding_y_px * escala);
+    if (pr.caixa !== 'alta') larguraCaractere = LARGURA_CARACTERE_MINUSCULA;
+  }
   return {
+    tipo,
+    larguraCaractere,
     fps,
     quadro: { largura: 1080, altura: 1920 },
     safe: { topo: sa.topo, base: sa.base, esquerda: sa.esquerda, direita: sa.direita },
@@ -79,11 +111,11 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
     maxCharsPalavra: Math.max(leg.max_chars_por_linha, 22),
     maxPalavrasLinha: leg.max_palavras_por_linha,
     maxLinhas: leg.max_linhas,
-    tamanhoPx: leg.tamanho_px,
-    tamanhoReferenciaPx: opcoes.tamanhoReferenciaPx ?? leg.tamanho_px,
+    tamanhoPx,
+    tamanhoReferenciaPx,
     alturaLinha: ALTURA_LINHA,
-    folgaX: 20,
-    folgaY: Math.ceil(leg.tamanho_px * 0.14),
+    folgaX,
+    folgaY,
     linhaBase: leg.posicao === 'terco-superior-safe' ? Math.min(linhaBase, 0.32) : linhaBase,
     pausaQuebraS: 0.45,
     segurarS: 0.5,
@@ -260,6 +292,8 @@ export type FrasePlano = {
 
 export type PlanoLegenda = {
   versao: typeof VERSAO_LEGENDA;
+  /** Tipo de legenda que o bloco desenha (V02): vence o `--legenda-tipo` do estilo. Ausente: o do estilo. */
+  tipo?: TipoLegenda;
   fps: number;
   duracaoS: number;
   quadros: number;
@@ -342,8 +376,13 @@ export type ContrasteLegenda = {
   fundo: FundoLegenda;
   /** Luminância relativa (WCAG, 0–1) da cor do texto da legenda. */
   luminanciaTexto: number;
-  /** Contraste mínimo do QA (`LIMIARES_QA.contrasteMinComContorno` com contorno). */
+  /** Contraste mínimo do QA (`LIMIARES_QA.contrasteMinComContorno` com contorno, `contrasteMinComCaixa` com caixa). */
   minimo: number;
+  /**
+   * Caixa atrás da frase (`caixa-progressiva`): cinza (0–255) da cor e opacidade. O contraste passa a
+   * ser do texto contra a caixa (misturada com o fundo, se for translúcida), não contra o vídeo.
+   */
+  caixa?: { cinza: number; opacidade: number } | null;
 };
 
 type FraseBruta = { indices: number[]; linhas: number[][] };
@@ -541,6 +580,8 @@ export const FOLGA_CONTRASTE = 1.2;
 const PERCENTIL_FUNDO = 0.9;
 /** Largura média de um caractere da legenda em caixa alta (fração do tamanho da fonte), para estimar a largura do texto. */
 const LARGURA_CARACTERE = 0.68;
+/** Idem, em caixa baixa ou original (minúsculas são mais estreitas). */
+const LARGURA_CARACTERE_MINUSCULA = 0.56;
 
 type Obstaculos = { duros: Px[][]; rosto: (Px | null)[] };
 
@@ -590,7 +631,8 @@ export function estimadorContraste(c: ContrasteLegenda, q0: number, q1: number, 
     }
     return acc;
   });
-  const lin = Array.from({ length: 256 }, (_, v) => linear(v));
+  const caixa = c.caixa ?? null;
+  const lin = Array.from({ length: 256 }, (_, v) => (caixa ? luminanciaComVeu(v, caixa.opacidade, caixa.cinza) : linear(v)));
   return (y, h) => {
     const r0 = Math.max(0, Math.floor(y * sy));
     const r1 = Math.min(A, Math.ceil((y + h) * sy));
@@ -619,7 +661,8 @@ export function escalaLegenda(cfg: Pick<ConfigLegenda, 'tamanhoPx' | 'tamanhoRef
 }
 
 /**
- * Caixa horizontal aproximada do texto de uma frase (centrada na faixa, como o CSS do bloco):
+ * Caixa horizontal aproximada do texto de uma frase com a folga (centrada na faixa, como o CSS do bloco).
+ * Na `caixa-progressiva` a folga é o padding: é a caixa desenhada atrás da frase. Texto:
  * a linha mais comprida no tamanho do estilo, limitada à largura útil (o bloco encolhe a fonte
  * até caber), vezes a escala do ajuste do usuário. Exportada para teste.
  */
@@ -628,7 +671,7 @@ export function caixaTexto(linhas: readonly string[], cfg: ConfigLegenda): { x: 
   const maior = Math.max(1, ...linhas.map((l) => tamanho(l)));
   const escala = escalaLegenda(cfg);
   const ref = cfg.tamanhoPx / escala;
-  const texto = Math.min(maior * LARGURA_CARACTERE * ref, faixa.w - 2 * cfg.folgaX) * escala;
+  const texto = Math.min(maior * (cfg.larguraCaractere ?? LARGURA_CARACTERE) * ref, faixa.w - 2 * cfg.folgaX) * escala;
   const w = Math.min(faixa.w, Math.ceil(texto + 2 * cfg.folgaX));
   return { x: faixa.x + (faixa.w - w) / 2, w };
 }
@@ -912,6 +955,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   });
   return {
     versao: VERSAO_LEGENDA,
+    ...(cfg.tipo ? { tipo: cfg.tipo } : {}),
     fps,
     duracaoS: e.duracaoS,
     quadros,

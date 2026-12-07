@@ -46,7 +46,7 @@ describe('estilo Editorial (V02): JSON e tokens', () => {
     assert.equal(c.camera_e_legenda.legenda.fonte_ativa, undefined);
   });
 
-  it('tokens resolvidos: o Editorial liga destaque itálico, desfoque e legenda mista; o Creator fica no padrão', () => {
+  it('tokens resolvidos: o Editorial liga destaque itálico, desfoque e a legenda em caixa (a mista fica disponível); o Creator fica no padrão', () => {
     const e = vars(editorial());
     assert.equal(e.get('--cor-fundo'), '#0E2A1F');
     assert.equal(e.get('--cor-acento'), '#D2AC5B');
@@ -57,7 +57,8 @@ describe('estilo Editorial (V02): JSON e tokens', () => {
     assert.equal(e.get('--contorno-titulo'), '0px');
     assert.equal(e.get('--desfoque-entrada'), '16px');
     assert.equal(e.get('--duracao-entrada'), '520ms');
-    assert.equal(e.get('--legenda-mista'), '1');
+    assert.equal(e.get('--legenda-tipo'), 'caixa-progressiva');
+    assert.equal(e.get('--legenda-mista'), '0');
     assert.equal(e.get('--legenda-ativa-fonte'), 'var(--fonte-display)');
     assert.equal(e.get('--legenda-ativa-estilo'), 'italic');
     assert.equal(e.get('--legenda-ativa-peso'), '400');
@@ -69,6 +70,7 @@ describe('estilo Editorial (V02): JSON e tokens', () => {
     assert.equal(c.get('--contorno-titulo'), '6px');
     assert.equal(c.get('--desfoque-entrada'), '0px');
     assert.equal(c.get('--legenda-mista'), '0');
+    assert.equal(c.get('--legenda-tipo'), 'palavra-ativa');
   });
 
   it('o CSS do Editorial tem exatamente as variáveis de TOKENS.md, na mesma ordem', () => {
@@ -311,12 +313,13 @@ type EstadoLegenda = {
 
 for (const marca of [MARCAS.find((m) => m.id === 'editorial')!, MARCAS.find((m) => m.id === 'creator')!]) {
   const ehEditorial = marca.id === 'editorial';
-  describe(`legenda mista e destaque itálico (V02) no Chrome: ${marca.nome}`, { skip: FALTA ? `${FALTA}. Defina SEUEDITOR_MOTOR.` : false }, () => {
+  describe(`legenda mista (tipo do plano) e destaque itálico (V02) no Chrome: ${marca.nome}`, { skip: FALTA ? `${FALTA}. Defina SEUEDITOR_MOTOR.` : false }, () => {
     let pasta: string;
     let nav: NavegadorChrome;
     let pagina: PaginaChrome;
     const estilo = ler(marca.estilo ?? 'dinamico-creator');
-    const cfg = configDoEstilo(estilo);
+    // A mista deixou de ser o padrão do Editorial (V02, tipos de legenda): o plano a escolhe.
+    const cfg = configDoEstilo(estilo, 30, { tipo: ehEditorial ? 'mista' : 'palavra-ativa' });
     const SAFE = { esq: cfg.safe.esquerda, dir: 1080 - cfg.safe.direita, topo: cfg.safe.topo, base: 1920 - cfg.safe.base };
     const palavras = falar('Cada detalhe desse projeto foi pensado para durar décadas. O acabamento é minimalista, sem exageros. Aprovação garantida.');
     const plano: PlanoLegenda = planejarLegenda({ palavras, duracaoS: 12, config: cfg });

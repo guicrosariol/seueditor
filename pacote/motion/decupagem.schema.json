@@ -17,6 +17,10 @@
       "additionalProperties": false,
       "properties": {
         "ativa": { "type": "boolean", "description": "Padrão: true. false monta o vídeo sem legenda." },
+        "tipo": {
+          "enum": ["palavra-ativa", "mista", "caixa-progressiva"],
+          "description": "Opcional, só deste vídeo: o tipo de legenda. palavra-ativa: a palavra falada muda de cor ou ganha tarja. mista: a palavra falada troca de fonte (no estilo que tem fonte mista, como o Editorial). caixa-progressiva: a frase inteira numa caixa, as palavras ainda não ditas apagadas. Sem ele, vale o do aprendizado (legenda/tipo) ou o do estilo."
+        },
         "linha_base_pct": {
           "type": "number",
           "minimum": 15,

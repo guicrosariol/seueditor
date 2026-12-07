@@ -53,7 +53,18 @@
         "--legenda-ativa-estilo",
         "--legenda-ativa-peso",
         "--legenda-ativa-caixa",
-        "--legenda-ativa-tamanho"
+        "--legenda-ativa-tamanho",
+        "--legenda-tipo",
+        "--legenda-opacidade-futura",
+        "--legenda-transicao-palavra",
+        "--legenda-caixa-fonte",
+        "--legenda-caixa-peso",
+        "--legenda-caixa-caixa",
+        "--legenda-caixa-tamanho",
+        "--legenda-caixa-cor",
+        "--legenda-caixa-opacidade",
+        "--legenda-caixa-raio",
+        "--legenda-caixa-filete"
       ],
       "caminho": "blocos/legenda-palavra-ativa",
       "origem": {

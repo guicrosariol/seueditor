@@ -12,6 +12,12 @@
   peso, caixa e tamanho (--legenda-ativa-*), por exemplo serifa itálica no meio da grotesca. Para a
   linha não pular a cada troca, cada palavra reserva a largura da maior das duas formas (min-width)
   e a ativa não muda a altura nem a linha de base da linha. Sem fonte mista (Dinâmico/Creator), nada disso é aplicado.
+  Tipo de legenda (V02): o plano (`tipo`, que o compor resolve do plano do vídeo, do aprendizado e do
+  estilo) ou `--legenda-tipo` escolhe entre `palavra-ativa` (cor/caixa/sublinhado na palavra falada),
+  `mista` (a fonte mista acima) e `caixa-progressiva`: a frase inteira numa caixa retangular
+  (`--legenda-caixa-*`), todas as palavras na mesma fonte, as ainda não ditas com
+  `--legenda-opacidade-futura` e cada palavra acendendo em `--legenda-transicao-palavra`. Na caixa
+  progressiva nada muda de tamanho nem de fonte: a caixa tem a largura da frase do começo ao fim.
 -->
 <template>
   <style>
@@ -99,6 +105,38 @@
       letter-spacing: 0;
       -webkit-text-stroke-width: calc(var(--legenda-contorno-largura, 7px) * 0.6 / var(--legenda-ativa-tamanho, 1));
     }
+    /* Caixa progressiva (V02): a frase numa caixa; contraste do texto contra a caixa, não contra o vídeo. */
+    #__BLOCO__ .caixa-progressiva .texto {
+      isolation: isolate;
+      font-family: var(--legenda-caixa-fonte, var(--legenda-fonte, "Montserrat", sans-serif));
+      font-weight: var(--legenda-caixa-peso, var(--legenda-peso, 900));
+      font-size: calc(var(--legenda-tamanho, 84px) * var(--legenda-caixa-tamanho, 1));
+      text-transform: var(--legenda-caixa-caixa, var(--legenda-caixa, uppercase));
+    }
+    #__BLOCO__ .caixa-progressiva .texto::before {
+      background: var(--legenda-caixa-cor, #1A1A24);
+      opacity: var(--legenda-caixa-opacidade, 0.9);
+      border-radius: var(--legenda-caixa-raio, 24px);
+    }
+    /* Filete (opcional): uma linha fina por dentro da caixa, a moldura de revista. */
+    #__BLOCO__ .caixa-progressiva .texto::after {
+      content: "";
+      position: absolute;
+      inset: 0.1em;
+      border: 1.5px solid var(--legenda-caixa-filete, transparent);
+      border-radius: max(2px, calc(var(--legenda-caixa-raio, 24px) - 0.1em));
+      pointer-events: none;
+    }
+    #__BLOCO__ .caixa-progressiva .p {
+      padding: 0;
+      -webkit-text-stroke-width: 0;
+      text-shadow: none;
+      color: var(--legenda-cor-inativa, #FFFFFF);
+      opacity: var(--legenda-opacidade-futura, 0.4);
+    }
+    #__BLOCO__ .caixa-progressiva .p[data-ativa="1"] {
+      transform: none;
+    }
     #__BLOCO__ .modo-sublinhado .p[data-ativa="1"] {
       text-decoration: underline;
       text-decoration-color: var(--legenda-cor-ativa, #FFE14D);
@@ -136,11 +174,24 @@
       // Os eventos do quadro q entram 0,5 ms antes de q/fps (CONTRATO 2.4: adianto do T14).
       var ADIANTO = 0.0005;
 
-      var modo = SE.token('--legenda-destaque-ativa', 'cor');
-      frases.classList.add('modo-' + (['cor', 'caixa', 'sublinhado'].indexOf(modo) >= 0 ? modo : 'cor'));
+      var plano = SE.legenda();
+      // Tipo (V02): o do plano (resolvido pelo compor) vence o do estilo; sem os dois, a fonte mista
+      // do estilo decide entre `mista` e `palavra-ativa` (estilos da v1).
+      var TIPOS = ['palavra-ativa', 'mista', 'caixa-progressiva'];
+      var tipo = plano && plano.tipo;
+      if (TIPOS.indexOf(tipo) < 0) tipo = SE.token('--legenda-tipo', '');
+      if (TIPOS.indexOf(tipo) < 0) tipo = SE.numero('--legenda-mista', 0) === 1 ? 'mista' : 'palavra-ativa';
+      var progressiva = tipo === 'caixa-progressiva';
+      if (progressiva) frases.classList.add('caixa-progressiva');
+      else {
+        var modo = SE.token('--legenda-destaque-ativa', 'cor');
+        frases.classList.add('modo-' + (['cor', 'caixa', 'sublinhado'].indexOf(modo) >= 0 ? modo : 'cor'));
+      }
       // Fonte mista (V02): a palavra ativa muda de fonte; cada palavra reserva a largura das duas formas.
-      var mista = SE.numero('--legenda-mista', 0) === 1;
+      var mista = tipo === 'mista';
       if (mista) frases.classList.add('mista');
+      var opFutura = SE.numero('--legenda-opacidade-futura', 0.4);
+      var transicao = SE.segundos('--legenda-transicao-palavra', 0.14);
       // Largura (em em da linha) da palavra nas duas formas, medida no tamanho atual da linha.
       var reservar = function (spans) {
         spans.forEach(function (s) {
@@ -162,7 +213,6 @@
         }
       };
 
-      var plano = SE.legenda();
       if (plano && plano.frases) {
         var fps = plano.fps || 30;
         var tip = plano.tipografia;
@@ -225,6 +275,7 @@
           }
           if (mista) linhas.forEach(aplicarReserva);
           spans.forEach(function (s) {
+            if (progressiva) return;
             var fs = parseFloat(getComputedStyle(s).fontSize);
             var e = Math.min(escalaAtiva, 1 + (0.2 * fs) / Math.max(1, s.offsetWidth));
             s.style.setProperty('--_escala', e.toFixed(4));
@@ -250,6 +301,8 @@
           var texto = document.createElement('div');
           texto.className = 'texto';
           texto.setAttribute('data-qa-caixa', 'legenda');
+          // Caixa progressiva: a caixa é um card (texto-na-borda do QA, folga do padding).
+          if (progressiva) texto.setAttribute('data-qa-card', '');
           var linhas = [];
           var spans = [];
           f.palavras.forEach(function (p, n) {
@@ -286,6 +339,18 @@
             marcar(spans[n], { attr: { 'data-ativa': '1' } }, wa);
             marcar(spans[n], { attr: { 'data-ativa': '0' } }, wb);
           });
+          // Caixa progressiva: a palavra acende (opacidade futura → 1) no quadro dela, numa transição
+          // curta, e fica acesa até a frase sair. A que já foi dita antes da instância começa acesa.
+          if (progressiva) {
+            f.palavras.forEach(function (p, n) {
+              var t = em(Math.max(p.quadro, q0));
+              if (p.quadro < q0 || t <= 0) gsap.set(spans[n], { opacity: 1 });
+              else {
+                gsap.set(spans[n], { opacity: opFutura });
+                tl.fromTo(spans[n], { opacity: opFutura }, { opacity: 1, duration: Math.max(0.001, transicao), ease: 'power1.out', immediateRender: false }, t);
+              }
+            });
+          }
           marcar(frase, { opacity: 0 }, b);
         });
         // A medida depende da fonte: refaz quando ela carrega (o HyperFrames espera as fontes antes de capturar).

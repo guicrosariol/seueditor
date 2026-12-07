@@ -261,11 +261,15 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   }
   if (legenda) {
     const tk = medicao.tokens;
+    // Legenda em caixa (V02): o tipo do plano (o compor resolve plano, aprendizado e estilo) ou o do estilo.
+    const tipo = legenda.tipo ?? tk['--legenda-tipo'];
+    const corCaixa = corHex(tk['--legenda-caixa-cor']);
     itens.push(
       ...analisarContraste(amostrasContraste, {
         texto: tk['--legenda-cor-inativa'] || tk['--cor-texto'] || '#FFFFFF',
         ativa: tk['--legenda-cor-ativa'] || tk['--cor-acento'] || '#FFE14D',
         contornoPx: parseFloat(tk['--legenda-contorno-largura'] || '0') || 0,
+        caixa: tipo === 'caixa-progressiva' ? { cor: corCaixa ?? '#1A1A24', opacidade: Number.isFinite(parseFloat(tk['--legenda-caixa-opacidade'] ?? '')) ? parseFloat(tk['--legenda-caixa-opacidade']!) : 0.9 } : null,
       }),
     );
   }

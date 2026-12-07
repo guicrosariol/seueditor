@@ -9,7 +9,7 @@ Todo pedido de ajuste mexe numa **camada**. Ache a camada, mude só ela e refaç
 | **Áudio** | "a música tá alta/baixa", "tira a música", "outra música", "os efeitos estão altos", "a voz tá abafada" | `aprendizado gravar --secao audio` (volume da trilha, dos efeitos, compressão da voz) ou `musica receber` (outra música) | `mixar` → `compor` → `renderizar` → `qa --final` |
 | **Visual: plano** | "tira o texto do começo", "põe o número maior", "troca a animação dos 20 s", "mais/menos animação" | `decupagem.json` (evento, parâmetro, zona, tempo) ou a cópia de nível 2 | `compor` → `mixar` (os efeitos seguem o plano) → `compor` → `renderizar` → `qa --final` |
 | **Visual: legenda** | "legenda menor", "legenda branca", "menos palavras por linha" | `aprendizado gravar --secao legenda` | `compor` → `renderizar` → `qa --final` |
-| **Visual: legenda só deste vídeo** | "sobe a legenda nesse vídeo", legenda sem contraste num vídeo só | `decupagem.json`: `"legenda": { "ativa": true, "linha_base_pct": 30 }` (nunca o aprendizado) | `compor` → `renderizar` → `qa --final` |
+| **Visual: legenda só deste vídeo** | "sobe a legenda nesse vídeo", "nesse vídeo quero a legenda em caixa", legenda sem contraste num vídeo só | `decupagem.json`: `"legenda": { "ativa": true, "linha_base_pct": 30 }` ou `"tipo": "caixa-progressiva"` (nunca o aprendizado) | `compor` → `renderizar` → `qa --final` |
 | **Áudio: outra trilha do acervo** | "outra música", "uma música mais calma" | `decupagem.json`: `"trilha": "<id>"` (`references/direcao-editorial.md`, seção 8) | `mixar` → `compor` → `renderizar` → `qa --final` |
 | **Visual: marca** | "a cor tá errada", "troca o logo" | `perfil.md` pela skill `seueditor-instalar` | `compor` → `renderizar` → `qa --final` |
 | **Corte** | "corta esse pedaço", "deixa aquela pausa", "cortou minha palavra", "corta menos seco" | `cortes decidir` / `cortes adicionar`, ou `aprendizado gravar --secao cortes` + `cortes sugerir` | `cortes timeline` → recalcule o plano (os tempos mudam!) → `compor` → `mixar` → `compor` → `renderizar` → `qa --final` |
@@ -62,6 +62,19 @@ O `tamanho_px` muda **todas** as frases na mesma proporção, inclusive as compr
 | "muito maior", "bem grande" | +12 |
 
 Para maior, as frases curtas crescem na proporção, mas uma linha comprida para no que cabe na largura da tela. Se o usuário pedir de novo ("ainda tá grande"), aplique outro passo do mesmo tamanho. O `compor` mostra em `dados.aprendizado` as preferências da legenda e do visual que aplicou (id, valor e o valor do estilo em `anterior`).
+
+### Tipo de legenda
+
+São três (`references/sistema-de-estilos.md`): `palavra-ativa` (a palavra falada muda de cor), `mista` (a palavra falada troca de fonte) e `caixa-progressiva` (a frase numa caixa, o que ainda vai ser dito apagado). O tipo independe do estilo. Pedido genérico é gosto (aprendizado, `--secao legenda --chave tipo`); "nesse vídeo" vai no plano (`"legenda": { "tipo": ... }`).
+
+| Pedido | Mudança |
+| --- | --- |
+| "legenda em caixa", "legenda num quadrado", "quero a legenda dentro de uma caixa", "as palavras aparecendo aos poucos" | `aprendizado gravar --secao legenda --chave tipo --valor caixa-progressiva` |
+| "legenda com a palavra colorida", "a palavra que eu falo destacada", "legenda amarela pulando" | `aprendizado gravar --secao legenda --chave tipo --valor palavra-ativa` |
+| "a palavra que eu falo em outra fonte", "a palavra em itálico" (num estilo com fonte mista, como o Editorial) | `aprendizado gravar --secao legenda --chave tipo --valor mista` |
+| "legenda igual à de antes", "volta a legenda" | Se há `legenda/tipo` no aprendizado (`aprendizado listar`), `aprendizado esquecer legenda/tipo` (volta o tipo do estilo); se o tipo foi trocado só no plano, tire o `tipo` do `decupagem.json`. Se não ficar claro qual era "a de antes", pergunte em uma frase mostrando os tipos. |
+
+O tamanho (`tamanho_px`, gradação acima) vale igual nos três tipos; na caixa, a caixa cresce ou encolhe junto. Diga ao usuário em uma frase o que mudou e se ficou guardado para os próximos vídeos.
 
 ### Outros exemplos
 
@@ -125,7 +138,7 @@ seueditor aprendizado esquecer visual/nota-1
 | Audio | `musica.fade_entrada_ms`, `musica.fade_saida_ms` | fades da trilha |
 | Audio | `sfx.volume_db` (−16 é o neutro), `sfx.intensidade` (`nenhuma`, `sutil`, `moderada`, `forte`) | efeitos sonoros |
 | Audio | `voz.compressao` (`nenhuma`, `suave`, `media`, `forte`), `ducking.ataque_ms`, `ducking.liberacao_ms` | voz e ducking |
-| Legenda | `tamanho_px`, `caixa` (`alta`, `baixa`, `original`), `cor_ativa`, `cor_inativa`, `destaque_ativa`, `escala_ativa`, `contorno.largura_px`, `posicao`, `linha_base_pct`, `max_palavras_por_linha`, `max_linhas`, `max_chars_por_linha` | aparência da legenda |
+| Legenda | `tipo` (`palavra-ativa`, `mista`, `caixa-progressiva`), `tamanho_px`, `caixa` (`alta`, `baixa`, `original`), `cor_ativa`, `cor_inativa`, `destaque_ativa`, `escala_ativa`, `contorno.largura_px`, `posicao`, `linha_base_pct`, `max_palavras_por_linha`, `max_linhas`, `max_chars_por_linha` | aparência da legenda |
 | Visual | `punch_in.ativo`, `punch_in.nos_cortes` (sim/não), `punch_in.escala`, `ritmo.densidade_motion` (`baixa`, `media`, `alta`), `ritmo.max_motion_seguido_s`, `ritmo.transicao_padrao` | zoom e ritmo |
 
 Cores e fontes **não** vão para o aprendizado: são da marca (`perfil.md`).

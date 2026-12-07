@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
+import type { TipoLegenda } from './estilo.ts';
 import { conferirValor, type BlocoMotion, type CatalogoMotion, type ParametroBloco } from './catalogo.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
@@ -68,7 +69,8 @@ export type Decupagem = {
   projeto?: string;
   estilo?: string;
   resumo?: string;
-  legenda?: { ativa?: boolean; linha_base_pct?: number };
+  /** `tipo`: o tipo de legenda só deste vídeo (V02), que vence o do aprendizado e o do estilo. */
+  legenda?: { ativa?: boolean; linha_base_pct?: number; tipo?: TipoLegenda };
   /** Id de uma faixa do acervo de som para este vídeo (o `mixar` confere se existe). */
   trilha?: string;
   eventos: EventoPlano[];
@@ -97,6 +99,8 @@ export type PlanoResolvido = {
   legenda: boolean;
   /** Altura fixa da legenda neste vídeo (% da altura), ou null (o compor escolhe pelo contraste). */
   legendaLinhaBasePct: number | null;
+  /** Tipo de legenda só deste vídeo (V02), ou null (o do aprendizado ou do estilo). Opcional para quem monta o plano à mão. */
+  legendaTipo?: TipoLegenda | null;
   /** Faixa do acervo pedida pelo plano, ou null. */
   trilha: string | null;
   estilo: string;
@@ -360,6 +364,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       extras,
       legenda: dec.legenda?.ativa !== false,
       legendaLinhaBasePct: dec.legenda?.linha_base_pct ?? null,
+      legendaTipo: dec.legenda?.tipo ?? null,
       trilha: dec.trilha ?? null,
       estilo: dec.estilo ?? 'dinamico-creator',
     },
@@ -420,7 +425,7 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
     ...(d.resumo ? [d.resumo, ''] : []),
     `- Duração da edição: ${t(noQuadro(info.duracaoS))} s`,
     `- Estilo: ${plano.estilo}`,
-    `- Legenda: ${plano.legenda ? (plano.legendaLinhaBasePct !== null ? `palavra-ativa, fixa em ${plano.legendaLinhaBasePct}% da altura (desviando só da boca, dos olhos e dos blocos)` : 'palavra-ativa, num fundo legível, desviando dos blocos e do rosto') : 'desligada'}`,
+    `- Legenda: ${plano.legenda ? `${plano.legendaTipo ? `${plano.legendaTipo} (escolhida no plano)` : 'tipo do estilo'}, ${plano.legendaLinhaBasePct !== null ? `fixa em ${plano.legendaLinhaBasePct}% da altura (desviando só da boca, dos olhos e dos blocos)` : 'num lugar legível, desviando dos blocos e do rosto'}` : 'desligada'}`,
     ...(plano.trilha ? [`- Trilha: ${plano.trilha} (escolhida no plano)`] : []),
     `- ${plano.eventos.length} evento(s) e ${plano.extras.length} extra(s)`,
     '',
