@@ -97,6 +97,13 @@ Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, v
 | `flash-estalo` | Estalo brilhante. | Transição seca com flash. |
 | `ding-positivo` | Sino curto. | "Certo", resultado, sucesso. |
 | `erro-seco` | Buzz curto e grave. | "Errado", "antes". |
+| `tecla-ui` | Tecla de teclado (V12). | Texto sendo digitado, prompt, terminal. |
+| `envio-ui` | "Enviar" de mensagem (V12). | Botão de enviar, comentário publicado. |
+| `notificacao` | Ping curto de app (V12). | Notificação, mensagem chegando, pergunta. |
+| `papel` | Folha, página, rasgo (V12). | Rasgo de papel, colagem, citação. |
+| `camera` | Obturador de câmera (V12). | Print, foto, congelar o quadro. |
+
+As cinco famílias do V12 ainda não têm som no acervo (lista para aprovação em `docs/v2/tickets/V12-proposta-acervo.md`). Enquanto isso, o `mixar` toca a família mais próxima que tem som e que o estilo usa (`FAMILIAS_PROXIMAS` em `scripts/sfx-denso.ts`) e avisa (`sfx-familia-substituida`).
 
 ## Regras conferidas em código (`scripts/catalogo.ts`)
 

@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "descricao": "Padrões de cena sob medida (V10): esqueletos HTML de nível 3 que o `seueditor cena criar` copia para projetos/<p>/cenas/. Mesmo contrato dos blocos (motion/CONTRATO.md). `marcas`: o que cada linha do parâmetro `marcas` marca; `itens`: o parâmetro com um item por marca (as `ancoras` da fala, na mesma ordem).",
+  "descricao": "Padrões de cena sob medida (V10): esqueletos HTML de nível 3 que o `seueditor cena criar` copia para projetos/<p>/cenas/. Mesmo contrato dos blocos (motion/CONTRATO.md). `marcas`: o que cada linha do parâmetro `marcas` marca; `itens`: o parâmetro com um item por marca (as `ancoras` da fala, na mesma ordem). `sfx` (V12): o SFX da entrada e o de cada marca, que o `mixar` toca (família sem som no acervo cai na mais próxima).",
   "padroes": [
     {
       "id": "comparacao-numeros",
@@ -13,7 +13,8 @@
       "duracao_recomendada_s": [2.4, 5],
       "marcas": "uma por número",
       "itens": "valores",
-      "exemplo": { "titulo": "Edição de 1 minuto", "rotulos": ["Editando na mão", "Com a IA"], "valores": [180, 12], "sufixo": " min", "ancoras": ["mão", "IA"] }
+      "exemplo": { "titulo": "Edição de 1 minuto", "rotulos": ["Editando na mão", "Com a IA"], "valores": [180, 12], "sufixo": " min", "ancoras": ["mão", "IA"] },
+      "sfx": { "entrada": [{ "t": 0, "familia": "whoosh-curto", "ganho_db": -18 }], "marca": { "familia": "impacto-grave", "ganho_db": -14 } }
     },
     {
       "id": "fluxo-passos",
@@ -26,7 +27,8 @@
       "duracao_recomendada_s": [2.4, 7],
       "marcas": "uma por passo",
       "itens": "passos",
-      "exemplo": { "passos": ["Eu gravo", "A IA edita", "Você posta"], "icones": ["camera", "ia", "enviar"], "ancoras": ["gravo", "edita", "posta"] }
+      "exemplo": { "passos": ["Eu gravo", "A IA edita", "Você posta"], "icones": ["camera", "ia", "enviar"], "ancoras": ["gravo", "edita", "posta"] },
+      "sfx": { "entrada": [{ "t": 0, "familia": "swoosh-texto", "ganho_db": -18 }], "marca": { "familia": "pop-seco", "ganho_db": -14 } }
     },
     {
       "id": "linha-do-tempo",
@@ -39,7 +41,8 @@
       "duracao_recomendada_s": [2.4, 7],
       "marcas": "uma por parada",
       "itens": "datas",
-      "exemplo": { "datas": ["ANTES", "HOJE"], "eventos": ["Milhares de reais por minuto", "A IA faz"], "ancoras": ["custava", "hoje"] }
+      "exemplo": { "datas": ["ANTES", "HOJE"], "eventos": ["Milhares de reais por minuto", "A IA faz"], "ancoras": ["custava", "hoje"] },
+      "sfx": { "entrada": [{ "t": 0, "familia": "whoosh-longo", "ganho_db": -18 }], "marca": { "familia": "tick-sutil", "ganho_db": -14 } }
     },
     {
       "id": "antes-depois",
@@ -52,7 +55,8 @@
       "duracao_recomendada_s": [2, 5],
       "marcas": "o antes e o depois",
       "itens": null,
-      "exemplo": { "sujeito": "Botox", "rotulo_antes": "NÃO", "antes": "Preenche rugas", "rotulo_depois": "SIM", "depois": "Relaxa o músculo", "ancoras": ["Botox", "relaxa"] }
+      "exemplo": { "sujeito": "Botox", "rotulo_antes": "NÃO", "antes": "Preenche rugas", "rotulo_depois": "SIM", "depois": "Relaxa o músculo", "ancoras": ["Botox", "relaxa"] },
+      "sfx": { "entrada": [{ "t": 0, "familia": "whoosh-curto", "ganho_db": -18 }], "marca": { "familia": "swoosh-texto", "ganho_db": -14 } }
     },
     {
       "id": "citacao",
@@ -65,7 +69,8 @@
       "duracao_recomendada_s": [1.8, 6],
       "marcas": "uma por palavra do texto (o `cena criar` tira da transcrição; não precisa de ancoras)",
       "itens": "texto",
-      "exemplo": { "texto": "Eu só gravei e a IA editou tudo.", "destaque": "editou tudo" }
+      "exemplo": { "texto": "Eu só gravei e a IA editou tudo.", "destaque": "editou tudo" },
+      "sfx": { "entrada": [{ "t": 0, "familia": "papel", "ganho_db": -16 }], "marca": { "familia": "tecla-ui", "ganho_db": -22 } }
     },
     {
       "id": "pergunta-resposta",
@@ -78,7 +83,8 @@
       "duracao_recomendada_s": [1.8, 4],
       "marcas": "a pergunta e a resposta",
       "itens": null,
-      "exemplo": { "pergunta": "E o preço?", "detalhe": "a partir de", "resposta": "R$ 1,1 mi", "ancoras": ["preço", "milhão"] }
+      "exemplo": { "pergunta": "E o preço?", "detalhe": "a partir de", "resposta": "R$ 1,1 mi", "ancoras": ["preço", "milhão"] },
+      "sfx": { "entrada": [{ "t": 0, "familia": "notificacao", "ganho_db": -16 }], "marca": { "familia": "pop-seco", "ganho_db": -14 } }
     },
     {
       "id": "marca-no-rosto",
@@ -92,7 +98,8 @@
       "duracao_recomendada_s": [1.6, 5],
       "marcas": "o card e o traço",
       "itens": null,
-      "exemplo": { "alvo": "entre-sobrancelhas", "traco": "linhas-verticais", "rotulo": "Corrugador", "detalhe": "o famoso 11", "ancoras": ["corrugador", "11"] }
+      "exemplo": { "alvo": "entre-sobrancelhas", "traco": "linhas-verticais", "rotulo": "Corrugador", "detalhe": "o famoso 11", "ancoras": ["corrugador", "11"] },
+      "sfx": { "entrada": [{ "t": 0, "familia": "pop-seco", "ganho_db": -16 }], "marca": { "familia": "swoosh-texto", "ganho_db": -16 } }
     }
   ]
 }

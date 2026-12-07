@@ -21,6 +21,7 @@ import type { Mensagem } from './cli.ts';
 import { lerCatalogoMotion, PASTA_MOTION } from './catalogo.ts';
 import { lerTimeline, montarRostoEdicao, PASTA_COMPOSICAO, rostoDoClipe } from './composicao.ts';
 import type { Timeline } from './cortes.ts';
+import type { SfxPadraoCena } from './sfx-denso.ts';
 import { ARQUIVO_DECUPAGEM, conferirFala, FALA_MIN_FRACAO, lerJsonDecupagem, validarDecupagem, type EventoResolvido, type PalavraFalada } from './decupagem.ts';
 import { ErroSeuEditor, ErroUso } from './erros.ts';
 import { carregarEstiloEfetivo } from './aprendizado.ts';
@@ -121,6 +122,8 @@ export type PadraoCena = {
   exemplo: Record<string, unknown>;
   /** Presa ao rosto por natureza (V11): fora da regra `desequilibrio-horizontal`. */
   lateral?: boolean;
+  /** V12: SFX da entrada e de cada marca (o `mixar` usa; sem o campo, o genérico de `sfx-denso.ts`). */
+  sfx?: SfxPadraoCena;
 };
 
 export function lerPadroes(): PadraoCena[] {

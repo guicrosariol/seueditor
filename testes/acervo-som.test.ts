@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { arquivoCatalogo, lerCatalogoMotion, lerCatalogoSom, PASTA_SOM, validarCatalogoSom } from '../pacote/scripts/catalogo.ts';
 import { PASTA_ESTILOS_BASE, type Estilo } from '../pacote/scripts/estilo.ts';
+import { resolverFamilia } from '../pacote/scripts/sfx-denso.ts';
 import { aplicarRecorte, avaliarTranscricao, detectarPico, modoPico, recorteSfx, wavS16 } from '../ferramentas/catalogar-som.ts';
 import { bpmPorOnsets } from '../ferramentas/t12/onsets.ts';
 
@@ -28,17 +29,27 @@ describe('acervo de som (catálogo real)', () => {
     for (const x of [...catalogo.faixas, ...catalogo.sfx]) assert.equal(x.exemplo, undefined, x.id);
   });
 
-  it('toda família citada no estilo e nos blocos tem ao menos 3 variações', () => {
+  it('toda família citada no estilo e nos blocos tem ao menos 3 variações (V12: ou cai numa próxima que tem)', () => {
     const familias = new Set<string>();
+    const estilos: Estilo[] = [];
     for (const n of readdirSync(PASTA_ESTILOS_BASE).filter((n) => n.endsWith('.json') && !n.includes('schema'))) {
       const e = JSON.parse(readFileSync(join(PASTA_ESTILOS_BASE, n), 'utf8')) as Estilo;
+      estilos.push(e);
       for (const f of e.som.sfx.familias) familias.add(f);
     }
-    for (const b of lerCatalogoMotion().blocos) for (const s of b.sfx ?? []) familias.add(s.familia);
     assert.ok(familias.size >= 4, [...familias].join());
-    for (const f of familias) {
-      const n = catalogo.sfx.filter((s) => s.familia === f).length;
-      assert.ok(n >= 3, `família ${f}: ${n} variações`);
+    const variacoes = (f: string) => catalogo.sfx.filter((s) => s.familia === f).length;
+    for (const f of familias) assert.ok(variacoes(f) >= 3, `família ${f}: ${variacoes(f)} variações`);
+    // Blocos: as famílias do V12 (e o flash-estalo) ainda esperam o acervo novo
+    // (docs/v2/tickets/V12-proposta-acervo.md); até lá, o mixar toca a mais próxima, em todo estilo.
+    const pendentes = ['tecla-ui', 'envio-ui', 'notificacao', 'papel', 'camera', 'flash-estalo'];
+    const cheias = new Set([...new Set(catalogo.sfx.map((s) => s.familia))].filter((f) => variacoes(f) >= 3));
+    for (const b of lerCatalogoMotion().blocos) {
+      for (const s of b.sfx ?? []) {
+        if (variacoes(s.familia) >= 3) continue;
+        assert.ok(pendentes.includes(s.familia), `${b.id}: família ${s.familia} com ${variacoes(s.familia)} variações`);
+        for (const e of estilos) assert.ok(resolverFamilia(s.familia, cheias, e.som.sfx.familias), `${b.id}: ${s.familia} sem família próxima no ${e.id}`);
+      }
     }
   });
 

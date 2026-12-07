@@ -724,7 +724,7 @@
       "sfx": [
         {
           "t": 0.0,
-          "familia": "whoosh-curto",
+          "familia": "flash-estalo",
           "ganho_db": -12
         }
       ],
@@ -1217,7 +1217,7 @@
       "sfx": [
         {
           "t": 0.0,
-          "familia": "whoosh-curto",
+          "familia": "glitch",
           "ganho_db": -16
         }
       ],
@@ -1385,12 +1385,12 @@
       "sfx": [
         {
           "t": 0.0,
-          "familia": "pop-seco",
+          "familia": "whoosh-curto",
           "ganho_db": -18
         },
         {
           "t": 0.2,
-          "familia": "whoosh-curto",
+          "familia": "papel",
           "ganho_db": -14
         }
       ],
@@ -2053,13 +2053,13 @@
       "sfx": [
         {
           "t": 0.0,
-          "familia": "pop-seco",
+          "familia": "glitch",
           "ganho_db": -16
         },
         {
           "t": 0.9,
-          "familia": "tick-sutil",
-          "ganho_db": -18
+          "familia": "glitch",
+          "ganho_db": -20
         }
       ],
       "estilos": [
@@ -3420,18 +3420,18 @@
       },
       "sfx": [
         {
-          "t": 0,
+          "t": 0.0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
         {
           "t": 0.6,
-          "familia": "click-ui",
+          "familia": "tecla-ui",
           "ganho_db": -14
         },
         {
           "t": 0.5,
-          "familia": "whoosh-curto",
+          "familia": "envio-ui",
           "ganho_db": -16,
           "ancora": "fim"
         }
@@ -3522,18 +3522,18 @@
       },
       "sfx": [
         {
-          "t": 0,
+          "t": 0.0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
         {
           "t": 0.6,
-          "familia": "click-ui",
+          "familia": "tecla-ui",
           "ganho_db": -14
         },
         {
           "t": 1.4,
-          "familia": "whoosh-curto",
+          "familia": "envio-ui",
           "ganho_db": -16
         },
         {
@@ -3669,13 +3669,13 @@
       },
       "sfx": [
         {
-          "t": 0,
+          "t": 0.0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
         {
           "t": 0.6,
-          "familia": "pop-seco",
+          "familia": "notificacao",
           "ganho_db": -14
         }
       ],

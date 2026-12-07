@@ -182,7 +182,12 @@
         "glitch",
         "flash-estalo",
         "ding-positivo",
-        "erro-seco"
+        "erro-seco",
+        "tecla-ui",
+        "envio-ui",
+        "notificacao",
+        "papel",
+        "camera"
       ]
     },
 

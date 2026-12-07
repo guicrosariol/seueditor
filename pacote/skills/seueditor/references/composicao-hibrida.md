@@ -105,7 +105,7 @@ Regras (o QA e o lint do HyperFrames cobram):
 - Marque com `data-qa-caixa` cada elemento que não pode colidir (card, texto, gráfico); cena `tela_cheia` marca a raiz com `data-qa-caixa="tela-cheia"`.
 - Eventos visíveis em múltiplos de 1/30 s e aparecendo secos (`tl.set(el, { opacity: 1 }, t)`).
 - Para seguir o rosto: `SeuEditor.rostoEm(inicio_s + t)` (pode ser `null`). Para caber: `SeuEditor.caber(el, largura, altura, mínimo)`.
-- Cena de nível 3 não tem SFX do catálogo; uma cena `tela_cheia` ganha o whoosh de transição do estilo no `mixar`.
+- Cena de nível 3 tem SFX automático (V12): o `mixar` toca o som de entrada do padrão e um som em cada `marcas` (campo `sfx` de `$MOTOR/motion/cenas/padroes.json`; cena sem padrão: whoosh na entrada e pop nas marcas). Você não escreve SFX no plano.
 
 ### Conferir
 

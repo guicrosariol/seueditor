@@ -39,6 +39,25 @@ import { executarBinario } from './motor.ts';
 import { interpretarEbur128, type Ebur128 } from './musica.ts';
 import { lerProjeto } from './projeto.ts';
 import { gravarJson } from './transcricao.ts';
+import { lerPadroes } from './cenas.ts';
+import { eventosDensidade, metaDensidade, type NivelDensidade } from './densidade.ts';
+import {
+  COBERTURA_MIN_INTENSO,
+  coberturaSfx,
+  DUCK_SFX_SEGURA_S,
+  eventosSomDoPlano,
+  FRACAO_INTELIGIVEL,
+  indicePrincipal,
+  nivelDuckSfx,
+  REGRAS_SOM,
+  relacaoVozResto,
+  resolverFamilia,
+  type Cobertura,
+  type DuckSfx,
+  type RegrasSom,
+  type RelacaoVozResto,
+  type SfxPadraoCena,
+} from './sfx-denso.ts';
 
 export const VERSAO_MIXADOR = '0.1.0';
 export const ARQUIVO_RELATORIO_MIXAGEM = 'audio-final.json';
@@ -117,6 +136,8 @@ export type ParametrosEnvoltoria = {
   /** Instantes em que a trilha volta depois de um mini-silêncio. */
   silencios: readonly number[];
   silencioS?: number;
+  /** V12: trechos em que a trilha desce sob um SFX (somam ao ducking da voz). */
+  sfx?: readonly DuckSfx[];
 };
 
 /** Ganho da trilha (dB, relativo ao nível da voz) no instante `t`. */
@@ -138,6 +159,8 @@ export function nivelTrilhaDb(p: ParametrosEnvoltoria, t: number): number {
       nivel = Math.min(nivel, v);
     }
   }
+  // Ducking sob os SFX (V12): soma ao da voz.
+  if (p.sfx?.length) nivel += nivelDuckSfx(p.sfx, t);
   // Mini-silêncios: desce em 15 ms até o começo da janela, fica mudo e volta em 15 ms até o instante.
   const d = p.silencioS ?? MINI_SILENCIO_S;
   for (const T of p.silencios) {
@@ -329,16 +352,35 @@ export type DisparoSfx = {
   /** Instante do pico na edição (s). */
   t: number;
   familia: FamiliaSfx;
+  /** V12: a família que o bloco pediu (difere de `familia` quando houve substituição). */
+  familiaPedida: FamiliaSfx;
+  /** V12: hierarquia dentro do evento (um principal por evento; os outros descem `secundarioDb`). */
+  papel: 'principal' | 'secundario';
   sfx: string;
   arquivo: string;
   pico_s: number;
   /** Onde o arquivo começa na edição (`t − pico_s`; pode ser negativo: o começo é cortado). */
   inicioS: number;
-  /** Nível relativo à voz (dB), já com o volume e a intensidade do estilo. */
+  /** Nível relativo à voz (dB), já com o volume e a intensidade do estilo, a hierarquia e o teto sob a voz. */
   nivelDb: number;
 };
-export type DescarteSfx = { id: string; evento: string; t: number; familia: string; motivo: 'familia-fora-do-estilo' | 'familia-sem-som' | 'intervalo-minimo' | 'fora-da-edicao' | 'depois-do-fim-do-bloco'; detalhe?: string };
-export type PlanoSfx = { disparos: DisparoSfx[]; descartados: DescarteSfx[]; familiasSemSom: string[] };
+export type DescarteSfx = {
+  id: string;
+  evento: string;
+  t: number;
+  familia: string;
+  motivo: 'familia-fora-do-estilo' | 'familia-sem-som' | 'intervalo-minimo' | 'limite-por-segundo' | 'fora-da-edicao' | 'depois-do-fim-do-bloco';
+  detalhe?: string;
+};
+export type SubstituicaoSfx = { pedida: FamiliaSfx; usada: FamiliaSfx; motivo: 'sem-som' | 'fora-do-estilo'; vezes: number };
+export type PlanoSfx = {
+  disparos: DisparoSfx[];
+  descartados: DescarteSfx[];
+  /** Famílias pedidas sem som no acervo (tocadas por outra, ou descartadas). */
+  familiasSemSom: string[];
+  /** V12: família pedida → família tocada. */
+  substituicoes: SubstituicaoSfx[];
+};
 
 export type ParametrosSfx = {
   eventos: readonly EventoSom[];
@@ -347,6 +389,10 @@ export type ParametrosSfx = {
   estilo: Estilo['som']['sfx'];
   semente: string;
   duracaoS: number;
+  /** V12: regras de densidade (hierarquia, limite por segundo, teto sob a voz). Sem elas, só o intervalo mínimo (T17). */
+  regras?: RegrasSom;
+  /** V12: regiões de fala (para o teto do SFX sob a voz). */
+  regioesFala?: readonly Intervalo[];
 };
 
 /** Família usada nas transições: a primeira de [whoosh-curto, whoosh-longo, flash-estalo, glitch] que o estilo usa. */
@@ -362,15 +408,25 @@ export function instanteSfx(quadros: readonly [number, number], s: Pick<SfxBloco
 }
 
 /**
- * Plano de SFX: instantes absolutos, arquivo de cada disparo (variando dentro
- * da família por semente, sem repetir o anterior da mesma família) e o
- * intervalo mínimo (no conflito fica o mais alto; empate, o primeiro).
+ * Rodízio de variantes (V12): cada família tem uma ordem embaralhada pela semente, e o
+ * k-ésimo disparo da família usa a variante `k mod n`. Nenhuma variante repete antes de
+ * todas tocarem, e a mesma semente dá sempre a mesma ordem.
+ */
+export function ordemRodizio(ids: readonly string[], semente: string, familia: string): string[] {
+  return [...ids].sort((a, b) => hash32(`${semente}|${familia}|${a}`) - hash32(`${semente}|${familia}|${b}`) || a.localeCompare(b));
+}
+
+/**
+ * Plano de SFX: família tocada (a pedida ou a mais próxima com som e no estilo, V12),
+ * instantes absolutos, hierarquia (um principal por evento), intervalo mínimo (no conflito
+ * fica o principal; depois o mais alto; empate, o primeiro), limite de SFX por segundo (sai
+ * primeiro o secundário mais baixo), teto sob a voz e o arquivo de cada disparo (rodízio).
  */
 export function planejarSfx(p: ParametrosSfx): PlanoSfx {
   const ajuste = AJUSTE_INTENSIDADE_DB[p.estilo.intensidade];
   const descartados: DescarteSfx[] = [];
   const familiasSemSom = new Set<string>();
-  if (ajuste === null) return { disparos: [], descartados, familiasSemSom: [] };
+  if (ajuste === null) return { disparos: [], descartados, familiasSemSom: [], substituicoes: [] };
   const porFamilia = new Map<string, Sfx[]>();
   for (const s of p.catalogo) {
     if (s.exemplo) continue;
@@ -378,13 +434,15 @@ export function planejarSfx(p: ParametrosSfx): PlanoSfx {
     l.push(s);
     porFamilia.set(s.familia, l);
   }
-  for (const l of porFamilia.values()) l.sort((a, b) => a.id.localeCompare(b.id));
+  const comSom = new Set([...porFamilia.keys()]);
   const deslocamento = p.estilo.volume_db - VOLUME_SFX_REFERENCIA_DB + ajuste;
+  const regras = p.regras ?? null;
 
-  type Pedido = { id: string; origem: DisparoSfx['origem']; evento: string; t: number; familia: FamiliaSfx; ganho: number };
+  type Pedido = { id: string; origem: DisparoSfx['origem']; evento: string; t: number; familia: FamiliaSfx; ganho: number; principal: boolean };
   const pedidos: Pedido[] = [];
   for (const e of p.eventos) {
     const durBloco = (e.quadros[1] - e.quadros[0]) / FPS;
+    const kp = e.sfx.length ? indicePrincipal(e.sfx) : -1;
     e.sfx.forEach((s, i) => {
       const id = `${e.id}#${i}`;
       const t = instanteSfx(e.quadros, s);
@@ -392,38 +450,53 @@ export function planejarSfx(p: ParametrosSfx): PlanoSfx {
         descartados.push({ id, evento: e.id, t, familia: s.familia, motivo: 'depois-do-fim-do-bloco', detalhe: `t = ${s.t} s num bloco de ${durBloco.toFixed(2)} s` });
         return;
       }
-      pedidos.push({ id, origem: 'bloco', evento: e.id, t, familia: s.familia, ganho: s.ganho_db });
+      const principal = i === kp;
+      pedidos.push({ id, origem: 'bloco', evento: e.id, t, familia: s.familia, ganho: s.ganho_db + (regras && !principal ? regras.secundarioDb : 0), principal });
     });
   }
   const famTr = familiaTransicao(p.estilo.familias);
-  if (famTr) for (const x of p.transicoes) pedidos.push({ id: `${x.id}#transicao`, origem: 'transicao', evento: x.id, t: x.t, familia: famTr, ganho: GANHO_TRANSICAO_DB });
+  if (famTr) for (const x of p.transicoes) pedidos.push({ id: `${x.id}#transicao`, origem: 'transicao', evento: x.id, t: x.t, familia: famTr, ganho: GANHO_TRANSICAO_DB, principal: true });
   pedidos.sort((a, b) => a.t - b.t || a.id.localeCompare(b.id));
 
-  // Filtros de família e de tempo.
-  const validos: Pedido[] = [];
+  // Família tocada e filtro de tempo.
+  type Valido = Pedido & { pedida: FamiliaSfx };
+  const validos: Valido[] = [];
+  const subs = new Map<string, SubstituicaoSfx>();
   for (const x of pedidos) {
     const base = { id: x.id, evento: x.evento, t: arred(x.t, 4), familia: x.familia };
-    if (!p.estilo.familias.includes(x.familia)) descartados.push({ ...base, motivo: 'familia-fora-do-estilo' });
-    else if (!porFamilia.get(x.familia)?.length) {
-      descartados.push({ ...base, motivo: 'familia-sem-som' });
-      familiasSemSom.add(x.familia);
-    } else if (x.t < 0 || x.t >= p.duracaoS) descartados.push({ ...base, motivo: 'fora-da-edicao' });
-    else validos.push(x);
+    if (!comSom.has(x.familia)) familiasSemSom.add(x.familia);
+    const r = resolverFamilia(x.familia, comSom, p.estilo.familias);
+    if (!r) descartados.push({ ...base, motivo: comSom.has(x.familia) ? 'familia-fora-do-estilo' : 'familia-sem-som' });
+    else if (x.t < 0 || x.t >= p.duracaoS) descartados.push({ ...base, motivo: 'fora-da-edicao' });
+    else {
+      if (r.substituicao) {
+        const k = `${r.pedida}>${r.familia}`;
+        const s = subs.get(k) ?? { pedida: r.pedida, usada: r.familia, motivo: r.substituicao, vezes: 0 };
+        s.vezes++;
+        subs.set(k, s);
+      }
+      validos.push({ ...x, familia: r.familia, pedida: r.pedida });
+    }
   }
+
+  // Prioridade no conflito: principal antes de secundário, depois o mais alto.
+  const vence = (a: Pedido, b: Pedido) => (regras && a.principal !== b.principal ? a.principal : a.ganho > b.ganho);
+  const descartar = (x: Pedido, motivo: DescarteSfx['motivo'], detalhe: string) =>
+    descartados.push({ id: x.id, evento: x.evento, t: arred(x.t, 4), familia: x.familia, motivo, detalhe });
 
   // Intervalo mínimo entre disparos.
   const min = p.estilo.intervalo_min_ms / 1000 - 1e-3;
-  const mantidos: Pedido[] = [];
+  let mantidos: Valido[] = [];
   for (const x of validos) {
     let entra = true;
     while (mantidos.length) {
       const u = mantidos.at(-1)!;
       if (x.t - u.t >= min) break;
-      if (x.ganho > u.ganho) {
+      if (vence(x, u)) {
         mantidos.pop();
-        descartados.push({ id: u.id, evento: u.evento, t: arred(u.t, 4), familia: u.familia, motivo: 'intervalo-minimo', detalhe: `perdeu para ${x.id}` });
+        descartar(u, 'intervalo-minimo', `perdeu para ${x.id}`);
       } else {
-        descartados.push({ id: x.id, evento: x.evento, t: arred(x.t, 4), familia: x.familia, motivo: 'intervalo-minimo', detalhe: `perdeu para ${u.id}` });
+        descartar(x, 'intervalo-minimo', `perdeu para ${u.id}`);
         entra = false;
         break;
       }
@@ -431,29 +504,65 @@ export function planejarSfx(p: ParametrosSfx): PlanoSfx {
     if (entra) mantidos.push(x);
   }
 
-  // Arquivo de cada disparo.
-  const ultimo = new Map<string, number>();
+  // Limite de SFX por segundo (V12): numa janela de `janelaS`, no máximo `maxPorS × janelaS`.
+  if (regras) {
+    const teto = Math.max(1, Math.floor(regras.maxPorS * regras.janelaS + 1e-9));
+    const out: Valido[] = [];
+    for (const x of mantidos) {
+      out.push(x);
+      const janela = out.filter((y) => x.t - y.t < regras.janelaS - 1e-9);
+      if (janela.length <= teto) continue;
+      // Sai o de menor prioridade: secundário antes de principal, o mais baixo, o mais tardio.
+      const pior = [...janela].sort((a, b) => Number(a.principal) - Number(b.principal) || a.ganho - b.ganho || b.t - a.t)[0]!;
+      out.splice(out.indexOf(pior), 1);
+      descartar(pior, 'limite-por-segundo', `mais de ${teto} SFX em ${regras.janelaS} s`);
+    }
+    mantidos = out;
+  }
+
+  // Arquivo de cada disparo (rodízio de variantes) e nível final.
+  const ordem = new Map<string, string[]>();
+  const usos = new Map<string, number>();
+  const porId = new Map(p.catalogo.map((s) => [s.id, s]));
+  const naFala = (t: number) => (p.regioesFala ?? []).some(([a, b]) => t >= a && t <= b);
   const disparos = mantidos.map((x): DisparoSfx => {
-    const lista = porFamilia.get(x.familia)!;
-    let k = hash32(`${p.semente}|${x.id}`) % lista.length;
-    if (lista.length > 1 && ultimo.get(x.familia) === k) k = (k + 1) % lista.length;
-    ultimo.set(x.familia, k);
-    const s = lista[k]!;
+    let o = ordem.get(x.familia);
+    if (!o) {
+      o = ordemRodizio(porFamilia.get(x.familia)!.map((s) => s.id), p.semente, x.familia);
+      ordem.set(x.familia, o);
+    }
+    const k = usos.get(x.familia) ?? 0;
+    usos.set(x.familia, k + 1);
+    const s = porId.get(o[k % o.length]!)!;
+    let nivel = x.ganho + deslocamento;
+    if (regras && naFala(x.t)) nivel = Math.min(nivel, regras.tetoSobVozDb);
     return {
       id: x.id,
       origem: x.origem,
       evento: x.evento,
       t: arred(x.t, 6),
       familia: x.familia,
+      familiaPedida: x.pedida,
+      papel: x.principal ? 'principal' : 'secundario',
       sfx: s.id,
       arquivo: s.arquivo,
       pico_s: s.pico_s,
       inicioS: arred(x.t - s.pico_s, 6),
-      nivelDb: arred(x.ganho + deslocamento, 2),
+      nivelDb: arred(nivel, 2),
     };
   });
   descartados.sort((a, b) => a.t - b.t);
-  return { disparos, descartados, familiasSemSom: [...familiasSemSom].sort() };
+  return { disparos, descartados, familiasSemSom: [...familiasSemSom].sort(), substituicoes: [...subs.values()].sort((a, b) => a.pedida.localeCompare(b.pedida) || a.usada.localeCompare(b.usada)) };
+}
+
+/** Trechos em que a trilha desce sob os SFX (V12): do pico até o fim do som (entre os limites), mais fundo no principal. */
+export function ducksDosSfx(disparos: readonly Pick<DisparoSfx, 't' | 'papel' | 'pico_s'>[], duracoes: readonly number[], regras: RegrasSom): DuckSfx[] {
+  if (regras.duckSfxDb >= 0) return [];
+  return disparos.map((d, i) => {
+    const resto = Math.max(0, (duracoes[i] ?? 0) - d.pico_s);
+    const segura = limitar(resto, DUCK_SFX_SEGURA_S[0], DUCK_SFX_SEGURA_S[1]);
+    return { t0: arred(d.t - 0.02, 4), t1: arred(d.t + segura, 4), db: d.papel === 'principal' ? regras.duckSfxDb : regras.duckSfxDb / 2 };
+  });
 }
 
 // ---------------------------------------------------------------- PCM (estéreo intercalado)
@@ -676,10 +785,24 @@ export type RelatorioMixagem = {
     regioesFala: { inicio: number; fim: number; correcaoDb: number }[];
     miniSilencios: { t: number; motivo: string }[];
   };
-  sfx: { disparos: (DisparoSfx & { ganhoDb: number })[]; descartados: DescarteSfx[]; familiasSemSom: string[] };
+  sfx: {
+    /** V12: nível de densidade do vídeo e as regras de som que valeram. */
+    nivelDensidade: NivelDensidade;
+    regras: RegrasSom;
+    /** V12: eventos visuais com SFX (null sem plano). */
+    cobertura: Cobertura | null;
+    disparos: (DisparoSfx & { ganhoDb: number })[];
+    descartados: DescarteSfx[];
+    familiasSemSom: string[];
+    substituicoes: SubstituicaoSfx[];
+    /** Disparos por segundo de vídeo (média). */
+    porSegundo: number;
+  };
   master: { mixLufs: number | null; ganhoInicialDb: number; limitadorDb: number; tentativas: number; loudnorm: Record<string, string> | null; normalizacao: string | null };
   medicoes: MedicoesFinal & {
     ducking: null | { regioesS: number; vozFalaLufs: number | null; trilhaFalaLufs: number | null; diferencaDb: number | null };
+    /** V12: voz contra o resto (trilha + SFX) em janelas de 400 ms nas falas (RMS, sem ponderação). */
+    inteligibilidade: RelacaoVozResto | null;
   };
   stems: Record<string, string> | null;
   tempos: Record<string, number>;
@@ -735,11 +858,16 @@ export function eventosSomColagem(extras: readonly Pick<ExtraResolvido, 'id' | '
     .map((x) => ({ id: x.id, quadros: x.quadros, sfx: sfxDaColagem({ modo: x.modo, quadros: x.quadros, itens: 1 + (x.mais_arquivos?.length ?? 0), regiao: x.regiao ?? null }, familias) }));
 }
 
+/** SFX de cada padrão de cena (V12, campo `sfx` de `motion/cenas/padroes.json`). */
+function sfxDosPadroes(): Record<string, SfxPadraoCena> {
+  return Object.fromEntries(lerPadroes().filter((p) => p.sfx).map((p) => [p.id, p.sfx!]));
+}
+
 function transicoesDoProjeto(tl: Timeline, plano: PlanoResolvido | null): Transicao[] {
   const out: Transicao[] = tl.juncoes.filter((j) => j.tipo === 'clipe').map((j, i) => ({ id: `juncao-${i + 1}`, t: j.t, tipo: 'juncao-clipe' }));
   if (plano) {
     for (const x of plano.extras) if (x.modo === 'tela_cheia') out.push({ id: x.id, t: Math.max(0, x.quadros[0] / FPS - ADIANTO_S), tipo: 'extra-tela-cheia' });
-    for (const e of plano.eventos) if (!e.def && e.camadaFinal === 'tela_cheia') out.push({ id: e.id, t: Math.max(0, e.quadros[0] / FPS - ADIANTO_S), tipo: 'cena-tela-cheia' });
+    // V12: a cena de nível 3 (tela cheia ou não) tem os SFX do padrão dela (`eventosSomDoPlano`), não a transição.
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -885,6 +1013,19 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     }
     const regioes = regioesDeFala(tl.transcricao.palavras, D, Math.max(0.35, (som.ducking.ataque_ms + som.ducking.liberacao_ms) / 1000 + 0.05));
     const { ancoras, silencios: silenciosPlano } = momentosDoPlano(plano);
+    // Plano de som (V12): sai do plano editorial; as regras vêm do nível de densidade.
+    const nivelDensidade = metaDensidade(estilo.movimento.ritmo.densidade, plano?.ritmo).nivel;
+    const regrasSom = REGRAS_SOM[nivelDensidade];
+    const eventosSom: EventoSom[] = plano
+      ? [
+          ...eventosSomDoPlano(plano, sfxDosPadroes()),
+          // Colagem (V09): whoosh na entrada, pop em cada cartão da pilha, no zoom e no destaque (mesmo cronograma da animação).
+          ...eventosSomColagem(plano.extras, som.sfx.familias),
+        ]
+      : [];
+    const planoSfx = planejarSfx({ eventos: eventosSom, transicoes: transicoesDoProjeto(tl, plano), catalogo: catalogo.sfx, estilo: som.sfx, semente, duracaoS: D, regras: regrasSom, regioesFala: regioes });
+    const duracaoSfx = new Map(catalogo.sfx.map((x) => [x.id, x.duracao_s]));
+    const ducksSfx = ducksDosSfx(planoSfx.disparos, planoSfx.disparos.map((d) => duracaoSfx.get(d.sfx) ?? 0), regrasSom);
     if (!escolhida) {
       avisos.push({
         codigo: 'sem-trilha',
@@ -930,6 +1071,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
         fadeEntradaS: som.musica.fade_entrada_ms / 1000,
         fadeSaidaS: som.musica.fade_saida_ms / 1000,
         silencios: silenciosValidos.map((s) => s.t),
+        sfx: ducksSfx,
       };
       const ganhoBase = lufsBase === null ? 0 : arred(limitar(vozLufs - lufsBase, -40, 30), 2);
       aplicarEnvoltoria(base, amostrarEnvoltoria(env), PASSO_ENVOLTORIA_S, ganhoBase);
@@ -969,14 +1111,8 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     }
     marcar('trilhaS', t);
 
-    // ------------------------------------------------ 3. SFX
+    // ------------------------------------------------ 3. SFX (o plano saiu antes da trilha, por causa do ducking)
     t = performance.now();
-    const eventosSom: EventoSom[] = [
-      ...(plano?.eventos ?? []).filter((e) => e.def && e.def.sfx.length).map((e) => ({ id: e.id, quadros: e.quadros, sfx: e.def!.sfx })),
-      // Colagem (V09): whoosh na entrada, pop em cada cartão da pilha, no zoom e no destaque (mesmo cronograma da animação).
-      ...eventosSomColagem(plano?.extras ?? [], som.sfx.familias),
-    ];
-    const planoSfx = planejarSfx({ eventos: eventosSom, transicoes: transicoesDoProjeto(tl, plano), catalogo: catalogo.sfx, estilo: som.sfx, semente, duracaoS: D });
     const sfxPcm = new Float32Array(N * 2);
     const cacheSfx = new Map<string, Float32Array>();
     const disparosRel: RelatorioMixagem['sfx']['disparos'] = [];
@@ -1000,13 +1136,29 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
         mensagem: `O plano pede ${pedidosSfx} SFX, mas o catálogo de som ainda não tem nenhum: a mixagem saiu sem SFX.`,
         dica: 'Os SFX entram quando o acervo for instalado (catálogo de som); nada a fazer no projeto.',
       });
-    } else if (planoSfx.familiasSemSom.length) {
-      avisos.push({
-        codigo: 'sfx-familia-ausente',
-        mensagem: `O catálogo de som não tem SFX das famílias ${planoSfx.familiasSemSom.join(', ')}: esses disparos ficaram de fora.`,
-        detalhes: { familias: planoSfx.familiasSemSom },
-      });
+    } else {
+      const semSom = planoSfx.substituicoes.filter((x) => x.motivo === 'sem-som');
+      if (semSom.length) {
+        avisos.push({
+          codigo: 'sfx-familia-substituida',
+          mensagem: `O acervo de som ainda não tem as famílias ${[...new Set(semSom.map((x) => x.pedida))].join(', ')}: tocou a mais próxima (${semSom.map((x) => `${x.pedida} → ${x.usada}, ${x.vezes}×`).join('; ')}).`,
+          dica: 'Quando o acervo do V12 for instalado, rode `seueditor mixar` de novo para ouvir as famílias certas.',
+          detalhes: { substituicoes: semSom },
+        });
+      }
+      const perdidas = [...new Set(planoSfx.descartados.filter((x) => x.motivo === 'familia-sem-som').map((x) => x.familia))];
+      if (perdidas.length) {
+        avisos.push({
+          codigo: 'sfx-familia-ausente',
+          mensagem: `O catálogo de som não tem SFX das famílias ${perdidas.join(', ')} nem de uma próxima que o estilo use: esses disparos ficaram de fora.`,
+          detalhes: { familias: perdidas },
+        });
+      }
     }
+    // Cobertura (V12): fração dos eventos visuais (os do ritmo, sem looks) com pelo menos um SFX.
+    const cobertura = plano
+      ? coberturaSfx(eventosDensidade(plano, lerCatalogoMotion()).filter((e) => e.origem !== 'look'), planoSfx.disparos)
+      : null;
     marcar('sfxS', t);
 
     // ------------------------------------------------ 4. master
@@ -1068,6 +1220,12 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       const tr = ok(mt.integradoLufs);
       ducking = { regioesS: arred(dur, 2), vozFalaLufs: v, trilhaFalaLufs: tr, diferencaDb: v !== null && tr !== null ? arred(v - tr, 2) : null };
     }
+    let inteligibilidade: RelatorioMixagem['medicoes']['inteligibilidade'] = null;
+    if (regioes.length && !vozMuda) {
+      const resto = new Float32Array(N * 2);
+      for (let i = 0; i < resto.length; i++) resto[i] = (trilhaPcm ? trilhaPcm[i]! : 0) + sfxPcm[i]!;
+      inteligibilidade = relacaoVozResto(voz, resto, regioes, { taxa: TAXA });
+    }
     let stems: Record<string, string> | null = null;
     if (opcoes.stems) {
       const pastaStems = join(trabalho, 'stems');
@@ -1089,6 +1247,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       amostras: N,
       silencioFinalS,
       ducking,
+      inteligibilidade,
     };
     if (medicoes.integradoLufs === null || Math.abs(medicoes.integradoLufs - alvo) > 1 || medicoes.picoDbtp === null || !(medicoes.picoDbtp < picoAlvo)) {
       avisos.push({
@@ -1105,6 +1264,22 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     }
     if (ducking && ducking.diferencaDb !== null && ducking.diferencaDb < 18) {
       avisos.push({ codigo: 'trilha-alta-na-fala', mensagem: `Nas falas, a trilha ficou só ${ducking.diferencaDb} dB abaixo da voz (mínimo: 18 dB).`, dica: 'Baixe `som.musica.volume_fala_db` no estilo.' });
+    }
+
+    if (inteligibilidade?.fracaoAcima !== null && inteligibilidade?.fracaoAcima !== undefined && inteligibilidade.fracaoAcima < FRACAO_INTELIGIVEL) {
+      avisos.push({
+        codigo: 'voz-pouco-inteligivel',
+        mensagem: `Nas falas, só ${(inteligibilidade.fracaoAcima * 100).toFixed(0)}% das janelas de 400 ms têm a voz ${inteligibilidade.limiarDb} dB ou mais acima da trilha e dos SFX (mínimo: ${FRACAO_INTELIGIVEL * 100}%).`,
+        dica: 'Baixe `som.sfx.volume_db` ou `som.musica.volume_fala_db` no estilo, ou tire SFX de cima das falas.',
+        detalhes: { inteligibilidade },
+      });
+    }
+    if (cobertura && nivelDensidade === 'intenso' && cobertura.eventos && cobertura.fracao < COBERTURA_MIN_INTENSO) {
+      avisos.push({
+        codigo: 'sfx-cobertura-baixa',
+        mensagem: `Só ${(cobertura.fracao * 100).toFixed(0)}% dos eventos visuais têm SFX (meta do ritmo intenso: ${COBERTURA_MIN_INTENSO * 100}%).`,
+        detalhes: { semSfx: cobertura.semSfx },
+      });
     }
 
     const relatorio: RelatorioMixagem = {
@@ -1129,7 +1304,16 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
         ganhoInicialDb: ganhoVoz,
       },
       trilha: trilhaRel,
-      sfx: { disparos: disparosRel, descartados: planoSfx.descartados, familiasSemSom: planoSfx.familiasSemSom },
+      sfx: {
+        nivelDensidade,
+        regras: regrasSom,
+        cobertura,
+        disparos: disparosRel,
+        descartados: planoSfx.descartados,
+        familiasSemSom: planoSfx.familiasSemSom,
+        substituicoes: planoSfx.substituicoes,
+        porSegundo: arred(planoSfx.disparos.length / Math.max(D, 1e-6), 2),
+      },
       master: { mixLufs, ganhoInicialDb: ganhoMaster, limitadorDb, tentativas, loudnorm, normalizacao: loudnorm?.normalization_type ?? null },
       medicoes,
       stems,

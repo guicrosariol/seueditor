@@ -52,7 +52,7 @@ Num print, a grade é a **fina** (lado curto em 18; ex.: deitado 1920×1080 → 
 - **Legenda sobre o print.** Num print em `tela_cheia`, a legenda é posicionada e medida sobre a imagem composta (o print com o fundo desfocado e o zoom), como aparece no vídeo: o `compor` fotografa esse trecho e o QA mede o contraste nele. Escreva na `descricao` o texto principal do print (ex.: "Orçamento: total R$ 68.000 em 45 dias"): se a fala repete esse texto (metade das palavras significativas, números pelo valor), a legenda some enquanto o print está na tela e volta depois (`dados.legenda.ocultas`). O extra aceita `"legenda": "manter"` (nunca some) ou `"ocultar"` (some mesmo sem repetir). Se o print ocupa a área útil inteira e é claro, a legenda que fica não acha lugar legível e o QA reprova `contraste-legenda`: oculte, ou use o print como card `sobreposto`.
 - Dois extras não podem se sobrepor no tempo; um bloco que segue o rosto não deve cair sob um extra em tela cheia (`rastreamento-sob-extra`).
 - Extras contam como motion pesado no ritmo: depois de um B-roll, um respiro.
-- O `mixar` põe um whoosh na entrada de cada extra em tela cheia e os SFX das colagens (abaixo).
+- O `mixar` põe um whoosh na entrada de cada extra em tela cheia, um obturador (`camera`) no print sobreposto, um whoosh no B-roll sobreposto e os SFX das colagens (abaixo).
 
 ## 4. Colagens (V09)
 

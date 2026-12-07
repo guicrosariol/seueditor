@@ -252,12 +252,13 @@ describe('plano de SFX', () => {
     assert.equal(instanteSfx([0, 60], { t: 0 }), 0);
     assert.equal(Number(instanteSfx([30, 90], { t: 0.2, ancora: 'fim' }).toFixed(6)), 2.8);
   });
-  it('alinha o pico do arquivo, aplica o nível e descarta família sem som ou fora do estilo', () => {
+  it('alinha o pico do arquivo, aplica o nível e troca a família sem som ou fora do estilo pela mais próxima (V12)', () => {
     const p = planejarSfx(
       paramsSfx({
         eventos: [
           { id: 'e1', quadros: [30, 90], sfx: [{ t: 0, familia: 'whoosh-curto', ganho_db: -18 }, { t: 0.5, familia: 'impacto-grave', ganho_db: -12 }] },
           { id: 'e2', quadros: [150, 180], sfx: [{ t: 0, familia: 'tick-sutil', ganho_db: -10 }, { t: 0.4, familia: 'riser', ganho_db: -10 }] },
+          { id: 'e3', quadros: [300, 330], sfx: [{ t: 0, familia: 'erro-seco', ganho_db: -10 }] },
         ],
       }),
     );
@@ -266,11 +267,23 @@ describe('plano de SFX', () => {
     assert.equal(w.t, 0.9995);
     assert.equal(w.inicioS, Number((0.9995 - 0.3).toFixed(6)));
     assert.equal(w.nivelDb, -18);
-    assert.deepEqual(p.descartados.map((d) => [d.id, d.motivo]).sort(), [
-      ['e2#0', 'familia-sem-som'],
-      ['e2#1', 'familia-fora-do-estilo'],
+    // tick-sutil (sem som) → pop-seco; riser (sem som) → whoosh-curto; erro-seco → impacto-grave.
+    const fam = Object.fromEntries(p.disparos.map((d) => [d.id, [d.familiaPedida, d.familia]]));
+    assert.deepEqual(fam['e2#0'], ['tick-sutil', 'pop-seco']);
+    assert.deepEqual(fam['e2#1'], ['riser', 'whoosh-curto']);
+    assert.deepEqual(fam['e3#0'], ['erro-seco', 'impacto-grave']);
+    assert.deepEqual(p.descartados, []);
+    assert.deepEqual(p.familiasSemSom, ['erro-seco', 'riser', 'tick-sutil']);
+    assert.deepEqual(p.substituicoes.map((x) => [x.pedida, x.usada, x.motivo]), [
+      ['erro-seco', 'impacto-grave', 'sem-som'],
+      ['riser', 'whoosh-curto', 'sem-som'],
+      ['tick-sutil', 'pop-seco', 'sem-som'],
     ]);
-    assert.deepEqual(p.familiasSemSom, ['tick-sutil']);
+  });
+  it('descarta quando nenhuma família próxima tem som no estilo', () => {
+    const p = planejarSfx(paramsSfx({ catalogo: [sfx('ding-a', 'ding-positivo')], eventos: [{ id: 'e', quadros: [30, 60], sfx: [{ t: 0, familia: 'tecla-ui', ganho_db: -10 }, { t: 0.2, familia: 'ding-positivo', ganho_db: -10 }] }] }));
+    assert.deepEqual(p.disparos, []);
+    assert.deepEqual(p.descartados.map((d) => [d.id, d.motivo]), [['e#0', 'familia-sem-som'], ['e#1', 'familia-fora-do-estilo']]);
   });
   it('respeita o intervalo mínimo: 400 ms passa; menos que isso fica o mais alto', () => {
     const lista = { id: 'lista', quadros: [30, 120] as [number, number], sfx: [0, 0.4, 0.8, 1.2].map((t) => ({ t, familia: 'pop-seco' as const, ganho_db: -18 })) };
@@ -497,7 +510,17 @@ describe('mixar um projeto sintético', { skip: semMotor }, () => {
     assert.equal(x.trilha?.alinhamento?.ancora.tipo, 'cta');
     assert.ok(Math.abs(x.trilha!.alinhamento!.tEdicaoS - 4.4) < 1e-3);
     assert.deepEqual(x.trilha?.miniSilencios.map((s) => s.t), [3.9]); // o do drop (4,4) fica a menos de 1 s e é deduplicado
-    assert.equal(x.sfx.disparos.length, 7);
+    // V12: no ritmo padrão, no máximo 3 SFX em 2 s (flash e CTA). O principal do CTA é o tick (−10 dB);
+    // sai o whoosh de entrada (secundário, o mais baixo depois da hierarquia).
+    assert.equal(x.sfx.disparos.length, 6);
+    assert.deepEqual(x.sfx.descartados.filter((d) => d.motivo === 'limite-por-segundo').map((d) => d.id), ['e4-cta#0']);
+    assert.equal(x.sfx.nivelDensidade, 'padrao');
+    assert.deepEqual(x.sfx.cobertura, { eventos: 4, comSfx: 4, fracao: 1, semSfx: [] });
+    // O flash pede flash-estalo, que o Creator não usa: toca o whoosh-curto.
+    assert.equal(x.sfx.disparos.find((d) => d.evento === 'e3-flash')?.familia, 'whoosh-curto');
+    // Voz sempre acima do resto nas falas.
+    const v = x.medicoes.inteligibilidade!;
+    assert.ok(v.janelas > 10 && v.fracaoAcima! >= 0.95, JSON.stringify(v));
     for (const f of ['voz', 'trilha', 'sfx']) assert.ok(existsSync(join(pasta, 'trabalho', 'mixagem', 'stems', `${f}.wav`)), f);
   });
 

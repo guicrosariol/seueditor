@@ -125,7 +125,7 @@ No catálogo, `string_list` é uma lista JSON (`["Primeiro", "Segundo"]`); no Hy
 
 **Zonas 9:16** (`zona_padrao`, variável `zona`): `terco-superior`, `centro`, `terco-inferior`, `acima-da-legenda`, `ancorado-rosto`, `tela-cheia`. Geometria na seção 2.8.
 
-**Famílias de SFX** (iguais no catálogo de som e em `estilo.som.sfx.familias`): `pop-seco`, `whoosh-curto`, `whoosh-longo`, `impacto-grave`, `tick-sutil`, `click-ui`, `swoosh-texto`, `riser`, `glitch`, `flash-estalo`, `ding-positivo`, `erro-seco`. O Dinâmico/Creator usa `pop-seco`, `whoosh-curto`, `impacto-grave`, `tick-sutil` e (V08) `click-ui`.
+**Famílias de SFX** (iguais no catálogo de som e em `estilo.som.sfx.familias`): `pop-seco`, `whoosh-curto`, `whoosh-longo`, `impacto-grave`, `tick-sutil`, `click-ui`, `swoosh-texto`, `riser`, `glitch`, `flash-estalo`, `ding-positivo`, `erro-seco` e, no V12, `tecla-ui`, `envio-ui`, `notificacao`, `papel` e `camera` (ainda sem som no acervo: o `mixar` usa a família mais próxima que o estilo usa e que tem som). O Dinâmico/Creator usa `pop-seco`, `whoosh-curto`, `impacto-grave`, `tick-sutil` e (V08) `click-ui`.
 
 ### Regras conferidas em código (`scripts/catalogo.ts`)
 

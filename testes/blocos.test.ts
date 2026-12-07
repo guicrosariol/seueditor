@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { lerCatalogoMotion, PASTA_MOTION, validarCatalogoMotion, type BlocoMotion } from '../pacote/scripts/catalogo.ts';
+import { FAMILIAS_SFX, lerCatalogoMotion, PASTA_MOTION, validarCatalogoMotion, type BlocoMotion, type FamiliaSfx } from '../pacote/scripts/catalogo.ts';
+import { resolverFamilia } from '../pacote/scripts/sfx-denso.ts';
 import { carregarEstilo } from '../pacote/scripts/estilo.ts';
 import { abrirChrome, binarioDisponivel, pastaMotor, type NavegadorChrome, type PaginaChrome } from '../pacote/scripts/motor.ts';
 import { caminhoGsap, gravarAssets, MARCAS, RAIZ } from '../ferramentas/vitrine/montagem.ts';
@@ -122,8 +123,11 @@ describe('blocos base (T14): catálogo', () => {
     }
   });
 
-  it('SFX: dentro da menor duração, alinhados ao quadro, em ordem e só das famílias do Dinâmico/Creator (com o click-ui do V08)', () => {
-    const familias = carregarEstilo('dinamico-creator').estilo.som.sfx.familias;
+  it('SFX: dentro da menor duração, alinhados ao quadro, em ordem e das famílias do Dinâmico/Creator (ou de uma que cai nelas, V12)', () => {
+    const doCreator = carregarEstilo('dinamico-creator').estilo.som.sfx.familias;
+    // V12: uma família fora do Creator vale se o `mixar` a troca por uma do Creator (com o acervo completo).
+    const todas = new Set<string>(FAMILIAS_SFX);
+    const familias = { includes: (f: FamiliaSfx) => !!resolverFamilia(f, todas, doCreator) };
     for (const b of cat.blocos) {
       const [min] = b.duracao_recomendada_s;
       let anterior = -1;

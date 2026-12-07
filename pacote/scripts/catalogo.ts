@@ -79,6 +79,12 @@ export const FAMILIAS_SFX = [
   'flash-estalo',
   'ding-positivo',
   'erro-seco',
+  // V12: famílias novas (o acervo ainda não tem som delas; o `mixar` cai na mais próxima, veja `sfx-denso.ts`).
+  'tecla-ui',
+  'envio-ui',
+  'notificacao',
+  'papel',
+  'camera',
 ] as const;
 export type FamiliaSfx = (typeof FAMILIAS_SFX)[number];
 
