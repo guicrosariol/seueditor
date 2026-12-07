@@ -16,6 +16,8 @@ Os Reels de referência decompostos evento por evento, para guiar o repertório 
 | **Recorte cinemático** | [R4](R4.md) | Fotografia quente de cinema, muitas locações, tipografia mista que se espalha em volta do corpo, silhueta, HUD de rastreamento, texto no contorno. | novo (proposta); usa tokens do V02 |
 | **Vitrine de efeitos** | [R5](R5.md) | Um efeito por segundo com menu lateral marcando o atual; cenas "impressas" (cédula, jornal, quadrinho) e efeitos com máscara. | novo (proposta); é mais catálogo que estilo |
 
+**Inspiração de motion (sem decomposição):** [_inspiracao-prompt-motion.md](_inspiracao-prompt-motion.md) — 12 vídeos selecionados do Prompt Motion, com a técnica e o ticket que cada um alimenta.
+
 O planejamento (DV2) previa dois estilos novos, Editorial e Tech/Mono. Olhando as cinco referências como estilos distintos, proponho mais três famílias para o dono decidir se entram como estilos-base depois: **Pop/Cor**, **Recorte cinemático** e **Vitrine de efeitos**. Os três compartilham muito repertório com os dois previstos (looks, máscara, interfaces), então o custo marginal de cada estilo novo é principalmente tokens e regras de ritmo.
 
 ### Assinaturas lado a lado
