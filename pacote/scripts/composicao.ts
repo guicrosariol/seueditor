@@ -501,6 +501,13 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'palavra-roleta': ['final'],
   'numero-pontos': ['rotulo'],
   'moldura-tracejada': ['rotulo'],
+  // V08: interfaces recriadas, com o texto que vem da fala.
+  'prompt-digitando': ['texto'],
+  'comentario-cta': ['chamada', 'palavra'],
+  notificacao: ['titulo', 'texto'],
+  'card-app': ['nome', 'descricao'],
+  'cursor-clique': ['botao'],
+  'menu-lateral': ['itens'],
 };
 
 /** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */

@@ -1,0 +1,174 @@
+<!--
+  V08: cursor que anda e clica num botão. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Interface genérica: um botão de acento (texto do parâmetro) aparece no meio da zona; o cursor
+  (seta desenhada aqui, não a de um sistema) vem do canto de baixo e para sobre o botão; em
+  0,60 s ele clica: a seta afunda, o botão é apertado, solta um anel e, se houver `botao_depois`,
+  troca o texto ("Instalar" → "Instalado") e fica na cor de superfície.
+  Picos (catálogo): t = 0 (botão, pop-seco) e t = 0,60 (clique, click-ui).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 120px 150px 120px;
+    }
+    #__BLOCO__ .botao {
+      position: relative;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      padding: 34px 76px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.35);
+      line-height: 1.1;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .botao > span {
+      grid-area: 1 / 1;
+    }
+    #__BLOCO__ .depois {
+      opacity: 0;
+    }
+    #__BLOCO__ .anel {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--raio-pilula, 999px);
+      box-shadow: 0 0 0 5px var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .alvo {
+      position: relative;
+    }
+    #__BLOCO__ .mira {
+      position: absolute;
+      left: 86%;
+      top: 66%;
+      width: 0;
+      height: 0;
+    }
+    #__BLOCO__ .cursor {
+      position: absolute;
+      left: -16px;
+      top: -10px;
+      width: 96px;
+      height: 96px;
+      opacity: 0;
+    }
+    #__BLOCO__ .cursor path {
+      fill: var(--cor-texto, #FFFFFF);
+      stroke: var(--cor-fundo, #0A0A0F);
+      stroke-width: 1.6;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cursor-clique"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.0,"min":1.2,"max":4},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"botao","type":"string","label":"Texto do botão","default":"Instalar","maxLength":20},
+      {"id":"botao_depois","type":"string","label":"Texto depois do clique","default":"","maxLength":20}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div class="alvo">
+          <div id="__BLOCO__-botao" class="botao" data-qa-caixa="botao" data-qa-card><span id="__BLOCO__-anel" class="anel"></span><span id="__BLOCO__-antes"></span><span id="__BLOCO__-depois" class="depois"></span></div>
+          <div class="mira"><svg id="__BLOCO__-cursor" class="cursor" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7-2.7 1.4-3.9-7L5 18.6z"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var depois = String(v.botao_depois || '');
+      $('antes').textContent = v.botao || '';
+      $('depois').textContent = depois;
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var esc = $('escala');
+      var ajustar = SE.encaixar($('posicao'), esc, z);
+      // O botão cabe na largura da zona (menos as folgas do cursor).
+      var maxBotao = Math.min(z.w, 900) - 240 - 152;
+      SE.caber($('botao'), maxBotao, 0, 24, ajustar);
+
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_CLIQUE = 0.6; // pico: click-ui
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_CLIQUE + 0.4, fimSaida - saida);
+      var superficie = SE.token('--cor-superficie', '#1A1A24');
+      var texto = SE.token('--cor-texto', '#FFFFFF');
+
+      // A ponta da seta fica presa a um ponto do botão (.mira, 86% × 66% dele, depois do texto): o cursor anda em
+      // relação a esse ponto, então acompanha o tamanho final do botão quando a fonte carrega.
+      var b = $('botao');
+      var a = { x: 0, y: 0 };
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o botão aparece com a mola do estilo (pico: pop-seco).
+      tl.set(b, { opacity: 1 }, 0);
+      tl.fromTo(b, { scale: 0.7 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, 0);
+      // O cursor vem de baixo à direita e desacelera até parar sobre o botão (antes de 0,60 s).
+      tl.set($('cursor'), { opacity: 1 }, 0.1);
+      tl.fromTo($('cursor'), { x: a.x + 150, y: a.y + 130 }, { x: a.x, y: a.y, duration: 0.4, ease: 'power3.out', immediateRender: false }, 0.1);
+      tl.set($('cursor'), { x: a.x + 150, y: a.y + 130 }, 0);
+      // t = 0,60: clique. A seta afunda, o botão é apertado e solta o anel (pico: click-ui).
+      tl.set($('cursor'), { scale: 0.8, transformOrigin: '17% 10%' }, T_CLIQUE);
+      tl.to($('cursor'), { scale: 1, duration: 0.14, ease: eEntrada }, T_CLIQUE + 2 * Q);
+      tl.set(b, { scale: 0.9 }, T_CLIQUE);
+      tl.to(b, { scale: 1, duration: enfase, ease: eEnfase }, T_CLIQUE + Q);
+      tl.set($('anel'), { opacity: 1 }, T_CLIQUE);
+      tl.fromTo($('anel'), { scale: 1, opacity: 1 }, { scale: 1.35, opacity: 0, duration: 0.35, ease: eEntrada, immediateRender: false }, T_CLIQUE);
+      if (depois) {
+        tl.set($('antes'), { opacity: 0 }, T_CLIQUE);
+        tl.set($('depois'), { opacity: 1 }, T_CLIQUE);
+        tl.set(b, { backgroundColor: superficie, color: texto }, T_CLIQUE);
+      }
+      // Saída: o cursor sai e o botão some, um quadro antes do fim.
+      tl.to($('cursor'), { x: a.x + 90, y: a.y + 80, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida }, inicioSaida);
+      tl.fromTo(b, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -3,6 +3,7 @@
   Um card entra seco subindo; o logo da marca (--marca-logo; sem logo, a inicial do @ num
   círculo de acento) bate com sobra; em t = 1,00 o botão é "apertado" (afunda e inverte as cores, com
   um anel que se abre). O @ vem do parâmetro ou do perfil (--marca-arroba). Sai descendo no fim.
+  V08 (card de perfil com seguir): com `botao_depois` ("SEGUINDO"), o texto do botão troca no clique.
   Picos (catálogo): t = 0 (card, whoosh-curto), t = 0,50 (logo, pop-seco) e t = 1,00 (botão, tick-sutil).
 -->
 <template>
@@ -90,6 +91,16 @@
       color: var(--cor-sobre-acento, #0A0A0F);
       white-space: nowrap;
     }
+    #__BLOCO__ .botao.troca {
+      display: grid;
+    }
+    #__BLOCO__ .botao.troca > .rotulo-botao {
+      grid-area: 1 / 1;
+      text-align: center;
+    }
+    #__BLOCO__ .rotulo-botao.depois {
+      opacity: 0;
+    }
     #__BLOCO__ .anel {
       position: absolute;
       inset: 0;
@@ -111,7 +122,8 @@
       {"id":"zona","type":"enum","label":"Zona","default":"acima-da-legenda","options":[{"value":"acima-da-legenda","label":"Acima da legenda"},{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
       {"id":"chamada","type":"string","label":"Chamada","default":"Me segue pra mais","maxLength":30},
       {"id":"arroba","type":"string","label":"@ (vazio: o do perfil)","default":"","maxLength":31},
-      {"id":"botao","type":"string","label":"Botão","default":"SEGUIR","maxLength":12}
+      {"id":"botao","type":"string","label":"Botão","default":"SEGUIR","maxLength":12},
+      {"id":"botao_depois","type":"string","label":"Botão depois do clique","default":"","maxLength":12}
     ]'
   >
     <div id="__BLOCO__-posicao" class="posicao">
@@ -120,7 +132,7 @@
         <div id="__BLOCO__-textos" class="textos">
           <span id="__BLOCO__-arroba" class="arroba"></span>
           <span id="__BLOCO__-chamada" class="chamada"></span>
-          <div id="__BLOCO__-botao" class="botao" data-qa-card><span id="__BLOCO__-anel" class="anel"></span><span id="__BLOCO__-rotulo-botao"></span></div>
+          <div id="__BLOCO__-botao" class="botao" data-qa-card><span id="__BLOCO__-anel" class="anel"></span><span id="__BLOCO__-rotulo-botao" class="rotulo-botao"></span><span id="__BLOCO__-rotulo-depois" class="rotulo-botao depois"></span></div>
         </div>
       </div>
     </div>
@@ -153,6 +165,12 @@
       elChamada.textContent = v.chamada || '';
       if (!v.chamada) elChamada.style.display = 'none';
       rotuloBotao.textContent = v.botao || 'SEGUIR';
+      // V08: texto depois do clique, empilhado no mesmo lugar (o botão fica com a largura do maior).
+      var rotuloDepois = document.getElementById(ID + '-rotulo-depois');
+      var depois = String(v.botao_depois || '');
+      rotuloDepois.textContent = depois;
+      if (!depois) rotuloDepois.style.display = 'none';
+      else botao.classList.add('troca');
       // Sem logo: a inicial do @ (ou do nome) no círculo de acento.
       if (!temLogo) {
         var nome = String(SE.token('--marca-nome', '""')).replace(/^\s*["']|["']\s*$/g, '');
@@ -170,6 +188,7 @@
       SE.caber(elArroba, sobra, 0, 24);
       SE.caber(elChamada, sobra, 0, 20);
       SE.caber(rotuloBotao, sobra - 64, 0, 20);
+      if (depois) SE.caber(rotuloDepois, sobra - 64, 0, 20);
 
       var entrada = SE.segundos('--duracao-entrada', 0.26);
       var enfase = SE.segundos('--duracao-enfase', 0.22);
@@ -196,6 +215,10 @@
       tl.set(botao, { scale: 0.86, backgroundColor: superficie, color: acento }, T_BOTAO);
       tl.to(botao, { scale: 1, duration: enfase, ease: eEnfase }, T_BOTAO + Q);
       tl.set(anel, { opacity: 1 }, T_BOTAO);
+      if (depois) {
+        tl.set(rotuloBotao, { opacity: 0 }, T_BOTAO);
+        tl.set(rotuloDepois, { opacity: 1 }, T_BOTAO);
+      }
       tl.fromTo(anel, { scale: 1, opacity: 1 }, { scale: 1.45, opacity: 0, duration: 0.4, ease: eEntrada, immediateRender: false }, T_BOTAO);
       // Saída: desce e some, um quadro antes do fim.
       tl.fromTo(card, { y: 0, opacity: 1 }, { y: 60, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);

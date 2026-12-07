@@ -1,0 +1,316 @@
+<!--
+  V08: timeline de editor de vídeo (falsa). Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Interface genérica (nenhum programa de edição real): um painel com o título do projeto e o
+  código de tempo, a régua, uma trilha de vídeo com os clipes (rótulos dos parâmetros), uma
+  trilha de áudio com a forma de onda e uma de legenda, e a agulha (playhead) na cor de acento.
+  O painel entra; em 0,60 s os clipes encaixam e a agulha começa a andar (o código de tempo
+  corre); em 1,20 s a lâmina corta o clipe embaixo da agulha e o resto da trilha se afasta.
+  Encaixa na zona pela escala (SE.encaixar).
+  Picos (catálogo): t = 0 (painel, whoosh-curto), 0,60 (clipes, pop-seco) e 1,20 (corte, click-ui).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+    }
+    #__BLOCO__ .card {
+      box-sizing: border-box;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .titulo {
+      min-width: 0;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 34px;
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .tempo {
+      flex: none;
+      padding: 6px 16px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 8%, var(--cor-superficie, #1A1A24));
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 30px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .area {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #__BLOCO__ .regua {
+      height: 22px;
+      background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--cor-texto-suave, #C9CCD6) 70%, transparent) 0 2px, transparent 2px 24px);
+      background-size: 100% 10px;
+      background-repeat: no-repeat;
+      background-position: 0 100%;
+    }
+    #__BLOCO__ .trilha {
+      position: relative;
+      height: 72px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 5%, var(--cor-superficie, #1A1A24));
+      overflow: hidden;
+    }
+    #__BLOCO__ .trilha.fina {
+      height: 48px;
+    }
+    #__BLOCO__ .clipe {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      box-sizing: border-box;
+      padding: 0 14px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 24px;
+      line-height: 1;
+      white-space: nowrap;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      background: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .clipe.b {
+      background: var(--cor-acento-2, #FF3D7F);
+    }
+    #__BLOCO__ .grupo {
+      position: absolute;
+      inset: 0;
+    }
+    #__BLOCO__ .onda {
+      position: absolute;
+      inset: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+    }
+    #__BLOCO__ .onda i {
+      flex: 1 1 0;
+      border-radius: 3px;
+      background: var(--cor-sucesso, #2BE38B);
+    }
+    #__BLOCO__ .agulha {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 4px;
+      margin-left: -2px;
+      background: var(--cor-alerta, #FF4545);
+      opacity: 0;
+    }
+    #__BLOCO__ .agulha::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      top: -6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px 6px 12px 12px;
+      background: var(--cor-alerta, #FF4545);
+    }
+    #__BLOCO__ .lamina {
+      position: absolute;
+      top: -8px;
+      bottom: -8px;
+      left: 0;
+      width: 14px;
+      margin-left: -7px;
+      border-radius: 5px;
+      background: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="timeline-editor"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":2.0,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"titulo","type":"string","label":"Título do projeto","default":"Meu vídeo","maxLength":24},
+      {"id":"clipes","type":"string","label":"Clipes (um por linha)","default":"Gancho\nIdeia\nProva\nCTA","maxLength":51}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+          <div class="topo">
+            <div id="__BLOCO__-titulo" class="titulo"></div>
+            <div id="__BLOCO__-tempo" class="tempo" data-qa-card>00:00:00</div>
+          </div>
+          <div id="__BLOCO__-area" class="area">
+            <div class="regua"></div>
+            <div id="__BLOCO__-tv" class="trilha"><div id="__BLOCO__-esq" class="grupo"></div><div id="__BLOCO__-dir" class="grupo"></div></div>
+            <div id="__BLOCO__-ta" class="trilha"><div id="__BLOCO__-onda" class="onda"></div></div>
+            <div id="__BLOCO__-tt" class="trilha fina"></div>
+            <div id="__BLOCO__-agulha" class="agulha"></div>
+            <div id="__BLOCO__-lamina" class="lamina"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var clipes = SE.lista(v.clipes).slice(0, 4);
+      if (!clipes.length) clipes = ['Clipe'];
+      $('titulo').textContent = v.titulo || '';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var esc = $('escala');
+      var largura = Math.min(z.w, 900);
+      esc.style.width = largura + 'px';
+      var ajustar = SE.encaixar($('posicao'), esc, z);
+      var md = SE.numero('--espaco-md', 32);
+      SE.caber($('titulo'), largura - 2 * md - 200, 0, 22, ajustar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_CLIPES = 0.6; // pico: pop-seco
+      var T_CORTE = 1.2; // pico: click-ui
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_CORTE + 0.4, fimSaida - saida);
+      var FOLGA = 28; // px que o resto da trilha anda no corte
+
+      // Geometria fixa (largura da área = largura do card menos o padding): a agulha anda de 6% a
+      // 6% + 70% da largura entre 0,60 s e o fim; a lâmina corta onde a agulha está em 1,20 s.
+      var W = largura - 2 * md;
+      var x0 = 0.06 * W;
+      var xFim = 0.76 * W;
+      var xAgulha = function (t) { return x0 + (xFim - x0) * Math.max(0, Math.min(1, (t - T_CLIPES) / Math.max(0.1, dur - T_CLIPES))); };
+      var xCorte = Math.round(xAgulha(T_CORTE));
+
+      // Clipes da trilha de vídeo, lado a lado com vãos de 6 px; o clipe sob a agulha no corte é
+      // dividido em dois (a parte da direita, e tudo depois dela, vai para o grupo que se afasta).
+      var pesos = clipes.map(function (c) { return 1 + Math.min(1, c.length / 12); });
+      var soma = pesos.reduce(function (a, b) { return a + b; }, 0);
+      var util = W - 12 - 6 * (clipes.length - 1);
+      var x = 6;
+      clipes.forEach(function (nome, i) {
+        var w = (util * pesos[i]) / soma;
+        var partes = xCorte > x + 30 && xCorte < x + w - 30 ? [[x, xCorte - x, nome], [xCorte, x + w - xCorte, '']] : [[x, w, nome]];
+        partes.forEach(function (p) {
+          var el = document.createElement('div');
+          el.className = 'clipe' + (i % 2 ? ' b' : '');
+          el.style.left = p[0] + 'px';
+          el.style.width = p[1] + 'px';
+          el.textContent = p[2];
+          $(p[0] >= xCorte ? 'dir' : 'esq').appendChild(el);
+          // O rótulo cabe no clipe: a fonte encolhe e, se ainda não couber, o nome é cortado com "…".
+          if (p[2]) {
+            SE.caber(el, p[1], 0, 16, function (e) {
+              var t = p[2];
+              while (e.scrollWidth > e.clientWidth + 1 && t.length > 1) {
+                t = t.slice(0, -1);
+                e.textContent = t + '…';
+              }
+            });
+          }
+        });
+        x += w + 6;
+      });
+      // Legenda: blocos curtos na trilha fina.
+      for (var k = 0; k < 5; k++) {
+        var lg = document.createElement('div');
+        lg.className = 'clipe';
+        lg.style.left = (6 + k * (W / 5)) + 'px';
+        lg.style.width = (W / 5 - 18) + 'px';
+        lg.style.top = '8px';
+        lg.style.bottom = '8px';
+        lg.style.background = 'color-mix(in srgb, var(--cor-texto-suave, #C9CCD6) 55%, transparent)';
+        $('tt').appendChild(lg);
+      }
+      // Forma de onda determinística (soma de senos).
+      for (var b = 0; b < 56; b++) {
+        var bar = document.createElement('i');
+        var a = 0.25 + 0.75 * Math.abs(Math.sin(b * 0.9) * 0.6 + Math.sin(b * 0.37 + 1.3) * 0.4);
+        bar.style.height = Math.round(a * 52) + 'px';
+        $('onda').appendChild(bar);
+      }
+      var clipesV = Array.prototype.slice.call(raiz.querySelectorAll('.clipe'));
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o painel aparece seco e assenta (pico: whoosh-curto).
+      tl.set($('card'), { opacity: 1 }, 0);
+      tl.fromTo($('card'), { y: 60, scale: 0.95 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, $('card'), 0, entrada, eEntrada);
+      // t = 0,60: clipes, onda e agulha aparecem; os clipes caem no lugar (pico: pop-seco).
+      tl.set(clipesV.concat([$('onda'), $('agulha')]), { opacity: 1 }, T_CLIPES);
+      tl.fromTo(clipesV, { y: -26 }, { y: 0, duration: enfase, ease: eEnfase, immediateRender: false }, T_CLIPES);
+      tl.fromTo($('agulha'), { x: x0 }, { x: xFim, duration: Math.max(Q, dur - T_CLIPES), ease: 'none', immediateRender: false }, T_CLIPES);
+      tl.set($('agulha'), { x: x0 }, 0);
+      // Código de tempo do "vídeo": corre com a agulha (minutos:segundos:quadros).
+      for (var q = Math.round(T_CLIPES * 30); q < Math.round(dur * 30); q += 1) {
+        var f = q - Math.round(T_CLIPES * 30);
+        var s = 12 + Math.floor(f / 30);
+        var txt = '00:' + (s < 10 ? '0' : '') + s + ':' + (f % 30 < 10 ? '0' : '') + (f % 30);
+        tl.set($('tempo'), { textContent: txt }, q / 30);
+      }
+      tl.set($('tempo'), { textContent: '00:12:00' }, 0);
+      // t = 1,20: a lâmina corta embaixo da agulha; o resto da trilha se afasta (pico: click-ui).
+      tl.set($('lamina'), { opacity: 1, x: xCorte }, T_CORTE);
+      tl.to($('lamina'), { opacity: 0, duration: 0.3, ease: 'power1.in' }, T_CORTE + 0.1);
+      // O 1º quadro do corte já abre 60% da folga (o clique bate no quadro).
+      tl.fromTo($('dir'), { x: 0.6 * FOLGA }, { x: FOLGA, duration: 0.18, ease: 'power3.out', immediateRender: false }, T_CORTE);
+      // Saída: desce e some, um quadro antes do fim.
+      tl.fromTo($('card'), { y: 0, opacity: 1 }, { y: 50, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

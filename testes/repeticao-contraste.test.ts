@@ -130,7 +130,11 @@ describe('legenda: bloco de texto que repete a fala', () => {
       'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'gancho-cartaz', 'gancho-cinetico', 'palavra-riscada',
       'seta-desenhada', 'sublinhado-desenhado', 'texto-atras-pessoa', 'texto-contorno', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
     ]);
-    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), ['card-numero', 'cta-arroba', 'lista-progressiva', 'moldura-tracejada', 'numero-pontos', 'palavra-roleta', 'rotulo-pilula']);
+    // V08: as interfaces que mostram a fala entram na lista com fundo próprio (a timeline não).
+    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), [
+      'card-app', 'card-numero', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'lista-progressiva', 'menu-lateral',
+      'moldura-tracejada', 'notificacao', 'numero-pontos', 'palavra-roleta', 'prompt-digitando', 'rotulo-pilula',
+    ]);
     // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.
     // Exceção: o `texto-contorno` (V07), com contorno no próprio texto, não tem `fundo`.
     const cat = lerCatalogoMotion();

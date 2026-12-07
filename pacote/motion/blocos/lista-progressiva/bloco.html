@@ -2,6 +2,9 @@
   Bloco 5 (D22): lista progressiva. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
   Um painel com título opcional entra seco; os itens (até 4) aparecem um a um, a cada 0,40 s,
   com o número batendo na cor de acento; o item anterior fica mais apagado. Sai descendo no fim.
+  V08, `marcador: check` (lista de checagem): os itens já entram com o painel, apagados e com uma
+  caixa vazia; cada um é marcado (caixa na cor de sucesso com o check) no mesmo instante em que
+  apareceria, e fica aceso.
   Picos (catálogo): t = 0 (painel, whoosh-curto) e t = 0,40 / 0,80 / 1,20 / 1,60 (item 1 a 4, pop-seco).
 -->
 <template>
@@ -66,6 +69,22 @@
       font-size: 0.9em;
       line-height: 1;
     }
+    #__BLOCO__ .num.caixa {
+      box-sizing: border-box;
+      background: transparent;
+      box-shadow: inset 0 0 0 4px var(--cor-texto-suave, #C9CCD6);
+      color: var(--cor-fundo, #0A0A0F);
+    }
+    #__BLOCO__ .num.caixa svg {
+      width: 80%;
+      height: 80%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+    }
     #__BLOCO__ .texto {
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-forte, 800);
@@ -87,7 +106,8 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
       {"id":"titulo","type":"string","label":"Título","default":"","maxLength":28},
-      {"id":"itens","type":"string","label":"Itens (um por linha)","default":"Primeiro passo\nSegundo passo\nTerceiro passo","maxLength":115}
+      {"id":"itens","type":"string","label":"Itens (um por linha)","default":"Primeiro passo\nSegundo passo\nTerceiro passo","maxLength":115},
+      {"id":"marcador","type":"enum","label":"Marcador","default":"numero","options":[{"value":"numero","label":"Número"},{"value":"check","label":"Caixa de checagem"}]}
     ]'
   >
     <div id="__BLOCO__-posicao" class="posicao">
@@ -107,6 +127,7 @@
       var dur = Number(v.duracao_s);
       var Q = 1 / 30;
       var itens = SE.lista(v.itens).slice(0, 4);
+      var check = v.marcador === 'check';
 
       var painel = document.getElementById(ID + '-painel');
       var titulo = document.getElementById(ID + '-titulo');
@@ -120,7 +141,10 @@
         var num = document.createElement('span');
         num.className = 'num';
         num.id = ID + '-num' + i;
-        num.textContent = String(i + 1);
+        if (check) {
+          num.className = 'num caixa';
+          num.innerHTML = '<svg viewBox="0 0 24 24">' + SE.icone('check') + '</svg>';
+        } else num.textContent = String(i + 1);
         var t = document.createElement('span');
         t.className = 'texto';
         t.textContent = texto;
@@ -157,8 +181,22 @@
       tl.set(painel, { opacity: 1 }, 0);
       tl.fromTo(painel, { y: 60, scale: 0.94 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
       // Itens: cada um aparece seco no seu instante; o número bate com sobra (picos: pop-seco).
+      var sucesso = SE.token('--cor-sucesso', '#2BE38B');
+      if (check) {
+        // Lista de checagem: os itens entram com o painel, apagados e com a caixa vazia.
+        linhas.forEach(function (l) { tl.set(l.item, { opacity: 0.55 }, 0); });
+      }
       linhas.forEach(function (l, i) {
         var t = T_ITEM[i];
+        if (check) {
+          // Marcado: caixa de sucesso com o check, que bate com sobra; o item acende (picos: pop-seco).
+          tl.set(l.item, { opacity: 1 }, t);
+          tl.set(l.num, { backgroundColor: sucesso, boxShadow: 'none' }, t);
+          tl.set(l.num.firstChild, { opacity: 1 }, t);
+          tl.fromTo(l.num, { scale: 1.6 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t);
+          tl.fromTo(l.item, { x: 18 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+          return;
+        }
         tl.set(l.item, { opacity: 1 }, t);
         tl.fromTo(l.item, { x: -36 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
         SE.entrarDesfocado(tl, l.item, t, entrada, eEntrada); // V02: só com --desfoque-entrada > 0

@@ -22,6 +22,9 @@
  *   entrarDesfocado(tl, alvos, t, duracao, ease)
  *                                    com desfoque > 0, os alvos entram desfocados e ficam nítidos em `duracao` (V02)
  *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
+ *   encaixar(pos, esc, z)            põe a interface na zona e reduz a escala até caber (V08)
+ *   digitacao(el, texto)             texto digitado caractere a caractere, com cursor (V08)
+ *   icone(nome), icones              ícones genéricos de linha (SVG 24×24, sem marcas) (V08)
  *   pessoa(instancia)                recortes da pessoa montados para a instância ([data-seueditor-pessoa], T15)
  *   efeito(instancia)                dados do compositor para um bloco do V07 (#seueditor-efeitos): recorte e contorno
  *   clones(instancia)                cópias da pessoa recortada montadas para a instância (clones-pessoa, V07)
@@ -305,6 +308,113 @@
     var px = desfoque();
     if (!(px > 0)) return;
     tl.fromTo(alvos, { filter: 'blur(' + px + 'px)' }, { filter: 'blur(0px)', duration: duracao, ease: ease, immediateRender: false }, t);
+  }
+
+  // ------------------------------------------------------------ interfaces recriadas (V08)
+
+  // Encaixa uma interface na zona: `pos` vira o retângulo da zona (flex, centrado) e `esc`, o
+  // embrulho da interface, é reduzido (escala, nunca ampliado) até caber em z.w × z.h. A interface
+  // é diagramada no tamanho natural (fontes e paddings do estilo) e só a escala muda com a zona:
+  // a área livre de um layout (V05) é mais baixa que os terços. Refaz quando as fontes carregam
+  // (a altura depende delas). Devolve a função de ajuste (para chamar depois de um SE.caber).
+  function encaixar(pos, esc, z) {
+    pos.style.left = z.x + 'px';
+    pos.style.top = z.y + 'px';
+    pos.style.width = z.w + 'px';
+    pos.style.height = z.h + 'px';
+    function ajustar() {
+      var w = esc.offsetWidth;
+      var h = esc.offsetHeight;
+      var s = w && h ? Math.min(1, z.w / w, z.h / h) : 1;
+      gsap.set(esc, { scale: s, transformOrigin: '50% 50%' });
+      esc.setAttribute('data-escala', s.toFixed(3));
+    }
+    ajustar();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustar, function () {});
+    return ajustar;
+  }
+
+  // Digitação (V08): `el` recebe o texto, um <span> por caractere (invisíveis até a vez deles),
+  // então a diagramação final já está pronta e nada muda de lugar enquanto digita. O cursor é
+  // um filete (box-shadow, que não ocupa espaço) no último caractere visível; antes do primeiro,
+  // num marcador de largura zero. `agendar(tl, t0, t1, cor)` distribui os caracteres de t0 a t1
+  // (cada um num quadro de 30 fps); `piscar(tl, de, ate)` faz o cursor piscar parado;
+  // `esconder(tl, t)` tira o cursor.
+  function digitacao(el, texto) {
+    el.textContent = '';
+    var marca = document.createElement('span');
+    marca.style.display = 'inline-block';
+    marca.style.width = '0px';
+    marca.style.height = '1.05em';
+    marca.style.verticalAlign = '-0.18em';
+    el.appendChild(marca);
+    var chars = Array.from(String(texto || '')).map(function (c) {
+      var s = document.createElement('span');
+      s.textContent = c;
+      s.style.opacity = '0';
+      el.appendChild(s);
+      return s;
+    });
+    var dono = marca;
+    var cor = '#FFFFFF';
+    var filete = function () {
+      return Math.max(3, Math.round(parseFloat(getComputedStyle(el).fontSize) * 0.07)) + 'px 0 0 0 ' + cor;
+    };
+    return {
+      chars: chars,
+      marca: marca,
+      agendar: function (tl, t0, t1, corCursor) {
+        cor = corCursor || cor;
+        var n = chars.length;
+        var anterior = marca;
+        chars.forEach(function (s, i) {
+          var t = n > 1 ? t0 + (i * (t1 - t0)) / (n - 1) : t0;
+          t = Math.round(t * 30) / 30;
+          tl.set(s, { opacity: 1, boxShadow: filete() }, t);
+          tl.set(anterior, { boxShadow: 'none' }, t);
+          anterior = s;
+        });
+        dono = anterior;
+        return chars.length ? Math.round(t1 * 30) / 30 : t0;
+      },
+      piscar: function (tl, de, ate, alvo) {
+        var quem = alvo || dono;
+        for (var t = de, ligado = true; t < ate - 1e-6; t += 0.5, ligado = !ligado) {
+          tl.set(quem, { boxShadow: ligado ? filete() : 'none' }, Math.round(t * 30) / 30);
+        }
+      },
+      esconder: function (tl, t) {
+        tl.set([marca].concat(chars), { boxShadow: 'none' }, t);
+      },
+    };
+  }
+
+  // Ícones genéricos de linha (viewBox 0 0 24 24, traço em currentColor): nenhum é logotipo
+  // de marca. Use `<svg viewBox="0 0 24 24">` com fill none e stroke currentColor e ponha
+  // `icone(nome)` no innerHTML.
+  var ICONES = {
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    grafico: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+    musica: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+    edicao: '<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.4L20 17M8.2 15.6L20 7"/>',
+    ia: '<path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z"/><path d="M18.5 3v4M16.5 5h4"/>',
+    loja: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    calendario: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+    enviar: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    coracao: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>',
+    sino: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+    pasta: '<path d="M3 6h7l2 2h9v11H3z"/>',
+    pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    lupa: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+  };
+  function icone(nome) {
+    return ICONES[nome] || ICONES.chat;
   }
 
   // ------------------------------------------------------------ câmera
@@ -674,6 +784,10 @@
     desfoque: desfoque,
     entrarDesfocado: entrarDesfocado,
     camera: camera,
+    encaixar: encaixar,
+    digitacao: digitacao,
+    icone: icone,
+    icones: Object.keys(ICONES),
     pessoa: pessoa,
     efeito: efeito,
     clones: clones,

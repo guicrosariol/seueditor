@@ -13,11 +13,12 @@
 //   --saida <pasta>     Padrão: testes/saidas/t14
 //   --rascunho          Render --quality draft (padrão: final, --crf 18)
 //   --sem-render        Só monta as composições (para abrir no preview)
-//   --marcas a,b        Padrão: creator,teste (há também editorial, do V02, tech-mono, do V03, e pop-cor, do V15; até 3 lado a lado)
+//   --marcas a,b        Padrão: creator,teste (há também editorial, do V02, tech-mono, do V03, e pop-cor, do V15; até 3 lado a lado, ou 4 em grade 2×2)
 //   --reaproveitar      Não renderiza de novo os MP4 que já existem (só refaz folhas e provas)
 //   --legenda           Monta também a legenda palavra-ativa com a fala do clipe-01 (V02)
 //   --sem-provas        Não renderiza a versão sobre fundo liso nem as provas de SFX
 //   --roteiro v04       Roteiro com os blocos do V04 (curadoria do registry) no lugar do T14/T15
+//   --roteiro v08       Roteiro com as interfaces recriadas do V08 (com 4 marcas, a vitrine sai em grade 2×2)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //
 // Saídas em <saida>/: comp-<marca>/ (composição), vitrine-<marca>.mp4,
@@ -94,6 +95,24 @@ const ROTEIRO_V04: Cena[] = [
   { bloco: 'grao-filme', duracao: 2.4 },
   { bloco: 'scanlines', duracao: 2.4 },
   { bloco: 'vinheta', duracao: 2.4 },
+];
+/**
+ * Roteiro do V08 (interfaces recriadas): os 7 blocos novos e as variantes dos blocos que já
+ * existiam (lista de checagem, perfil com botão seguir). Sem transição: o vídeo base é um trecho só.
+ */
+const ROTEIRO_V08: Cena[] = [
+  { bloco: 'prompt-digitando', duracao: 3.6 },
+  { bloco: 'comentario-cta', duracao: 3.2 },
+  { bloco: 'notificacao', duracao: 2.6 },
+  { bloco: 'notificacao', duracao: 2.6, extra: { variante: 'mensagem', titulo: 'Ana', texto: 'Vi seu vídeo e testei, funcionou demais!' }, nota: 'mensagem' },
+  { bloco: 'card-app', duracao: 2.4, extra: { selo: 'Grátis', descricao: 'Corta, legenda e anima' } },
+  { bloco: 'card-app', duracao: 2.4, extra: { risco: 'riscar-e-tirar', nome: 'App de edição', descricao: 'Horas cortando na mão', icone: 'edicao', selo: '' }, nota: 'ícone riscado' },
+  { bloco: 'timeline-editor', duracao: 3.0 },
+  { bloco: 'cursor-clique', duracao: 2.0 },
+  { bloco: 'cursor-clique', duracao: 2.0, extra: { botao: 'Instalar', botao_depois: 'Instalado' }, nota: 'troca o texto' },
+  { bloco: 'menu-lateral', duracao: 2.4 },
+  { bloco: 'lista-progressiva', duracao: 3.0, extra: { marcador: 'check', titulo: 'Antes de postar', itens: 'Gancho em 3 s\nLegenda revisada\nCTA no fim' }, nota: 'lista de checagem' },
+  { bloco: 'cta-arroba', duracao: 2.4, extra: { zona: 'terco-superior', botao_depois: 'SEGUINDO' }, nota: 'perfil + seguir' },
 ];
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
@@ -456,7 +475,7 @@ async function principal(): Promise<void> {
   const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
@@ -498,12 +517,14 @@ async function principal(): Promise<void> {
   if (ids.length >= 2) {
     // AAC no bitrate padrão: com `-b:a 192k`, o ffmpeg 9.1 do motor fica preso a 100% de CPU ao
     // codificar este WAV mono (quase todo em silêncio), sem progresso e sem responder ao SIGTERM.
-    // Duas marcas: 810×1440 cada (como no V02); três (V03): 720×1280 cada.
-    const [w, h] = ids.length === 2 ? [810, 1440] : [720, 1280];
+    // Duas marcas: 810×1440 cada (como no V02); três (V03): 720×1280 cada; quatro (V08): grade
+    // 2×2 de 540×960, que dá um vídeo 1080×1920 (assiste no celular).
+    const [w, h] = ids.length === 2 ? [810, 1440] : ids.length === 3 ? [720, 1280] : [540, 960];
     const escalas = ids.map((_, k) => `[${k}:v]scale=${w}:${h}[v${k}]`).join(';');
+    const juntar = ids.length === 4 ? `xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0` : `hstack=inputs=${ids.length}`;
     await ffmpeg([
       ...ids.flatMap((id) => ['-i', videos[id]!]), '-i', wav,
-      '-filter_complex', `${escalas};${ids.map((_, k) => `[v${k}]`).join('')}hstack=inputs=${ids.length}[v]`,
+      '-filter_complex', `${escalas};${ids.map((_, k) => `[v${k}]`).join('')}${juntar}[v]`,
       '-map', '[v]', '-map', `${ids.length}:a`, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
       '-movflags', '+faststart', '-shortest', join(saida, 'vitrine.mp4'),
     ]);
@@ -574,6 +595,7 @@ type Relatorio = { instancia: string; sfx: number; familia: string; t_bloco: num
 
 function paginaVitrine(plano: ReturnType<typeof planejar>, rel: Relatorio[], marcas: readonly Marca[]): string {
   const v04 = plano.instancias.some((i) => i.bloco.id === 'gancho-cartaz');
+  const v08 = plano.instancias.some((i) => i.bloco.id === 'prompt-digitando');
   const linhas = plano.instancias
     .map((inst) => {
       const sfx = inst.sfx.length
@@ -605,7 +627,7 @@ section { border-top: 1px solid #333; padding: 12px 0; }
 code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
 </style></head><body>
 <h1>Vitrine dos blocos (T14: blocos 2 a 10 · T15: blocos 11 a 13, com rastreamento)</h1>
-<p>${marcas.map((m, i) => `${(marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto; o Pop/Cor (V15) troca para grotesca extra pesada, cards pretos com sombra dura verde-limão, destaque em tarja verde-limão, legenda em etiqueta preta com texto verde-limão e entradas rápidas que crescem e assentam.${v04 ? ' Roteiro do V04: os blocos novos (curadoria do registry do HyperFrames e blocos escritos do zero), um por cena; as transições começam num corte do vídeo base e as texturas (grão, scanlines, vinheta) cobrem a tela inteira.' : ' Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima.'} O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<p>${marcas.map((m, i) => `${(marcas.length === 4 ? ['Em cima à esquerda', 'Em cima à direita', 'Embaixo à esquerda', 'Embaixo à direita'] : marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto; o Pop/Cor (V15) troca para grotesca extra pesada, cards pretos com sombra dura verde-limão, destaque em tarja verde-limão, legenda em etiqueta preta com texto verde-limão e entradas rápidas que crescem e assentam.${v08 ? ' Roteiro do V08: as interfaces recriadas (blocos escritos do zero, com os tokens do estilo, sem marca nem tela de app real) e as variantes de blocos que já existiam (lista de checagem, perfil com botão seguir).' : v04 ? ' Roteiro do V04: os blocos novos (curadoria do registry do HyperFrames e blocos escritos do zero), um por cena; as transições começam num corte do vídeo base e as texturas (grão, scanlines, vinheta) cobrem a tela inteira.' : ' Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima.'} O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
 <video src="vitrine.mp4" controls playsinline></video>
 <p>Vídeos separados em 1080×1920: ${marcas.map((m) => `<a href="vitrine-${m.id}.mp4">${html(m.nome)}</a>`).join(' · ')}. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
 ${linhas}

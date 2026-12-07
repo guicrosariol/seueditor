@@ -123,7 +123,7 @@ No catálogo, `string_list` é uma lista JSON (`["Primeiro", "Segundo"]`); no Hy
 
 **Zonas 9:16** (`zona_padrao`, variável `zona`): `terco-superior`, `centro`, `terco-inferior`, `acima-da-legenda`, `ancorado-rosto`, `tela-cheia`. Geometria na seção 2.8.
 
-**Famílias de SFX** (iguais no catálogo de som e em `estilo.som.sfx.familias`): `pop-seco`, `whoosh-curto`, `whoosh-longo`, `impacto-grave`, `tick-sutil`, `click-ui`, `swoosh-texto`, `riser`, `glitch`, `flash-estalo`, `ding-positivo`, `erro-seco`. O Dinâmico/Creator usa `pop-seco`, `whoosh-curto`, `impacto-grave` e `tick-sutil`.
+**Famílias de SFX** (iguais no catálogo de som e em `estilo.som.sfx.familias`): `pop-seco`, `whoosh-curto`, `whoosh-longo`, `impacto-grave`, `tick-sutil`, `click-ui`, `swoosh-texto`, `riser`, `glitch`, `flash-estalo`, `ding-positivo`, `erro-seco`. O Dinâmico/Creator usa `pop-seco`, `whoosh-curto`, `impacto-grave`, `tick-sutil` e (V08) `click-ui`.
 
 ### Regras conferidas em código (`scripts/catalogo.ts`)
 
@@ -461,6 +461,17 @@ Cinco blocos: `fundo-trocado`, `contorno-pessoa`, `texto-contorno` e `clones-pes
 - **Borda do recorte:** os recortes dos blocos do V07 usam `filtroRefinoBorda` (montagem.ts): a rampa do alfa é apertada (70→220 de 255), o que tira o halo claro da parede no cabelo sem serrilhar. Os blocos de antes (`texto-atras-pessoa`) seguem com a máscara original. Folha de perto: `ferramentas/borda-recorte.ts`.
 - **Look e layout:** recortes e cópias passam pelo mesmo embrulho do look (V06) e do layout (V05), então o look do trecho vale na pessoa recortada. Os efeitos só valem em tela cheia: um evento do V07 num trecho com layout diferente sai do vídeo com o aviso `efeito-fora-da-tela-cheia`.
 - **HUD:** os números são os do `rosto.json` da edição (`SeuEditor.rosto()`): confiança da amostra real mais próxima (`--` quando interpolada), centro dos olhos, yaw/pitch, trocados a 10 Hz por camadas (nada muda texto durante o render).
+
+### Interfaces recriadas (V08)
+
+Sete blocos escritos do zero (`funcao: "ui_mockup"`, e `"cta"` no `comentario-cta`): `prompt-digitando`, `comentario-cta`, `notificacao` (variantes `notificacao` e `mensagem`), `card-app` (`risco`: `nenhum`, `riscar`, `riscar-e-tirar`), `timeline-editor`, `cursor-clique` e `menu-lateral`. Mais duas variantes de blocos que já existiam: `lista-progressiva` com `marcador: "check"` (lista de checagem) e `cta-arroba` com `botao_depois` (perfil + seguir → seguindo).
+
+- **Genéricas e do estilo.** Só tokens do estilo (cores, fontes, raios, sombra, espaços, easings). Nenhuma marca, logo, nome de produto ou cópia de tela de app real; os ícones são traços próprios de 24×24 (`SeuEditor.icone(nome)`; nomes em `SeuEditor.icones`), em linha com `currentColor`. `tokens.icones` do estilo é ignorado (decisão provisória). Os textos fixos da interface ("Escreva uma mensagem", "Adicione um comentário", "Nenhum comentário ainda") são em PT-BR; os demais textos vêm dos parâmetros, que vêm da fala.
+- **Estrutura e encaixe.** `.posicao` (na zona) > `.escala` (tamanho natural, até 900 px de largura) > card (`data-qa-caixa` e `data-qa-card`). `SeuEditor.encaixar(posicao, escala, zona)` põe a posição na zona e reduz a escala inteira (`scale`, origem no centro) até caber, sem quebrar o texto de outro jeito; grava a escala em `data-escala` e refaz a conta quando as fontes carregam. Devolve o `ajustar`, que os blocos passam ao `caber` dos textos. Assim a interface cabe no terço superior, no centro, no terço inferior, acima da legenda e na `area-livre` dos layouts do V05 (`metade-inferior`, `metade-superior`, `janela`).
+- **Digitação sem trocar texto.** `SeuEditor.digitacao(el, texto)` escreve um `span` por caractere (invisíveis) e um marcador de largura zero. O cursor é um `box-shadow` no último caractere visível. `agendar(tl, t0, t1, cor)` põe cada caractere num quadro de 30 fps entre t0 e t1. `piscar(tl, de, ate, alvo)` pisca o cursor parado a cada 0,5 s. `esconder(tl, t)` tira o cursor. Nada muda `textContent` durante o render, exceto o código de tempo da `timeline-editor` (um `tl.set` por quadro, como no `card-numero`).
+- **SFX.** Tecla e clique usam `click-ui`; envio e entrada, `whoosh-curto`; aviso, curtida, marcação e pulo de ícone, `pop-seco`. O envio do `prompt-digitando` é o único SFX ancorado no fim (`"ancora": "fim"`, `t = 0,5`): a digitação ocupa a duração toda e o envio acompanha o fim. `click-ui` entrou nas famílias do Dinâmico/Creator e do Pop/Cor (decisão provisória); no Editorial o `pop-seco` cai fora, como já acontecia.
+- **Legenda.** Os blocos que mostram a fala escondem a legenda como os demais com fundo próprio (`TEXTO_DO_BLOCO_COM_FUNDO`, `scripts/composicao.ts`): `prompt-digitando` (texto), `comentario-cta` (chamada e palavra), `notificacao` (título e texto), `card-app` (nome e descrição), `cursor-clique` (botão) e `menu-lateral` (itens).
+- **Folhas de perto:** `ferramentas/interfaces/quadros.ts` monta cada caso no Chrome do motor (sem render) nos 4 estilos e em 3 cenários (tela cheia sobre o vídeo, `metade-inferior` e `janela`), e grava `medidas.json` com a escala e as caixas de QA.
 
 ### Pendências conhecidas
 

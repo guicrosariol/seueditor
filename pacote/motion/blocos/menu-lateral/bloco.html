@@ -1,0 +1,221 @@
+<!--
+  V08: menu lateral com o item atual. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Interface genérica: um painel vertical encostado à esquerda da zona, com um título curto e os
+  itens (ícones de linha próprios); um realce na cor de acento marca o item atual. O painel entra
+  da esquerda e os itens aparecem um a um; o realce começa no item anterior ao atual e, em
+  0,60 s, salta para o atual (o texto dele inverte de cor). Com `atual: 1`, o realce aparece
+  direto no primeiro. Para mostrar o vídeo "andando" de seção em seção, monte um menu por seção,
+  cada um com o `atual` daquele trecho. Encaixa na zona pela escala (SE.encaixar).
+  Picos (catálogo): t = 0 (painel, whoosh-curto) e t = 0,60 (item atual, click-ui).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+    }
+    #__BLOCO__ .card {
+      box-sizing: border-box;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+      padding: var(--espaco-md, 32px) var(--espaco-sm, 16px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .marca {
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      padding: 0 var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .marca i {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .titulo {
+      min-width: 0;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 36px;
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .itens {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #__BLOCO__ .realce {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 72px;
+      border-radius: var(--raio-medio, 24px);
+      background: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .item {
+      position: relative;
+      box-sizing: border-box;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      padding: 0 var(--espaco-sm, 16px);
+      color: var(--cor-texto-suave, #C9CCD6);
+      opacity: 0;
+    }
+    #__BLOCO__ .item svg {
+      flex: none;
+      width: 38px;
+      height: 38px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .item span {
+      min-width: 0;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 34px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="menu-lateral"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.6,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"titulo","type":"string","label":"Título","default":"Menu","maxLength":20},
+      {"id":"itens","type":"string","label":"Itens (um por linha)","default":"Início\nRoteiro\nGravação\nEdição\nPublicação","maxLength":113},
+      {"id":"atual","type":"number","label":"Item atual (1 = o primeiro)","default":2,"min":1,"max":6}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+          <div class="marca"><i></i><div id="__BLOCO__-titulo" class="titulo"></div></div>
+          <div id="__BLOCO__-itens" class="itens"><div id="__BLOCO__-realce" class="realce"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var itens = SE.lista(v.itens).slice(0, 6);
+      if (!itens.length) itens = ['Item'];
+      var atual = Math.max(1, Math.min(itens.length, Math.round(Number(v.atual) || 1))) - 1;
+      var antes = Math.max(0, atual - 1);
+      var ICONES = ['casa', 'pasta', 'video', 'grafico', 'pessoa', 'ajustes'];
+      $('titulo').textContent = v.titulo || '';
+      if (!v.titulo) $('titulo').parentNode.style.display = 'none';
+
+      var ALTURA = 72;
+      var VAO = 6;
+      var linhas = itens.map(function (texto, i) {
+        var item = document.createElement('div');
+        item.className = 'item';
+        item.id = ID + '-item' + i;
+        item.innerHTML = '<svg viewBox="0 0 24 24">' + SE.icone(ICONES[i % ICONES.length]) + '</svg><span></span>';
+        item.querySelector('span').textContent = texto;
+        $('itens').appendChild(item);
+        return item;
+      });
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var esc = $('escala');
+      // Painel lateral: 62% da largura da zona (no mínimo 420 px).
+      var largura = Math.max(420, Math.min(z.w, 900) * 0.62);
+      esc.style.width = largura + 'px';
+      var ajustar = SE.encaixar($('posicao'), esc, z);
+      var sm = SE.numero('--espaco-sm', 16);
+      SE.caber($('titulo'), largura - 4 * sm - 40 - sm, 0, 20, ajustar);
+      linhas.forEach(function (l) {
+        SE.caber(l.querySelector('span'), largura - 4 * sm - 38 - sm, 0, 18, ajustar);
+      });
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var stagger = SE.segundos('--stagger', 0.06);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_ATUAL = 0.6; // pico: click-ui
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_ATUAL + 0.4, fimSaida - saida);
+      var sobre = SE.token('--cor-sobre-acento', '#0A0A0F');
+      var suave = SE.token('--cor-texto-suave', '#C9CCD6');
+      var y = function (i) { return i * (ALTURA + VAO); };
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o painel entra da esquerda e assenta (pico: whoosh-curto).
+      tl.set($('card'), { opacity: 1 }, 0);
+      tl.fromTo($('card'), { x: -70 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, $('card'), 0, entrada, eEntrada);
+      // Itens um a um (sem SFX), antes de 0,60 s.
+      var passo = Math.min(stagger, 0.3 / Math.max(1, linhas.length));
+      linhas.forEach(function (l, i) {
+        var t = Math.round((0.05 + i * passo) * 30) / 30;
+        tl.set(l, { opacity: 1 }, t);
+      });
+      if (atual > 0) {
+        // O realce começa no item anterior ao atual.
+        tl.set($('realce'), { opacity: 1, y: y(antes) }, Math.round(0.15 * 30) / 30);
+        tl.set(linhas[antes], { color: sobre }, Math.round(0.15 * 30) / 30);
+        // t = 0,60: o realce salta para o item atual (pico: click-ui).
+        tl.set(linhas[antes], { color: suave }, T_ATUAL);
+        // O 1º quadro do salto já anda mais da metade do caminho (o clique bate no quadro).
+        tl.fromTo($('realce'), { y: y(antes) + 0.6 * (y(atual) - y(antes)) }, { y: y(atual), duration: entrada, ease: 'power3.out', immediateRender: false }, T_ATUAL);
+      } else {
+        // Item atual = o primeiro: o realce aparece nele com a mola do estilo.
+        tl.set($('realce'), { opacity: 1, y: 0 }, T_ATUAL);
+        tl.fromTo($('realce'), { scaleX: 0.6, transformOrigin: '0% 50%' }, { scaleX: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_ATUAL);
+      }
+      tl.set(linhas[atual], { color: sobre }, T_ATUAL);
+      tl.fromTo(linhas[atual], { x: 16 }, { x: 0, duration: enfase, ease: eEnfase, immediateRender: false }, T_ATUAL);
+      // Saída: volta para a esquerda e some, um quadro antes do fim.
+      tl.fromTo($('card'), { x: 0, opacity: 1 }, { x: -50, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

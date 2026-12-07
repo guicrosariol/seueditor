@@ -68,15 +68,23 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['texto-contorno', 'enfase_palavra', 'sobreposto', 'mascara'],
   ['clones-pessoa', 'broll_grafico', 'tela_cheia', 'mascara'],
   ['hud-rastreamento', 'enfase_palavra', 'sobreposto', 'rosto'],
+  // V08: interfaces recriadas (testadas a fundo em interfaces.test.ts).
+  ['prompt-digitando', 'ui_mockup', 'sobreposto', null],
+  ['comentario-cta', 'cta', 'sobreposto', null],
+  ['notificacao', 'ui_mockup', 'sobreposto', null],
+  ['card-app', 'ui_mockup', 'sobreposto', null],
+  ['timeline-editor', 'ui_mockup', 'sobreposto', null],
+  ['cursor-clique', 'ui_mockup', 'sobreposto', null],
+  ['menu-lateral', 'ui_mockup', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 39 blocos (13 do T14/T15, 21 do V04 e 5 do V07) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 46 blocos (13 do T14/T15, 21 do V04, 5 do V07 e 7 do V08) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 39);
+    assert.equal(cat.blocos.length, 46);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -114,7 +122,7 @@ describe('blocos base (T14): catálogo', () => {
     }
   });
 
-  it('SFX: dentro da menor duração, alinhados ao quadro, em ordem e só das famílias do Dinâmico/Creator', () => {
+  it('SFX: dentro da menor duração, alinhados ao quadro, em ordem e só das famílias do Dinâmico/Creator (com o click-ui do V08)', () => {
     const familias = carregarEstilo('dinamico-creator').estilo.som.sfx.familias;
     for (const b of cat.blocos) {
       const [min] = b.duracao_recomendada_s;
@@ -122,7 +130,13 @@ describe('blocos base (T14): catálogo', () => {
       for (const x of b.sfx) {
         assert.ok(x.t >= 0 && x.t < min, `${b.id}: sfx em ${x.t} s fora da menor duração (${min} s)`);
         assert.ok(Math.abs(x.t * 30 - Math.round(x.t * 30)) < 1e-6, `${b.id}: sfx em ${x.t} s não cai num quadro de 30 fps`);
-        assert.ok(x.ancora !== 'fim', `${b.id}: os blocos base não usam SFX ancorado no fim`);
+        // V08: só o envio do prompt (que acompanha a fala até o fim do bloco) é ancorado no fim.
+        if (x.ancora === 'fim') {
+          assert.equal(b.id, 'prompt-digitando', `${b.id}: os blocos base não usam SFX ancorado no fim`);
+          assert.ok(min - x.t > anterior, `${b.id}: o SFX ancorado no fim cai antes de um SFX do início na menor duração`);
+          assert.ok(familias.includes(x.familia), `${b.id}: família ${x.familia} fora do Creator`);
+          continue;
+        }
         assert.ok(x.t > anterior, `${b.id}: sfx fora de ordem`);
         assert.ok(familias.includes(x.familia), `${b.id}: família ${x.familia} fora do Creator`);
         anterior = x.t;
@@ -325,7 +339,9 @@ describe(`blocos base (T14) no Chrome do motor: ${marca.nome}`, { skip: PULAR },
     for (const b of cat.blocos.filter((x) => x.sfx.length && x.usa_rastreamento === null)) {
       const dur = b.duracao_recomendada_s[1] > 4 ? Math.max(b.duracao_recomendada_s[0], 3) : b.duracao_recomendada_s[1];
       await montar(b, valores(b, dur, b.zona_padrao));
-      for (const x of b.sfx) {
+      for (const sfx of b.sfx) {
+        // SFX ancorado no fim (V08): o instante local é a duração menos t.
+        const x = sfx.ancora === 'fim' ? { ...sfx, t: Math.round((dur - sfx.t) * 30) / 30 } : sfx;
         const antes2 = x.t >= 2 * Q ? await pagina.evaluate<number[][]>(`window.estado('inst', ${x.t - 2 * Q})`) : null;
         const antes = x.t >= Q ? await pagina.evaluate<number[][]>(`window.estado('inst', ${x.t - Q})`) : null;
         const agora = await pagina.evaluate<number[][]>(`window.estado('inst', ${x.t})`);

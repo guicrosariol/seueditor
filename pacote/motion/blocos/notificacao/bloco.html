@@ -1,0 +1,307 @@
+<!--
+  V08: notificação ou mensagem direta (DM). Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Interface genérica (nenhuma marca, ícones de linha próprios):
+  - `notificacao`: um banner com o ícone do app (quadrado de acento), o nome do app, a hora, o
+    título e o texto desce do alto; em 0,60 s um selo com "1" bate no canto do ícone.
+  - `mensagem`: uma conversa com o avatar e o nome (título); três pontinhos de "digitando" e, em
+    0,60 s, o balão com o texto entra no lugar deles.
+  Encaixa na zona pela escala (SE.encaixar).
+  Picos (catálogo): t = 0 (entrada, whoosh-curto) e t = 0,60 (selo ou balão, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+    }
+    #__BLOCO__ .card {
+      box-sizing: border-box;
+      width: 100%;
+      padding: var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .linha {
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .app-icone {
+      flex: none;
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border-radius: var(--raio-medio, 24px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .app-icone svg {
+      width: 60px;
+      height: 60px;
+    }
+    #__BLOCO__ .selo {
+      position: absolute;
+      right: -14px;
+      top: -14px;
+      min-width: 44px;
+      height: 44px;
+      box-sizing: border-box;
+      padding: 0 10px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-alerta, #FF4545);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      box-shadow: 0 0 0 4px var(--cor-superficie, #1A1A24);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 26px;
+      line-height: 44px;
+      text-align: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .textos {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #__BLOCO__ .cabeca {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 26px;
+      line-height: 1.2;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .app {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      overflow: hidden;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 40px;
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 36px;
+      line-height: 1.25;
+      color: var(--cor-texto, #FFFFFF);
+      overflow-wrap: anywhere;
+    }
+    /* Mensagem direta */
+    #__BLOCO__ .conversa {
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .avatar {
+      flex: none;
+      width: 84px;
+      height: 84px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento-2, #FF3D7F);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 40px;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    #__BLOCO__ .online {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 26px;
+      line-height: 1.2;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .pilha {
+      display: grid;
+      justify-items: start;
+    }
+    #__BLOCO__ .pilha > * {
+      grid-area: 1 / 1;
+    }
+    #__BLOCO__ .balao {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      border-radius: var(--raio-medio, 24px);
+      border-top-left-radius: 6px;
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 10%, var(--cor-superficie, #1A1A24));
+    }
+    #__BLOCO__ .balao.msg {
+      opacity: 0;
+    }
+    #__BLOCO__ .pontos {
+      display: flex;
+      gap: 12px;
+      padding: 14px 4px;
+    }
+    #__BLOCO__ .pontos i {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--cor-texto-suave, #C9CCD6);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="notificacao"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.6,"min":1.6,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"variante","type":"enum","label":"Variante","default":"notificacao","options":[{"value":"notificacao","label":"Notificação"},{"value":"mensagem","label":"Mensagem direta"}]},
+      {"id":"titulo","type":"string","label":"Título (ou nome de quem manda)","default":"Novo pedido","maxLength":28},
+      {"id":"texto","type":"string","label":"Texto","default":"Você recebeu um pedido agora","maxLength":70},
+      {"id":"app","type":"string","label":"Nome do app","default":"Mensagens","maxLength":18},
+      {"id":"icone","type":"enum","label":"Ícone do app","default":"sino","options":[{"value":"sino","label":"Sino"},{"value":"chat","label":"Conversa"},{"value":"loja","label":"Loja"},{"value":"video","label":"Vídeo"},{"value":"camera","label":"Câmera"},{"value":"documento","label":"Documento"},{"value":"grafico","label":"Gráfico"},{"value":"calendario","label":"Calendário"},{"value":"ia","label":"IA"}]},
+      {"id":"hora","type":"string","label":"Hora","default":"agora","maxLength":8}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+          <div id="__BLOCO__-banner" class="linha">
+            <div id="__BLOCO__-app-icone" class="app-icone">
+              <svg id="__BLOCO__-ic-app" viewBox="0 0 24 24"></svg>
+              <div id="__BLOCO__-selo" class="selo">1</div>
+            </div>
+            <div class="textos">
+              <div class="cabeca"><span id="__BLOCO__-app" class="app"></span><span id="__BLOCO__-hora"></span></div>
+              <div id="__BLOCO__-titulo" class="titulo"></div>
+              <div id="__BLOCO__-texto" class="texto"></div>
+            </div>
+          </div>
+          <div id="__BLOCO__-conversa" class="conversa">
+            <div class="linha">
+              <div id="__BLOCO__-avatar" class="avatar"></div>
+              <div class="textos">
+                <div id="__BLOCO__-nome" class="titulo"></div>
+                <div id="__BLOCO__-online" class="online"></div>
+              </div>
+            </div>
+            <div class="pilha">
+              <div id="__BLOCO__-digitando" class="balao"><div class="pontos"><i id="__BLOCO__-p0"></i><i id="__BLOCO__-p1"></i><i id="__BLOCO__-p2"></i></div></div>
+              <div id="__BLOCO__-msg" class="balao msg" data-qa-card><div id="__BLOCO__-msg-texto" class="texto"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var mensagem = v.variante === 'mensagem';
+
+      $(mensagem ? 'banner' : 'conversa').style.display = 'none';
+      $('ic-app').innerHTML = SE.icone(v.icone || 'sino');
+      $('app').textContent = v.app || '';
+      $('hora').textContent = v.hora || '';
+      $('titulo').textContent = v.titulo || '';
+      $('texto').textContent = v.texto || '';
+      $('nome').textContent = v.titulo || '';
+      $('online').textContent = v.hora ? 'online · ' + v.hora : 'online';
+      $('avatar').textContent = String(v.titulo || '•').trim().charAt(0);
+      $('msg-texto').textContent = v.texto || '';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var esc = $('escala');
+      var largura = Math.min(z.w, 900);
+      esc.style.width = largura + 'px';
+      var ajustar = SE.encaixar($('posicao'), esc, z);
+      var md = SE.numero('--espaco-md', 32);
+      var sm = SE.numero('--espaco-sm', 16);
+      var colTexto = largura - 2 * md - 104 - sm;
+      SE.caber($('titulo'), colTexto, 0, 24, ajustar);
+      SE.caber($('texto'), colTexto, 2 * 36 * 1.25 + 2, 22, ajustar);
+      SE.caber($('nome'), largura - 2 * md - 84 - sm, 0, 24, ajustar);
+      SE.caber($('msg-texto'), largura - 4 * md, 3 * 36 * 1.25 + 2, 22, ajustar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_EVENTO = 0.6; // pico: pop-seco (selo ou balão)
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_EVENTO + 0.4, fimSaida - saida);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a notificação desce do alto (a mensagem sobe) e assenta (pico: whoosh-curto).
+      tl.set($('card'), { opacity: 1 }, 0);
+      tl.fromTo($('card'), { y: mensagem ? 60 : -90, scale: 0.96 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, $('card'), 0, entrada, eEntrada);
+      if (mensagem) {
+        // Pontinhos de "digitando" (sobem e descem em sequência) até 0,60 s.
+        [0, 1, 2].forEach(function (k) {
+          for (var t = 0.1 + k * 0.1; t < T_EVENTO - 0.05; t += 0.3) {
+            tl.fromTo($('p' + k), { y: 0 }, { y: -8, duration: 0.12, ease: 'sine.inOut', yoyo: true, repeat: 1, immediateRender: false }, t);
+          }
+        });
+        // t = 0,60: o balão com o texto entra no lugar dos pontinhos (pico: pop-seco).
+        tl.set($('digitando'), { opacity: 0 }, T_EVENTO);
+        tl.set($('msg'), { opacity: 1 }, T_EVENTO);
+        tl.fromTo($('msg'), { scale: 0.7, transformOrigin: '0% 0%' }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_EVENTO);
+      } else {
+        // t = 0,60: o selo "1" bate no canto do ícone (pico: pop-seco).
+        tl.set($('selo'), { opacity: 1 }, T_EVENTO);
+        tl.fromTo($('selo'), { scale: 2 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_EVENTO);
+        tl.fromTo($('app-icone'), { scale: 1.12 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_EVENTO);
+      }
+      // Saída: sobe e some, um quadro antes do fim.
+      tl.fromTo($('card'), { y: 0, opacity: 1 }, { y: mensagem ? 50 : -60, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

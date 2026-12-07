@@ -1,7 +1,7 @@
 {
   "$schema": "./catalogo.schema.json",
   "versao": 1,
-  "descricao": "Blocos de motion do Seu Editor (D22). T13: bloco 1 (legenda). T14: blocos 2 a 10. T15: blocos 11 a 13 (com rastreamento). Formato em CONTRATO.md; vitrine em ferramentas/vitrine.",
+  "descricao": "Blocos de motion do Seu Editor (D22). T13: bloco 1 (legenda). T14: blocos 2 a 10. T15: blocos 11 a 13 (com rastreamento). Formato em CONTRATO.md; vitrine em ferramentas/vitrine. V04: curadoria do registry. V07: efeitos com máscara. V08: interfaces recriadas (prompt, comentário, notificação, card de app, timeline, cursor, menu lateral) e as variantes check da lista e seguir do CTA.",
   "blocos": [
     {
       "id": "legenda-palavra-ativa",
@@ -422,8 +422,8 @@
         6.0
       ],
       "zona_padrao": "terco-superior",
-      "descricao": "Painel na cor de superfície com título opcional em display de acento. Os itens (2 a 4) aparecem um a um em 0,40 / 0,80 / 1,20 / 1,60 s, deslizando da esquerda, com o número num quadrado de acento que bate com sobra; o item anterior fica mais apagado quando o próximo chega. Os itens encolhem juntos para caber na zona. Sai descendo.",
-      "quando_usar": "Quando a fala enumera passos, erros, dicas ou ferramentas. Itens curtos (até 28 caracteres), na ordem da fala.",
+      "descricao": "Painel na cor de superfície com título opcional em display de acento. Os itens (2 a 4) aparecem um a um em 0,40 / 0,80 / 1,20 / 1,60 s, deslizando da esquerda, com o número num quadrado de acento que bate com sobra; o item anterior fica mais apagado quando o próximo chega. Os itens encolhem juntos para caber na zona. Sai descendo. Com marcador check (V08), vira lista de checagem: os itens entram com o painel, apagados e com uma caixa vazia, e cada um é marcado no mesmo instante (caixa de sucesso com o check, que bate com sobra) e fica aceso.",
+      "quando_usar": "Quando a fala enumera passos, erros, dicas ou ferramentas. Itens curtos (até 28 caracteres), na ordem da fala. Use marcador check quando a fala vai cumprindo tarefas ou requisitos (\"fiz isso, isso e isso\", \"checklist\", \"tudo pronto\").",
       "parametros": {
         "titulo": {
           "tipo": "string",
@@ -447,6 +447,18 @@
             "Não responder ninguém",
             "Copiar sem adaptar"
           ]
+        },
+        "marcador": {
+          "tipo": "enum",
+          "rotulo": "Marcador",
+          "descricao": "numero (padrão): os itens aparecem um a um com o número. check (lista de checagem, V08): os itens entram com o painel, apagados e com a caixa vazia, e são marcados um a um (caixa na cor de sucesso com o check).",
+          "obrigatorio": false,
+          "opcoes": [
+            "numero",
+            "check"
+          ],
+          "padrao": "numero",
+          "exemplo": "numero"
         }
       },
       "sfx": [
@@ -502,7 +514,10 @@
         "--duracao-entrada",
         "--duracao-saida",
         "--duracao-enfase",
-        "--desfoque-entrada"
+        "--desfoque-entrada",
+        "--cor-sucesso",
+        "--cor-texto-suave",
+        "--cor-fundo"
       ],
       "caminho": "blocos/lista-progressiva",
       "origem": {
@@ -831,7 +846,7 @@
         6.0
       ],
       "zona_padrao": "acima-da-legenda",
-      "descricao": "Card na cor de superfície: à esquerda o logo da marca (--marca-logo; sem logo, a inicial do @ num círculo de acento); à direita o @, uma chamada curta e, embaixo, um botão de acento. Entra seco subindo; o logo bate com sobra em 0,50 s; em 1,00 s o botão é apertado (afunda, inverte as cores e solta um anel). O @ vem do parâmetro ou do perfil (--marca-arroba). Sai descendo.",
+      "descricao": "Card na cor de superfície: à esquerda o logo da marca (--marca-logo; sem logo, a inicial do @ num círculo de acento); à direita o @, uma chamada curta e, embaixo, um botão de acento. Entra seco subindo; o logo bate com sobra em 0,50 s; em 1,00 s o botão é apertado (afunda, inverte as cores e solta um anel). O @ vem do parâmetro ou do perfil (--marca-arroba). Sai descendo. Com botao_depois (V08), o texto do botão troca no clique (\"SEGUIR\" → \"SEGUINDO\"): é o card de perfil com o botão seguir.",
       "quando_usar": "Nos últimos 2–4 s, ou logo depois de uma entrega de valor, pedindo para seguir, salvar ou comentar.",
       "parametros": {
         "chamada": {
@@ -860,6 +875,15 @@
           "max_chars": 12,
           "padrao": "SEGUIR",
           "exemplo": "SEGUIR"
+        },
+        "botao_depois": {
+          "tipo": "string",
+          "rotulo": "Botão depois do clique",
+          "descricao": "Texto do botão depois do clique em 1,00 s (\"SEGUINDO\"): o card de perfil com o botão seguir (V08). Vazio: o botão não troca.",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "",
+          "exemplo": "SEGUINDO"
         }
       },
       "sfx": [
@@ -3304,6 +3328,757 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
+    },
+    {
+      "id": "prompt-digitando",
+      "nome": "Caixa de prompt digitando",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card genérico de chat com IA: rótulo pequeno com ponto de acento, campo de texto e botão redondo de enviar (seta). O card entra; o cursor pisca no campo vazio; em 0,60 s o texto começa a ser digitado, um caractere por vez, até 0,80 s antes do fim (cursor de acento); 0,50 s antes do fim o botão é apertado (anel) e o texto sobe e some, enviado. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "Quando a fala diz o que pediu (ou pede) a uma IA, a um app ou a uma busca: \"eu pedi pra IA...\", \"é só escrever...\", \"digita assim...\". O texto é a fala resumida (até 90 caracteres). Sincronia: comece 0,6 s antes da primeira palavra digitada e termine 0,8 s depois da última.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto digitado",
+          "descricao": "O pedido, tirado da fala (até 3 linhas; a fonte encolhe para caber).",
+          "obrigatorio": true,
+          "max_chars": 90,
+          "exemplo": "Corta as pausas e põe legenda"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Rótulo pequeno no topo (\"Prompt\", \"Para a IA\", \"Busca\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "Prompt",
+          "exemplo": "Para a IA"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.6,
+          "familia": "click-ui",
+          "ganho_db": -14
+        },
+        {
+          "t": 0.5,
+          "familia": "whoosh-curto",
+          "ganho_db": -16,
+          "ancora": "fim"
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--peso-corpo-forte",
+        "--raio-grande",
+        "--raio-pilula",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--tamanho-corpo",
+        "--raio-medio",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-xs"
+      ],
+      "caminho": "blocos/prompt-digitando",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "comentario-cta",
+      "nome": "Comentário com a palavra do CTA",
+      "funcao": "cta",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card genérico de comentários: a chamada no topo (o CTA tipográfico, \"Comenta a palavra\"), a área de comentários vazia e o campo de escrever com avatar e botão de enviar. Em 0,60 s a palavra é digitada no campo (na cor de acento); em 1,40 s o botão é apertado e o comentário aparece publicado (avatar com o logo ou a inicial, @ e a palavra); em 2,00 s o coração dele é curtido. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "No CTA \"comenta PALAVRA que eu te mando...\": a palavra é a que a pessoa fala. Comece 0,6 s antes de a palavra ser dita (ela é digitada no instante da fala) e deixe até o fim do CTA.",
+      "parametros": {
+        "palavra": {
+          "tipo": "string",
+          "rotulo": "Palavra do CTA",
+          "descricao": "A palavra que o público deve comentar, como a pessoa fala (caixa alta combina).",
+          "obrigatorio": true,
+          "max_chars": 16,
+          "exemplo": "EDITOR"
+        },
+        "chamada": {
+          "tipo": "string",
+          "rotulo": "Chamada",
+          "descricao": "Frase curta no topo do card. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "Comenta a palavra",
+          "exemplo": "Comenta EDITOR aqui"
+        },
+        "arroba": {
+          "tipo": "string",
+          "rotulo": "@",
+          "descricao": "Quem comenta. Vazio: o @ do perfil.md (sem perfil, \"você\").",
+          "obrigatorio": false,
+          "max_chars": 31,
+          "padrao": "",
+          "exemplo": "@seueditor"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.6,
+          "familia": "click-ui",
+          "ganho_db": -14
+        },
+        {
+          "t": 1.4,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 2,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--peso-corpo-forte",
+        "--raio-grande",
+        "--raio-pilula",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--tamanho-corpo",
+        "--cor-alerta",
+        "--marca-nome",
+        "--marca-arroba",
+        "--marca-logo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/comentario-cta",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "notificacao",
+      "nome": "Notificação ou mensagem",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Duas variantes genéricas. notificacao: banner com o ícone do app (quadrado de acento com ícone de linha), nome do app, hora, título e texto; desce do alto e, em 0,60 s, um selo \"1\" bate no canto do ícone. mensagem: conversa com avatar (inicial) e nome; três pontinhos de \"digitando\" e, em 0,60 s, o balão com o texto entra no lugar deles. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "notificacao: quando a fala conta que algo chegou (\"caiu um pedido\", \"chegou o pix\", \"o app me avisou\"). mensagem: quando a fala cita o que alguém mandou (\"um seguidor me mandou...\", \"minha cliente escreveu...\"). Título e texto saem da fala; o nome do app é genérico (\"Mensagens\", \"Loja\"), nunca a marca de um app real.",
+      "parametros": {
+        "variante": {
+          "tipo": "enum",
+          "rotulo": "Variante",
+          "descricao": "notificacao (banner) ou mensagem (conversa com balão).",
+          "obrigatorio": false,
+          "opcoes": [
+            "notificacao",
+            "mensagem"
+          ],
+          "padrao": "notificacao",
+          "exemplo": "notificacao"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Título da notificação ou nome de quem manda a mensagem.",
+          "obrigatorio": true,
+          "max_chars": 28,
+          "exemplo": "Novo pedido"
+        },
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "O texto (até 2 linhas na notificação e 3 no balão).",
+          "obrigatorio": true,
+          "max_chars": 70,
+          "exemplo": "Você vendeu 3 cursos agora"
+        },
+        "app": {
+          "tipo": "string",
+          "rotulo": "Nome do app",
+          "descricao": "Nome genérico do app na notificação (nunca uma marca real).",
+          "obrigatorio": false,
+          "max_chars": 18,
+          "padrao": "Mensagens",
+          "exemplo": "Loja"
+        },
+        "icone": {
+          "tipo": "enum",
+          "rotulo": "Ícone do app",
+          "descricao": "Ícone de linha no quadrado do app.",
+          "obrigatorio": false,
+          "opcoes": [
+            "sino",
+            "chat",
+            "loja",
+            "video",
+            "camera",
+            "documento",
+            "grafico",
+            "calendario",
+            "ia"
+          ],
+          "padrao": "sino",
+          "exemplo": "loja"
+        },
+        "hora": {
+          "tipo": "string",
+          "rotulo": "Hora",
+          "descricao": "Hora curta (\"agora\", \"2 min\").",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "agora",
+          "exemplo": "agora"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.6,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--peso-corpo-forte",
+        "--raio-grande",
+        "--raio-pilula",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--cor-acento-2",
+        "--cor-alerta",
+        "--raio-medio",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/notificacao",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "card-app",
+      "nome": "Card de app ou ferramenta",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card com o ícone de um app genérico (quadrado de acento com ícone de linha próprio, nunca um logotipo), o nome, uma descrição curta e um selo opcional (\"GRÁTIS\"). Em 0,60 s: sem risco, o ícone bate com sobra e o selo aparece; com risco, uma faixa na cor de alerta corta o ícone, que apaga; em riscar-e-tirar, o risco sai em 1,20 s, o ícone volta e o selo aparece. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "Quando a fala apresenta uma ferramenta, um app ou um método pelo nome (\"a ferramenta que eu uso é...\"). risco: riscar quando a fala descarta (\"esquece o app de edição\", \"não precisa mais de...\"); riscar-e-tirar quando descarta e depois volta atrás (\"parece que morreu, mas...\"). O nome é o que a pessoa diz; se for marca de terceiro, use um nome genérico (\"App de edição\").",
+      "parametros": {
+        "nome": {
+          "tipo": "string",
+          "rotulo": "Nome",
+          "descricao": "Nome do app, ferramenta ou método.",
+          "obrigatorio": true,
+          "max_chars": 22,
+          "exemplo": "Editor automático"
+        },
+        "descricao": {
+          "tipo": "string",
+          "rotulo": "Descrição",
+          "descricao": "Uma linha sobre o que faz. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": "Corta, legenda e anima"
+        },
+        "icone": {
+          "tipo": "enum",
+          "rotulo": "Ícone",
+          "descricao": "Ícone de linha genérico.",
+          "obrigatorio": false,
+          "opcoes": [
+            "ia",
+            "edicao",
+            "video",
+            "camera",
+            "chat",
+            "documento",
+            "grafico",
+            "musica",
+            "loja",
+            "calendario"
+          ],
+          "padrao": "ia",
+          "exemplo": "edicao"
+        },
+        "selo": {
+          "tipo": "string",
+          "rotulo": "Selo",
+          "descricao": "Selo curto na cor de sucesso (\"GRÁTIS\", \"NOVO\"). Vazio esconde; com risco: riscar, não aparece.",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "",
+          "exemplo": "Grátis"
+        },
+        "risco": {
+          "tipo": "enum",
+          "rotulo": "Risco",
+          "descricao": "nenhum, riscar (o ícone fica riscado) ou riscar-e-tirar (risca e depois o risco sai).",
+          "obrigatorio": false,
+          "opcoes": [
+            "nenhum",
+            "riscar",
+            "riscar-e-tirar"
+          ],
+          "padrao": "nenhum",
+          "exemplo": "nenhum"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.6,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--peso-corpo-forte",
+        "--raio-grande",
+        "--raio-pilula",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--cor-fundo",
+        "--espaco-xs",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/card-app",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "timeline-editor",
+      "nome": "Timeline de editor",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Painel genérico de edição de vídeo: título do projeto e código de tempo, régua, trilha de vídeo com os clipes (rótulos dos parâmetros, em acento e acento 2), trilha de áudio com forma de onda e trilha de legenda, e a agulha. Em 0,60 s os clipes caem no lugar e a agulha começa a andar (o código de tempo corre); em 1,20 s uma lâmina corta o clipe embaixo da agulha e o resto da trilha se afasta. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "Quando a fala é sobre editar, cortar ou montar o vídeo (\"eu cortava tudo na mão\", \"a edição fica pronta sozinha\", \"a linha do tempo\"). Clipes com as partes do vídeo de que a pessoa fala (até 4, curtos).",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título do projeto",
+          "descricao": "Nome do projeto no topo do painel.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "Meu vídeo",
+          "exemplo": "Reels de amanhã"
+        },
+        "clipes": {
+          "tipo": "string_list",
+          "rotulo": "Clipes",
+          "descricao": "De 1 a 4 rótulos de clipe, na ordem (um por linha no HyperFrames); nomes longos são cortados com \"…\" no clipe.",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "max_itens": 4,
+          "exemplo": [
+            "Gancho",
+            "Ideia",
+            "Prova",
+            "CTA"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.6,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 1.2,
+          "familia": "click-ui",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--peso-corpo-forte",
+        "--raio-grande",
+        "--raio-pilula",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--cor-acento-2",
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--raio-pequeno",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/timeline-editor",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "cursor-clique",
+      "nome": "Cursor que clica",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Um botão de acento aparece com a mola do estilo; uma seta de cursor (desenhada aqui) vem do canto de baixo, desacelera e para sobre ele; em 0,60 s clica: a seta afunda, o botão é apertado e solta um anel e, com botao_depois, o texto troca e o botão fica na cor de superfície (\"Instalar\" → \"Instalado\"). Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "Quando a fala é uma ação de clique: \"é só clicar em...\", \"aperta em baixar\", \"toca em instalar\". O texto do botão é a palavra da ação dita na fala; o clique (0,60 s) cai nela.",
+      "parametros": {
+        "botao": {
+          "tipo": "string",
+          "rotulo": "Texto do botão",
+          "descricao": "A ação (uma ou duas palavras).",
+          "obrigatorio": true,
+          "max_chars": 20,
+          "exemplo": "Instalar"
+        },
+        "botao_depois": {
+          "tipo": "string",
+          "rotulo": "Texto depois do clique",
+          "descricao": "O estado depois do clique (\"Instalado\", \"Seguindo\"). Vazio: o botão não troca.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "",
+          "exemplo": "Instalado"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.6,
+          "familia": "click-ui",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-fundo",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--raio-pilula",
+        "--sombra-card",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/cursor-clique",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "menu-lateral",
+      "nome": "Menu lateral com o item atual",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Painel vertical encostado à esquerda da zona (62% da largura): título curto com um quadrado de acento e de 3 a 6 itens com ícones de linha. O painel entra da esquerda, os itens aparecem um a um e um realce de acento começa no item anterior ao atual; em 0,60 s o realce salta para o item atual, que inverte de cor (com atual 1, o realce aparece direto no primeiro). Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "Quando a fala anuncia em que parte de um roteiro, aula ou passo a passo o vídeo está (\"agora a parte 2\", \"depois do roteiro, a gravação\"). Um menu por seção, com o atual daquela seção; os itens são os nomes curtos das partes.",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Título curto no topo. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "Menu",
+          "exemplo": "Do zero ao post"
+        },
+        "itens": {
+          "tipo": "string_list",
+          "rotulo": "Itens",
+          "descricao": "De 1 a 6 itens, na ordem (um por linha no HyperFrames).",
+          "obrigatorio": true,
+          "max_chars": 18,
+          "max_itens": 6,
+          "exemplo": [
+            "Ideia",
+            "Roteiro",
+            "Gravação",
+            "Edição",
+            "Publicação"
+          ]
+        },
+        "atual": {
+          "tipo": "number",
+          "rotulo": "Item atual",
+          "descricao": "Posição do item atual (1 = o primeiro).",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 6,
+          "padrao": 2,
+          "exemplo": 3
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.6,
+          "familia": "click-ui",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--peso-corpo-forte",
+        "--raio-grande",
+        "--raio-pilula",
+        "--sombra-card",
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-medio",
+        "--raio-pequeno",
+        "--stagger",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--desfoque-entrada",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/menu-lateral",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
       }
     }
   ]

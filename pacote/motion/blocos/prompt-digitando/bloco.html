@@ -1,0 +1,244 @@
+<!--
+  V08: caixa de prompt digitando. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Interface genérica (nenhuma marca): um card com um rótulo pequeno, o campo de texto e um botão
+  redondo de enviar. O card entra; em 0,60 s o texto (a fala) começa a ser digitado, um caractere
+  por vez, até 0,80 s antes do fim, com o cursor piscando quando para; 0,50 s antes do fim o botão
+  é apertado e o texto sobe e some (enviado). A interface diagrama no tamanho natural e é reduzida
+  até caber na zona (SE.encaixar): serve nos terços, na área livre de um layout (V05) e em tela cheia.
+  Sincronia com a fala: comece o bloco 0,6 s antes da primeira palavra digitada e termine 0,8 s
+  depois da última (a digitação acompanha o trecho).
+  Picos (catálogo): t = 0 (card, whoosh-curto), t = 0,60 (1ª tecla, click-ui) e 0,50 s antes do fim
+  (envio, whoosh-curto, ancorado no fim).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+    }
+    #__BLOCO__ .card {
+      box-sizing: border-box;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-sm, 16px);
+      padding: var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo {
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-xs, 8px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 26px;
+      line-height: 1.2;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .ponto {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .campo {
+      position: relative;
+      box-sizing: border-box;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      border-radius: var(--raio-medio, 24px);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 7%, var(--cor-superficie, #1A1A24));
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-texto, #FFFFFF) 12%, transparent);
+    }
+    #__BLOCO__ .pilha {
+      display: grid;
+    }
+    #__BLOCO__ .pilha > * {
+      grid-area: 1 / 1;
+    }
+    #__BLOCO__ .texto,
+    #__BLOCO__ .vazio {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.25;
+      color: var(--cor-texto, #FFFFFF);
+      overflow-wrap: anywhere;
+    }
+    #__BLOCO__ .vazio {
+      color: var(--cor-texto-suave, #C9CCD6);
+      opacity: 0.7;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .rodape {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--cor-texto-suave, #C9CCD6);
+    }
+    #__BLOCO__ .ferramentas {
+      display: flex;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .ferramentas svg {
+      width: 40px;
+      height: 40px;
+    }
+    #__BLOCO__ .enviar {
+      position: relative;
+      flex: none;
+      width: 84px;
+      height: 84px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .enviar svg {
+      width: 46px;
+      height: 46px;
+      stroke-width: 2.6;
+    }
+    #__BLOCO__ .anel {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--raio-pilula, 999px);
+      box-shadow: 0 0 0 4px var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="prompt-digitando"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.6,"min":2.4,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto digitado","default":"Corta as pausas e põe legenda","maxLength":90},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"Prompt","maxLength":20}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+          <div id="__BLOCO__-rotulo" class="rotulo"><span class="ponto"></span><span id="__BLOCO__-rotulo-texto"></span></div>
+          <div id="__BLOCO__-campo" class="campo" data-qa-card>
+            <div class="pilha">
+              <div id="__BLOCO__-vazio" class="vazio">Escreva uma mensagem</div>
+              <div id="__BLOCO__-texto" class="texto"></div>
+            </div>
+          </div>
+          <div class="rodape">
+            <div class="ferramentas">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              <svg id="__BLOCO__-ic-lupa" viewBox="0 0 24 24"></svg>
+            </div>
+            <div id="__BLOCO__-enviar" class="enviar" data-qa-caixa="botao"><span id="__BLOCO__-anel" class="anel"></span><svg id="__BLOCO__-ic-enviar" viewBox="0 0 24 24"></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      var card = document.getElementById(ID + '-card');
+      var vazio = document.getElementById(ID + '-vazio');
+      var texto = document.getElementById(ID + '-texto');
+      var enviar = document.getElementById(ID + '-enviar');
+      var anel = document.getElementById(ID + '-anel');
+      var rotulo = document.getElementById(ID + '-rotulo-texto');
+      document.getElementById(ID + '-ic-enviar').innerHTML = SE.icone('enviar');
+      document.getElementById(ID + '-ic-lupa').innerHTML = SE.icone('lupa');
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) document.getElementById(ID + '-rotulo').style.display = 'none';
+      var dig = SE.digitacao(texto, String(v.texto || ''));
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var esc = document.getElementById(ID + '-escala');
+      // Diagramada na largura da zona (no máximo 900 px); a altura sai da fonte e é reduzida pela escala.
+      var largura = Math.min(z.w, 900);
+      esc.style.width = largura + 'px';
+      var ajustar = SE.encaixar(document.getElementById(ID + '-posicao'), esc, z);
+      var interna = largura - 4 * SE.numero('--espaco-md', 32);
+      var linha = SE.numero('--tamanho-corpo', 46) * 1.25;
+      SE.caber(texto, interna, 3 * linha + 4, 26, ajustar);
+      SE.caber(vazio, interna, 0, 24, ajustar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_TECLA = 0.6; // pico: click-ui (1ª tecla)
+      var T_ENVIO = Math.round((dur - 0.5) * 30) / 30; // pico: whoosh-curto (ancorado no fim)
+      var T_FIM_DIGITA = Math.max(T_TECLA + 2 * Q, Math.round((dur - 0.8) * 30) / 30);
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_ENVIO + 0.2, fimSaida - saida);
+      var cursor = SE.token('--cor-acento', '#FFE14D');
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o card aparece seco e assenta (pico: whoosh-curto).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 60, scale: 0.95 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
+      // Cursor piscando no campo vazio até a 1ª tecla.
+      dig.piscar(tl, 0, T_TECLA, dig.marca);
+      // t = 0,60: some o texto de exemplo e começa a digitação (pico: click-ui).
+      tl.set(vazio, { opacity: 0 }, T_TECLA);
+      dig.agendar(tl, T_TECLA, T_FIM_DIGITA, cursor);
+      dig.piscar(tl, T_FIM_DIGITA + 0.25, T_ENVIO);
+      // Envio: o botão afunda e solta um anel; o texto sobe e some; o campo volta vazio.
+      tl.set(enviar, { scale: 0.82 }, T_ENVIO);
+      tl.to(enviar, { scale: 1, duration: enfase, ease: eEnfase }, T_ENVIO + Q);
+      tl.set(anel, { opacity: 1 }, T_ENVIO);
+      tl.fromTo(anel, { scale: 1, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 0.3, ease: eEntrada, immediateRender: false }, T_ENVIO);
+      dig.esconder(tl, T_ENVIO);
+      // O texto sai num salto: o 1º quadro do envio já subiu e apagou boa parte (o whoosh bate no quadro).
+      tl.fromTo(texto, { y: -22, opacity: 0.5 }, { y: -48, opacity: 0, duration: 0.2, ease: 'power2.out', immediateRender: false }, T_ENVIO);
+      tl.set(vazio, { opacity: 0.7 }, T_ENVIO + 0.2);
+      // Saída: desce e some, um quadro antes do fim.
+      tl.fromTo(card, { y: 0, opacity: 1 }, { y: 50, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
