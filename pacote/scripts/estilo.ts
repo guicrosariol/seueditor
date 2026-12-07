@@ -58,7 +58,9 @@ export type Estilo = {
     sombras: { texto: string; card: string; brilho: string };
     espacamentos: { xs: number; sm: number; md: number; lg: number; xl: number };
     safe_area: { topo: number; base: number; esquerda: number; direita: number };
-    textura?: 'nenhuma' | 'grao-sutil';
+    textura?: 'nenhuma' | 'grao-sutil' | 'grade-sutil';
+    /** Traço dos ícones das interfaces e cenas gráficas (V03; lido pelo V08/V10). Ausente = `linha`. */
+    icones?: 'linha' | 'pixel';
     /** Títulos e destaque dos blocos de texto (V02). Padrão: o do Dinâmico/Creator. */
     tipografia?: { contorno_titulo_px?: number; destaque?: 'tarja' | 'italico'; caixa_destaque?: 'alta' | 'baixa' | 'original' };
     /** Tarja atrás dos blocos de texto sem fundo próprio sobre fundo claro (padrão: cor `fundo`, opacidade 0,7). */
@@ -124,6 +126,8 @@ export type Estilo = {
     punch_in: { ativo: boolean; nos_cortes: boolean; alternar: boolean; centro: 'olhos' | 'rosto' | 'quadro' };
     respeitar_safe_area: boolean;
     evitar_rosto: boolean;
+    /** Layout preferido (V03; montado pelo V05). Ausente = `tela-cheia`. */
+    layout_padrao?: 'tela-cheia' | 'dividida-grafico-em-cima';
   };
   som: {
     loudness: { alvo_lufs: number; pico_dbtp: number };

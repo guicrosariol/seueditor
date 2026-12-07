@@ -1,8 +1,8 @@
 # Tokens do estilo: variáveis CSS e campos lidos pelos scripts
 
-Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`. Estilos-base: `dinamico-creator.json` (v1, D21) e `editorial.json` (v2, V02).
+Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`. Estilos-base: `dinamico-creator.json` (v1, D21), `editorial.json` (v2, V02) e `tech-mono.json` (v2, V03).
 
-Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa`, `tipo` e `progressiva` da legenda, `italico` nas fontes e `quando_usar`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
+Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa`, `tipo` e `progressiva` da legenda, `italico` nas fontes e `quando_usar`; no V03, `tokens.icones`, `camera_e_legenda.layout_padrao` e o valor `grade-sutil` de `tokens.textura`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
 
 `seueditor estilo css <estilo> [--perfil perfil.md]` gera um bloco `:root { ... }` com **todas** as variáveis abaixo, nesta ordem e com estes nomes. Os blocos de motion (T13, T14) e as cenas sob medida consomem só estas variáveis, sempre com fallback (`var(--cor-acento, #FFE14D)`). Um teste confere que cada variável desta tabela sai no CSS e que o CSS não tem variável fora dela.
 
@@ -69,7 +69,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--safe-base` | `tokens.safe_area.base` | Faixa inferior (descrição, botões). |
 | `--safe-esquerda` | `tokens.safe_area.esquerda` | |
 | `--safe-direita` | `tokens.safe_area.direita` | Coluna de botões (curtir, comentar...). |
-| `--textura` | `tokens.textura` | `nenhuma` ou `grao-sutil` (identificador). |
+| `--textura` | `tokens.textura` | `nenhuma`, `grao-sutil` ou `grade-sutil` (identificador). `grade-sutil` (Tech/Mono): grade fina sobre o fundo claro, para as cenas de tela cheia e a tela dividida (V05, V10); nenhum bloco da v1 lê esta variável. |
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 
@@ -178,6 +178,8 @@ Os scripts leem estes campos com `carregarEstilo()` / `aplicarMarca()` de `scrip
 | `som.loudness` (`alvo_lufs` -14, `pico_dbtp` -1, D20), `som.voz`, `som.musica` (volumes em dB relativos à voz), `som.ducking`, `som.sfx` | T17 (áudio). |
 | `movimento.ritmo`, `movimento.personalidade` | Agente, no plano editorial. |
 | `quando_usar` (opcional) | `estilo listar`: assunto, tom e público para o agente sugerir o estilo. |
+| `tokens.icones` (opcional, V03; padrão `linha`) | Interfaces recriadas e cenas gráficas (V08, V10): ícones de `linha` (contorno fino) ou `pixel`. Nenhum bloco da v1 desenha ícones. |
+| `camera_e_legenda.layout_padrao` (opcional, V03; padrão `tela-cheia`) | Agente e compor do V05: `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; padrão do Tech/Mono). Até o V05 o compor monta sempre em tela cheia. |
 | `tokens.fontes.<papel>.italico` (opcional) | `estilo fontes`: baixa também as faces itálicas dos pesos (eixo `ital` do Google Fonts). Se a família não tiver itálico (ex.: a display da marca), fica só a normal e o manifesto registra `semItalico`. |
 
 ## Fontes em cache

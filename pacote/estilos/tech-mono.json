@@ -1,0 +1,138 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "tech-mono",
+  "nome": "Tech / Mono",
+  "descricao": "Visual de produto e tecnologia: fundo off-white com grade sutil, cards brancos de interface com sombra leve, texto grafite, um único acento laranja-tijolo e a legenda como etiqueta mono em caixa alta (texto branco numa caixa grafite, as palavras acendem conforme a fala). Movimento curto e seco (pop de interface), cortes secos, cliques e pops de UI no som.",
+  "quando_usar": "Sugira para tecnologia, software, IA, ferramentas e apps, produtividade, tutorial de passo a passo, programação, startups e produto digital, marketing e criação de conteúdo explicados com dados ou telas. Tom claro, objetivo e didático, de quem mostra como funciona; público que consome conteúdo de ferramenta e trabalho. Combina com um take só (a pessoa fixa e os gráficos mudando). Evite em humor, desafio e react (aí é o Dinâmico/Creator) e em moda, gastronomia, imóveis de alto padrão e cultura (aí é o Editorial).",
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#F2F1EE",
+      "superficie": "#FFFFFF",
+      "texto": "#16161A",
+      "texto_suave": "#66666D",
+      "acento": "#D4552B",
+      "acento_2": "#2563EB",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#FFFFFF",
+      "sucesso": "#1F9D55",
+      "alerta": "#D93A3A"
+    },
+    "fontes": {
+      "display": { "familia": "Space Grotesk", "pesos": [500, 700], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "corpo": { "familia": "Inter", "pesos": [500, 700], "fallback": "system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "JetBrains Mono", "pesos": [500, 700], "fallback": "Menlo, 'Courier New', monospace" }
+    },
+    "tamanhos": {
+      "gancho": 118,
+      "titulo": 100,
+      "destaque": 150,
+      "numero": 230,
+      "corpo": 42,
+      "rotulo": 30
+    },
+    "raios": { "pequeno": 6, "medio": 14, "grande": 22, "pilula": 999 },
+    "sombras": {
+      "texto": "0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 16px rgba(255, 255, 255, 0.45)",
+      "card": "0 2px 6px rgba(22, 22, 26, 0.10), 0 14px 36px rgba(22, 22, 26, 0.16)",
+      "brilho": "0 6px 18px rgba(212, 85, 43, 0.28)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "grade-sutil",
+    "icones": "linha",
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "tarja", "caixa_destaque": "alta" },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.86 }
+  },
+  "movimento": {
+    "personalidade": "snappy",
+    "easings": {
+      "entrada": "cubic-bezier(0.2, 0.9, 0.3, 1.0)",
+      "saida": "cubic-bezier(0.6, 0, 0.85, 0.3)",
+      "enfase": "cubic-bezier(0.3, 1.45, 0.6, 1)",
+      "padrao": "cubic-bezier(0.6, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 220,
+      "saida": 140,
+      "enfase": 200,
+      "transicao": 100,
+      "stagger": 40,
+      "permanencia_min": 700
+    },
+    "mola": { "rigidez": 520, "amortecimento": 30, "massa": 1, "overshoot": 0.06 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.06, "duracao_ms": 0 },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [1.5, 4],
+      "densidade_motion": "alta",
+      "max_motion_seguido_s": 8
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 700,
+      "tamanho_px": 50,
+      "caixa": "alta",
+      "cor_ativa": "acento",
+      "cor_inativa": "superficie",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "texto", "largura_px": 0 },
+      "sombra": "nenhuma",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 3,
+      "max_linhas": 1,
+      "max_chars_por_linha": 20,
+      "tipo": "caixa-progressiva",
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 700,
+        "caixa": "alta",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.4,
+        "transicao_ms": 80,
+        "fundo": "texto",
+        "opacidade_fundo": 0.92,
+        "raio": "pequeno",
+        "padding_x_px": 22,
+        "padding_y_px": 12
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "dividida-grafico-em-cima"
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["minimal-tech", "moderno", "pulso-leve"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -14,
+      "fade_entrada_ms": 400,
+      "fade_saida_ms": 1400
+    },
+    "ducking": { "ativo": true, "ataque_ms": 60, "liberacao_ms": 320 },
+    "sfx": {
+      "volume_db": -17,
+      "intensidade": "moderada",
+      "familias": ["click-ui", "pop-seco", "tick-sutil", "whoosh-curto", "impacto-grave"],
+      "intervalo_min_ms": 400
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 120,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 700
+  }
+}

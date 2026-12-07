@@ -8,7 +8,7 @@ Quatro camadas, da mais fraca para a mais forte:
 
 | Camada | Arquivo | O que pode mudar |
 | --- | --- | --- |
-| Estilo-base | `$MOTOR/estilos/<id>.json` (`dinamico-creator`, `editorial`) | Tudo. Nunca edite: é substituído a cada atualização. |
+| Estilo-base | `$MOTOR/estilos/<id>.json` (`dinamico-creator`, `editorial`, `tech-mono`) | Tudo. Nunca edite: é substituído a cada atualização. |
 | Estilo do usuário | `$SE/estilos/<id>.json` (mesmo id vence o de base) | Tudo. Ainda não é criado pela v1. |
 | Aprendizado | `$SE/aprendizado.md` | Cortes, áudio, legenda e parte do visual (punch-in e ritmo). Vence o estilo. |
 | Marca | `$SE/perfil.md` (seção `## Marca`) | **Só** cores, fontes e logo. Vence o estilo nesses campos. |
@@ -25,11 +25,16 @@ Quatro camadas, da mais fraca para a mais forte:
 | --- | --- | --- |
 | `dinamico-creator` (padrão) | caixa alta pesada, amarelo, punch-ins, SFX percussivos, cortes secos rápidos | humor, desafio, react, unboxing, dica rápida, conteúdo de energia alta; público amplo e jovem |
 | `editorial` | revista: serifa de display com destaque em *itálico dourado*, grotesca pesada, legenda em caixa verde com a serifa, verde-garrafa/creme/dourado, entradas mais lentas com desfoque, SFX discretos (sem `pop-seco`), trilha calma | autoridade e bastidor: negócios, carreira, arquitetura e imóveis de alto padrão, design, moda, gastronomia, cultura, livros, tecnologia contada com calma; tom seguro, de quem explica sem gritar; público adulto que valoriza acabamento |
+| `tech-mono` | produto/tech: fundo off-white, cards brancos, texto grafite, um acento laranja-tijolo, legenda como etiqueta mono em caixa alta (texto branco numa caixa grafite, 2 a 3 palavras), movimento curto e seco, cliques e pops de interface no som | tecnologia, software, IA, ferramentas e apps, produtividade, tutorial passo a passo, programação, startups, marketing e criação de conteúdo explicados com dados ou telas; tom claro e didático, de quem mostra como funciona; combina com um take só |
 
-- Na dúvida, pergunte ao usuário mostrando os dois em uma frase cada. Não troque o estilo de um projeto aprovado sem pedir.
+- Na dúvida, pergunte ao usuário mostrando as opções em uma frase cada. Não troque o estilo de um projeto aprovado sem pedir.
 - Para usar: `"estilo": "editorial"` no `decupagem.json` (ou `estilo: editorial` no `perfil.md`) e, uma vez por máquina, `seueditor estilo fontes editorial` para baixar as fontes (Instrument Serif e Inter Tight, licença OFL). Sem elas o `compor` para com `fontes-ausentes`.
 - No Editorial os blocos mudam sozinhos pelo estilo: o destaque do `gancho-cinetico` e do `enfase-palavra` vira itálico dourado em minúsculas (sem tarja), a legenda vira a `caixa-progressiva` (abaixo) e as entradas ganham desfoque. Você escreve o plano igual; só prefira frases curtas no gancho (a serifa ocupa mais largura).
 - O Editorial é mais lento: entradas de 520 ms, cortes mais espaçados (`intervalo_corte_s` 2,5–6) e menos motion seguido. Planeje menos blocos por minuto do que no Creator.
+- Tech/Mono: `"estilo": "tech-mono"` e, uma vez por máquina, `seueditor estilo fontes tech-mono` (Space Grotesk, Inter e JetBrains Mono, licença OFL). Os blocos mudam sozinhos: texto grafite, cards brancos com sombra leve, destaque do gancho e da ênfase em tarja laranja com texto branco, legenda `caixa-progressiva` em etiqueta mono de **uma linha** com até 3 palavras.
+  - Sobre vídeo escuro, o `compor` liga sozinho a placa clara atrás do gancho, da ênfase e do texto atrás da pessoa (`fundo: "auto"`); não force `"nenhum"` nesses blocos.
+  - O ritmo é o do Creator (`intervalo_corte_s` 1,5–4), com entradas curtas (220 ms). A referência troca o gráfico a cada 1 a 2 s com a pessoa fixa: prefira cards, listas e números a punch-ins.
+  - O layout preferido do estilo é a tela dividida (gráfico em cima, rosto embaixo, `layout_padrao`), que só chega com a colagem do V05. Até lá o vídeo sai em tela cheia, como nos outros estilos; não prometa a tela dividida ao usuário.
 
 ### Tipos de legenda
 
@@ -39,7 +44,7 @@ A legenda tem três tipos (`camera_e_legenda.legenda.tipo`). Cada estilo tem o s
 | --- | --- | --- |
 | `palavra-ativa` | A palavra falada muda de cor (ou ganha tarja) e cresce um pouco; contorno sobre o vídeo. | Dinâmico/Creator |
 | `mista` | A palavra falada troca de fonte (no Editorial: serifa itálica dourada no meio da grotesca em caixa alta). Só faz diferença num estilo com fonte mista. | (era o do Editorial antes) |
-| `caixa-progressiva` | A frase inteira numa caixa, tudo na mesma fonte; o que ainda vai ser dito fica apagado e acende palavra por palavra. | Editorial |
+| `caixa-progressiva` | A frase inteira numa caixa, tudo na mesma fonte; o que ainda vai ser dito fica apagado e acende palavra por palavra. | Editorial (caixa verde com a serifa), Tech/Mono (etiqueta grafite com a mono, uma linha) |
 
 - Só neste vídeo: `"legenda": { "tipo": "caixa-progressiva" }` no `decupagem.json`. Para todos os próximos: `aprendizado gravar --secao legenda --chave tipo --valor caixa-progressiva` (frases do usuário em `references/ajustes-e-memoria.md`).
 
@@ -47,9 +52,9 @@ A legenda tem três tipos (`camera_e_legenda.legenda.tipo`). Cada estilo tem o s
 
 | Seção | Para que serve | Quem usa |
 | --- | --- | --- |
-| `tokens` | cores, fontes (`italico` opcional), tamanhos, raios, sombras, espaçamentos, safe area, `reforco_texto` (tarja atrás dos blocos de texto sobre fundo claro: `cor`, `opacidade`), `tipografia` opcional (`destaque`: `tarja` ou `italico`, `caixa_destaque`, `contorno_titulo_px`) | blocos (variáveis CSS), legenda, QA |
+| `tokens` | cores, fontes (`italico` opcional), tamanhos, raios, sombras, espaçamentos, safe area, `textura` (`grade-sutil` no Tech/Mono), `icones` opcional (`linha` ou `pixel`), `reforco_texto` (tarja atrás dos blocos de texto sobre fundo claro: `cor`, `opacidade`), `tipografia` opcional (`destaque`: `tarja` ou `italico`, `caixa_destaque`, `contorno_titulo_px`) | blocos (variáveis CSS), legenda, QA |
 | `movimento` | easings, durações, mola, punch-in, `desfoque_entrada_px` opcional, `ritmo` (`intervalo_corte_s`, `densidade_motion`, `max_motion_seguido_s`) | blocos, QA de ritmo, você ao planejar |
-| `camera_e_legenda` | legenda (fonte, tamanho, caixa, cores, contorno, posição, linhas; opcional: `tipo`, os `*_ativa` da legenda mista e `progressiva`, os tokens da caixa) e punch-in | `compor`, QA |
+| `camera_e_legenda` | legenda (fonte, tamanho, caixa, cores, contorno, posição, linhas; opcional: `tipo`, os `*_ativa` da legenda mista e `progressiva`, os tokens da caixa), punch-in e `layout_padrao` opcional | `compor`, QA |
 | `som` | loudness, voz, `musica` (climas, `volume_fala_db`, `volume_pausa_db`, fades), ducking, `sfx` | `mixar` |
 | `cortes` | `silencio_min_ms`, `respiro_ms`, retake, tropeços, pausa dramática | `cortes sugerir` |
 

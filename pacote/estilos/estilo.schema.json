@@ -115,7 +115,8 @@
             "direita": { "type": "integer", "minimum": 0, "maximum": 540 }
           }
         },
-        "textura": { "enum": ["nenhuma", "grao-sutil"] },
+        "textura": { "enum": ["nenhuma", "grao-sutil", "grade-sutil"], "description": "Identificador da textura do fundo das cenas gráficas (sai em --textura). `grade-sutil` (V03, Tech/Mono): grade fina sobre o fundo claro, desenhada pelas cenas de tela cheia e pela tela dividida (V05, V10). Nenhum bloco da v1 lê este valor." },
+        "icones": { "enum": ["linha", "pixel"], "description": "Opcional (V03). Traço dos ícones das interfaces recriadas e cenas gráficas (V08, V10): `linha` (contorno fino) ou `pixel` (grade de pixels). Lido do JSON; nenhum bloco da v1 desenha ícones. Padrão: linha." },
         "tipografia": {
           "type": "object",
           "description": "Opcional. Tratamento dos títulos e do destaque nos blocos de texto. Padrão: o do Dinâmico/Creator (contorno de 6 px, destaque em tarja de acento, caixa alta).",
@@ -289,7 +290,8 @@
           }
         },
         "respeitar_safe_area": { "type": "boolean" },
-        "evitar_rosto": { "type": "boolean" }
+        "evitar_rosto": { "type": "boolean" },
+        "layout_padrao": { "enum": ["tela-cheia", "dividida-grafico-em-cima"], "description": "Opcional (V03). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1) ou `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; quem monta é o V05). Lido do JSON pelo agente e pelo compor do V05. Padrão: tela-cheia." }
       }
     },
 

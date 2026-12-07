@@ -26,6 +26,7 @@ Cada download tem versão e SHA-256 fixados em `instalador/runtime.sh` (pacotes 
 | Chrome headless shell (render e rastreamento) | 158.0.8127.88 | https://storage.googleapis.com/chrome-for-testing-public (Chrome for Testing, Google) | Chromium: BSD 3-Clause e licenças de terceiros (lista completa em `chrome://credits`) |
 | MediaPipe Tasks Vision (JS + WASM) | 1.2.3 | https://registry.npmjs.org (`@mediapipe/tasks-vision`) | Apache 2.0 |
 | Fontes Anton, Inter e Montserrat | as servidas pelo Google Fonts no dia da instalação | https://fonts.googleapis.com e https://fonts.gstatic.com (comando `estilo fontes`) | **SIL Open Font License 1.1** (https://openfontlicense.org). O manifesto do cache registra a página da licença de cada família. |
+| Fontes do estilo Tech/Mono: Space Grotesk, Inter e JetBrains Mono | as servidas pelo Google Fonts no dia do download | https://fonts.googleapis.com e https://fonts.gstatic.com (comando `estilo fontes tech-mono`, uma vez por máquina) | **SIL Open Font License 1.1** (https://openfontlicense.org). Ficam no cache de fontes da `.motor`, como as outras; não vêm no ZIP. |
 
 Os modelos MediaPipe só são baixados se a cópia que vem no ZIP faltar ou não bater o SHA-256.
 

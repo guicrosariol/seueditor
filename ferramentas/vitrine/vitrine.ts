@@ -13,7 +13,7 @@
 //   --saida <pasta>     Padrão: testes/saidas/t14
 //   --rascunho          Render --quality draft (padrão: final, --crf 18)
 //   --sem-render        Só monta as composições (para abrir no preview)
-//   --marcas a,b        Padrão: creator,teste (há também editorial, o estilo do V02)
+//   --marcas a,b        Padrão: creator,teste (há também editorial, do V02, e tech-mono, do V03; até 3 lado a lado)
 //   --reaproveitar      Não renderiza de novo os MP4 que já existem (só refaz folhas e provas)
 //   --legenda           Monta também a legenda palavra-ativa com a fala do clipe-01 (V02)
 //   --sem-provas        Não renderiza a versão sobre fundo liso nem as provas de SFX
@@ -29,7 +29,7 @@ import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
 import { zonaPx } from '../../pacote/scripts/composicao.ts';
-import { variaveisCss } from '../../pacote/scripts/estilo.ts';
+import { luminancia, variaveisCss } from '../../pacote/scripts/estilo.ts';
 import { configDoEstilo, planejarLegenda, type BlocoAtivo, type PalavraLegenda, type PlanoLegenda } from '../../pacote/scripts/legenda.ts';
 import { catalogo, estiloDaMarca, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
@@ -193,7 +193,13 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
 
   const hosts: string[] = [];
   const rotulos: string[] = [];
-  for (const [i, inst] of instancias.entries()) {
+  // Reforço de legibilidade (V03): a vitrine não mede o fundo como o compor. Com texto escuro
+  // (Tech/Mono, texto grafite), o compor ligaria a placa sobre este vídeo (escuro) em todos os
+  // blocos de texto; a vitrine liga direto. Texto claro: fica o `auto` do catálogo, como antes.
+  const { estilo: estiloMarca } = estiloDaMarca(marca);
+  const textoEscuro = luminancia(estiloMarca.tokens.cores.texto) < 0.2;
+  for (const [i, original] of instancias.entries()) {
+    const inst = textoEscuro && original.valores.fundo === 'auto' ? { ...original, valores: { ...original.valores, fundo: 'tarja' } } : original;
     const dir = join(pasta, 'blocos', inst.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'bloco.html'), htmlDoBloco(inst.bloco, inst.id));
@@ -448,13 +454,16 @@ async function principal(): Promise<void> {
   const wav = join(saida, 'marcadores-sfx.wav');
   wavMarcadores(eventos, plano.total, wav);
   const ids = Object.keys(videos);
-  if (ids.length === 2) {
+  if (ids.length >= 2) {
     // AAC no bitrate padrão: com `-b:a 192k`, o ffmpeg 9.1 do motor fica preso a 100% de CPU ao
     // codificar este WAV mono (quase todo em silêncio), sem progresso e sem responder ao SIGTERM.
+    // Duas marcas: 810×1440 cada (como no V02); três (V03): 720×1280 cada.
+    const [w, h] = ids.length === 2 ? [810, 1440] : [720, 1280];
+    const escalas = ids.map((_, k) => `[${k}:v]scale=${w}:${h}[v${k}]`).join(';');
     await ffmpeg([
-      '-i', videos[ids[0]!]!, '-i', videos[ids[1]!]!, '-i', wav,
-      '-filter_complex', '[0:v]scale=810:1440[a];[1:v]scale=810:1440[b];[a][b]hstack=inputs=2[v]',
-      '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
+      ...ids.flatMap((id) => ['-i', videos[id]!]), '-i', wav,
+      '-filter_complex', `${escalas};${ids.map((_, k) => `[v${k}]`).join('')}hstack=inputs=${ids.length}[v]`,
+      '-map', '[v]', '-map', `${ids.length}:a`, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
       '-movflags', '+faststart', '-shortest', join(saida, 'vitrine.mp4'),
     ]);
     console.log(`Vitrine lado a lado: ${relative(RAIZ, join(saida, 'vitrine.mp4'))}`);
@@ -477,7 +486,7 @@ async function principal(): Promise<void> {
       linhas.push(arq);
     }
     const destino = join(pastaFolhas, `${inst.id}.png`);
-    if (linhas.length === 2) await ffmpeg(['-i', linhas[0]!, '-i', linhas[1]!, '-filter_complex', 'vstack=inputs=2', destino]);
+    if (linhas.length >= 2) await ffmpeg([...linhas.flatMap((l) => ['-i', l]), '-filter_complex', `vstack=inputs=${linhas.length}`, destino]);
     else await ffmpeg(['-i', linhas[0]!, destino]);
     for (const l of linhas) rmSync(l);
   }
@@ -503,7 +512,7 @@ async function principal(): Promise<void> {
         medidas[id] = { ataqueNoQuadro: ataque, mudancaNoQuadro: noPico, mudancaNoQuadroAnterior: antes, quadroMaiorMudanca: max.q, maiorMudanca: max.d, janela: dif };
       }
       const destino = join(pastaProvas, `${inst.id}-sfx${x.j}.png`);
-      if (partes.length === 2) await ffmpeg(['-i', partes[0]!, '-i', partes[1]!, '-filter_complex', 'vstack=inputs=2', destino]);
+      if (partes.length >= 2) await ffmpeg([...partes.flatMap((l) => ['-i', l]), '-filter_complex', `vstack=inputs=${partes.length}`, destino]);
       else await ffmpeg(['-i', partes[0]!, destino]);
       for (const p of partes) rmSync(p);
       const ok = Object.values(medidas).every((m) => (m as { ataqueNoQuadro: boolean }).ataqueNoQuadro);
@@ -554,7 +563,7 @@ section { border-top: 1px solid #333; padding: 12px 0; }
 code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
 </style></head><body>
 <h1>Vitrine dos blocos (T14: blocos 2 a 10 · T15: blocos 11 a 13, com rastreamento)</h1>
-<p>${marcas.map((m, i) => `${['Esquerda', 'Direita'][i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica). Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<p>${marcas.map((m, i) => `${(marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto. Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
 <video src="vitrine.mp4" controls playsinline></video>
 <p>Vídeos separados em 1080×1920: ${marcas.map((m) => `<a href="vitrine-${m.id}.mp4">${html(m.nome)}</a>`).join(' · ')}. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
 ${linhas}
