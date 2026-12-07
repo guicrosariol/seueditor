@@ -1,0 +1,118 @@
+<!--
+  V07: clones da pessoa (usa_rastreamento "mascara"). Escrito do zero segundo motion/CONTRATO.md
+  (2.6, 2.13, V07). Cópias da pessoa recortada saem de trás dela para os lados, cada uma um pouco
+  menor e mais escura, e repetem o que ela faz com um atraso (a cópia k mostra a pessoa k × atraso
+  antes, como um eco). O compositor monta as cópias (<video data-seueditor-clone>, o mesmo recorte
+  com outro data-media-start) logo acima do bloco e o recorte principal acima delas: a pessoa
+  continua na frente. Com `cenario: liso` ou `degrade`, o bloco cobre o vídeo com o fundo do estilo
+  e as cópias ficam sobre ele.
+  Os lados: a 1ª cópia vai para o lado com mais espaço em volta da cabeça, a 2ª para o outro, a 3ª
+  mais longe no primeiro lado. Deslocamento de 34% da largura por passo.
+  Versão sem recorte: sem recorte montado → o efeito se desliga (nada de cópia) e registra um aviso.
+  Pico (catálogo): t = 0 (as cópias saem de trás, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+      display: none;
+      background: var(--cor-fundo, #0A0A0F);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="clones-pessoa"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"copias","type":"number","label":"Cópias","default":2,"min":1,"max":3},
+      {"id":"atraso_s","type":"number","label":"Atraso entre cópias (s)","default":0.2,"min":0,"max":0.6},
+      {"id":"cenario","type":"enum","label":"Cenário","default":"video","options":[{"value":"video","label":"O próprio vídeo"},{"value":"liso","label":"Fundo liso do estilo"},{"value":"degrade","label":"Degradê do estilo"}]}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'clones-pessoa';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var PASSO = 0.34 * W;
+
+      var fundo = document.getElementById(ID + '-fundo');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var info = SE.efeito(ID);
+      var recortes = SE.pessoa(ID);
+      var copias = SE.clones(ID);
+      if (!recortes.length || !copias.length || (info && info.recorte && !info.recorte.ok)) {
+        var motivo = info && info.recorte && !info.recorte.ok
+          ? { codigo: info.recorte.codigo, mensagem: info.recorte.mensagem }
+          : { codigo: 'mascara-ausente', mensagem: 'O recorte da pessoa e as cópias (data-seueditor-clone="' + ID + '") não foram montados.' };
+        recortes.concat(copias).forEach(function (el) { el.style.opacity = '0'; });
+        raiz.setAttribute('data-seueditor-fallback', motivo.codigo);
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: motivo.codigo, mensagem: motivo.mensagem + ' Os clones foram desligados neste trecho.', fallback: 'desligado', medidas: (info && info.recorte) || null });
+        return;
+      }
+
+      // Centro da cabeça no trecho (mediana): decide para que lado a 1ª cópia vai.
+      var xs = [];
+      for (var t = 0; t <= dur + 1e-9; t += 0.1) {
+        var r = SE.rostoEm(inicio + t);
+        if (r && r.olhos && r.olhos.centro) xs.push(r.olhos.centro.x * W);
+      }
+      xs.sort(function (a, b) { return a - b; });
+      var cx = xs.length ? xs[xs.length >> 1] : W / 2;
+      var lado = cx <= W / 2 ? 1 : -1;
+
+      if (v.cenario === 'liso' || v.cenario === 'degrade') {
+        fundo.style.display = 'block';
+        if (v.cenario === 'degrade') {
+          var base = SE.token('--cor-fundo', '#0A0A0F');
+          var claro = SE.token('--cor-superficie', '#1A1A24');
+          fundo.style.background = 'radial-gradient(ellipse 900px 1100px at ' + cx + 'px 700px, ' + claro + ' 0%, ' + base + ' 75%)';
+        }
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var stagger = SE.segundos('--stagger', 0.06);
+      // t = 0: as cópias saem de trás da pessoa (pico: whoosh-curto), uma depois da outra.
+      tl.set(fundo, { opacity: 1 }, 0);
+      copias.forEach(function (el, i) {
+        var k = i + 1;
+        var passo = k === 1 ? lado : k === 2 ? -lado : 2 * lado;
+        var escala = 1 - 0.06 * Math.ceil(k / 2) * (k === 3 ? 2 : 1);
+        el.style.filter = 'brightness(' + (0.82 - 0.08 * (k - 1)) + ')';
+        tl.set(el, { transformOrigin: '50% 100%', opacity: 1 }, 0);
+        tl.fromTo(el, { x: 0, scale: 1 }, { x: passo * PASSO, scale: escala, duration: entrada * 1.6, ease: eEnfase, immediateRender: true }, Math.round(((k - 1) * stagger) / Q) * Q);
+      });
+    })();
+  </script>
+</template>

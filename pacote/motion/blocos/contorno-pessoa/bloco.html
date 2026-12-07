@@ -1,0 +1,190 @@
+<!--
+  V07: contorno da pessoa (usa_rastreamento "mascara"). Escrito do zero segundo motion/CONTRATO.md
+  (2.6, 2.13, V07). Um traço que segue a borda da pessoa, 16 px para fora dela: tracejado (as
+  "formigas" andam devagar pela borda) ou de luz (traço claro com brilho que se desenha da ponta
+  esquerda, sobe pela cabeça e desce pelo outro lado).
+  O caminho vem pronto do compositor (#seueditor-efeitos, scripts/efeitos-mascara.ts): a borda
+  externa da máscara em cada quadro, como uma curva aberta (sem a borda do quadro e sem a faixa
+  da legenda), suavizada ao longo da curva e no tempo (gaussiana de 0,1 s, sem atraso). O bloco
+  só troca o `d` do caminho a cada quadro. O traço fica ATRÁS do recorte da pessoa (montado logo
+  acima): onde a curva entra um pouco na pessoa (pescoço, entre o braço e o corpo), a pessoa cobre
+  e a borda continua limpa no cabelo e nas mãos.
+  Versão sem recorte: sem contorno (recorte ruim no trecho) → uma elipse em volta da cabeça, pela
+  zona do rosto suavizada (rastreamento bom) → senão, desligado. Registra um aviso.
+  Pico (catálogo): t = 0 (o traço aparece, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .tela {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+      opacity: 0;
+    }
+    #__BLOCO__ .traco {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .sombra {
+      fill: none;
+      stroke: var(--cor-contorno, #000000);
+      stroke-opacity: 0.35;
+      stroke-width: 13;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .brilho {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-width: 26;
+      stroke-opacity: 0.55;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="contorno-pessoa"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"traco","type":"enum","label":"Traço","default":"tracejado","options":[{"value":"tracejado","label":"Tracejado"},{"value":"luz","label":"Luz"}]},
+      {"id":"cor","type":"enum","label":"Cor","default":"acento","options":[{"value":"acento","label":"Acento"},{"value":"texto","label":"Cor do texto"}]}
+    ]'
+  >
+    <svg id="__BLOCO__-tela" class="tela" viewBox="0 0 1080 1920" aria-hidden="true">
+      <defs>
+        <filter id="__BLOCO__-desfoque" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="12"></feGaussianBlur>
+        </filter>
+      </defs>
+      <path id="__BLOCO__-brilho" class="brilho" d="M0 0" filter="url(#__BLOCO__-desfoque)" pathLength="100"></path>
+      <path id="__BLOCO__-sombra" class="sombra" d="M0 0" pathLength="100"></path>
+      <path id="__BLOCO__-traco" class="traco" d="M0 0" pathLength="100"></path>
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'contorno-pessoa';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var AFASTAMENTO = 16;
+      var n = Math.max(1, Math.round(dur / Q));
+
+      var tela = document.getElementById(ID + '-tela');
+      var traco = document.getElementById(ID + '-traco');
+      var sombra = document.getElementById(ID + '-sombra');
+      var brilho = document.getElementById(ID + '-brilho');
+      var cor = v.cor === 'texto' ? SE.token('--cor-texto', '#FFFFFF') : SE.token('--cor-acento', '#FFE14D');
+      traco.style.stroke = cor;
+      brilho.style.stroke = cor;
+      var luz = v.traco === 'luz';
+      if (!luz) brilho.style.display = 'none';
+      else {
+        // Traço de luz: núcleo claro (mistura com branco) sobre o brilho desfocado na cor.
+        traco.style.stroke = 'color-mix(in srgb, ' + cor + ' 45%, ' + SE.token('--cor-texto', '#FFFFFF') + ')';
+        traco.style.strokeWidth = '5';
+        sombra.style.display = 'none';
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      // Caminhos por quadro: o contorno do compositor; senão, a elipse da cabeça; senão, nada.
+      var info = SE.efeito(ID);
+      var recortes = SE.pessoa(ID);
+      var caminhos = null;
+      var fallback = null;
+      var motivo = null;
+      if (info && info.contorno && info.contorno.quadros && info.contorno.quadros.length && recortes.length) {
+        caminhos = [];
+        for (var q = 0; q < n; q++) {
+          var c = info.contorno.quadros[Math.min(q, info.contorno.quadros.length - 1)];
+          var d = 'M' + c[0] + ' ' + c[1];
+          for (var k = 2; k < c.length; k += 2) d += 'L' + c[k] + ' ' + c[k + 1];
+          caminhos.push(d);
+        }
+      } else {
+        motivo = info && info.recorte && !info.recorte.ok
+          ? { codigo: info.recorte.codigo, mensagem: info.recorte.mensagem }
+          : { codigo: 'mascara-ausente', mensagem: 'O contorno da pessoa não foi preparado pelo compositor.' };
+        recortes.forEach(function (el) { el.style.opacity = '0'; });
+        var aval = SE.avaliarRastreamento(inicio, dur, 'rosto');
+        if (aval.ok) {
+          fallback = 'elipse-cabeca';
+          var cab = SE.trajetoria(inicio, dur, function (r) {
+            var z = (r.zonas && r.zonas.rosto) || r.caixa;
+            return z ? { x: (z.x + z.w / 2) * W, y: (z.y + z.h / 2) * H, rx: (z.w / 2) * W + AFASTAMENTO, ry: (z.h / 2) * H + AFASTAMENTO } : null;
+          }, 0.2);
+          caminhos = cab.slice(0, n).map(function (e) {
+            // Arco aberto: do lado esquerdo, por cima da cabeça, até o lado direito (200° → −20°).
+            var d = '';
+            for (var i = 0; i <= 48; i++) {
+              var a = ((200 - (220 * i) / 48) * Math.PI) / 180;
+              d += (i ? 'L' : 'M') + Math.round(e.x + e.rx * Math.cos(a)) + ' ' + Math.round(e.y - e.ry * Math.sin(a));
+            }
+            return d;
+          });
+        } else {
+          fallback = 'desligado';
+          tela.style.display = 'none';
+        }
+        raiz.setAttribute('data-seueditor-fallback', motivo.codigo);
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: motivo.codigo, mensagem: motivo.mensagem + (fallback === 'desligado' ? ' O contorno foi desligado (sem recorte e sem rastreamento do rosto).' : ' O contorno caiu na versão sem recorte (elipse em volta da cabeça).'), fallback: fallback, medidas: (info && info.recorte) || null });
+        if (fallback === 'desligado') return;
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada * 2 + Q, fimSaida - saida - Q);
+      var paths = [traco, sombra, brilho];
+      // Quadro a quadro: o caminho daquele quadro.
+      for (var f = 0; f < n; f++) tl.set(paths, { attr: { d: caminhos[f] } }, f * Q);
+      // t = 0: o traço aparece (pico: tick-sutil).
+      tl.set(tela, { opacity: 1 }, 0);
+      if (luz) {
+        // Luz: o traço se desenha da ponta esquerda até a direita em 2 × a entrada.
+        tl.fromTo(paths, { strokeDasharray: '100 100', strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: entrada * 2, ease: eEntrada, immediateRender: false }, 0);
+      } else {
+        // Tracejado: as formigas andam devagar pela borda o trecho inteiro.
+        tl.set([traco, sombra], { strokeDasharray: '1.1 0.9' }, 0);
+        tl.fromTo([traco, sombra], { strokeDashoffset: 0 }, { strokeDashoffset: -2 * Math.max(1, Math.round(dur)), duration: Math.max(Q, dur - Q), ease: 'none', immediateRender: false }, 0);
+        tl.fromTo(tela, { opacity: 0 }, { opacity: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      }
+      tl.fromTo(tela, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      // Para medir o tremor e as folhas: os caminhos por quadro.
+      window.__seueditorTrajetorias = window.__seueditorTrajetorias || {};
+      window.__seueditorTrajetorias[ID] = function () { return { bloco: BLOCO, fallback: fallback, caminhos: caminhos }; };
+    })();
+  </script>
+</template>

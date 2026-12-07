@@ -2924,6 +2924,387 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero; o eco lembra a ideia de `echo-trail` do registry do HyperFrames 0.10.15 (só pela descrição; nenhum código dele)."
       }
+    },
+    {
+      "id": "fundo-trocado",
+      "nome": "Fundo trocado (recorte ou silhueta)",
+      "funcao": "broll_grafico",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.8,
+        6.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "A pessoa continua falando, recortada, sobre um fundo novo que cobre o quadro: liso, degradê, raios, retícula, grade ou arcos, nas cores do estilo (fundo, acento ou acento 2). Com pessoa: silhueta, ela vira uma silhueta chapada na cor que mais contrasta com o fundo. O fundo troca seco no corte e o padrão se move devagar (raios giram, retícula e grade derivam, arcos respiram). A borda do recorte é refinada (sem o halo da parede no cabelo). Cards, textos e legenda continuam por cima. Versão sem recorte (máscara ruim no trecho, fonte ampliada, rastreamento fraco): o mesmo fundo com um vão de cantos arredondados em volta da cabeça, por onde aparece o vídeo original, com aviso.",
+      "quando_usar": "Quando a fala muda de registro ou de cena: \"e se eu fosse médico?\", uma virada, uma lista de situações (um fundo por frase), um momento de humor. Silhueta para o mistério ou a revelação (\"quem é essa pessoa?\"). Não use como enfeite de fundo: cada troca precisa de uma frase que a justifique.",
+      "parametros": {
+        "cenario": {
+          "tipo": "enum",
+          "rotulo": "Cenário",
+          "descricao": "O padrão do fundo novo. liso: só a cor. degrade: luz suave atrás da cabeça. raios: raios girando a partir da cabeça (pop). reticula: pontos de impressão subindo da base. grade: grade fina (técnico). arcos: anéis em volta da cabeça.",
+          "obrigatorio": false,
+          "opcoes": [
+            "liso",
+            "degrade",
+            "raios",
+            "reticula",
+            "grade",
+            "arcos"
+          ],
+          "padrao": "degrade",
+          "exemplo": "raios"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor do fundo",
+          "descricao": "Cor base do fundo: o fundo do estilo, o acento ou o acento 2. O traço do padrão e a silhueta usam a cor do estilo que mais contrasta com ela.",
+          "obrigatorio": false,
+          "opcoes": [
+            "fundo",
+            "acento",
+            "acento_2"
+          ],
+          "padrao": "fundo",
+          "exemplo": "fundo"
+        },
+        "pessoa": {
+          "tipo": "enum",
+          "rotulo": "Pessoa",
+          "descricao": "recorte: a pessoa nas cores dela (o look do trecho vale para ela). silhueta: a pessoa chapada numa cor só.",
+          "obrigatorio": false,
+          "opcoes": [
+            "recorte",
+            "silhueta"
+          ],
+          "padrao": "recorte",
+          "exemplo": "recorte"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": "mascara",
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-acento",
+        "--cor-acento-2",
+        "--cor-sobre-acento",
+        "--raio-grande",
+        "--sombra-card",
+        "--safe-topo",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--duracao-entrada",
+        "--easing-entrada"
+      ],
+      "caminho": "blocos/fundo-trocado",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
+    },
+    {
+      "id": "contorno-pessoa",
+      "nome": "Contorno da pessoa",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        6.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Um traço que segue a borda da pessoa quadro a quadro, 16 px para fora dela: tracejado (as formigas andam devagar) ou de luz (traço claro com brilho que se desenha de uma ponta à outra, por cima da cabeça). O caminho é a borda da máscara, suavizada ao longo da curva e no tempo (0,1 s, sem atraso), sem a borda do quadro e sem a faixa da legenda; fica atrás do recorte, então a pessoa cobre o que entra nela e a borda continua limpa. Versão sem recorte: uma elipse em volta da cabeça (com rastreamento do rosto) ou desligado, com aviso.",
+      "quando_usar": "Quando a fala aponta para a própria pessoa ou para o corpo: \"olha para mim\", \"eu sou a prova\", \"isso aqui sou eu\", um antes/depois do próprio criador. Uma vez por vídeo, no máximo duas.",
+      "parametros": {
+        "traco": {
+          "tipo": "enum",
+          "rotulo": "Traço",
+          "descricao": "tracejado (técnico, Tech/Mono e Editorial) ou luz (neon, Pop/Cor e Dinâmico).",
+          "obrigatorio": false,
+          "opcoes": [
+            "tracejado",
+            "luz"
+          ],
+          "padrao": "tracejado",
+          "exemplo": "tracejado"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "Cor de acento ou cor do texto do estilo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "acento",
+            "texto"
+          ],
+          "padrao": "acento",
+          "exemplo": "acento"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "tick-sutil",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": "mascara",
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-texto",
+        "--cor-contorno",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/contorno-pessoa",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
+    },
+    {
+      "id": "texto-contorno",
+      "nome": "Texto no contorno",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.5,
+        6.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "A frase contorna a cabeça por um caminho tirado da borda da pessoa, 30 px para fora dela, com um fio tracejado fino embaixo. O caminho é a borda da máscara suavizada ao longo da curva e no tempo, cortada antes do pescoço e dos ombros (onde a curva fecha e as letras se encostariam). A frase se repete com um separador só em repetições inteiras que cabem no caminho, centrada nele; o texto fica atrás do recorte. A legenda some enquanto a frase repete a fala. Versão sem recorte: a frase corre num arco em volta da cabeça (com rastreamento do rosto) ou desliga, com aviso.",
+      "quando_usar": "Quando a frase fala da pessoa ou do que acontece com ela (\"a IA editou tudo\", \"tudo isso em volta de mim\", \"a ideia gira em torno de você\"). A frase é a da fala, curta (até 48 caracteres). Uma vez por vídeo.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "A frase que corre pelo contorno (sai em caixa alta, repetida com um separador).",
+          "obrigatorio": true,
+          "max_chars": 48,
+          "exemplo": "A IA EDITOU TUDO"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor da frase",
+          "descricao": "Cor do texto ou de acento do estilo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "acento"
+          ],
+          "padrao": "texto",
+          "exemplo": "texto"
+        },
+        "linha": {
+          "tipo": "boolean",
+          "rotulo": "Fio tracejado",
+          "descricao": "Desenha o fio tracejado embaixo da frase.",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": "mascara",
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--cor-acento",
+        "--cor-contorno",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/texto-contorno",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
+    },
+    {
+      "id": "clones-pessoa",
+      "nome": "Clones da pessoa",
+      "funcao": "broll_grafico",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        5.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Cópias da pessoa recortada (1 a 3) saem de trás dela para os lados, um pouco menores e mais escuras, e repetem o que ela faz com um atraso (eco de 0 a 0,6 s por cópia). A pessoa continua na frente. Cenário: o próprio vídeo, o fundo liso do estilo ou um degradê. Versão sem recorte: desligado, com aviso.",
+      "quando_usar": "Quando a fala fala de multiplicar ou de várias versões: \"eu faço o trabalho de três pessoas\", \"imagina ter um time de você\", \"todo mundo faz igual\". Uma vez por vídeo.",
+      "parametros": {
+        "copias": {
+          "tipo": "number",
+          "rotulo": "Cópias",
+          "descricao": "Quantas cópias (1 a 3).",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 3,
+          "padrao": 2,
+          "exemplo": 2
+        },
+        "atraso_s": {
+          "tipo": "number",
+          "rotulo": "Atraso entre cópias (s)",
+          "descricao": "Quanto cada cópia anda atrás da anterior (0 = só deslocadas no espaço).",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 0.6,
+          "padrao": 0.2,
+          "exemplo": 0.2
+        },
+        "cenario": {
+          "tipo": "enum",
+          "rotulo": "Cenário",
+          "descricao": "O que fica atrás das cópias: o próprio vídeo, o fundo liso do estilo ou um degradê.",
+          "obrigatorio": false,
+          "opcoes": [
+            "video",
+            "liso",
+            "degrade"
+          ],
+          "padrao": "video",
+          "exemplo": "degrade"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": "mascara",
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--cor-superficie",
+        "--duracao-entrada",
+        "--easing-enfase",
+        "--stagger"
+      ],
+      "caminho": "blocos/clones-pessoa",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
+    },
+    {
+      "id": "hud-rastreamento",
+      "nome": "HUD de rastreamento",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.8,
+        5.0
+      ],
+      "zona_padrao": "ancorado-rosto",
+      "descricao": "Mira de visão de máquina presa ao rosto: quatro cantos em volta da cabeça, um alvo no centro dos olhos e uma etiqueta ao lado com os dados reais do rastreamento (rótulo e confiança do detector, coordenadas do centro dos olhos e, no modo completo, a rotação da cabeça), atualizados a 10 Hz. Segue a cabeça com suavização de 0,12 s, sem atraso, dentro da safe zone. A mira fecha sobre o rosto em t = 0. Fallback: com rastreamento fraco, desliga e avisa.",
+      "quando_usar": "Quando a fala fala de máquina olhando, de IA, de análise ou de ser observado: \"a IA faz\", \"o algoritmo te vê\", \"analisei meu rosto\". Uma vez por vídeo; combina com Tech/Mono.",
+      "parametros": {
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Palavra antes da confiança (FACE, ROSTO, ALVO).",
+          "obrigatorio": false,
+          "max_chars": 10,
+          "padrao": "FACE",
+          "exemplo": "ROSTO"
+        },
+        "detalhe": {
+          "tipo": "enum",
+          "rotulo": "Detalhe",
+          "descricao": "completo: confiança, coordenadas e rotação. simples: confiança e coordenadas.",
+          "obrigatorio": false,
+          "opcoes": [
+            "completo",
+            "simples"
+          ],
+          "padrao": "completo",
+          "exemplo": "completo"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "tick-sutil",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": "rosto",
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-texto",
+        "--cor-superficie",
+        "--cor-contorno",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--raio-pequeno",
+        "--espaco-md",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/hud-rastreamento",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
     }
   ]
 }

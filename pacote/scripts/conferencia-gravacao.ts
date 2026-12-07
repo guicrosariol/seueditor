@@ -385,16 +385,22 @@ export function avaliarGravacao(m: MedidasGravacao, L: LimiaresGravacao = LIMIAR
   }
   if (m.enquadramento.amostras && m.enquadramento.fracaoComRosto < L.fracaoMinimaComRosto) p.push('rosto-fora-do-quadro');
   if (m.enquadramento.fracaoCortado >= L.fracaoRostoCortado) p.push('rosto-cortado');
-  if (
-    m.mascara &&
-    (m.mascara.fracaoQuadrosComIlha >= L.fracaoQuadrosComIlha ||
-      m.mascara.fracaoQuadrosComExcesso >= L.fracaoQuadrosComExcesso ||
-      m.mascara.tremorMediano >= L.tremorMediano ||
-      m.mascara.incertezaMediana >= L.incertezaMediana)
-  ) {
-    p.push('fundo-confunde-mascara');
-  }
+  if (m.mascara && mascaraConfunde(m.mascara, L)) p.push('fundo-confunde-mascara');
   return p;
+}
+
+/**
+ * A máscara resumida passa de algum limiar do `fundo-confunde-mascara` (ilhas, excesso ao lado
+ * da cabeça, tremor ou borda incerta). Usado no clipe inteiro (V14) e no trecho de um efeito
+ * com recorte (V07, `efeitos-mascara.ts`).
+ */
+export function mascaraConfunde(m: ResumoMascara, L: LimiaresGravacao = LIMIARES_GRAVACAO): boolean {
+  return (
+    m.fracaoQuadrosComIlha >= L.fracaoQuadrosComIlha ||
+    m.fracaoQuadrosComExcesso >= L.fracaoQuadrosComExcesso ||
+    m.tremorMediano >= L.tremorMediano ||
+    m.incertezaMediana >= L.incertezaMediana
+  );
 }
 
 /**

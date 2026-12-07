@@ -152,7 +152,17 @@ export type SegmentoRecorte = { video: string; mascara: string; midia: number; q
  * quadro N do WebM é o quadro N da sequência. A máscara é lida em faixa
  * cheia (contrato 2.6). CRF 12: a borda do alfa sai limpa.
  */
-export async function gerarRecortePessoa(segmentos: readonly SegmentoRecorte[], destino: string, opcoes: { timeoutMs?: number } = {}): Promise<void> {
+/**
+ * Refino da borda para os efeitos com fundo novo (V07): a matte do T09 tem uma rampa suave
+ * (gblur 1,5) que, sobre um fundo diferente do original, deixa um halo da parede em volta do
+ * cabelo. O refino "aperta" a rampa (alfa abaixo de 70/255 vira 0, acima de 220/255 vira 1,
+ * linear no meio): a borda recua ~1 px e o halo some, sem serrilhar (a rampa continua).
+ * Medido nas folhas de perto do V07 (`ferramentas/borda-recorte.ts`).
+ */
+export const REFINO_BORDA = { de: 70, ate: 220 } as const;
+export const filtroRefinoBorda = (r: { de: number; ate: number } = REFINO_BORDA) => `lut=y='clip((val-${r.de})*255/${r.ate - r.de},0,255)'`;
+
+export async function gerarRecortePessoa(segmentos: readonly SegmentoRecorte[], destino: string, opcoes: { timeoutMs?: number; /** Refina a borda (V07, fundo trocado). */ refinar?: boolean } = {}): Promise<void> {
   if (!segmentos.length) throw new ErroSeuEditor('recorte-vazio', 'Recorte da pessoa sem segmentos.');
   const entradas: string[] = [];
   const filtros: string[] = [];
@@ -161,7 +171,7 @@ export async function gerarRecortePessoa(segmentos: readonly SegmentoRecorte[], 
     entradas.push('-ss', s.midia.toFixed(4), '-t', dur.toFixed(4), '-i', s.video);
     entradas.push('-ss', s.midia.toFixed(4), '-t', dur.toFixed(4), '-i', s.mascara);
     filtros.push(`[${2 * i}:v]trim=end_frame=${s.quadros},setpts=PTS-STARTPTS,format=yuv420p[v${i}]`);
-    filtros.push(`[${2 * i + 1}:v]trim=end_frame=${s.quadros},setpts=PTS-STARTPTS,scale=in_range=full:out_range=full,format=gray[m${i}]`);
+    filtros.push(`[${2 * i + 1}:v]trim=end_frame=${s.quadros},setpts=PTS-STARTPTS,scale=in_range=full:out_range=full,format=gray${opcoes.refinar ? ',' + filtroRefinoBorda() : ''}[m${i}]`);
   });
   const n = segmentos.length;
   const vs = segmentos.map((_, i) => `[v${i}]`).join('');

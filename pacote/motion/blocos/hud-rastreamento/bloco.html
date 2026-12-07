@@ -1,0 +1,241 @@
+<!--
+  V07: HUD de rastreamento (usa_rastreamento "rosto"). Escrito do zero segundo motion/CONTRATO.md
+  (2.5, 2.13, V07). Uma mira de "visão de máquina" presa ao rosto: quatro cantos em volta da cabeça
+  (zona do rosto, com cabelo), um alvo no centro dos olhos e uma etiqueta ao lado com os dados REAIS
+  do rastreamento: o rótulo e a confiança do detector ("FACE 0.972"), as coordenadas do centro dos
+  olhos (normalizadas, na tela) e, no modo completo, a rotação da cabeça (yaw e pitch).
+  Os números mudam a 10 Hz (uma leitura por amostra do rosto.json; nas amostras interpoladas a
+  confiança aparece como "--"). A mira e a etiqueta seguem a cabeça quadro a quadro com a mesma
+  suavização do callout (gaussiana de 0,12 s, sem atraso), presas à safe zone.
+  Fallback seguro (CONTRATO 2.13): rastreamento fraco → o HUD se desliga e registra um aviso.
+  Pico (catálogo): t = 0 (a mira fecha sobre o rosto, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .conteudo {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .mira {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+    }
+    #__BLOCO__ .cantos {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-width: 6;
+      stroke-linecap: square;
+    }
+    #__BLOCO__ .cantos-sombra {
+      fill: none;
+      stroke: var(--cor-contorno, #000000);
+      stroke-opacity: 0.4;
+      stroke-width: 11;
+      stroke-linecap: square;
+    }
+    #__BLOCO__ .alvo {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-width: 3;
+    }
+    #__BLOCO__ .etiqueta {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #__BLOCO__ .placa {
+      position: relative;
+      box-sizing: border-box;
+      padding: 10px 18px 10px 16px;
+      border-left: 5px solid var(--cor-acento, #FFE14D);
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 88%, transparent);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 30px;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .leitura {
+      position: absolute;
+      left: 16px;
+      top: 10px;
+      opacity: 0;
+    }
+    #__BLOCO__ .leitura .l1 {
+      color: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .molde {
+      visibility: hidden;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="hud-rastreamento"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":0.8,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"ancorado-rosto","options":[{"value":"ancorado-rosto","label":"Ancorado ao rosto"}]},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"FACE","maxLength":10},
+      {"id":"detalhe","type":"enum","label":"Detalhe","default":"completo","options":[{"value":"completo","label":"Confiança, coordenadas e rotação"},{"value":"simples","label":"Confiança e coordenadas"}]}
+    ]'
+  >
+    <div id="__BLOCO__-conteudo" class="conteudo">
+      <svg id="__BLOCO__-mira" class="mira" viewBox="0 0 1080 1920" aria-hidden="true">
+        <path id="__BLOCO__-sombra" class="cantos-sombra" d="M0 0"></path>
+        <path id="__BLOCO__-cantos" class="cantos" d="M0 0"></path>
+        <path id="__BLOCO__-alvo" class="alvo" d="M0 0"></path>
+      </svg>
+      <div id="__BLOCO__-etiqueta" class="etiqueta">
+        <div id="__BLOCO__-placa" class="placa" data-qa-caixa="texto" data-qa-card>
+          <div id="__BLOCO__-molde" class="molde"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'hud-rastreamento';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var SIGMA = 0.12;
+      var n = Math.max(1, Math.round(dur / Q));
+
+      var conteudo = document.getElementById(ID + '-conteudo');
+      var cantos = document.getElementById(ID + '-cantos');
+      var sombra = document.getElementById(ID + '-sombra');
+      var alvo = document.getElementById(ID + '-alvo');
+      var etiqueta = document.getElementById(ID + '-etiqueta');
+      var placa = document.getElementById(ID + '-placa');
+      var molde = document.getElementById(ID + '-molde');
+
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var aval = SE.avaliarRastreamento(inicio, dur, 'rosto');
+      if (!aval.ok) {
+        conteudo.style.display = 'none';
+        raiz.setAttribute('data-seueditor-fallback', aval.codigo);
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: aval.codigo, mensagem: aval.mensagem + ' O HUD de rastreamento foi desligado neste trecho.', fallback: 'desligado', medidas: aval.medidas });
+        return;
+      }
+
+      var safe = { x0: SE.numero('--safe-esquerda', 64), y0: SE.numero('--safe-topo', 240), x1: W - SE.numero('--safe-direita', 150), y1: H - SE.numero('--safe-base', 440) };
+      var folga = SE.numero('--espaco-md', 32);
+
+      // Cabeça e olhos por quadro (px), suavizados sem atraso.
+      var cab = SE.trajetoria(inicio, dur, function (r) {
+        var z = (r.zonas && r.zonas.rosto) || r.caixa;
+        if (!z) return null;
+        var o = (r.olhos && r.olhos.centro) || { x: z.x + z.w / 2, y: z.y + z.h / 2 };
+        return { x: z.x * W, y: z.y * H, w: z.w * W, h: z.h * H, ox: o.x * W, oy: o.y * H };
+      }, SIGMA);
+
+      // Leituras a 10 Hz: as amostras do rosto da edição dentro do trecho (dados reais).
+      var rotulo = String(v.rotulo || 'FACE').trim().toUpperCase();
+      var dados = ((SE.rosto && SE.rosto()) || {}).amostras || [];
+      var f3 = function (x) { return (Math.round(x * 1000) / 1000).toFixed(3); };
+      var graus = function (x) { return (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)) + '°'; };
+      var leituras = [];
+      for (var q = 0; q < n; q += 3) {
+        var t = inicio + q * Q;
+        var r = SE.rostoEm(t);
+        // A confiança é a da amostra real mais próxima (a interpolação não inventa confiança).
+        var bruta = null;
+        dados.forEach(function (a) { if (!bruta || Math.abs(a.t - t) < Math.abs(bruta.t - t)) bruta = a; });
+        var conf = bruta && bruta.detectado && !bruta.interpolado && bruta.confianca != null ? f3(bruta.confianca) : '--';
+        var o = r && r.olhos && r.olhos.centro;
+        var linhas = [rotulo + ' ' + conf, o ? 'X ' + f3(o.x) + '  Y ' + f3(o.y) : 'X --  Y --'];
+        if (v.detalhe !== 'simples') linhas.push(r && r.rotacao ? 'YAW ' + graus(r.rotacao.yaw) + '  PITCH ' + graus(r.rotacao.pitch) : 'YAW --  PITCH --');
+        leituras.push({ q: q, linhas: linhas });
+      }
+      // O molde (invisível) reserva o tamanho da placa com a leitura mais larga; cada leitura é uma
+      // camada que acende no seu quadro (troca seca, sem mexer em texto durante o render).
+      var maisLarga = leituras.reduce(function (a, b) { return b.linhas.join('').length > a.linhas.join('').length ? b : a; });
+      molde.innerHTML = maisLarga.linhas.map(function (l) { return '<div>' + l.replace(/[0-9]/g, '0') + '</div>'; }).join('');
+      var camadas = leituras.map(function (x, i) {
+        var d = document.createElement('div');
+        d.className = 'leitura';
+        d.id = ID + '-leitura-' + i;
+        d.innerHTML = x.linhas.map(function (l, k) { return '<div class="l' + (k + 1) + '">' + l + '</div>'; }).join('');
+        placa.appendChild(d);
+        return d;
+      });
+
+      function montar() {
+        tl.clear();
+        var lw = placa.offsetWidth;
+        var lh = placa.offsetHeight;
+        // Lado da etiqueta: à esquerda da cabeça se couber no trecho todo; senão, à direita.
+        var cabeEsq = cab.every(function (b) { return b.x - folga - lw >= safe.x0; });
+        var entrada = SE.segundos('--duracao-entrada', 0.26);
+        var saida = SE.segundos('--duracao-saida', 0.16);
+        var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+        var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+        var fimSaida = dur - Q;
+        var inicioSaida = Math.max(entrada + Q, fimSaida - saida - Q);
+        for (var q = 0; q < n; q++) {
+          var t = q * Q;
+          var b = cab[Math.min(q, cab.length - 1)];
+          // Entrada: a mira fecha de 1,35× até a cabeça.
+          var e = t < entrada ? (typeof eEntrada === 'function' ? eEntrada(t / entrada) : t / entrada) : 1;
+          var s = 1 + 0.35 * (1 - e);
+          var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          var w = b.w * s, h = b.h * s, x0 = cx - w / 2, y0 = cy - h / 2, x1 = x0 + w, y1 = y0 + h;
+          var c = 0.22 * Math.min(b.w, b.h);
+          var d = 'M' + x0 + ' ' + (y0 + c) + 'V' + y0 + 'H' + (x0 + c) + 'M' + (x1 - c) + ' ' + y0 + 'H' + x1 + 'V' + (y0 + c) +
+            'M' + x1 + ' ' + (y1 - c) + 'V' + y1 + 'H' + (x1 - c) + 'M' + (x0 + c) + ' ' + y1 + 'H' + x0 + 'V' + (y1 - c);
+          var ra = 18;
+          var a = 'M' + (b.ox - ra) + ' ' + b.oy + 'a' + ra + ' ' + ra + ' 0 1 0 ' + 2 * ra + ' 0a' + ra + ' ' + ra + ' 0 1 0 ' + -2 * ra + ' 0' +
+            'M' + (b.ox - ra - 14) + ' ' + b.oy + 'h10M' + (b.ox + ra + 4) + ' ' + b.oy + 'h10M' + b.ox + ' ' + (b.oy - ra - 14) + 'v10M' + b.ox + ' ' + (b.oy + ra + 4) + 'v10';
+          var lx = cabeEsq ? b.x - folga - lw : b.x + b.w + folga;
+          lx = Math.min(safe.x1 - lw, Math.max(safe.x0, lx));
+          var ly = Math.min(safe.y1 - lh, Math.max(safe.y0, b.y));
+          tl.set([cantos, sombra], { attr: { d: d } }, t);
+          tl.set(alvo, { attr: { d: a } }, t);
+          tl.set(etiqueta, { x: Math.round(lx * 10) / 10, y: Math.round(ly * 10) / 10 }, t);
+        }
+        camadas.forEach(function (el, i) {
+          tl.set(el, { opacity: 1 }, leituras[i].q * Q);
+          if (i + 1 < camadas.length) tl.set(el, { opacity: 0 }, leituras[i + 1].q * Q);
+        });
+        // t = 0: a mira aparece e fecha (pico: tick-sutil); a etiqueta entra junto.
+        tl.set(conteudo, { opacity: 1 }, 0);
+        tl.fromTo(etiqueta, { opacity: 0 }, { opacity: 1, duration: Math.max(Q, entrada / 2), ease: eEntrada, immediateRender: false }, 0);
+        tl.fromTo(conteudo, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      montar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(montar, function () {});
+
+      window.__seueditorTrajetorias = window.__seueditorTrajetorias || {};
+      window.__seueditorTrajetorias[ID] = function () { return { bloco: BLOCO, cabeca: cab.slice(0, n), leituras: leituras }; };
+    })();
+  </script>
+</template>

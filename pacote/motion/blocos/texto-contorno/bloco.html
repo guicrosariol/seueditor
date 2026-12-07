@@ -1,0 +1,199 @@
+<!--
+  V07: texto no contorno (usa_rastreamento "mascara"). Escrito do zero segundo motion/CONTRATO.md
+  (2.6, 2.13, V07). A frase corre por um caminho tirado da borda da pessoa: sobe pelo lado
+  esquerdo, passa por cima da cabeça e desce pelo direito, 30 px para fora dela, com um fio
+  tracejado fino embaixo (`linha`). A frase se repete com um separador, só em repetições inteiras
+  que cabem no caminho, centrada nele (nenhuma cópia passa da ponta nem encavala com outra).
+  O caminho vem pronto do compositor (#seueditor-efeitos): a borda externa da máscara em cada
+  quadro, suavizada ao longo da curva e no tempo (gaussiana de 0,1 s, sem atraso), sem a borda do
+  quadro e sem a faixa da legenda, e cortada antes do ponto em que a curva fecha (pescoço, ombros)
+  e as letras vizinhas se encostariam (efeitos-mascara.ts, aparaParaTexto). O bloco só troca o `d`
+  do caminho a cada quadro. Fica ATRÁS do
+  recorte da pessoa: onde a curva encosta na pessoa, ela cobre o texto.
+  Versão sem recorte: sem contorno → a frase corre num arco em volta da cabeça (zona do rosto
+  suavizada) → sem rastreamento do rosto, desligado. Registra um aviso.
+  Sem caixa de QA: o texto contorna a pessoa de propósito (encosta na zona do rosto); a legenda some
+  quando a frase repete a fala (TEXTO_DO_BLOCO).
+  Pico (catálogo): t = 0 (o texto entra, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .tela {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+      opacity: 0;
+    }
+    #__BLOCO__ .fio {
+      fill: none;
+      stroke: var(--cor-texto, #FFFFFF);
+      stroke-opacity: 0.7;
+      stroke-width: 3;
+      stroke-dasharray: 16 14;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .frase {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-corpo, 46px) * 0.85);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      fill: var(--cor-texto, #FFFFFF);
+      stroke: var(--cor-contorno, #000000);
+      stroke-width: 6;
+      stroke-linejoin: round;
+      paint-order: stroke fill;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="texto-contorno"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":1.5,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"texto","type":"string","label":"Frase","default":"A IA EDITOU TUDO","maxLength":48},
+      {"id":"cor","type":"enum","label":"Cor da frase","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"}]},
+      {"id":"linha","type":"boolean","label":"Fio tracejado","default":true}
+    ]'
+  >
+    <svg id="__BLOCO__-tela" class="tela" viewBox="0 0 1080 1920" aria-hidden="true">
+      <path id="__BLOCO__-caminho" class="fio" d="M0 0"></path>
+      <text id="__BLOCO__-frase" class="frase" dy="-14"><textPath id="__BLOCO__-texto" href="#__BLOCO__-caminho" startOffset="0"></textPath></text>
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'texto-contorno';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+      var AFASTAMENTO = 30;
+      var SEPARADOR = '  •  ';
+      var n = Math.max(1, Math.round(dur / Q));
+
+      var tela = document.getElementById(ID + '-tela');
+      var caminho = document.getElementById(ID + '-caminho');
+      var frase = document.getElementById(ID + '-frase');
+      var textoPath = document.getElementById(ID + '-texto');
+      if (v.cor === 'acento') frase.style.fill = SE.token('--cor-acento', '#FFE14D');
+      if (v.linha === false || v.linha === 'false') caminho.style.display = 'none';
+
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var info = SE.efeito(ID);
+      var recortes = SE.pessoa(ID);
+      var caminhos = null;
+      var fallback = null;
+      if (info && info.contorno && info.contorno.quadros && info.contorno.quadros.length && recortes.length) {
+        caminhos = [];
+        for (var q = 0; q < n; q++) {
+          var c = info.contorno.quadros[Math.min(q, info.contorno.quadros.length - 1)];
+          var d = 'M' + c[0] + ' ' + c[1];
+          for (var k = 2; k < c.length; k += 2) d += 'L' + c[k] + ' ' + c[k + 1];
+          caminhos.push(d);
+        }
+      } else {
+        var motivo = info && info.recorte && !info.recorte.ok
+          ? { codigo: info.recorte.codigo, mensagem: info.recorte.mensagem }
+          : { codigo: 'mascara-ausente', mensagem: 'O contorno da pessoa não foi preparado pelo compositor.' };
+        recortes.forEach(function (el) { el.style.opacity = '0'; });
+        var aval = SE.avaliarRastreamento(inicio, dur, 'rosto');
+        if (aval.ok) {
+          fallback = 'elipse-cabeca';
+          var cab = SE.trajetoria(inicio, dur, function (r) {
+            var z = (r.zonas && r.zonas.rosto) || r.caixa;
+            return z ? { x: (z.x + z.w / 2) * W, y: (z.y + z.h / 2) * H, rx: (z.w / 2) * W + AFASTAMENTO, ry: (z.h / 2) * H + AFASTAMENTO } : null;
+          }, 0.2);
+          caminhos = cab.slice(0, n).map(function (e) {
+            var d = '';
+            for (var i = 0; i <= 48; i++) {
+              var a = ((200 - (220 * i) / 48) * Math.PI) / 180;
+              d += (i ? 'L' : 'M') + Math.round(e.x + e.rx * Math.cos(a)) + ' ' + Math.round(e.y - e.ry * Math.sin(a));
+            }
+            return d;
+          });
+        } else {
+          fallback = 'desligado';
+          tela.style.display = 'none';
+        }
+        raiz.setAttribute('data-seueditor-fallback', motivo.codigo);
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: motivo.codigo, mensagem: motivo.mensagem + (fallback === 'desligado' ? ' O texto no contorno foi desligado (sem recorte e sem rastreamento do rosto).' : ' O texto caiu na versão sem recorte (arco em volta da cabeça).'), fallback: fallback, medidas: (info && info.recorte) || null });
+        if (fallback === 'desligado') return;
+      }
+
+      // Repetições INTEIRAS da frase que cabem no menor caminho do trecho, centradas (text-anchor
+      // middle em 50%): nenhuma cópia passa da ponta nem divide trecho com outra. O caminho já vem
+      // cortado pelo compositor onde a curva fecharia as letras umas sobre as outras (pescoço,
+      // ombros). Com uma repetição maior que o caminho, a fonte encolhe até caber.
+      var texto = String(v.texto || '').trim().toUpperCase();
+      var menor = Infinity;
+      for (var i = 0; i < caminhos.length; i++) {
+        caminho.setAttribute('d', caminhos[i]);
+        menor = Math.min(menor, caminho.getTotalLength());
+      }
+      caminho.setAttribute('d', caminhos[0]);
+      textoPath.setAttribute('startOffset', '50%');
+      frase.setAttribute('text-anchor', 'middle');
+      var tamanhoBase = parseFloat(getComputedStyle(frase).fontSize) || 39;
+      function montar() {
+        frase.style.fontSize = tamanhoBase + 'px';
+        textoPath.textContent = texto;
+        var wTexto = frase.getComputedTextLength();
+        textoPath.textContent = texto + SEPARADOR;
+        var wSep = Math.max(0, frase.getComputedTextLength() - wTexto);
+        var reps = 1;
+        while (reps < 40 && (reps + 1) * wTexto + reps * wSep <= menor - 8) reps++;
+        if (wTexto > menor - 8) frase.style.fontSize = (tamanhoBase * Math.max(0.4, (menor - 8) / wTexto)).toFixed(2) + 'px';
+        var partes = [];
+        for (var r = 0; r < reps; r++) partes.push(texto);
+        textoPath.textContent = partes.join(SEPARADOR);
+        tl.clear();
+        var entrada = SE.segundos('--duracao-entrada', 0.26);
+        var saida = SE.segundos('--duracao-saida', 0.16);
+        var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+        var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+        var fimSaida = dur - Q;
+        var inicioSaida = Math.max(entrada + Q, fimSaida - saida - Q);
+        // O caminho do quadro (a frase fica centrada nele sozinha).
+        for (var f = 0; f < n; f++) tl.set(caminho, { attr: { d: caminhos[f] } }, f * Q);
+        // t = 0: a frase entra (pico: whoosh-curto); o fio tracejado anda devagar.
+        tl.set(tela, { opacity: 1 }, 0);
+        tl.fromTo(frase, { opacity: 0 }, { opacity: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+        tl.fromTo(caminho, { strokeDashoffset: 0 }, { strokeDashoffset: -30 * Math.max(1, Math.round(dur)), duration: Math.max(Q, dur - Q), ease: 'none', immediateRender: false }, 0);
+        tl.fromTo(tela, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      montar();
+      // A largura da frase depende da fonte: refaz quando ela carregar.
+      if (document.fonts && document.fonts.load) {
+        var cs = getComputedStyle(frase);
+        document.fonts.load(cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, texto).then(montar, function () {});
+      }
+
+      window.__seueditorTrajetorias = window.__seueditorTrajetorias || {};
+      window.__seueditorTrajetorias[ID] = function () { return { bloco: BLOCO, fallback: fallback, caminhos: caminhos }; };
+    })();
+  </script>
+</template>

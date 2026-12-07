@@ -94,6 +94,23 @@ import {
 import { COR_PADRAO, hexParaRgb, htmlLooks, type HtmlLooks, type Look, type TrechoLookResolvido } from './looks.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
+import {
+  AFASTAMENTO_PX,
+  aparaParaTexto,
+  metricasLetra,
+  ampliacaoDaFonte,
+  avaliarRecorte,
+  contornosDoTrecho,
+  ehBlocoContorno,
+  ehBlocoFundo,
+  ehBlocoRecorte,
+  LIMIARES_RECORTE,
+  lerMascaraDoTrecho,
+  resumirTrecho,
+  BLOCOS_V07,
+  type AvaliacaoRecorte,
+  type ContornoTrecho,
+} from './efeitos-mascara.ts';
 
 export const PASTA_COMPOSICAO = 'composicao';
 export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
@@ -121,6 +138,8 @@ export const Z = {
   legenda: 40,
 } as const;
 
+/** Altura do quadro (px). */
+const A_QUADRO = 1920;
 const q2s = (q: number) => Number((q / FPS).toFixed(6));
 const f4 = (t: number) => t.toFixed(4);
 const sha = (x: unknown) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex');
@@ -463,6 +482,9 @@ export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
   'sublinhado-desenhado': 'frase',
   'seta-desenhada': 'texto',
   'texto-espalhado': 'palavra',
+  // V07: sem o parâmetro `fundo` (o texto já tem contorno e corre em volta da pessoa; o reforço
+  // só vale nos blocos que têm `fundo`).
+  'texto-contorno': 'texto',
 };
 
 /**
@@ -1044,6 +1066,19 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       });
     }
     plano.eventos = plano.eventos.filter((e) => !semCamera.includes(e));
+    // V07 (decisão provisória): os efeitos com recorte e o HUD só valem na tela cheia; num layout
+    // o vídeo já é um elemento recortado e o efeito brigaria com ele.
+    const v07 = BLOCOS_V07 as readonly string[];
+    const foraV07 = plano.eventos.filter((e) => !!e.bloco && v07.includes(e.bloco) && foraDaTelaCheia(e.quadros[0], e.quadros[1]));
+    for (const e of foraV07) {
+      avisos.push({
+        codigo: 'efeito-fora-da-tela-cheia',
+        mensagem: `${e.id} (${e.bloco}) cai num trecho com o vídeo em layout (${segmentoEm(planoLayout, e.quadros[0])?.estado.layout}): os efeitos com recorte e o HUD só valem na tela cheia e ficaram de fora.`,
+        dica: 'Mova o efeito para um trecho em tela-cheia ou tire-o do plano.',
+        detalhes: { evento: e.id },
+      });
+    }
+    plano.eventos = plano.eventos.filter((e) => !foraV07.includes(e));
     // Blocos de zona fixa: num layout, vão para a área livre (a não ser que a zona pedida não cubra o vídeo).
     const zonaNoLayout = (id: string, zonaPedida: string | null, zonaFinal: string, q: number): string => {
       const seg = segmentoEm(planoLayout, q);
@@ -1118,6 +1153,74 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         dica: 'Escolha outro trecho ou outro bloco, ou aceite o fallback.',
         detalhes: { instancia: e.id, bloco: e.bloco, motivo: a.codigo, medidas: a.medidas },
       });
+    }
+  }
+
+  // Efeitos com máscara (V07): qualidade do recorte no trecho e contorno da pessoa. Com o recorte
+  // ruim, o recorte não é gerado e o bloco cai na versão sem recorte (ou se desliga), com aviso.
+  const efeitos: Record<string, { recorte: Pick<AvaliacaoRecorte, 'ok' | 'codigo' | 'mensagem'>; contorno?: ContornoTrecho }> = {};
+  const recorteRuim = new Set<string>();
+  {
+    const eventosV07 = plano.eventos.filter((e) => ehBlocoRecorte(e.bloco));
+    let gravacao: Map<string, string[]> | null = null;
+    if (eventosV07.length) {
+      gravacao = new Map();
+      const arq = join(pasta, 'trabalho', 'gravacao.json');
+      if (existsSync(arq)) {
+        try {
+          const g = JSON.parse(readFileSync(arq, 'utf8')) as { clipes?: { clipe: string; problemas?: string[] }[] };
+          for (const c of g.clipes ?? []) gravacao.set(c.clipe, c.problemas ?? []);
+        } catch {
+          /* gravação ilegível: segue sem ela */
+        }
+      }
+    }
+    const porClipe = new Map(projeto.clipes.map((c) => [c.id, c]));
+    const yLimite = (A_QUADRO - (parseFloat(resolverToken(tk, '--safe-base') ?? '') || 440)) / A_QUADRO;
+    for (const e of eventosV07) {
+      const segs = segmentosDaEdicao(trechos, e.quadros[0], e.quadros[1]);
+      const rast = avaliacoes.get(e.id);
+      let av: AvaliacaoRecorte;
+      let quadrosMascara: Uint8Array[] = [];
+      if (!segs.length) {
+        av = avaliarRecorte({ ampliacao: null, problemasGravacao: [], resumo: null, fracaoComPessoa: null });
+      } else {
+        progresso(`Medindo o recorte da pessoa de ${e.id}...`);
+        quadrosMascara = await lerMascaraDoTrecho(segs.map((x) => ({ mascara: x.mascara, midia: x.midia, quadros: x.quadros })));
+        const ini = e.quadros[0] / FPS;
+        const rostoTrecho = rostoOriginal ? { amostras: rostoOriginal.amostras.filter((a) => a.t >= ini - 0.2 && a.t <= e.quadros[1] / FPS + 0.2).map((a) => ({ ...a, t: a.t - ini })) } : null;
+        const r = resumirTrecho(quadrosMascara, LIMIARES_RECORTE.largura, LIMIARES_RECORTE.altura, rostoTrecho);
+        const clipes = [...new Set(segs.map((x) => x.clipe))];
+        const amps = clipes.map((c) => ampliacaoDaFonte(porClipe.get(c)?.probe)).filter((x): x is number => x !== null);
+        av = avaliarRecorte({
+          ampliacao: amps.length ? Math.max(...amps) : null,
+          problemasGravacao: clipes.flatMap((c) => gravacao?.get(c) ?? []),
+          resumo: r.resumo,
+          fracaoComPessoa: r.fracaoComPessoa,
+        });
+      }
+      // O rastreamento do trecho (rosto e caixa da pessoa) também tem de servir.
+      if (av.ok && rast && !rast.ok) av = { ...av, ok: false, codigo: 'mascara-ruim-no-trecho', mensagem: `O rastreamento do trecho falhou (${rast.codigo}).` };
+      efeitos[e.id] = { recorte: { ok: av.ok, codigo: av.codigo, mensagem: av.mensagem } };
+      if (!av.ok) {
+        recorteRuim.add(e.id);
+        const fallback = e.bloco === 'fundo-trocado' ? 'janela' : ehBlocoContorno(e.bloco) ? 'elipse-cabeca' : 'desligado';
+        avisos.push({
+          codigo: 'efeito-sem-recorte',
+          mensagem: `${e.id} (${e.bloco}): ${av.mensagem} O efeito caiu na versão sem recorte (${fallback}).`,
+          dica: 'Aceite a versão sem recorte, troque o efeito por um bloco sem máscara ou escolha outro trecho. Se o problema for a gravação, oriente o criador (guia de gravação).',
+          detalhes: { instancia: e.id, bloco: e.bloco, motivo: av.codigo, fallback, medidas: av.medidas },
+        });
+        continue;
+      }
+      if (ehBlocoContorno(e.bloco)) {
+        const c = contornosDoTrecho(quadrosMascara, LIMIARES_RECORTE.largura, LIMIARES_RECORTE.altura, { afastamento: AFASTAMENTO_PX[e.bloco!] ?? 16, yLimite });
+        if (c && e.bloco === 'texto-contorno') {
+          // Só o pedaço do caminho em que as letras não se encostam (rodada 2 do V07).
+          const fonte = (parseFloat(resolverToken(tk, '--tamanho-corpo') ?? '') || 46) * 0.85;
+          efeitos[e.id]!.contorno = aparaParaTexto(c, metricasLetra(fonte));
+        } else if (c) efeitos[e.id]!.contorno = c;
+      }
     }
   }
 
@@ -1221,17 +1324,29 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const pessoa = new Map<string, string>();
   const pessoaInfo: DadosCompor['reaproveitados']['pessoa'] = [];
   const idsMascara = Object.fromEntries([...new Set(trechos.map((x) => x.mascara).filter((x): x is string => !!x))].map((f) => [f, idArquivo(f)]));
+  /** Quadros de folga antes do bloco no recorte dos clones (V07): o atraso das cópias. */
+  const leadClones = new Map<string, number>();
   for (const e of plano.eventos.filter((x) => x.usaRastreamento === 'mascara')) {
-    const segs = segmentosDaEdicao(trechos, e.quadros[0], e.quadros[1]);
+    if (recorteRuim.has(e.id)) continue;
+    let q0 = e.quadros[0];
+    if (e.bloco === 'clones-pessoa') {
+      const n = Math.min(3, Math.max(1, Math.round(Number(e.parametros.copias) || 2)));
+      const atraso = Math.min(0.6, Math.max(0, Number(e.parametros.atraso_s ?? 0.2) || 0));
+      const lead = Math.min(q0, Math.round(atraso * n * FPS));
+      leadClones.set(e.id, lead);
+      q0 -= lead;
+    }
+    const segs = segmentosDaEdicao(trechos, q0, e.quadros[1]);
     if (!segs.length) continue;
-    const chave = sha({ v: VERSAO_CACHE, segs: segs.map((s) => [s.video, s.mascara, s.midia.toFixed(5), s.quadros]), idsFontes, idsMascara }).slice(0, 16);
+    const refinar = ehBlocoRecorte(e.bloco);
+    const chave = sha({ v: VERSAO_CACHE, segs: segs.map((s) => [s.video, s.mascara, s.midia.toFixed(5), s.quadros]), idsFontes, idsMascara, ...(refinar ? { refinar: 1 } : {}) }).slice(0, 16);
     const rel = `assets/pessoa/${chave}.webm`;
     const arq = join(comp, ...rel.split('/'));
     const existe = existsSync(arq);
     if (!existe) {
       progresso(`Gerando o recorte da pessoa de ${e.id}...`);
       const t = performance.now();
-      await gerarRecortePessoa(segs, arq + '.tmp.webm', { timeoutMs: 300_000 });
+      await gerarRecortePessoa(segs, arq + '.tmp.webm', { timeoutMs: 300_000, refinar });
       rmSync(arq, { force: true });
       linkSync(arq + '.tmp.webm', arq);
       rmSync(arq + '.tmp.webm', { force: true });
@@ -1275,14 +1390,34 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     );
     const rel = pessoa.get(e.id);
     if (rel) {
+      // Clones (V07): cópias do recorte logo acima do bloco e abaixo do recorte principal. O recorte
+      // começa `lead` quadros antes do bloco; a cópia k mostra a pessoa k × atraso antes.
+      const lead = leadClones.get(e.id) ?? 0;
+      const dataMedia = (q: number) => (q / FPS).toFixed(4);
+      const tempo = `data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}"`;
+      const embrulhar = (video: string, idEmbrulho: string, zz: number) => {
+        const comLook = looksHtml ? looksHtml.embrulhar(video, layoutHtml ? null : zz) : video;
+        return layoutHtml ? layoutHtml.embrulhar(comLook, idEmbrulho, zz) : comLook;
+      };
+      let zPessoa = z + 1;
+      if (e.bloco === 'clones-pessoa') {
+        const n = Math.min(3, Math.max(1, Math.round(Number(e.parametros.copias) || 2)));
+        const passo = n ? Math.floor(lead / n) : 0;
+        for (let k = n; k >= 1; k--) {
+          const video =
+            `      <video id="${e.id}-clone${k}" class="clip pessoa" data-seueditor-clone="${e.id}" data-clone="${k}" src="${rel}" muted playsinline style="z-index: ${z + 1}"` +
+            ` ${tempo} data-media-start="${dataMedia(Math.max(0, lead - k * passo))}" data-track-index="${trilha++}"></video>`;
+          hosts.push(embrulhar(video, `${e.id}-clone${k}-layout`, z + 1));
+        }
+        zPessoa = z + 2;
+      }
       // Recorte da pessoa logo acima do bloco, no mesmo intervalo (contrato 2.6 e 2.13).
       const video =
-        `      <video id="${e.id}-pessoa" class="clip pessoa" data-seueditor-pessoa="${e.id}" data-seueditor-camera src="${rel}" muted playsinline style="z-index: ${z + 1}"` +
-        ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-media-start="0" data-track-index="${trilha++}"></video>`;
+        `      <video id="${e.id}-pessoa" class="clip pessoa" data-seueditor-pessoa="${e.id}" data-seueditor-camera src="${rel}" muted playsinline style="z-index: ${zPessoa}"` +
+        ` ${tempo} data-media-start="${dataMedia(lead)}" data-track-index="${trilha++}"></video>`;
       // Com layout, o recorte vai no mesmo embrulho da cópia 1 (mesma geometria do vídeo base).
       // Com look, o recorte leva o mesmo filtro do vídeo base (dentro do embrulho do layout, se houver).
-      const comLook = looksHtml ? looksHtml.embrulhar(video, layoutHtml ? null : z + 1) : video;
-      hosts.push(layoutHtml ? layoutHtml.embrulhar(comLook, `${e.id}-pessoa-layout`, z + 1) : comLook);
+      hosts.push(embrulhar(video, `${e.id}-pessoa-layout`, zPessoa));
     }
     const av = avaliacoes.get(e.id);
     instancias.push({
@@ -1404,7 +1539,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       // Print ou cena em tela cheia: o fundo é a imagem composta (fotografada sem a legenda).
       const compostos = trechosFundoComposto(plano);
       if (compostos.length) {
-        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml }), manifesto, arqManifesto, progresso);
+        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml, efeitos }), manifesto, arqManifesto, progresso);
         fundo = comFundoComposto(fundo, compostos.map((x) => x.quadros), r.imagens);
         tempos.fundoCompostoS = r.tempoS;
       }
@@ -1443,7 +1578,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   }
 
   // index.html.
-  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml });
+  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml, efeitos });
   const arqIndex = join(comp, 'index.html');
   escreverSeMudou(arqIndex, indice);
   // A data do index marca a composição como em dia com o plano, a timeline e o
@@ -1585,7 +1720,9 @@ function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null,
 function zDoEvento(e: EventoResolvido): number {
   if (e.camadaFinal === 'camera') return Z.camera;
   if (e.bloco === 'spotlight-rosto') return Z.spotlight;
-  if (e.bloco === 'callout-rosto') return Z.callout;
+  if (e.bloco === 'callout-rosto' || e.bloco === 'hud-rastreamento') return Z.callout;
+  // V07: fundo trocado e clones ficam no fundo (os cards e textos passam por cima).
+  if (ehBlocoFundo(e.bloco)) return Z.cenaTelaCheia;
   if (e.camadaFinal === 'tela_cheia') return e.nivel === 3 ? Z.cenaTelaCheia : Z.telaCheia;
   return Z.sobreposto;
 }
@@ -1653,6 +1790,8 @@ function montarIndex(p: {
   layout?: { html: HtmlLayout; plano: PlanoLayout } | null;
   /** Looks de cor (V06); null = sem embrulho nem filtro. */
   looks?: HtmlLooks | null;
+  /** Dados dos efeitos com máscara (V07, `#seueditor-efeitos`); vazio = nada muda. */
+  efeitos?: Record<string, unknown> | null;
 }): string {
   const D = f4(p.duracaoS);
   const lay = p.layout ?? null;
@@ -1677,7 +1816,7 @@ function montarIndex(p: {
     <script src="assets/gsap.min.js"></script>
     <script src="assets/seueditor-bloco.js"></script>
     <script type="application/json" id="seueditor-rosto">${p.rosto ? jsonScript(p.rosto) : ''}</script>
-${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}${lay ? `    <script type="application/json" id="seueditor-layout">${jsonScript(lay.plano)}</script>\n` : ''}    <style>
+${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}${lay ? `    <script type="application/json" id="seueditor-layout">${jsonScript(lay.plano)}</script>\n` : ''}${p.efeitos && Object.keys(p.efeitos).length ? `    <script type="application/json" id="seueditor-efeitos">${jsonScript(p.efeitos)}</script>\n` : ''}    <style>
       html, body { margin: 0; background: #000; }
       #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
       .base, .pessoa, .extra-broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }

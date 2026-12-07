@@ -62,15 +62,21 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['sublinhado-desenhado', 'enfase_palavra', 'sobreposto', null],
   ['moldura-tracejada', 'enfase_palavra', 'sobreposto', null],
   ['texto-espalhado', 'enfase_palavra', 'sobreposto', null],
+  // V07: efeitos com máscara e rastreamento (testados a fundo em efeitos-mascara.test.ts).
+  ['fundo-trocado', 'broll_grafico', 'tela_cheia', 'mascara'],
+  ['contorno-pessoa', 'enfase_palavra', 'sobreposto', 'mascara'],
+  ['texto-contorno', 'enfase_palavra', 'sobreposto', 'mascara'],
+  ['clones-pessoa', 'broll_grafico', 'tela_cheia', 'mascara'],
+  ['hud-rastreamento', 'enfase_palavra', 'sobreposto', 'rosto'],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 34 blocos (13 do T14/T15 e 21 do V04) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 39 blocos (13 do T14/T15, 21 do V04 e 5 do V07) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 34);
+    assert.equal(cat.blocos.length, 39);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);

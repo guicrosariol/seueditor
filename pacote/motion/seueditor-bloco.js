@@ -11,6 +11,7 @@
  *   variaveis(raiz, valores)         parâmetros do bloco; passe window.__hyperframes.getVariables() chamado no script do bloco
  *   lista(valor)                     parâmetro string_list → array (um item por linha)
  *   rostoEm(t)                       rosto no instante t (segundos da composição), interpolado, ou null
+ *   rosto()                          o rosto da edição inteiro (#seueditor-rosto), com as amostras brutas (V07, HUD)
  *   legenda()                        plano da legenda palavra-ativa (#seueditor-legenda, T13), ou null
  *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
  *                                    ("area-livre": a área livre do layout do vídeo no instante t, V05)
@@ -22,6 +23,9 @@
  *                                    com desfoque > 0, os alvos entram desfocados e ficam nítidos em `duracao` (V02)
  *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
  *   pessoa(instancia)                recortes da pessoa montados para a instância ([data-seueditor-pessoa], T15)
+ *   efeito(instancia)                dados do compositor para um bloco do V07 (#seueditor-efeitos): recorte e contorno
+ *   clones(instancia)                cópias da pessoa recortada montadas para a instância (clones-pessoa, V07)
+ *   embrulho(el)                     embrulho mais externo (look/layout) de um vídeo da pessoa (V07)
  *   avaliarRastreamento(inicio, dur, usa)
  *                                    o rastreamento é bom o bastante no trecho? { ok, codigo, mensagem, medidas } (T15)
  *   trajetoria(inicio, dur, alvo, sigmaS)
@@ -326,6 +330,46 @@
     });
   }
 
+  // ------------------------------------------------------------ efeitos com máscara (V07)
+
+  // Dados que o compositor prepara para os blocos do V07, por instância, em
+  // <script type="application/json" id="seueditor-efeitos">: { "<instância>": { recorte,
+  // contorno } }. recorte = { ok, codigo, mensagem } (a qualidade do recorte no trecho,
+  // scripts/efeitos-mascara.ts); contorno = { pontos, afastamento, quadros: [[x0, y0, ...], ...] }
+  // (um contorno por quadro do bloco, em px, já suavizado e afastado da pessoa) ou ausente.
+  // window.__seueditorEfeitos (testes, ferramentas) vale sem cache.
+  var efeitosCache;
+  function efeito(instancia) {
+    var todos = window.__seueditorEfeitos;
+    if (!todos) {
+      if (efeitosCache === undefined) {
+        efeitosCache = null;
+        var el = document.getElementById('seueditor-efeitos');
+        if (el) {
+          try { efeitosCache = JSON.parse(el.textContent || 'null'); } catch (e) { efeitosCache = null; }
+        }
+      }
+      todos = efeitosCache;
+    }
+    return (todos && todos[instancia]) || null;
+  }
+
+  // Cópias da pessoa recortada (clones-pessoa): <video data-seueditor-clone="<instância>">,
+  // montadas pelo compositor abaixo do recorte principal, em ordem (data-clone="1", "2"...).
+  function clones(instancia) {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-seueditor-clone]')).filter(function (el) {
+      return el.getAttribute('data-seueditor-clone') === instancia;
+    }).sort(function (a, b) { return Number(a.getAttribute('data-clone')) - Number(b.getAttribute('data-clone')); });
+  }
+
+  // Embrulho mais externo de um vídeo da pessoa (look e layout envolvem o <video>): é nele que
+  // um bloco põe posição e opacidade, para o look e o layout continuarem valendo por dentro.
+  function embrulho(el) {
+    var e = el;
+    while (e.parentElement && /(^| )(look-v|layout-v)( |$)/.test(e.parentElement.className || '')) e = e.parentElement;
+    return e;
+  }
+
   // ------------------------------------------------------------ qualidade do rastreamento (T15)
 
   // Limiares do fallback seguro. Os mesmos de LIMIARES_RASTREAMENTO em
@@ -622,6 +666,7 @@
     variaveis: variaveis,
     lista: lista,
     rostoEm: rostoEm,
+    rosto: dadosRosto,
     legenda: legenda,
     zona: zona,
     layout: layout,
@@ -630,6 +675,9 @@
     entrarDesfocado: entrarDesfocado,
     camera: camera,
     pessoa: pessoa,
+    efeito: efeito,
+    clones: clones,
+    embrulho: embrulho,
     avaliarRastreamento: avaliarRastreamento,
     limiaresRastreamento: LIMIARES,
     suavizar: suavizar,

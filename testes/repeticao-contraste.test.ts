@@ -128,14 +128,15 @@ describe('legenda: bloco de texto que repete a fala', () => {
     // V04: os blocos de texto novos entram nas duas listas.
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO).sort(), [
       'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'gancho-cartaz', 'gancho-cinetico', 'palavra-riscada',
-      'seta-desenhada', 'sublinhado-desenhado', 'texto-atras-pessoa', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
+      'seta-desenhada', 'sublinhado-desenhado', 'texto-atras-pessoa', 'texto-contorno', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
     ]);
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), ['card-numero', 'cta-arroba', 'lista-progressiva', 'moldura-tracejada', 'numero-pontos', 'palavra-roleta', 'rotulo-pilula']);
     // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.
+    // Exceção: o `texto-contorno` (V07), com contorno no próprio texto, não tem `fundo`.
     const cat = lerCatalogoMotion();
     for (const [id, par] of Object.entries(TEXTO_DO_BLOCO)) {
       const def = cat.blocos.find((x) => x.id === id);
-      assert.ok(def?.parametros[par] && def.parametros.fundo, id);
+      assert.ok(def?.parametros[par] && (def.parametros.fundo || id === 'texto-contorno'), id);
     }
     for (const [id, pars] of Object.entries(TEXTO_DO_BLOCO_COM_FUNDO)) {
       const def = cat.blocos.find((x) => x.id === id);
@@ -252,7 +253,7 @@ describe('contraste dos blocos de texto sem fundo próprio', () => {
 
   it('catálogo: os 3 blocos de texto têm o parâmetro fundo (auto por padrão)', () => {
     const cat = lerCatalogoMotion();
-    for (const id of Object.keys(TEXTO_DO_BLOCO)) {
+    for (const id of Object.keys(TEXTO_DO_BLOCO).filter((x) => x !== 'texto-contorno')) {
       const p = cat.blocos.find((b) => b.id === id)!.parametros.fundo!;
       assert.equal(p.padrao, 'auto');
       assert.deepEqual(p.opcoes, ['auto', 'nenhum', 'tarja']);

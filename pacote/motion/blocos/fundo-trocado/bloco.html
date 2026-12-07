@@ -1,0 +1,216 @@
+<!--
+  V07: fundo trocado (usa_rastreamento "mascara"). Escrito do zero segundo motion/CONTRATO.md
+  (2.6, 2.13, V07). O bloco desenha só o que fica ATRÁS da pessoa: um fundo novo que cobre o quadro
+  inteiro, num de seis "registros" (liso, degradê, raios, retícula, grade, arcos), nas cores do
+  estilo. O compositor monta logo acima o recorte da pessoa (data-seueditor-pessoa, borda refinada):
+  a pessoa continua falando, agora sobre o fundo novo. Com `pessoa: silhueta`, o recorte vira uma
+  silhueta chapada na cor que mais contrasta com o fundo (filtro SVG estático no <video> do recorte,
+  posto na montagem: o recorte só existe no intervalo do bloco).
+  Troca seca no corte (t = 0); o padrão se move devagar (raios giram, retícula e grade derivam,
+  arcos respiram) para o fundo não parecer congelado.
+  Versão sem recorte (V07): sem recorte montado (máscara ruim no trecho, fonte ampliada, rastreamento
+  fraco: decidido pelo compositor em #seueditor-efeitos) → "janela": o mesmo fundo com um vão de
+  cantos arredondados em volta da cabeça, por onde aparece o vídeo original; registra um aviso.
+  Pico (catálogo): t = 0 (o fundo troca, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      opacity: 0;
+      background: var(--cor-fundo, #0A0A0F);
+    }
+    #__BLOCO__ .padrao {
+      position: absolute;
+    }
+    #__BLOCO__ .vao {
+      position: absolute;
+      box-sizing: border-box;
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      display: none;
+      opacity: 0;
+    }
+    #__BLOCO__ .defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="fundo-trocado"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":0.8,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"cenario","type":"enum","label":"Cenário","default":"degrade","options":[{"value":"liso","label":"Liso"},{"value":"degrade","label":"Degradê"},{"value":"raios","label":"Raios"},{"value":"reticula","label":"Retícula"},{"value":"grade","label":"Grade"},{"value":"arcos","label":"Arcos"}]},
+      {"id":"cor","type":"enum","label":"Cor do fundo","default":"fundo","options":[{"value":"fundo","label":"Fundo do estilo"},{"value":"acento","label":"Acento"},{"value":"acento_2","label":"Acento 2"}]},
+      {"id":"pessoa","type":"enum","label":"Pessoa","default":"recorte","options":[{"value":"recorte","label":"Recortada, nas cores dela"},{"value":"silhueta","label":"Silhueta chapada"}]}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo">
+      <div id="__BLOCO__-padrao" class="padrao"></div>
+    </div>
+    <div id="__BLOCO__-vao" class="vao"></div>
+    <svg id="__BLOCO__-defs" class="defs" aria-hidden="true">
+      <filter id="__BLOCO__-silhueta" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feFlood id="__BLOCO__-silhueta-cor" flood-color="#000000"></feFlood>
+        <feComposite in2="SourceAlpha" operator="in"></feComposite>
+      </filter>
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'fundo-trocado';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var W = SE.quadro.largura;
+      var H = SE.quadro.altura;
+
+      var fundo = document.getElementById(ID + '-fundo');
+      var padrao = document.getElementById(ID + '-padrao');
+      var vao = document.getElementById(ID + '-vao');
+
+      // Cores: a base pelo parâmetro; o traço do padrão e a silhueta na cor do estilo que mais contrasta.
+      var BASES = { fundo: '--cor-fundo', acento: '--cor-acento', acento_2: '--cor-acento-2' };
+      var FALLBACKS = { '--cor-fundo': '#0A0A0F', '--cor-acento': '#FFE14D', '--cor-acento-2': '#3DDCFF', '--cor-texto': '#FFFFFF', '--cor-sobre-acento': '#0A0A0F', '--cor-superficie': '#1A1A24' };
+      var nomeBase = BASES[v.cor] || '--cor-fundo';
+      var base = SE.token(nomeBase, FALLBACKS[nomeBase]);
+      function rgb(c) {
+        var ctx = document.createElement('canvas').getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillStyle = c;
+        var h = String(ctx.fillStyle);
+        var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h);
+        if (m) return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+        var r = /rgba?\(([^)]+)\)/.exec(h);
+        return r ? r[1].split(',').slice(0, 3).map(Number) : [0, 0, 0];
+      }
+      function lum(c) {
+        var k = rgb(c).map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+        return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2];
+      }
+      function contraste(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+      var opcoesTraco = ['--cor-texto', '--cor-fundo', '--cor-sobre-acento'].map(function (n) { return SE.token(n, FALLBACKS[n]); });
+      var traco = opcoesTraco.reduce(function (a, b) { return contraste(b, base) > contraste(a, base) ? b : a; });
+      var mix = function (cor, pct) { return 'color-mix(in srgb, ' + cor + ' ' + pct + '%, ' + base + ')'; };
+      fundo.style.background = base;
+
+      // Cabeça no trecho (mediana do centro dos olhos e da zona do rosto): centro dos raios, dos arcos e do vão.
+      var cab = (function () {
+        var xs = [], ys = [], ts = [], bs = [], ls = [], rs = [];
+        for (var t = 0; t <= dur + 1e-9; t += 0.1) {
+          var r = SE.rostoEm(inicio + t);
+          if (!r || !r.detectado) continue;
+          var z = (r.zonas && r.zonas.rosto) || r.caixa;
+          var o = (r.olhos && r.olhos.centro) || { x: z.x + z.w / 2, y: z.y + z.h / 2 };
+          xs.push(o.x * W); ys.push(o.y * H); ts.push(z.y * H); bs.push((z.y + z.h) * H); ls.push(z.x * W); rs.push((z.x + z.w) * W);
+        }
+        if (!xs.length) return null;
+        var med = function (a) { a = a.slice().sort(function (p, q) { return p - q; }); return a[a.length >> 1]; };
+        return { x: med(xs), y: med(ys), topo: Math.min.apply(null, ts), base: Math.max.apply(null, bs), esq: Math.min.apply(null, ls), dir: Math.max.apply(null, rs) };
+      })();
+      var cx = cab ? cab.x : W / 2;
+      var cy = cab ? cab.y : H * 0.36;
+
+      // Padrão: uma camada maior que o quadro (para girar e derivar sem mostrar a borda).
+      var cen = v.cenario;
+      var anim = null;
+      if (cen === 'raios') {
+        var R = 2400;
+        padrao.style.cssText += 'left:' + (cx - R) + 'px;top:' + (cy - R) + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px;' +
+          'background: repeating-conic-gradient(from 0deg at 50% 50%, ' + mix(traco, 16) + ' 0deg 7.5deg, transparent 7.5deg 15deg);';
+        anim = { de: { rotation: 0 }, para: { rotation: 15 * Math.max(1, Math.round(dur)) * 0.6 } };
+      } else if (cen === 'reticula') {
+        padrao.style.cssText += 'left:-60px;top:-60px;width:1200px;height:2040px;' +
+          'background-image: radial-gradient(circle at 50% 50%, ' + mix(traco, 22) + ' 0 6px, transparent 6.5px);background-size: 30px 30px;' +
+          '-webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);';
+        anim = { de: { y: 0 }, para: { y: -30 } };
+      } else if (cen === 'grade') {
+        padrao.style.cssText += 'left:-54px;top:-54px;width:1188px;height:2028px;' +
+          'background-image: linear-gradient(' + mix(traco, 14) + ' 2px, transparent 2px), linear-gradient(90deg, ' + mix(traco, 14) + ' 2px, transparent 2px);background-size: 54px 54px;';
+        anim = { de: { x: 0, y: 0 }, para: { x: 27, y: 27 } };
+      } else if (cen === 'arcos') {
+        var R2 = 2000;
+        padrao.style.cssText += 'left:' + (cx - R2) + 'px;top:' + (cy - R2) + 'px;width:' + 2 * R2 + 'px;height:' + 2 * R2 + 'px;' +
+          'background: repeating-radial-gradient(circle at 50% 50%, transparent 0 58px, ' + mix(traco, 18) + ' 58px 64px);';
+        anim = { de: { scale: 1 }, para: { scale: 1.06 } };
+      } else if (cen === 'degrade') {
+        padrao.style.cssText += 'left:0;top:0;width:1080px;height:1920px;' +
+          'background: radial-gradient(ellipse 900px 1100px at ' + cx + 'px ' + cy + 'px, ' + mix(traco, 22) + ' 0%, transparent 70%), linear-gradient(to bottom, transparent 55%, ' + mix('#000000', 30) + ' 100%);';
+      }
+
+      // Recorte da pessoa (o compositor só monta se a qualidade do recorte no trecho for boa).
+      var recortes = SE.pessoa(ID);
+      var info = SE.efeito(ID);
+      var motivo = null;
+      if (info && info.recorte && !info.recorte.ok) motivo = { codigo: info.recorte.codigo, mensagem: info.recorte.mensagem };
+      else if (!recortes.length) motivo = { codigo: 'mascara-ausente', mensagem: 'O recorte da pessoa (data-seueditor-pessoa="' + ID + '") não foi montado.' };
+
+      if (!motivo && v.pessoa === 'silhueta') {
+        document.getElementById(ID + '-silhueta-cor').setAttribute('flood-color', traco);
+        recortes.forEach(function (el) { el.style.filter = 'url(#' + ID + '-silhueta)'; });
+      }
+
+      var vazado = false;
+      if (motivo) {
+        // Versão sem recorte: o fundo com um vão em volta da cabeça, por onde aparece o vídeo original.
+        recortes.forEach(function (el) { el.style.opacity = '0'; });
+        var safe = { x0: SE.numero('--safe-esquerda', 64), y0: SE.numero('--safe-topo', 240), x1: W - SE.numero('--safe-direita', 150) };
+        var vw = cab ? Math.min(900, Math.max(600, (cab.dir - cab.esq) * 2.2)) : 760;
+        var vh = Math.round(vw * 4 / 3);
+        var vx = Math.round(Math.min(W - vw - 24, Math.max(24, cx - vw / 2)));
+        var vy = Math.round(Math.min(H - vh - 24, Math.max(safe.y0 * 0.5, (cab ? cab.topo : H * 0.22) - 0.12 * vh)));
+        var raio = SE.numero('--raio-grande', 40);
+        var ns = document.getElementById(ID + '-defs').namespaceURI;
+        var d = 'M0 0H' + W + 'V' + H + 'H0Z M' + (vx + raio) + ' ' + vy + 'H' + (vx + vw - raio) + 'A' + raio + ' ' + raio + ' 0 0 1 ' + (vx + vw) + ' ' + (vy + raio) +
+          'V' + (vy + vh - raio) + 'A' + raio + ' ' + raio + ' 0 0 1 ' + (vx + vw - raio) + ' ' + (vy + vh) + 'H' + (vx + raio) + 'A' + raio + ' ' + raio + ' 0 0 1 ' + vx + ' ' + (vy + vh - raio) +
+          'V' + (vy + raio) + 'A' + raio + ' ' + raio + ' 0 0 1 ' + (vx + raio) + ' ' + vy + 'Z';
+        var svg = '<svg xmlns="' + ns + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><path fill-rule="evenodd" fill="#000" d="' + d + '"/></svg>';
+        var url = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")';
+        fundo.style.webkitMaskImage = url;
+        fundo.style.maskImage = url;
+        vao.style.cssText += 'display:block;left:' + vx + 'px;top:' + vy + 'px;width:' + vw + 'px;height:' + vh + 'px;';
+        vazado = true;
+        raiz.setAttribute('data-seueditor-fallback', motivo.codigo);
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: motivo.codigo, mensagem: motivo.mensagem + ' O fundo trocado caiu na versão sem recorte (janela).', fallback: 'janela', medidas: (info && info.recorte) || null });
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o fundo troca seco no corte (pico: whoosh-curto).
+      tl.set(fundo, { opacity: 1 }, 0);
+      if (vazado) {
+        tl.set(vao, { opacity: 1 }, 0);
+        tl.fromTo(vao, { scale: 1.04 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      }
+      if (anim) tl.fromTo(padrao, anim.de, Object.assign({ duration: Math.max(Q, dur - Q), ease: 'none', immediateRender: false }, anim.para), 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
