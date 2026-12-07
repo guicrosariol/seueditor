@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ErroSeuEditor } from './erros.ts';
 import { abrirChrome, executarBinario, type PaginaChrome } from './motor.ts';
-import type { CaixaMedida, InstanciaMedida, MedicaoVisual, QuadroMedido } from './qa.ts';
+import type { CaixaMedida, ConteudoMedido, InstanciaMedida, MedicaoVisual, QuadroMedido } from './qa.ts';
 
 export const FPS_QA = 30;
 export const LARGURA_FUNDO = 270;
@@ -110,6 +110,84 @@ const SCRIPT_PAGINA = `
     return out;
   };
   window.__qaErros = function () { return erros.slice(); };
+  // V11: caixa do conteúdo visível de cada bloco (texto, imagem, svg, fundos sólidos), sem os
+  // fundos de tela inteira nem as decorações em gradiente, para o equilíbrio horizontal.
+  window.__qaConteudo = function (ids) {
+    var raizRect = document.getElementById('main').getBoundingClientRect();
+    var out = [];
+    var opac = function (el) {
+      var o = 1;
+      for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+        var cs = getComputedStyle(e);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
+        o *= parseFloat(cs.opacity);
+      }
+      return o;
+    };
+    var alfa = function (cor) {
+      var m = /rgba?\(([^)]+)\)/.exec(cor || '');
+      if (!m) return 0;
+      var p = m[1].split(/[ ,\/]+/).filter(Boolean);
+      return p.length >= 4 ? parseFloat(p[3]) : 1;
+    };
+    ids.forEach(function (id) {
+      var host = document.getElementById(id + '--qa-host');
+      if (!host) return;
+      var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      var massa = 0, mx = 0;
+      // Superfícies (fundo opaco ou card declarado) já medidas: o que fica dentro delas entra na
+      // caixa, mas não no centro de massa (o card centrado domina o texto alinhado à esquerda nele).
+      var superficies = [];
+      var dentroDeSuperficie = function (el) {
+        for (var e = el; e && e !== host; e = e.parentElement) if (superficies.indexOf(e) >= 0) return true;
+        return false;
+      };
+      var soma = function (r, semMassa) {
+        if (r.width < 2 || r.height < 2) return;
+        if (r.width >= 1080 * 0.95) return; // fundo de tela inteira
+        x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+        if (semMassa) return;
+        // Centro de massa: cada elemento pesa pela área.
+        var a = r.width * r.height;
+        massa += a;
+        mx += a * (r.left + r.width / 2 - raizRect.left);
+      };
+      var todos = host.querySelectorAll('*');
+      for (var i = 0; i < todos.length; i++) {
+        var el = todos[i];
+        if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'TEMPLATE') continue;
+        if (el.closest('[data-qa-caixa="legenda"]')) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        var tag = el.tagName;
+        var mede = false, superficie = false;
+        if (tag === 'IMG' || tag === 'VIDEO' || tag === 'CANVAS') mede = true;
+        else if (tag === 'svg' || tag === 'SVG') mede = !el.closest('defs');
+        else if (alfa(cs.backgroundColor) >= 0.3) mede = superficie = true;
+        // Card declarado pelo bloco (CONTRATO 2.7): pesa pela área mesmo com fundo translúcido.
+        else if (el.hasAttribute('data-qa-card') || el.getAttribute('data-qa-caixa') === 'card') mede = superficie = true;
+        var interno = dentroDeSuperficie(el.parentElement);
+        if (!mede) {
+          for (var k = 0; k < el.childNodes.length; k++) {
+            var n = el.childNodes[k];
+            if (n.nodeType === 3 && n.textContent.trim()) {
+              if (opac(el) < 0.3) break;
+              var rg = document.createRange();
+              rg.selectNodeContents(n);
+              soma(rg.getBoundingClientRect(), interno);
+            }
+          }
+          continue;
+        }
+        if (opac(el) < 0.3) continue;
+        var rr = el.getBoundingClientRect();
+        if (superficie && rr.width < 1080 * 0.95) superficies.push(el);
+        soma(rr, interno);
+      }
+      if (x1 > x0) out.push([id, Math.round(x0 - raizRect.left), Math.round(y0 - raizRect.top), Math.round(x1 - x0), Math.round(y1 - y0), Math.round(mx / massa)]);
+    });
+    return out;
+  };
   // Esconde (ou mostra de novo) a legenda, para fotografar o fundo que fica sob ela.
   window.__qaLegenda = function (visivel) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-seueditor-bloco="legenda-palavra-ativa"]'), function (el) {
@@ -263,9 +341,18 @@ export async function medirComposicao(
         quadros.push({ q, caixas, camera: cam ? { escala: cam[0], x: cam[1], y: cam[2] } : null, ...(cards.length ? { cards } : {}) });
       }
     }
+    // V11: conteúdo de cada bloco no quadro a 60% dele (já entrou, ainda não saiu).
+    const conteudos: ConteudoMedido[] = [];
+    for (const inst of instancias.filter((i) => i.tipo === 'bloco' && i.fim > i.inicio)) {
+      const q = Math.round((inst.inicio + (inst.fim - inst.inicio) * 0.6) * FPS_QA);
+      if (q >= opcoes.quadros) continue;
+      await p.evaluate(`window.__qaMedir(${q}, ${q + 1}, ${FPS_QA})`);
+      const r = await p.evaluate<[string, number, number, number, number, number][]>(`window.__qaConteudo(${JSON.stringify([inst.id])})`);
+      for (const [id, x, y, w, h, cm] of r) conteudos.push({ instancia: id, bloco: inst.bloco, q, caixa: { x, y, w, h }, centroMassaX: cm });
+    }
     const erros = await p.evaluate<string[]>('window.__qaErros()');
     await opcoes.depois?.(p);
-    return { quadros, passo, instancias, avisosBlocos, tokens, erros, tempoS: (performance.now() - t0) / 1000 };
+    return { quadros, passo, instancias, avisosBlocos, tokens, erros, conteudos, tempoS: (performance.now() - t0) / 1000 };
   } catch (erro) {
     if (erro instanceof ErroSeuEditor) throw erro;
     throw new ErroSeuEditor('falha-medicao-visual', `Não consegui medir a composição no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {

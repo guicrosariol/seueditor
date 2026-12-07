@@ -288,10 +288,14 @@
       tl.set(destaqueEl, { opacity: 1 }, tDest);
       tl.fromTo(destaqueEl, { scale: iDest === 0 ? 1.06 : 1.4 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, tDest);
       SE.entrarDesfocado(tl, destaqueEl, tDest, enfase + 0.08, eEntrada);
-      // t = 0,60: a tarja de acento corre por trás do destaque (pico: impacto-grave).
+      // t = 0,60: a tarja de acento corre por trás do destaque (pico: impacto-grave). Com o destaque
+      // na 1ª linha, a tarja entra junto com ele em t = 0 (o texto é da cor sobre o acento: sem a
+      // tarja ele some no fundo claro de um layout) e o destaque bate em 0,6 s.
       if (!italico) {
-        tl.set(tarja, { opacity: 1 }, T_DESTAQUE);
-        tl.fromTo(tarja, { scaleX: 0.08 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, T_DESTAQUE);
+        var tTarja = iDest === 0 ? 0 : T_DESTAQUE;
+        tl.set(tarja, { opacity: 1 }, tTarja);
+        tl.fromTo(tarja, { scaleX: 0.08 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, tTarja);
+        if (iDest === 0) tl.fromTo(destaqueEl, { scale: 1.16 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       } else if (iDest === 0) {
         tl.fromTo(destaqueEl, { scale: 1.16 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       }

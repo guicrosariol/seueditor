@@ -36,6 +36,18 @@ export const EXTENSOES_BROLL = ['.mp4', '.mov', '.m4v', '.webm'];
 export type Nivel = 1 | 2 | 3;
 export type ZonaPlano = 'terco-superior' | 'centro' | 'terco-inferior' | 'acima-da-legenda' | 'ancorado-rosto' | 'tela-cheia' | 'area-livre';
 
+/** V11: estilos do pacote (a afinidade do catálogo só vale para eles; um estilo próprio aceita todos os blocos). */
+export const ESTILOS_CONHECIDOS: readonly string[] = ['editorial', 'tech-mono', 'pop-cor', 'dinamico-creator'];
+
+/**
+ * V11 (decisão provisória): teto de looks por vídeo, em qualquer densidade. Até ~60 s: 2 looks de
+ * trecho e, à parte, 2 `flash-cor`; a cada minuto a mais, +2 de cada.
+ */
+export function tetoLooks(duracaoS: number): { trechos: number; flashes: number } {
+  const minutos = Math.max(1, Math.round(duracaoS / 60));
+  return { trechos: 2 * minutos, flashes: 2 * minutos };
+}
+
 export type EventoPlano = {
   id: string;
   tipo_momento: string;
@@ -53,6 +65,8 @@ export type EventoPlano = {
   fala?: string;
   /** A legenda enquanto o evento está na tela (padrão `auto`: some se o bloco de texto repete a fala). */
   legenda?: 'auto' | 'manter' | 'ocultar';
+  /** V11: usa o bloco mesmo fora da afinidade do estilo (`estilos` no catálogo); exige `nota` com o porquê. */
+  forcar_estilo?: boolean;
 };
 
 export type ExtraPlano = {
@@ -339,6 +353,21 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       } else {
         def = porId.get(ev.bloco)!;
         origemHtml = join(fileURLToPath(new URL('../motion/', import.meta.url)), def.caminho, 'bloco.html');
+        // V11: afinidade bloco × estilo (o caráter do estilo). Fora dela, só com forcar_estilo e nota.
+        const estiloPlano = dec.estilo ?? 'dinamico-creator';
+        if (def.estilos && ESTILOS_CONHECIDOS.includes(estiloPlano) && !def.estilos.includes(estiloPlano)) {
+          if (ev.forcar_estilo !== true) {
+            add(
+              `${c}.bloco`,
+              'valor',
+              `\`${c}\` (${ev.id}): o bloco ${def.id} não combina com o estilo ${estiloPlano} (combina com ${def.estilos.join(', ')}). Troque o bloco, ou use "forcar_estilo": true com uma nota que explique por quê.`,
+            );
+          } else if (!ev.nota?.trim()) {
+            add(`${c}.nota`, 'obrigatorio', `\`${c}\` (${ev.id}) força o bloco ${def.id} fora do estilo ${estiloPlano}: diga na "nota" por quê.`);
+          } else {
+            avisos.push({ codigo: 'bloco-forcado-no-estilo', mensagem: `${ev.id}: ${def.id} entra no estilo ${estiloPlano} por pedido do plano (forcar_estilo).`, detalhes: { evento: ev.id, bloco: def.id, estilo: estiloPlano } });
+          }
+        }
       }
     }
     // Parâmetros contra o catálogo.
@@ -538,6 +567,18 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     }
     trechosLook.push({ ...t, quadros });
   });
+  // V11: look é recurso raro (virada forte de registro): teto por vídeo, em qualquer densidade.
+  {
+    const teto = tetoLooks(ctx.duracaoS);
+    const trechos = trechosLook.filter((t) => t.look !== 'flash-cor').length;
+    const flashes = trechosLook.filter((t) => t.look === 'flash-cor').length;
+    if (trechos > teto.trechos) {
+      add('looks.trechos', 'maximo', `O plano tem ${trechos} looks de trecho num vídeo de ${seg(ctx.duracaoS)}; o teto é ${teto.trechos} (look é para virada forte de registro: passado × presente, revelação ou choque, troca de assunto; não para adjetivar uma frase). Fique com os de motivo mais forte.`);
+    }
+    if (flashes > teto.flashes) {
+      add('looks.trechos', 'maximo', `O plano tem ${flashes} flash-cor num vídeo de ${seg(ctx.duracaoS)}; o teto é ${teto.flashes}. Guarde o flash para a palavra de maior impacto.`);
+    }
+  }
   const ordLook = [...trechosLook].sort((a, b) => a.quadros[0] - b.quadros[0]);
   for (let k = 1; k < ordLook.length; k++) {
     if (ordLook[k]!.quadros[0] < ordLook[k - 1]!.quadros[1]) add('looks.trechos', 'intervalo', `Os trechos de look que começam em ${seg(ordLook[k - 1]!.inicio)} e ${seg(ordLook[k]!.inicio)} se sobrepõem.`);

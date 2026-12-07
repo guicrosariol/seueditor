@@ -1,7 +1,7 @@
 {
   "$schema": "./catalogo.schema.json",
   "versao": 1,
-  "descricao": "Blocos de motion do Seu Editor (D22). T13: bloco 1 (legenda). T14: blocos 2 a 10. T15: blocos 11 a 13 (com rastreamento). Formato em CONTRATO.md; vitrine em ferramentas/vitrine. V04: curadoria do registry. V07: efeitos com máscara. V08: interfaces recriadas (prompt, comentário, notificação, card de app, timeline, cursor, menu lateral) e as variantes check da lista e seguir do CTA.",
+  "descricao": "Blocos de motion do Seu Editor (D22). T13: bloco 1 (legenda). T14: blocos 2 a 10. T15: blocos 11 a 13 (com rastreamento). Formato em CONTRATO.md; vitrine em ferramentas/vitrine. V04: curadoria do registry. V07: efeitos com máscara. V08: interfaces recriadas (prompt, comentário, notificação, card de app, timeline, cursor, menu lateral) e as variantes check da lista e seguir do CTA. V11: afinidade bloco × estilo (`estilos`) e blocos laterais por natureza (`lateral`), ver CONTRATO.md.",
   "blocos": [
     {
       "id": "legenda-palavra-ativa",
@@ -802,6 +802,7 @@
         }
       },
       "sfx": [],
+      "lateral": true,
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-texto",
@@ -1005,6 +1006,7 @@
           "ganho_db": -12
         }
       ],
+      "lateral": true,
       "usa_rastreamento": "mascara",
       "tokens_consumidos": [
         "--cor-texto",
@@ -1094,6 +1096,7 @@
           "ganho_db": -14
         }
       ],
+      "lateral": true,
       "usa_rastreamento": "rosto",
       "tokens_consumidos": [
         "--cor-acento",
@@ -1164,6 +1167,7 @@
           "ganho_db": -16
         }
       ],
+      "lateral": true,
       "usa_rastreamento": "rosto",
       "tokens_consumidos": [
         "--cor-fundo",
@@ -1216,6 +1220,10 @@
           "familia": "whoosh-curto",
           "ganho_db": -16
         }
+      ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -1386,6 +1394,10 @@
           "ganho_db": -14
         }
       ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-texto",
@@ -1435,6 +1447,11 @@
         }
       },
       "sfx": [],
+      "estilos": [
+        "editorial",
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--duracao-entrada",
@@ -1481,6 +1498,11 @@
         }
       },
       "sfx": [],
+      "estilos": [
+        "tech-mono",
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-texto",
@@ -1939,6 +1961,10 @@
           "ganho_db": -12
         }
       ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-xs",
@@ -2035,6 +2061,10 @@
           "familia": "tick-sutil",
           "ganho_db": -18
         }
+      ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -2140,6 +2170,10 @@
           "familia": "pop-seco",
           "ganho_db": -14
         }
+      ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -2509,6 +2543,7 @@
           "ganho_db": -16
         }
       ],
+      "lateral": true,
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-xs",
@@ -2908,6 +2943,10 @@
           "ganho_db": -16
         }
       ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-xs",
@@ -3086,6 +3125,11 @@
           "ganho_db": -18
         }
       ],
+      "estilos": [
+        "tech-mono",
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": "mascara",
       "tokens_consumidos": [
         "--cor-acento",
@@ -3242,6 +3286,10 @@
           "ganho_db": -16
         }
       ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator"
+      ],
       "usa_rastreamento": "mascara",
       "tokens_consumidos": [
         "--cor-fundo",
@@ -3303,6 +3351,12 @@
           "ganho_db": -16
         }
       ],
+      "estilos": [
+        "tech-mono",
+        "pop-cor",
+        "dinamico-creator"
+      ],
+      "lateral": true,
       "usa_rastreamento": "rosto",
       "tokens_consumidos": [
         "--cor-acento",
@@ -3941,6 +3995,7 @@
           "ganho_db": -12
         }
       ],
+      "lateral": true,
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -4040,6 +4095,7 @@
           "ganho_db": -14
         }
       ],
+      "lateral": true,
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",

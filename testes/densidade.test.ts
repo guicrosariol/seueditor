@@ -48,19 +48,19 @@ function ritmoLimpo(duracaoS: number, passo: number): EventoDensidade[] {
 }
 
 describe('meta de densidade (V11)', () => {
-  it('metas provisórias: intenso dentro de 30–60/min, 3 s parado, 8 s de repetição', () => {
-    assert.deepEqual(METAS_DENSIDADE.intenso.eventosPorMin, [30, 60]);
+  it('metas provisórias: intenso 25–60/min (rodada 3: looks não contam), 3 s parado, 8 s de repetição', () => {
+    assert.deepEqual(METAS_DENSIDADE.intenso.eventosPorMin, [25, 60]);
     assert.equal(METAS_DENSIDADE.intenso.paradoMaxS, 3);
     assert.equal(METAS_DENSIDADE.intenso.repeticaoMinS, 8);
     assert.ok(METAS_DENSIDADE.calmo.eventosPorMin[1] <= METAS_DENSIDADE.padrao.eventosPorMin[0]);
-    assert.ok(METAS_DENSIDADE.padrao.eventosPorMin[1] <= METAS_DENSIDADE.intenso.eventosPorMin[0]);
+    assert.ok(METAS_DENSIDADE.padrao.eventosPorMin[0] < METAS_DENSIDADE.intenso.eventosPorMin[0]);
   });
 
   it('o plano vence o estilo; sem os dois, padrao', () => {
     assert.deepEqual([metaDensidade(null).nivel, metaDensidade(null).origem], ['padrao', 'padrao']);
     assert.deepEqual([metaDensidade('calmo').nivel, metaDensidade('calmo').origem], ['calmo', 'estilo']);
     const m = metaDensidade('padrao', { densidade: 'intenso' });
-    assert.deepEqual([m.nivel, m.origem, m.eventosPorMin], ['intenso', 'plano', [30, 60]]);
+    assert.deepEqual([m.nivel, m.origem, m.eventosPorMin], ['intenso', 'plano', [25, 60]]);
     assert.deepEqual(metaDensidade('intenso', { eventos_por_min: [40, 50] }).eventosPorMin, [40, 50]);
   });
 
@@ -180,7 +180,7 @@ describe('QA de densidade (V11)', () => {
   it('eventos/min: abaixo da meta é aviso; mais de 20% abaixo é falha; acima, o mesmo', () => {
     const quase = analisarDensidade(ritmoLimpo(60, 2.2), 60, metaDensidade('intenso', { eventos_por_min: [30, 60] }));
     assert.equal(problemas(quase, 'densidade-eventos')[0]?.estado, 'aviso'); // 28/min
-    const pouco = analisarDensidade(ritmoLimpo(60, 2.6), 60, intenso()); // 23/min
+    const pouco = analisarDensidade(ritmoLimpo(60, 3.5), 60, intenso()); // 17/min, mais de 20% abaixo de 25
     assert.equal(problemas(pouco, 'densidade-eventos')[0]?.estado, 'falha');
     assert.match(problemas(pouco, 'densidade-eventos')[0]!.mensagem, /eventos visuais por minuto/);
     assert.match(problemas(pouco, 'densidade-eventos')[0]!.dica!, /Não espalhe efeitos sem motivo/);
@@ -194,7 +194,8 @@ describe('QA de densidade (V11)', () => {
     const p = problemas(r, 'densidade-parado');
     assert.equal(p.length, 1);
     assert.equal(p[0]!.estado, 'aviso');
-    assert.ok(p[0]!.inicio! < 10 && p[0]!.fim! > 14.5);
+    // A saída do último evento antes do buraco também é uma mudança na tela.
+    assert.ok(p[0]!.inicio! < 10.5 && p[0]!.fim! > 14.5);
     assert.match(p[0]!.mensagem, /Trecho parado/);
     const longo = analisarDensidade(ritmoLimpo(30, 1.5).filter((e) => e.inicio < 10 || e.inicio > 17), 30, intenso());
     assert.equal(problemas(longo, 'densidade-parado')[0]?.estado, 'falha');

@@ -47,7 +47,7 @@ export type ParametrosDensidade = {
 export const METAS_DENSIDADE: Record<NivelDensidade, ParametrosDensidade> = {
   calmo: { eventosPorMin: [6, 15], paradoMaxS: 8, repeticaoMinS: 20, respiroViradaS: 1.5 },
   padrao: { eventosPorMin: [15, 30], paradoMaxS: 5, repeticaoMinS: 12, respiroViradaS: 1 },
-  intenso: { eventosPorMin: [30, 60], paradoMaxS: 3, repeticaoMinS: 8, respiroViradaS: 0.5 },
+  intenso: { eventosPorMin: [25, 60], paradoMaxS: 3, repeticaoMinS: 8, respiroViradaS: 0.5 },
 };
 
 /** Limiares da análise que não dependem do nível. */
@@ -278,6 +278,8 @@ export type ResumoDensidade = {
   meta: [number, number];
   duracaoS: number;
   eventos: number;
+  /** Looks do plano (não contam para a meta nem para o parado). */
+  looks: number;
   eventosPorMin: number;
   porCamada: Record<CamadaDensidade, number>;
   /** Fração de cada camada no total (0 a 1). */
@@ -301,8 +303,8 @@ function ok(regra: string, mensagem: string, medidas?: Record<string, unknown>):
 /**
  * Regras de densidade do plano (categoria `ritmo`, camada `plano`):
  * - `densidade-eventos`: eventos/min dentro da meta do nível;
- * - `densidade-parado`: trecho sem nenhum evento começando (nem item de cena entrando na sua
- *   palavra, as `marcas` do nível 3) acima do limite do nível;
+ * - `densidade-parado`: trecho sem nenhum evento entrando ou saindo (nem item de cena entrando na
+ *   sua palavra, as `marcas` do nível 3) acima do limite do nível; looks não contam;
  * - `densidade-repeticao`: o mesmo bloco (ou look, layout, modo de extra) de novo antes de N s;
  * - `densidade-poluido`: gráficos demais juntos ou entradas amontoadas;
  * - `densidade-mesmo-lugar`: gráficos seguidos sempre no mesmo lugar da tela;
@@ -313,15 +315,17 @@ export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS:
   const L = LIMIARES_DENSIDADE;
   const itens: ItemQa[] = [];
   const ev = [...eventos].sort((a, b) => a.inicio - b.inicio);
+  // V11, rodada 3: look é recurso raro (teto por vídeo) e não conta para a meta nem para o "parado".
+  const contam = ev.filter((e) => e.origem !== 'look');
   const minutos = Math.max(duracaoS, 1e-6) / 60;
-  const porMin = ev.length / minutos;
+  const porMin = contam.length / minutos;
   const [mn, mx] = meta.eventosPorMin;
   const nomeNivel = `${meta.nivel}${meta.origem === 'plano' ? ' (do plano)' : ''}`;
 
   // Camadas.
   const porCamada = Object.fromEntries(CAMADAS_DENSIDADE.map((c) => [c, 0])) as Record<CamadaDensidade, number>;
-  for (const e of ev) porCamada[e.camada]++;
-  const fracaoCamada = Object.fromEntries(CAMADAS_DENSIDADE.map((c) => [c, ev.length ? arred(porCamada[c] / ev.length, 3) : 0])) as Record<CamadaDensidade, number>;
+  for (const e of contam) porCamada[e.camada]++;
+  const fracaoCamada = Object.fromEntries(CAMADAS_DENSIDADE.map((c) => [c, contam.length ? arred(porCamada[c] / contam.length, 3) : 0])) as Record<CamadaDensidade, number>;
   const camadasTxt = CAMADAS_DENSIDADE.map((c) => `${NOME_CAMADA[c]} ${porCamada[c]}`).join(', ');
 
   // Eventos por minuto.
@@ -330,18 +334,19 @@ export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS:
     const falha = abaixo ? porMin < mn * (1 - L.foraDaFaixaFalha) : porMin > mx * (1 + L.foraDaFaixaFalha);
     itens.push({
       id: 'densidade-eventos', regra: 'densidade-eventos', categoria: 'ritmo', estado: falha ? 'falha' : 'aviso', camada: 'plano', inicio: 0, fim: arred(duracaoS),
-      mensagem: `${num(porMin)} eventos visuais por minuto (${ev.length} em ${fmt(duracaoS)}); a meta do ritmo ${nomeNivel} é de ${mn} a ${mx} por minuto.`,
+      mensagem: `${num(porMin)} eventos visuais por minuto (${contam.length} em ${fmt(duracaoS)}, sem contar os looks); a meta do ritmo ${nomeNivel} é de ${mn} a ${mx} por minuto.`,
       dica: abaixo
         ? 'Ache mais momentos na fala que merecem ilustração (números, nomes, listas, viradas, perguntas, ênfases) e ponha um evento ligado a cada um. Não espalhe efeitos sem motivo.'
         : 'Tire os eventos com o motivo mais fraco (a frase menos importante) ou junte dois eventos da mesma ideia num só.',
-      medidas: { eventos: ev.length, eventosPorMin: arred(porMin, 2), meta: [mn, mx], nivel: meta.nivel, porCamada },
+      medidas: { eventos: contam.length, eventosPorMin: arred(porMin, 2), meta: [mn, mx], nivel: meta.nivel, porCamada },
     });
   } else {
-    itens.push(ok('densidade-eventos', `${num(porMin)} eventos visuais por minuto (${ev.length}: ${camadasTxt}); meta do ritmo ${nomeNivel}: ${mn} a ${mx}.`, { eventos: ev.length, eventosPorMin: arred(porMin, 2), meta: [mn, mx], nivel: meta.nivel, porCamada }));
+    itens.push(ok('densidade-eventos', `${num(porMin)} eventos visuais por minuto (${contam.length}: ${camadasTxt}; looks não contam); meta do ritmo ${nomeNivel}: ${mn} a ${mx}.`, { eventos: contam.length, eventosPorMin: arred(porMin, 2), meta: [mn, mx], nivel: meta.nivel, porCamada }));
   }
 
   // Parado: trechos sem nenhum evento começando (nem item de cena entrando na sua palavra).
-  const marcas = [0, ...ev.flatMap((e) => [e.inicio, ...(e.batidas ?? [])]), duracaoS].sort((a, b) => a - b);
+  // A entrada e a saída de um evento mudam a tela (V11, rodada 3: a saída também conta).
+  const marcas = [0, ...contam.flatMap((e) => [e.inicio, e.fim, ...(e.batidas ?? [])]), duracaoS].sort((a, b) => a - b);
   let maiorParado = 0;
   const parados: ItemQa[] = [];
   for (let i = 1; i < marcas.length; i++) {
@@ -491,7 +496,8 @@ export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS:
       origem: meta.origem,
       meta: [mn, mx],
       duracaoS: arred(duracaoS, 3),
-      eventos: ev.length,
+      eventos: contam.length,
+      looks: ev.length - contam.length,
       eventosPorMin: arred(porMin, 2),
       porCamada,
       fracaoCamada,

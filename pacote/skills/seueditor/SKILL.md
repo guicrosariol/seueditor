@@ -139,7 +139,7 @@ Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada u
 - `references/cena-sob-medida.md`: a cena de nível 3 que ilustra exatamente uma frase (padrões, `cena criar`, `cena validar`, `cena previa`, limite de custo);
 - `references/sistema-de-estilos.md`: o que vem do estilo, da marca e do aprendizado.
 
-Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`; seção 3.1 da direção editorial). Todo evento, trecho de `layout` e de `looks` leva `fala` e `nota`. Antes de compor, confira o ritmo com `"$CLI" densidade <p> --json` (eventos por minuto e por camada, trechos parados, poluídos e repetidos) e olhe a faixa `trabalho/densidade/faixa.png`.
+Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`; seção 3.1 da direção editorial). Todo evento, trecho de `layout` e de `looks` leva `fala` e `nota`. Looks são raros (até 2 trechos e 2 `flash-cor` por ~60 s, só em virada forte) e não contam para a meta; blocos fora da afinidade do estilo são recusados (`references/sistema-de-estilos.md`, seção 2). Antes de compor, confira o ritmo com `"$CLI" densidade <p> --json` (eventos por minuto e por camada, trechos parados, poluídos e repetidos) e olhe a faixa `trabalho/densidade/faixa.png`.
 
 Para cada evento de nível 3, antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
 
@@ -227,7 +227,8 @@ Todo o resto você decide sozinho, pelas references.
 | `conferencia-gravacao-falhou` | A conferência da gravação não rodou; o rastreamento está bom. Siga e tente `conferir-gravacao` depois. |
 | `layout-area-vazia` | Um trecho de `layout` do plano deixa a área livre sem bloco por mais de 0,3 s (layout sem sentido). Ajuste o trecho para começar e acabar com o bloco, ou divida-o e volte para `tela-cheia` no buraco. |
 | `camera-fora-da-tela-cheia`, `transicao-fora-da-tela-cheia`, `zona-trocada-pelo-layout`, `bloco-cruza-layout`, `layout-rosto-cortado`, `layout-curto` | Ajustes do layout do vídeo: o `compor` já corrigiu o que dava. Confira na folha e, se quiser, ajuste `layout.trechos` ou os eventos (`references/direcao-editorial.md`, seção 9). |
-| `look-curto`, `flash-cor-longo`, `look-cor-desconhecida` | Looks de cor: cubra a frase inteira (1 s ou mais), deixe o flash curto e use uma cor do estilo (`references/direcao-editorial.md`, seção 10). |
+| `look-curto`, `flash-cor-longo`, `look-cor-desconhecida` | Looks de cor: cubra a frase inteira (1 s ou mais), deixe o flash curto e use uma cor do estilo (`references/direcao-editorial.md`, seção 10). Acima do teto (2 trechos de look e 2 `flash-cor` por ~60 s) o `compor` recusa o plano: guarde o look para uma virada forte. |
+| `bloco-forcado-no-estilo` | Um evento usa `forcar_estilo` para um bloco fora da afinidade do estilo. Sem `forcar_estilo`, o `compor` recusa (`references/sistema-de-estilos.md`, seção 2): confira se a `nota` justifica ou troque o bloco. |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |
 | `trilha-curta`, `trilha-sem-alinhamento` | Normal com música curta ou sem batida marcada; nada a fazer. |

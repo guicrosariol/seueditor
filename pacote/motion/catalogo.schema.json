@@ -70,6 +70,17 @@
           "additionalProperties": { "$ref": "#/$defs/parametro" }
         },
         "sfx": { "type": "array", "items": { "$ref": "#/$defs/sfx_bloco" } },
+        "estilos": {
+          "type": "array",
+          "items": { "enum": ["editorial", "tech-mono", "pop-cor", "dinamico-creator"] },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "V11: estilos em que o bloco combina (afinidade bloco × estilo, pelo caráter de cada estilo). Sem o campo, combina com todos. O compor recusa o bloco fora da lista (bloco-fora-do-estilo), a menos que o evento traga \"forcar_estilo\": true com nota."
+        },
+        "lateral": {
+          "type": "boolean",
+          "description": "V11: bloco lateral por natureza (preso ao rosto, menu de lado, seta): fica fora da regra desequilibrio-horizontal do QA."
+        },
         "usa_rastreamento": {
           "enum": ["rosto", "mascara", null],
           "description": "\"rosto\": lê o rosto.json; \"mascara\": usa o recorte da pessoa; null: não usa rastreamento."

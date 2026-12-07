@@ -52,7 +52,10 @@
       display: flex;
       flex-direction: column;
       gap: var(--espaco-sm, 16px);
-      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px) var(--espaco-md, 32px) var(--espaco-md, 32px);
+      /* O card ocupa a zona; a coluna de passos fica centrada nele (texto alinhado à esquerda dentro
+         da coluna). Sem isso a massa visual fica à esquerda (QA: desequilibrio-horizontal). */
+      align-items: center;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
       background: var(--cor-superficie, #1A1A24);
       border-radius: var(--raio-medio, 24px);
       box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
@@ -80,6 +83,7 @@
     }
     #__BLOCO__ .horizontal .passos {
       flex-direction: row;
+      align-self: stretch;
     }
     #__BLOCO__ .passo {
       position: relative;
@@ -286,7 +290,7 @@
       });
 
       var noPx = parseFloat(getComputedStyle(painel).getPropertyValue('--_no')) || 84;
-      var larguraTexto = cheia ? z.w - noPx - 32 : vertical ? z.w - 56 - 32 - noPx - 32 : (z.w - 2 * 56) / n - 16;
+      var larguraTexto = cheia ? z.w - noPx - 32 : vertical ? z.w - 2 * 56 - noPx - 32 : (z.w - 2 * 56) / n - 16;
       itens.forEach(function (x) {
         x.textos.style.maxWidth = larguraTexto + 'px';
         if (vertical) { x.principal.style.whiteSpace = 'nowrap'; SE.caber(x.principal, larguraTexto, 0, cheia ? 56 : 40); }
@@ -311,7 +315,7 @@
       }
       decidirDetalhes();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(decidirDetalhes, function () {});
-      var ajustar = SE.encaixar(pos, esc, z, cheia ? { ampliar: 1.6, preencher: 0.8 } : null);
+      var ajustar = SE.encaixar(pos, esc, z, cheia ? { ampliar: 1.6, preencher: 0.8, largura: 0.86, otico: '.no' } : null);
       // Tela cheia: abre o espaço entre os passos (o conector acompanha: --_gap) até ocupar a área.
       if (cheia) {
         SE.ocupar(esc, z, {

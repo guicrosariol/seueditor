@@ -23,7 +23,8 @@
  *                                    com desfoque > 0, os alvos entram desfocados e ficam nítidos em `duracao` (V02)
  *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
  *   encaixar(pos, esc, z, opcoes)    põe a interface na zona e reduz a escala até caber (V08);
- *                                    { ampliar, preencher }: a cena em tela cheia também amplia (V10)
+ *                                    { ampliar, preencher }: a cena em tela cheia também amplia (V10);
+ *                                    { largura, otico }: limita a largura e centra pela massa visual (V11)
  *   cenaCheia(raiz, inicio)          prepara a cena sob medida em tela cheia e devolve a área dela (V10)
  *   ocupar(esc, z, opcoes)           abre espaço vertical até a cena em tela cheia ocupar a área (V10)
  *   digitacao(el, texto)             texto digitado caractere a caractere, com cursor (V08)
@@ -375,11 +376,54 @@
   // é diagramada no tamanho natural (fontes e paddings do estilo) e só a escala muda com a zona:
   // a área livre de um layout (V05) é mais baixa que os terços. Refaz quando as fontes carregam
   // (a altura depende delas). Devolve a função de ajuste (para chamar depois de um SE.caber).
+  // Centro da massa visual (x, em px da página) de `raiz`: os textos (por linha) e os elementos de
+  // `seletor`, cada um pesando a sua área.
+  function massaX(raiz, seletor) {
+    var soma = 0, peso = 0;
+    function somar(r) {
+      var a = r.width * r.height;
+      if (a <= 0) return;
+      soma += (r.left + r.width / 2) * a;
+      peso += a;
+    }
+    var it = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    var n;
+    while ((n = it.nextNode())) {
+      if (!n.nodeValue || !n.nodeValue.trim()) continue;
+      var el = n.parentElement;
+      if (el && getComputedStyle(el).display === 'none') continue;
+      var rg = document.createRange();
+      rg.selectNodeContents(n);
+      Array.prototype.forEach.call(rg.getClientRects(), somar);
+    }
+    if (seletor) Array.prototype.forEach.call(raiz.querySelectorAll(seletor), function (e) { somar(e.getBoundingClientRect()); });
+    return peso ? soma / peso : null;
+  }
+
+  function centrarMassa(pos, esc, z, seletor) {
+    pos.style.translate = '0px 0px';
+    var m = massaX(esc, seletor);
+    if (m == null) return;
+    var r = esc.getBoundingClientRect();
+    // Meio-termo entre o centro da caixa e o da massa: nenhum dos dois fica longe do centro da zona.
+    var dx = z.x + z.w / 2 - (m + (r.left + r.width / 2)) / 2;
+    dx = Math.max(z.x - r.left, Math.min(z.x + z.w - r.right, dx));
+    pos.style.translate = Math.round(dx) + 'px 0px';
+  }
+
   function encaixar(pos, esc, z, opcoes) {
     // opcoes.ampliar (V10, cena em tela cheia): escala máxima acima de 1, para a cena ocupar a área;
     // opcoes.preencher: fração de z.h que o conteúdo pode ocupar (padrão 1).
+    // opcoes.largura (V11): fração de z.w que o conteúdo pode ocupar (padrão 1);
+    // opcoes.otico (V11): seletor dos elementos com peso visual além do texto (ex.: '.no'). Com ele,
+    // a composição anda na horizontal até o centro da zona ficar no meio do caminho entre o centro
+    // da caixa e o centro da massa visual (texto + esses elementos, pela área), sem sair da zona:
+    // uma coluna de nós à esquerda com textos curtos deixaria o peso à esquerda mesmo com a caixa
+    // centrada (QA: desequilibrio-horizontal).
     var amp = opcoes && opcoes.ampliar > 1 ? opcoes.ampliar : 1;
     var fr = opcoes && opcoes.preencher > 0 ? Math.min(1, opcoes.preencher) : 1;
+    var fl = opcoes && opcoes.largura > 0 ? Math.min(1, opcoes.largura) : 1;
+    var otico = opcoes && opcoes.otico;
     pos.style.left = z.x + 'px';
     pos.style.top = z.y + 'px';
     pos.style.width = z.w + 'px';
@@ -387,9 +431,10 @@
     function ajustar() {
       var w = esc.offsetWidth;
       var h = esc.offsetHeight;
-      var s = w && h ? Math.min(amp, z.w / w, (z.h * fr) / h) : 1;
+      var s = w && h ? Math.min(amp, (z.w * fl) / w, (z.h * fr) / h) : 1;
       gsap.set(esc, { scale: s, transformOrigin: '50% 50%' });
       esc.setAttribute('data-escala', s.toFixed(3));
+      if (otico) centrarMassa(pos, esc, z, otico);
     }
     ajustar();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustar, function () {});

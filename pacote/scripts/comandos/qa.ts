@@ -21,6 +21,8 @@ import { pastaProntos } from '../pastas.ts';
 import {
   analisarAudio,
   analisarAreaVazia,
+  analisarEquilibrio,
+  type AmostraEquilibrio,
   fracaoConteudo,
   type AmostraAreaVazia,
   analisarContraste,
@@ -244,6 +246,30 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       }
     }
     itens.push(...analisarAreaVazia(amostrasVazia, fps, PASSO_VAZIA));
+  }
+
+  // V11: equilíbrio horizontal. A caixa do conteúdo de cada bloco de zona fixa (e de cada cena de
+  // nível 3) contra a zona dele: a área livre do layout, ou a faixa da safe zone.
+  {
+    const defs = new Map(lerCatalogoMotion().blocos.map((b) => [b.id, b]));
+    const FORA = new Set(['legenda', 'overlay_ambiente', 'transicao', 'enquadramento']);
+    const porId = new Map(plano.eventos.map((e) => [e.id, e]));
+    const amostras: AmostraEquilibrio[] = [];
+    for (const c of medicao.conteudos ?? []) {
+      const e = porId.get(c.instancia);
+      if (!e) continue;
+      const def = e.bloco ? defs.get(e.bloco) : null;
+      if (e.nivel !== 3) {
+        if (!def || e.camadaFinal !== 'sobreposto' || FORA.has(def.funcao) || def.lateral) continue;
+        if (e.zonaFinal === 'ancorado-rosto' || e.zonaFinal === 'tela-cheia' || e.usaRastreamento === 'mascara') continue;
+      } else if (e.zonaFinal === 'ancorado-rosto') continue;
+      // Lado escolhido no plano (pílula à esquerda, seta de um lado): é de propósito.
+      if ([e.parametros.lado, e.parametros.alinhamento].some((v) => v === 'esquerda' || v === 'direita')) continue;
+      const livre = planoLayout?.ativo && e.camadaFinal !== 'tela_cheia' ? planoLayout.segmentos.find((x) => c.q >= x.q0 && c.q < x.q1)?.estado.areaLivre ?? null : null;
+      const zona = livre ?? { x: safe.esquerda, y: safe.topo, w: 1080 - safe.esquerda - safe.direita, h: 1920 - safe.topo - safe.base };
+      amostras.push({ instancia: c.instancia, bloco: c.bloco, t: c.q / fps, conteudo: c.caixa, centroMassaX: c.centroMassaX, zona });
+    }
+    itens.push(...analisarEquilibrio(amostras));
   }
 
   // Colagem (V09): o texto dos prints e das gravações na tela, relativo ao tamanho da tela original.

@@ -133,6 +133,10 @@ export type BlocoMotion = {
   quando_usar?: string;
   parametros: Record<string, ParametroBloco>;
   sfx: SfxBloco[];
+  /** V11: estilos em que o bloco combina (afinidade); sem o campo, todos. */
+  estilos?: string[];
+  /** V11: lateral por natureza (fora de `desequilibrio-horizontal`). */
+  lateral?: boolean;
   usa_rastreamento: 'rosto' | 'mascara' | null;
   tokens_consumidos: string[];
   caminho: string;

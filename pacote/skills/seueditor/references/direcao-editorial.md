@@ -58,9 +58,11 @@ ou fixar a meta à mão com `"eventos_por_min": [35, 50]` (vence o nível). Use 
 | --- | --- | --- | --- | --- |
 | `calmo` | 6 a 15 | 8 s | 20 s | 1,5 s |
 | `padrao` | 15 a 30 | 5 s | 12 s | 1 s |
-| `intenso` | 30 a 60 | 3 s | 8 s | 0,5 s |
+| `intenso` | 25 a 60 | 3 s | 8 s | 0,5 s |
 
-**O que conta como evento**: cada bloco, cena de nível 3, extra, trecho de `layout` e trecho de `looks` conta **uma vez, na entrada** (a legenda e os cortes não contam). Punch-in que o `compor` tira (fora da `tela-cheia`) não conta. As marcas de uma cena de nível 3 (`parametros.marcas`) contam como movimento para o "parado".
+**O que conta como evento**: cada bloco, cena de nível 3, extra e trecho de `layout` conta **uma vez, na entrada** (a legenda e os cortes não contam). **Os looks não contam** (nem para a meta, nem para o "parado"): são raros e têm teto próprio (seção 10). Punch-in que o `compor` tira (fora da `tela-cheia`) não conta. Para o "parado", contam as entradas, as saídas e as marcas de uma cena de nível 3 (`parametros.marcas`).
+
+A meta do `intenso` (25 a 60) é **provisória** (V11, rodada 3): com os looks fora da conta e a afinidade de estilo (seção 5), 30 por minuto deixava de ser alcançável sem inventar eventos. Abaixo da meta, o QA avisa; não invente evento para bater o número.
 
 **As quatro camadas**: um vídeo denso não é um bloco de texto atrás do outro. Reparta os eventos entre as camadas e alterne:
 
@@ -68,10 +70,10 @@ ou fixar a meta à mão com `"eventos_por_min": [35, 50]` (vence o nível). Use 
 | --- | --- |
 | texto | ênfases, gancho, número, lista, rótulos, comparações, CTA |
 | câmera e layout | punch-in, transições no corte, trechos de `layout` |
-| cor | looks (seção 10) e overlays de ambiente (spotlight, texturas) |
+| cor | overlays de ambiente (spotlight, texturas); os looks (seção 10) ficam fora da conta |
 | UI e cena | interfaces recriadas (5.3), cenas de nível 3, barra de progresso, extras |
 
-No `intenso`, nenhuma camada passa de cerca de metade dos eventos, e cada camada aparece ao menos uma vez a cada 20 a 30 s.
+No `intenso`, nenhuma camada passa de cerca de metade dos eventos, e texto, câmera e UI aparecem ao menos uma vez a cada 20 a 30 s. A camada de cor fica vazia se a fala não pede overlay: não a preencha com look.
 
 **Regras de variação** (o `seueditor densidade` e o QA conferem):
 
@@ -80,7 +82,7 @@ No `intenso`, nenhuma camada passa de cerca de metade dos eventos, e cada camada
 - **Parado**: nenhum trecho sem evento visual novo por mais do que o limite (3 s no `intenso`).
 - **Poluído**: no máximo um gráfico de cada vez (dois juntos por mais de 1 s é aviso; três juntos é falha) e não mais de 4 entradas no mesmo segundo.
 - **Respiro depois de virada**: depois de uma `virada` ou `transicao`, deixe o respiro da tabela antes do próximo gráfico.
-- **Motion pesado**: a regra da seção 3 continua valendo (densidade alta não libera 8 s seguidos de blocos pesados). No `intenso` isso se resolve alternando um bloco pesado com eventos leves: punch-in, look, troca de layout, ênfase curta.
+- **Motion pesado**: a regra da seção 3 continua valendo (densidade alta não libera 8 s seguidos de blocos pesados). No `intenso` isso se resolve alternando um bloco pesado com eventos leves: punch-in, troca de layout, ênfase curta.
 
 Antes de compor, rode `seueditor densidade <projeto>`: ele conta os eventos por minuto e por camada, aponta os trechos parados, poluídos e repetidos e grava a faixa da linha do tempo (`trabalho/densidade/faixa.png`) para você olhar.
 
@@ -88,7 +90,7 @@ Antes de compor, rode `seueditor densidade <projeto>`: ele conta os eventos por 
 
 - Todo evento, trecho de `layout` e trecho de `looks` leva **`fala`** (o trecho exato que se ouve naquela hora) e **`nota`** (por que este visual nesta frase). Sem os dois, o plano é recusado (`layout.trechos` e `looks.trechos`) ou recebe aviso (`densidade-sem-motivo`). A `fala` é conferida com o que se ouve no tempo do trecho.
 - Anti-padrões (não faça):
-  - **Bater a meta com qualquer coisa**: um look ou punch-in a cada 2 s "para ter movimento", sem a fala pedir. Se não há o que mostrar, prefira `padrao` a inventar.
+  - **Bater a meta com qualquer coisa**: um punch-in a cada 2 s "para ter movimento", sem a fala pedir. Se não há o que mostrar, prefira `padrao` a inventar. (Look nunca serve para isso: não conta para a meta.)
   - **Fala genérica**: `fala` que não é o trecho ouvido ("parte do meio", "explicação") ou `nota` que só descreve o efeito ("para dar ritmo", "deixar dinâmico"). A nota diz **o que da frase** o visual mostra.
   - **Trocar layout ou cor sem mudança na fala**: layout e look marcam mudança de assunto, tom ou exemplo.
   - **Repetir o mesmo bloco para encher**: varie a camada antes de repetir o bloco.
@@ -109,6 +111,10 @@ Antes de compor, rode `seueditor densidade <projeto>`: ele conta os eventos por 
 ## 5. Os blocos e seus limites
 
 Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro-fora-do-limite`. Escreva textos curtos, em caixa alta onde o bloco é de impacto, sem copiar a frase inteira.
+
+**Afinidade com o estilo (V11)**: nem todo bloco combina com todo estilo (glitch, neon e texto espalhado não cabem no Editorial; neon e glitch colorido não cabem no Tech/Mono). O `compor` recusa o bloco fora da afinidade; para forçar, `"forcar_estilo": true` no evento, com a `nota` dizendo por quê. Tabela em `references/sistema-de-estilos.md`, seção 2.
+
+**Centrado na zona (V11)**: os blocos e as cenas ficam centrados na zona e usam a largura dela; o QA reprova o conjunto puxado para um lado (`desequilibrio-horizontal`). Só os blocos laterais por natureza (callout, seta, cursor, menu lateral) e os com `lado`/`alinhamento` escolhido ficam de lado.
 
 | Bloco | Parâmetros (máx. caracteres) | Observação |
 | --- | --- | --- |
@@ -332,7 +338,18 @@ Blocos e legenda com layout:
 
 ## 10. Looks de cor
 
-Um look muda a cor da imagem num trecho (R2 "moody", R3 P&B e vermelho, R4 frio). É uma **virada de sentido**, não enfeite: o look sempre nasce do que está sendo dito naquele trecho. Sem motivo na fala, não ponha look.
+Um look muda a cor da imagem num trecho (R2 "moody", R3 P&B e vermelho, R4 frio). É uma **virada forte de registro**, rara: passado contra presente, revelação ou choque, troca de assunto. Sem uma dessas viradas na fala, não ponha look (regra do dono, V11: "a cor foi mudada sem necessidade").
+
+**Teto por vídeo** (em qualquer densidade; o `compor` recusa acima dele): até **2 trechos de look** (`pb`, `tinta`, `moody`, `quente`, `frio`) e, à parte, até **2 `flash-cor`** num vídeo de até cerca de 60 s; a cada minuto a mais, +2 de cada. Os looks **não contam** para a meta de eventos por minuto (seção 3.1).
+
+Motivo fraco e motivo forte (a `nota` tem de dizer a virada):
+
+| Fraco (não ponha look) | Forte (look cabe) |
+| --- | --- |
+| `moody` em "custava milhares de reais" (o custo é informação, não virada de tom) | `pb` de "Antes, quase ninguém fazia isso" até o "E hoje", com `flash-cor` no "hoje": passado contra presente |
+| `quente` nas "varandas gourmet" (descrição do produto) | `tinta` em "ficou horrível": o choque, o vilão da história |
+| `frio` numa explicação clínica qualquer (o assunto não virou) | `flash-cor` em "1 milhão" quando o preço é a revelação do vídeo |
+| `quente` no convite final "me manda uma mensagem" (fechamento comum) | `pb` na lembrança "quando comecei, editava 4 horas" e volta à cor na troca de assunto |
 
 | Look | O que faz | Quando usar (ligado à fala) | Pele |
 | --- | --- | --- | --- |
@@ -345,7 +362,7 @@ Um look muda a cor da imagem num trecho (R2 "moody", R3 P&B e vermelho, R4 frio)
 
 Regras:
 
-- **Quantos looks**: no `calmo` e no `padrao`, no máximo 3 ou 4 por minuto, e a maior parte do vídeo fica na cor original. No `intenso`, a cor é uma das quatro camadas (seção 3.1) e pode chegar a 8 a 12 por minuto, quase sempre curtos (`flash-cor`, `tinta`) e cada um preso a uma palavra. Em qualquer nível: nunca dois looks seguidos sem a fala mudar de assunto ou de tom, e todo trecho leva `fala` e `nota`.
+- **Quantos looks**: o teto acima (2 trechos + 2 `flash-cor` por ~60 s), igual em todos os níveis; a maior parte do vídeo fica na cor original. O `intenso` não pede mais looks: a densidade vem dos blocos, cenas, layout e câmera. Nunca dois looks seguidos sem a fala mudar de assunto ou de tom, e todo trecho leva `fala` e `nota`.
 - **Cubra a frase inteira** (comece na primeira palavra e termine na última, com os tempos de palavra do `transcricao.json`). Abaixo de 1 s o `compor` avisa `look-curto` (menos o `flash-cor`, que é curto de propósito; acima de 1,5 s ele avisa `flash-cor-longo`).
 - **Prefira os looks do estilo** (`camera_e_legenda.looks.sugeridos` no `estilo.json`): Creator `flash-cor`, `pb`, `quente`; Editorial `moody`, `pb`, `quente`; Tech/Mono `pb`, `frio`; Pop/Cor `pb`, `tinta`, `flash-cor`. Outro look só se a fala pedir muito.
 - **Pele**: os looks parciais (`moody`, `quente`, `frio`) foram ajustados para a pele continuar pele. Use-os em trechos longos à vontade. Os estilizados (`pb`, `tinta`, `flash-cor`) mudam a pele de propósito: use em trechos curtos e com motivo claro.

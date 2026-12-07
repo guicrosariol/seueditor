@@ -63,6 +63,8 @@ export type CardMedido = {
 };
 export type QuadroMedido = { q: number; caixas: CaixaMedida[]; camera: { escala: number; x: number; y: number } | null; cards?: CardMedido[] };
 export type InstanciaMedida = { id: string; tipo: string; bloco: string | null; inicio: number; fim: number; z: number; fallback: string | null };
+/** V11: caixa do conteúdo visível de um bloco num quadro (`__qaConteudo`), para `desequilibrio-horizontal`. */
+export type ConteudoMedido = { instancia: string; bloco: string | null; q: number; caixa: Caixa; /** Centro de massa horizontal (px): cada elemento visível pesa pela área. */ centroMassaX: number };
 export type MedicaoVisual = {
   quadros: QuadroMedido[];
   passo: number;
@@ -70,6 +72,8 @@ export type MedicaoVisual = {
   avisosBlocos: { instancia: string; bloco: string; codigo: string; mensagem: string; fallback: string }[];
   tokens: Record<string, string>;
   erros: string[];
+  /** V11: conteúdo de cada bloco no quadro a 60% dele. */
+  conteudos?: ConteudoMedido[];
   tempoS: number;
 };
 
@@ -673,6 +677,62 @@ export function analisarAreaVazia(amostras: readonly AmostraAreaVazia[], fps: nu
         ? `A área livre dos layouts e as telas sem a pessoa têm conteúdo visível (${porTrecho.size} trecho(s), ${amostras.length} quadros medidos).`
         : 'Nenhum layout dividido nem tela sem a pessoa para medir.',
       medidas: { trechos: porTrecho.size, amostras: amostras.length },
+    });
+  }
+  return itens;
+}
+
+// ------------------------------------------------------------ equilíbrio horizontal (V11)
+
+/** V11 (decisão provisória): o centro do conteúdo de um bloco pode se afastar até 6% da largura da zona do centro dela. */
+export const LIMIAR_DESEQUILIBRIO = 0.06;
+
+/** Um bloco medido: a caixa do conteúdo visível (`ConteudoMedido`) e a zona onde ele fica (px). */
+export type AmostraEquilibrio = { instancia: string; bloco: string | null; t: number; conteudo: Caixa; /** Centro de massa horizontal do conteúdo (px). */ centroMassaX?: number; zona: Caixa };
+
+/**
+ * `desequilibrio-horizontal` (V11): o conjunto de cada bloco ou cena fica centrado na zona. Falha
+ * quando o centro da caixa do conteúdo, ou o centro de massa dele (cada elemento visível pesando
+ * pela área), se afasta mais de `limiar` × a largura da zona do centro dela. O centro de massa pega
+ * a lista de linhas curtas alinhadas à esquerda numa caixa larga; texto alinhado à esquerda dentro
+ * de um card centrado não conta, porque o card (com fundo) domina a massa.
+ * Os blocos laterais por natureza (`lateral` no catálogo, ou com `lado`/`alinhamento` escolhido
+ * no plano) ficam de fora antes de chegar aqui.
+ */
+export function analisarEquilibrio(amostras: readonly AmostraEquilibrio[], limiar: number = LIMIAR_DESEQUILIBRIO): ItemQa[] {
+  const itens: ItemQa[] = [];
+  let pior = 0;
+  for (const a of amostras) {
+    const zc = a.zona.x + a.zona.w / 2;
+    const dCaixa = a.zona.w > 0 ? (a.conteudo.x + a.conteudo.w / 2 - zc) / a.zona.w : 0;
+    const dMassa = a.zona.w > 0 && a.centroMassaX !== undefined ? (a.centroMassaX - zc) / a.zona.w : 0;
+    const desvio = Math.abs(dMassa) > Math.abs(dCaixa) ? dMassa : dCaixa;
+    pior = Math.max(pior, Math.abs(desvio));
+    if (Math.abs(desvio) <= limiar + 1e-9) continue;
+    const lado = desvio < 0 ? 'esquerda' : 'direita';
+    itens.push({
+      id: `desequilibrio-horizontal@${a.instancia}`,
+      regra: 'desequilibrio-horizontal',
+      categoria: 'visual',
+      estado: 'falha',
+      camada: 'plano',
+      instancia: a.instancia,
+      bloco: a.bloco,
+      t: arred(a.t, 3),
+      mensagem: `${a.instancia}${a.bloco ? ` (${a.bloco})` : ''} fica puxado para a ${lado}: o centro do conteúdo (caixa ou massa) está ${Math.round(Math.abs(desvio) * 1000) / 10}% da largura da zona fora do centro (até ${Math.round(limiar * 100)}%), com ${Math.round(a.zona.x + a.zona.w - (a.conteudo.x + a.conteudo.w))} px vazios à direita e ${Math.round(a.conteudo.x - a.zona.x)} px à esquerda.`,
+      dica: 'Centre o conjunto na zona (o card ou a coluna no meio, o conteúdo usando a largura). Num bloco do pacote ou numa cena criada de um padrão, isso é defeito do bloco; numa cena própria, ajuste o CSS da cena.',
+      medidas: { desvio: arred(desvio, 4), desvioCaixa: arred(dCaixa, 4), desvioMassa: arred(dMassa, 4), conteudo: a.conteudo, zona: a.zona },
+    });
+  }
+  if (!itens.length) {
+    itens.push({
+      id: 'desequilibrio-horizontal',
+      regra: 'desequilibrio-horizontal',
+      categoria: 'visual',
+      estado: 'ok',
+      camada: 'plano',
+      mensagem: amostras.length ? `${amostras.length} bloco(s) centrados na zona (maior desvio ${Math.round(pior * 1000) / 10}% da largura).` : 'Nenhum bloco de zona fixa para medir o equilíbrio.',
+      medidas: { blocos: amostras.length, maiorDesvio: arred(pior, 4) },
     });
   }
   return itens;

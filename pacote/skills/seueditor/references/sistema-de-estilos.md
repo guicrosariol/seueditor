@@ -28,6 +28,18 @@ Quatro camadas, da mais fraca para a mais forte:
 | `tech-mono` | produto/tech: fundo off-white, cards brancos, texto grafite, um acento laranja-tijolo, legenda como etiqueta mono em caixa alta (texto branco numa caixa grafite, 2 a 3 palavras), movimento curto e seco, cliques e pops de interface no som | tecnologia, software, IA, ferramentas e apps, produtividade, tutorial passo a passo, programação, startups, marketing e criação de conteúdo explicados com dados ou telas; tom claro e didático, de quem mostra como funciona; combina com um take só |
 | `pop-cor` | pop de cartaz: grotesca extra pesada em caixa alta, preto e branco com um acento verde-limão (tarja do destaque, números), cards pretos com sombra dura verde-limão, legenda como etiqueta preta de uma linha com o texto em verde-limão, entradas rápidas que crescem e assentam, pops e swooshes, trilha animada | criadores de conteúdo, tendências, cultura pop, ferramentas criativas e de IA mostradas com energia, edição e design, música, moda de rua, beleza, games, lançamentos e listas de dicas com personalidade; tom ousado e visual; público jovem e conectado |
 
+### Afinidade bloco × estilo (V11)
+
+Cada estilo tem um caráter, e nem todo bloco combina com ele (regra do dono: "alguns motions não combinavam com o estilo"). O catálogo diz, em `estilos` de cada bloco, com quais estilos ele combina; sem o campo, o bloco combina com os quatro.
+
+| Estilo | Caráter | Fora dele |
+| --- | --- | --- |
+| `editorial` | sóbrio, serifa, entrada com desfoque | glitch (`glitch-rgb`, `texto-glitch`), `texto-neon`, `texto-espalhado`, `rasgo-papel`, `titulo-impacto`, `clones-pessoa`, `scanlines`, `hud-rastreamento`, `contorno-pessoa` |
+| `tech-mono` | seco, grade, mono | `texto-neon`, glitch colorido (`glitch-rgb`, `texto-glitch`), `texto-espalhado`, `rasgo-papel`, `titulo-impacto`, `clones-pessoa`, `grao-filme` |
+| `pop-cor` e `dinamico-creator` | barulhentos | aceitam todos (o `texto-neon` só existe nesses dois) |
+
+O `compor` recusa um bloco fora da afinidade do estilo do plano. Para usar mesmo assim, ponha `"forcar_estilo": true` no evento **com uma `nota`** que diga por quê (o `compor` aceita e avisa `bloco-forcado-no-estilo`). Prefira trocar o bloco: no Editorial, a ênfase vira `enfase-palavra` ou `frase-desfoque`; no Tech/Mono, `gancho-cartaz`, `card-numero` ou uma interface do V08.
+
 - Na dúvida, pergunte ao usuário mostrando as opções em uma frase cada. Não troque o estilo de um projeto aprovado sem pedir.
 - Para usar: `"estilo": "editorial"` no `decupagem.json` (ou `estilo: editorial` no `perfil.md`) e, uma vez por máquina, `seueditor estilo fontes editorial` para baixar as fontes (Instrument Serif e Inter Tight, licença OFL). Sem elas o `compor` para com `fontes-ausentes`.
 - No Editorial os blocos mudam sozinhos pelo estilo: o destaque do `gancho-cinetico` e do `enfase-palavra` vira itálico dourado em minúsculas (sem tarja), a legenda vira a `caixa-progressiva` (abaixo) e as entradas ganham desfoque. Você escreve o plano igual; só prefira frases curtas no gancho (a serifa ocupa mais largura).

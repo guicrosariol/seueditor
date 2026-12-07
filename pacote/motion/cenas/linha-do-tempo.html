@@ -50,6 +50,8 @@
       display: flex;
       flex-direction: column;
       gap: var(--espaco-md, 32px);
+      /* O card ocupa a zona; o trilho fica centrado nele (QA: desequilibrio-horizontal). */
+      align-items: center;
       padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
       background: var(--cor-superficie, #1A1A24);
       border-radius: var(--raio-medio, 24px);
@@ -82,6 +84,7 @@
     }
     #__BLOCO__ .horizontal .trilho {
       flex-direction: row;
+      align-self: stretch;
     }
     #__BLOCO__ .parada {
       position: relative;
@@ -297,7 +300,7 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(igualar, function () {});
       }
       // Tela cheia: amplia até o conteúdo ocupar a área (centrado); num card, só reduz.
-      var ajustar = SE.encaixar(pos, esc, z, cheia ? { ampliar: 1.6, preencher: 0.8 } : null);
+      var ajustar = SE.encaixar(pos, esc, z, cheia ? { ampliar: 1.6, preencher: 0.8, largura: 0.86, otico: '.ponto' } : null);
       // Tela cheia: abre o espaço entre as paradas (a linha acompanha: --_gap) até ocupar a área.
       if (cheia) {
         SE.ocupar(esc, z, {
