@@ -139,8 +139,8 @@ seueditor aprendizado esquecer visual/nota-1
 | Audio | `sfx.volume_db` (−16 é o neutro), `sfx.intensidade` (`nenhuma`, `sutil`, `moderada`, `forte`) | efeitos sonoros |
 | Audio | `voz.compressao` (`nenhuma`, `suave`, `media`, `forte`), `ducking.ataque_ms`, `ducking.liberacao_ms` | voz e ducking |
 | Legenda | `tipo` (`palavra-ativa`, `mista`, `caixa-progressiva`), `tamanho_px`, `caixa` (`alta`, `baixa`, `original`), `cor_ativa`, `cor_inativa`, `destaque_ativa`, `escala_ativa`, `contorno.largura_px`, `posicao`, `linha_base_pct`, `max_palavras_por_linha`, `max_linhas`, `max_chars_por_linha` | aparência da legenda |
-| Visual | `punch_in.ativo`, `punch_in.nos_cortes` (sim/não), `punch_in.escala`, `ritmo.densidade_motion` (`baixa`, `media`, `alta`), `ritmo.max_motion_seguido_s`, `ritmo.transicao_padrao` | zoom e ritmo |
+| Visual | `punch_in.ativo`, `punch_in.nos_cortes` (sim/não), `punch_in.escala`, `ritmo.densidade_motion` (`baixa`, `media`, `alta`), `ritmo.densidade` (`calmo`, `padrao`, `intenso`), `ritmo.max_motion_seguido_s`, `ritmo.transicao_padrao` | zoom e ritmo |
 
 Cores e fontes **não** vão para o aprendizado: são da marca (`perfil.md`).
 
-Na seção Visual, a máquina aplica `punch_in.escala` (força do bloco `punch-in-olhos`) e `ritmo.max_motion_seguido_s` (limite do QA). As outras (`punch_in.ativo`, `punch_in.nos_cortes`, `ritmo.densidade_motion`, `ritmo.transicao_padrao`) são para **você** seguir ao planejar: o punch-in e as transições só existem quando você os põe no plano. Leia os valores efetivos em `aprendizado listar` (`dados.efetivos`).
+Na seção Visual, a máquina aplica `punch_in.escala` (força do bloco `punch-in-olhos`) e `ritmo.max_motion_seguido_s` e `ritmo.densidade` (limites do QA e meta de eventos por minuto; "quero vídeos mais acelerados" sempre → `ritmo.densidade` `intenso`). As outras (`punch_in.ativo`, `punch_in.nos_cortes`, `ritmo.densidade_motion`, `ritmo.transicao_padrao`) são para **você** seguir ao planejar: o punch-in e as transições só existem quando você os põe no plano. Leia os valores efetivos em `aprendizado listar` (`dados.efetivos`).

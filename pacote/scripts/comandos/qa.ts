@@ -10,6 +10,7 @@ import type { Comando, Mensagem } from '../cli.ts';
 import { lerCatalogoMotion } from '../catalogo.ts';
 import { ARQUIVO_AUDIO_FINAL, lerTimeline, trechosFundoComposto } from '../composicao.ts';
 import { ARQUIVO_CORTES, paraEditado, type Timeline } from '../cortes.ts';
+import { analisarDensidade, camerasForaDaTelaCheia, eventosDensidade, metaDensidade } from '../densidade.ts';
 import { ARQUIVO_DECUPAGEM, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from '../decupagem.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { carregarEstiloEfetivo } from '../aprendizado.ts';
@@ -19,6 +20,9 @@ import { palavrasDaTimeline, type PlanoLegenda } from '../legenda.ts';
 import { pastaProntos } from '../pastas.ts';
 import {
   analisarAudio,
+  analisarAreaVazia,
+  fracaoConteudo,
+  type AmostraAreaVazia,
   analisarContraste,
   analisarContrasteBlocos,
   cinzaDeHex,
@@ -54,7 +58,7 @@ import {
 } from '../qa.ts';
 import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
-import { cinzaComLayout, easingLayout, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
+import { cinzaComLayout, easingLayout, LAYOUT_DO_ESTILO, LAYOUTS_COM_AREA_LIVRE, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
 import { avaliarLeitura, LIMIARES_LEITURA, type PlanoColagem } from '../colagem.ts';
 import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
 import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
@@ -196,6 +200,50 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       ...(ruins.length ? { dica: 'No decupagem.json, troque o layout desses trechos por janela ou tela-cheia, ou encurte-os, e componha de novo.' } : {}),
       medidas: { trechos: medidos.map((x) => ({ inicio: x.q0 / fps, fim: x.q1 / fps, layout: x.estado.layout, ...x.enquadramento })) },
     });
+  }
+
+  // V11: área livre vazia. Fotos da composição (sem a legenda, vídeos pretos) a cada 0,1 s nos
+  // trechos de layout com área livre (fora da transição) e nas telas que tiram a pessoa (print,
+  // colagem ou cena de nível 3 em tela cheia): só o fundo do estilo por mais de 0,3 s é falha.
+  {
+    const PASSO_VAZIA = 3;
+    type Alvo = { q: number; trecho: string; tipo: AmostraAreaVazia['tipo']; layout?: string; caixa: Caixa };
+    const alvos: Alvo[] = [];
+    const cobreCol = new Map(colagens.map((c) => [c.id, c.cobre]));
+    const semPessoa = [
+      ...plano.extras.filter((x) => (x.tipo === 'print' && x.modo === 'tela_cheia') || cobreCol.get(x.id) === true).map((x) => ({ id: x.id, quadros: x.quadros })),
+      ...plano.eventos.filter((e) => e.nivel === 3 && e.camadaFinal === 'tela_cheia').map((e) => ({ id: e.id, quadros: e.quadros })),
+    ];
+    const emSemPessoa = (q: number) => semPessoa.some((x) => q >= x.quadros[0] && q < x.quadros[1]);
+    for (const seg of planoLayout?.ativo ? planoLayout.segmentos : []) {
+      const area = seg.estado.areaLivre;
+      if (!area || !(LAYOUTS_COM_AREA_LIVRE as readonly string[]).includes(seg.estado.layout)) continue;
+      for (let q = seg.q0 + seg.transicaoQ; q < Math.min(seg.q1, quadros); q += PASSO_VAZIA) {
+        if (!emSemPessoa(q)) alvos.push({ q, trecho: `${seg.estado.layout}-${arred(seg.q0 / fps, 2)}`, tipo: 'area-livre', layout: seg.estado.layout, caixa: area });
+      }
+    }
+    for (const x of semPessoa) {
+      for (let q = x.quadros[0]; q < Math.min(x.quadros[1], quadros); q += PASSO_VAZIA) alvos.push({ q, trecho: x.id, tipo: 'tela-sem-pessoa', caixa: { x: 0, y: 0, w: 1080, h: 1920 } });
+    }
+    const amostrasVazia: AmostraAreaVazia[] = [];
+    if (alvos.length) {
+      progresso(`QA: fotografando a área livre dos layouts e as telas sem a pessoa (${alvos.length} quadros)...`);
+      const pastaFotos = join(pasta, 'trabalho', 'qa', 'area-livre');
+      const fotos = await fotografarComposicao(comp, pastaFotos, alvos.map((a) => a.q));
+      rmSync(pastaFotos, { recursive: true, force: true });
+      const porQ = new Map(medicao.quadros.map((m) => [m.q, m]));
+      const cruza = (a: Caixa, b: Caixa) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      for (const a of alvos) {
+        const img = fotos.get(a.q);
+        if (!img) continue;
+        const fracao = fracaoConteudo(img, LARGURA_FUNDO, ALTURA_FUNDO, a.caixa);
+        if (fracao === null) continue;
+        // O vídeo da colagem sai preto na foto: a caixa medida dele conta como conteúdo.
+        const caixa = (porQ.get(a.q)?.caixas ?? []).some((c) => c.papel === 'colagem' && c.opacidade >= 0.5 && cruza(c, a.caixa));
+        amostrasVazia.push({ q: a.q, trecho: a.trecho, tipo: a.tipo, ...(a.layout ? { layout: a.layout } : {}), fracao, caixa });
+      }
+    }
+    itens.push(...analisarAreaVazia(amostrasVazia, fps, PASSO_VAZIA));
   }
 
   // Colagem (V09): o texto dos prints e das gravações na tela, relativo ao tamanho da tela original.
@@ -376,6 +424,10 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       intervaloCorteMaxS: ritmoEstilo?.intervalo_corte_s?.[1] ?? null,
     }),
   );
+  // Densidade (V11): eventos/min, trechos parados e poluídos, repetição, lugar, respiro e motivo.
+  const layoutEstilo = LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null;
+  const descartados = planoLayout?.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : undefined;
+  itens.push(...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo)).itens);
 
   // ---------------------------------------------------------------- sincronia
   const bordas: BordaCorte[] = tl.juncoes.flatMap((j) => [

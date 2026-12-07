@@ -27,6 +27,7 @@ import type { Mensagem } from './cli.ts';
 import type { ValorAprendizado } from './aprendizado.ts';
 import { lerCatalogoMotion } from './catalogo.ts';
 import { ARQUIVO_TIMELINE, type Timeline } from './cortes.ts';
+import { analisarDensidade, camerasForaDaTelaCheia, eventosDensidade, metaDensidade, type ResumoDensidade } from './densidade.ts';
 import {
   ARQUIVO_DECUPAGEM,
   ARQUIVO_PLANO,
@@ -89,6 +90,9 @@ import {
   segmentoEm,
   segmentosDoPlano,
   trechosDoEstilo,
+  vaziosNaAreaLivre,
+  LAYOUTS_COM_AREA_LIVRE,
+  TRANSICOES_SO_TELA_CHEIA,
   type HtmlLayout,
   type NomeLayout,
   type PlanoLayout,
@@ -1011,6 +1015,8 @@ export type DadosCompor = {
   layout?: { padrao: NomeLayout; segmentos: { inicio: number; fim: number; layout: NomeLayout; origem: 'plano' | 'padrao'; transicaoS: number; enquadramento: PlanoLayout['segmentos'][number]['enquadramento'] }[] };
   /** Colagem do material de apoio (V09): modo, onde ficou (cobrindo a tela ou na área livre) e a leitura. */
   colagem?: { id: string; modo: string; moldura: string | null; cobre: boolean; inicio: number; fim: number; ocupada: Caixa; leitura: number | null; itens: number }[];
+  /** Ritmo (V11): eventos visuais por minuto e por camada, contra a meta do nível de densidade. */
+  densidade: ResumoDensidade;
   /** Looks de cor por trecho (V06): no filtro do Chrome, sem refazer o vídeo base. */
   looks?: { trechos: { inicio: number; fim: number; look: string; cor: string | null; transicao: 'animada' | 'seca' }[]; trocasDeFiltro: number };
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
@@ -1099,6 +1105,19 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const rostoOriginal = montarRostoEdicao(tl, rostos, telaCheia, comMascara, algumLayout ? quadrosDeLayout(segsLayout, quadrosTransicao(tk, Infinity)) : []);
   const planoLayout: PlanoLayout = resolverLayouts(segsLayout, padraoLayout, rostoOriginal, tk);
   const easeLayout = easingLayout(tk);
+  // Ritmo (V11): densidade do plano contra a meta do nível (o QA repete a conta com as mesmas regras).
+  // Os punch-ins que a composição tira (fora da tela cheia) não contam.
+  const densidade = analisarDensidade(
+    eventosDensidade(plano, catalogo, {
+      layoutEstilo: layoutDoEstilo,
+      descartados: planoLayout.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : undefined,
+    }),
+    tl.duracaoS,
+    metaDensidade(estilo.estilo.movimento.ritmo.densidade, plano.ritmo),
+  );
+  for (const i of densidade.itens.filter((x) => x.estado !== 'ok')) {
+    avisos.push({ codigo: i.regra, mensagem: i.mensagem, ...(i.dica ? { dica: i.dica } : {}), detalhes: { estado: i.estado, ...(i.instancia ? { evento: i.instancia } : {}) } });
+  }
   // Rosto na tela (contrato 2.5): passa pela cópia 1 do layout. É o que os blocos, a legenda e o QA usam.
   const rosto = rostoOriginal && planoLayout.ativo ? rostoNaTela(rostoOriginal, planoLayout, easeLayout) : rostoOriginal;
   /** Zona em px no quadro `q` (a `area-livre` vem do layout). */
@@ -1132,6 +1151,35 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       });
     }
     plano.eventos = plano.eventos.filter((e) => !foraV07.includes(e));
+    // V11: as transições que mexem na imagem do vídeo (zoom, borrão) quase não aparecem com o vídeo
+    // recortado num layout: só valem na tela cheia, como o punch-in.
+    const foraTransicao = plano.eventos.filter((e) => !!e.bloco && (TRANSICOES_SO_TELA_CHEIA as readonly string[]).includes(e.bloco) && foraDaTelaCheia(e.quadros[0], e.quadros[1]));
+    for (const e of foraTransicao) {
+      avisos.push({
+        codigo: 'transicao-fora-da-tela-cheia',
+        mensagem: `${e.id} (${e.bloco}) cai ${segmentoEm(planoLayout, e.quadros[0])?.estado.layout === 'tela-cheia' ? 'na volta de um layout para a tela cheia' : `num trecho com o vídeo em layout (${segmentoEm(planoLayout, e.quadros[0])?.estado.layout})`}: essa transição mexe na imagem da pessoa e quase não aparece fora da tela cheia, então ficou de fora.`,
+        dica: 'Mova a transição para um corte em tela-cheia ou troque por flash-transicao, glitch-rgb ou rasgo-papel.',
+        detalhes: { evento: e.id },
+      });
+    }
+    plano.eventos = plano.eventos.filter((e) => !foraTransicao.includes(e));
+    // V11: área livre de um trecho de layout do plano sem bloco por mais que a folga (0,3 s).
+    const ocupam: [number, number][] = [
+      ...plano.eventos.filter((e) => ocupaAreaLivre(e)).map((e) => e.quadros),
+      ...plano.extras.filter((x) => x.modo === 'sobreposto' || (ehModoColagem(x.modo) && colagemCobre.get(x.id) === false)).map((x) => x.quadros),
+    ];
+    for (const seg of planoLayout.segmentos) {
+      if (!seg.estado.areaLivre || !(LAYOUTS_COM_AREA_LIVRE as readonly string[]).includes(seg.estado.layout)) continue;
+      const vazios = vaziosNaAreaLivre([seg.q0, seg.q1], ocupam);
+      if (!vazios.length) continue;
+      const fmt = (q: number) => (q / FPS).toFixed(2).replace('.', ',');
+      avisos.push({
+        codigo: 'layout-area-vazia',
+        mensagem: `O trecho ${seg.estado.layout} de ${fmt(seg.q0)} a ${fmt(seg.q1)} s deixa a área livre sem bloco em ${vazios.map(([a, b]) => `${fmt(a)}–${fmt(b)} s`).join(', ')}: layout dividido com metade vazia não ajuda a contar a fala.`,
+        dica: 'Faça o trecho de layout começar e acabar com o bloco (até 0,3 s de folga), ou divida-o e volte para tela-cheia no buraco.',
+        detalhes: { inicio: seg.q0 / FPS, fim: seg.q1 / FPS, layout: seg.estado.layout, vazios: vazios.map(([a, b]) => [a / FPS, b / FPS]) },
+      });
+    }
     // Blocos de zona fixa: num layout, vão para a área livre (a não ser que a zona pedida não cubra o vídeo).
     const zonaNoLayout = (id: string, zonaPedida: string | null, zonaFinal: string, q: number): string => {
       const seg = segmentoEm(planoLayout, q);
@@ -1769,6 +1817,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         : null,
       aprendizado: ajustesDoCompor(estilo),
       reforcos,
+      densidade: densidade.resumo,
       ...(planoLayout.ativo
         ? {
             layout: {

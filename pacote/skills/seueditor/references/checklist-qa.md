@@ -78,6 +78,7 @@ para o caso, explique ao usuário e registre uma nota no aprendizado
 | `texto-na-borda` | O texto de um bloco com fundo próprio (card de número, lista, antes/depois, CTA, callout, gancho/ênfase com tarja, ou a caixa da legenda `caixa-progressiva`) chega a menos da metade do padding da borda do card em algum quadro (inclusive no meio da contagem do card de número). `medidas.lado` diz qual borda. Encurte o texto do evento ou troque a `zona` por uma mais larga e componha de novo. Se o texto já é curto, é defeito do bloco: numa cópia de nível 2, corrija o ajuste de tamanho; num bloco do catálogo, avise. |
 | `contraste-blocos` | O texto de um bloco sem fundo próprio (`gancho-cinetico`, `enfase-palavra`, `texto-atras-pessoa`) ficou sobre um fundo claro (camiseta branca, parede clara) e quase some. Mesma métrica e mínimo da legenda. Se o evento tem `"fundo": "nenhum"`, tire (o padrão `auto` liga a tarja escura sozinho) ou ponha `"fundo": "tarja"` nos `parametros` e componha de novo. Se já tinha tarja (`medidas.veu` > 0) e mesmo assim reprovou, mude a `zona` do evento para uma área mais escura do quadro, sem pisar na legenda (que some enquanto o bloco repete a fala). Não troque a cor do texto do estilo por um vídeo só. |
 | `gancho-medido` | Nada visual começa nos primeiros 3 s: ponha `gancho-cinetico`, um punch-in seco ou texto atrás da pessoa antes de 3 s. |
+| `layout-area-vazia` | A área livre de um layout dividido (metade, janela, pip), ou a tela de um print, colagem ou cena que tira a pessoa, fica só com o fundo do estilo por mais de 0,3 s (medido nas fotos dos quadros, sem a legenda). No `decupagem.json`, faça o trecho de `layout` começar e acabar com o bloco (até 0,3 s de folga) ou divida-o e volte para `tela-cheia` no buraco; numa tela sem a pessoa, encurte o trecho para o conteúdo. O `compor` já avisa `layout-area-vazia` pelos tempos do plano. |
 | `layout-enquadramento` | Num trecho com layout (janela, metade, grade, pip), menos de 95% da cabeça cabe na área do vídeo (`medidas` traz o segmento e a fração). A pessoa está perto demais da câmera ou se mexe muito para caber: volte aquele trecho para `tela-cheia` no `layout.trechos` do plano (ou troque `janela`/`pip` por `metade-inferior`, que é mais larga) e componha de novo. |
 | `colagem-leitura` | Numa colagem (V09), o texto da mídia aparece a menos de 25% (falha) ou 35% (aviso) do tamanho da tela original (`medidas` traz a leitura e as proporções de cada mídia). Troque para `zoom-em-detalhe` na região que importa, tire mídias da `pilha`, ponha a colagem num trecho de layout `tela-cheia` (onde ela cobre a tela) ou divida em dois extras (`references/extras.md`, seção 4). |
 | `fallback-rastreamento` (aviso) | O bloco não achou o rosto e usou a posição fixa. Escolha um trecho com rosto estável, outro bloco, ou aceite. |
@@ -91,6 +92,20 @@ para o caso, explique ao usuário e registre uma nota no aprendizado
 | `gancho` | Igual ao `gancho-medido`: o plano precisa de um evento visual antes de 3 s. |
 | `motion-pesado` | Motion pesado seguido além de `movimento.ritmo.max_motion_seguido_s` (+2 s para falha). Tire ou encurte um bloco do meio, ou abra um respiro de pelo menos 1 s só com a pessoa e a legenda. |
 | `estatico` | Trecho longo sem corte, bloco, extra nem câmera (falha acima de 2× o maior `intervalo_corte_s`). Ponha um punch-in suave, uma ênfase ou um extra no meio do trecho. |
+
+#### Densidade (V11, regras `densidade-*`)
+
+A meta vem de `ritmo.densidade` (estilo ou plano; tabela em `direcao-editorial.md`, seção 3.1). Rode `"$CLI" densidade <p>` para ver a contagem por camada e a faixa da linha do tempo (`trabalho/densidade/faixa.png`) antes de mexer.
+
+| Regra | Correção |
+|---|---|
+| `densidade-eventos` | Eventos visuais por minuto fora da meta (aviso; falha se passar de 20% para fora). Abaixo: ponha eventos **onde a fala pede** (uma palavra forte, uma troca de assunto, um número), de preferência na camada que está faltando. Acima: tire os eventos com o motivo mais fraco. Nunca bata a meta com enfeite. |
+| `densidade-parado` | Trecho sem evento visual novo além do limite do nível (3 s no `intenso`; falha acima do dobro). Ponha um evento leve ligado à frase do meio: punch-in, ênfase curta, look curto. |
+| `densidade-repeticao` | O mesmo bloco, padrão de cena, look ou layout voltou antes do tempo (8 s no `intenso`; falha abaixo da metade). Troque um deles por outro bloco ou outra camada. |
+| `densidade-poluido` / `densidade-entradas` | Três gráficos ao mesmo tempo (falha), dois juntos por mais de 1 s ou quatro entradas no mesmo segundo (aviso). Separe no tempo ou tire um. Um protagonista por vez. |
+| `densidade-mesmo-lugar` | Três gráficos seguidos na mesma zona e lado em 10 s. Alterne a zona (cima/centro) ou o lado (`lado`/`alinhamento`). A `area-livre` de um layout aberto não conta. |
+| `densidade-respiro` | Gráfico entrando logo depois de uma virada ou transição (antes do respiro do nível). Atrase o gráfico ou tire-o. |
+| `densidade-sem-motivo` | Evento sem `fala` ou sem `nota`. Escreva a frase ouvida e o porquê; se não houver porquê, tire o evento. (Em `layout.trechos` e `looks.trechos` a falta já recusa o plano.) |
 
 ### Sincronia (camada `cortes`, `legenda`, `mixagem`)
 

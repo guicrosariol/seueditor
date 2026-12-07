@@ -13,7 +13,7 @@ Os tempos do plano são em segundos de tempo editado. O compositor arredonda par
 
 ## 2. Tipos de momento
 
-Leia a fala inteira e marque os momentos. Nem toda frase precisa de bloco: o normal é **um evento a cada 3–5 s**, com respiros.
+Leia a fala inteira e marque os momentos. Nem toda frase precisa de bloco. Quantos eventos cabem depende da **densidade** (seção 3.1): no `padrao`, um evento a cada 2 a 4 s com respiros; no `intenso`, um a cada 1 a 2 s; no `calmo`, um a cada 4 a 10 s.
 
 | `tipo_momento` | O que se ouve | Bloco típico (zona) | Duração |
 | --- | --- | --- | --- |
@@ -43,6 +43,56 @@ Os números vêm do estilo (`movimento.ritmo`). No Dinâmico / Creator:
 - **Alterne**: bloco → respiro → punch-in → bloco. Dois blocos grandes seguidos sem respiro cansam; o mesmo bloco três vezes seguidas vira template.
 - **Entre no tempo da palavra**: o bloco começa 0,1 s antes da palavra-chave (`inicio` da palavra − 0,1) e termina quando a ideia acaba, dentro da duração recomendada.
 - **Virada pede quebra**: punch-in seco no corte, flash ou ênfase curta, e o `mixar` já faz um mini-silêncio de 200 ms na trilha antes de eventos `virada` e `transicao`.
+
+### 3.1 Densidade (`ritmo.densidade`, V11)
+
+A densidade diz **quantos eventos visuais por minuto** o vídeo tem. Vem do estilo (`movimento.ritmo.densidade`, hoje `padrao` nos quatro) e o plano pode trocar:
+
+```json
+"ritmo": { "densidade": "intenso" }
+```
+
+ou fixar a meta à mão com `"eventos_por_min": [35, 50]` (vence o nível). Use `intenso` quando o usuário pedir "vídeo bem editado", "estilo das referências", "muita coisa acontecendo"; `calmo` para conversa, depoimento, assunto sério.
+
+| Nível | Eventos por minuto | Parado no máximo | Mesmo bloco de novo só depois de | Respiro depois de uma virada |
+| --- | --- | --- | --- | --- |
+| `calmo` | 6 a 15 | 8 s | 20 s | 1,5 s |
+| `padrao` | 15 a 30 | 5 s | 12 s | 1 s |
+| `intenso` | 30 a 60 | 3 s | 8 s | 0,5 s |
+
+**O que conta como evento**: cada bloco, cena de nível 3, extra, trecho de `layout` e trecho de `looks` conta **uma vez, na entrada** (a legenda e os cortes não contam). Punch-in que o `compor` tira (fora da `tela-cheia`) não conta. As marcas de uma cena de nível 3 (`parametros.marcas`) contam como movimento para o "parado".
+
+**As quatro camadas**: um vídeo denso não é um bloco de texto atrás do outro. Reparta os eventos entre as camadas e alterne:
+
+| Camada | O que entra |
+| --- | --- |
+| texto | ênfases, gancho, número, lista, rótulos, comparações, CTA |
+| câmera e layout | punch-in, transições no corte, trechos de `layout` |
+| cor | looks (seção 10) e overlays de ambiente (spotlight, texturas) |
+| UI e cena | interfaces recriadas (5.3), cenas de nível 3, barra de progresso, extras |
+
+No `intenso`, nenhuma camada passa de cerca de metade dos eventos, e cada camada aparece ao menos uma vez a cada 20 a 30 s.
+
+**Regras de variação** (o `seueditor densidade` e o QA conferem):
+
+- **Mesmo bloco**: o mesmo bloco (ou o mesmo padrão de cena, o mesmo look, o mesmo layout) não volta antes do tempo da tabela (8 s no `intenso`).
+- **Lado da tela**: não ponha três gráficos seguidos no mesmo lugar (zona e lado) em 10 s; alterne cima/centro, esquerda/direita. A `area-livre` de um layout aberto é o palco dos gráficos e está liberada.
+- **Parado**: nenhum trecho sem evento visual novo por mais do que o limite (3 s no `intenso`).
+- **Poluído**: no máximo um gráfico de cada vez (dois juntos por mais de 1 s é aviso; três juntos é falha) e não mais de 4 entradas no mesmo segundo.
+- **Respiro depois de virada**: depois de uma `virada` ou `transicao`, deixe o respiro da tabela antes do próximo gráfico.
+- **Motion pesado**: a regra da seção 3 continua valendo (densidade alta não libera 8 s seguidos de blocos pesados). No `intenso` isso se resolve alternando um bloco pesado com eventos leves: punch-in, look, troca de layout, ênfase curta.
+
+Antes de compor, rode `seueditor densidade <projeto>`: ele conta os eventos por minuto e por camada, aponta os trechos parados, poluídos e repetidos e grava a faixa da linha do tempo (`trabalho/densidade/faixa.png`) para você olhar.
+
+**Densidade não é enfeite** (regra do dono). Todo evento visual nasce de uma frase:
+
+- Todo evento, trecho de `layout` e trecho de `looks` leva **`fala`** (o trecho exato que se ouve naquela hora) e **`nota`** (por que este visual nesta frase). Sem os dois, o plano é recusado (`layout.trechos` e `looks.trechos`) ou recebe aviso (`densidade-sem-motivo`). A `fala` é conferida com o que se ouve no tempo do trecho.
+- Anti-padrões (não faça):
+  - **Bater a meta com qualquer coisa**: um look ou punch-in a cada 2 s "para ter movimento", sem a fala pedir. Se não há o que mostrar, prefira `padrao` a inventar.
+  - **Fala genérica**: `fala` que não é o trecho ouvido ("parte do meio", "explicação") ou `nota` que só descreve o efeito ("para dar ritmo", "deixar dinâmico"). A nota diz **o que da frase** o visual mostra.
+  - **Trocar layout ou cor sem mudança na fala**: layout e look marcam mudança de assunto, tom ou exemplo.
+  - **Repetir o mesmo bloco para encher**: varie a camada antes de repetir o bloco.
+  - **Empilhar**: três coisas entrando juntas não é densidade, é poluição. Um protagonista por vez (seção 4).
 
 ## 4. Hierarquia visual
 
@@ -223,14 +273,20 @@ Escolha a trilha pelo **clima do vídeo** e ponha o id no plano (`"trilha": "<id
 
 O layout diz onde a pessoa fica no quadro. Sem o campo `layout` no plano, o `compor` usa o layout do
 estilo (Tech/Mono: `metade-inferior`; Pop/Cor: `janela`) **só enquanto um bloco ocupa a área livre**
-(card, lista, número, gancho, ênfase, CTA, print sobreposto): o vídeo abre o layout um pouco antes do
-bloco entrar e volta para `tela-cheia` quando ele sai. Blocos a menos de 1,5 s um do outro ficam num
-trecho só. Callout, punch-in, texto atrás da pessoa e barra de progresso não abrem layout. Nos outros
-estilos, tudo fica em `tela-cheia` (o vídeo de sempre). Assim nunca sobra metade ou fundo vazio.
+(card, lista, número, gancho, ênfase, CTA, print sobreposto): o vídeo abre o layout no máximo 0,3 s antes
+do bloco entrar e volta para `tela-cheia` quando ele sai. Só blocos a até 0,3 s um do outro ficam num
+trecho só; com um buraco maior, o vídeo volta para a tela cheia no meio. Callout, punch-in, texto atrás
+da pessoa e barra de progresso não abrem layout. Nos outros estilos, tudo fica em `tela-cheia` (o vídeo
+de sempre). A transição do layout dura no máximo 0,3 s.
 
+**Layout dividido nunca com a área livre vazia** (V11): metade ou fundo vazio é "layout sem sentido".
 Ao pôr um trecho no plano, siga a mesma regra: um layout com área livre (`metade-*`, `janela`, `pip`)
-só onde há bloco para ocupá-la; feche o trecho quando o bloco sai. Troque o layout de um trecho quando a troca **ajuda a contar** a fala,
-não para enfeitar: no máximo uma troca a cada 4 a 8 s.
+começa no máximo 0,3 s antes do bloco que a ocupa e acaba no máximo 0,3 s depois dele sair; num buraco
+maior entre dois blocos, divida o trecho e volte para `tela-cheia`. O `compor` avisa `layout-area-vazia`
+e o QA reprova a área livre sem conteúdo visível por mais de 0,3 s (medida nos quadros). Um bloco
+pequeno (pílula, palavra riscada) numa metade inteira também parece vazio: prefira um bloco que ocupe a
+área (card, número, lista) ou deixe esse bloco na tela cheia. Troque o layout de um trecho quando a troca **ajuda a contar** a fala,
+não para enfeitar: no máximo uma troca a cada 4 a 8 s (no `intenso`, a cada 3 a 8 s). Todo trecho leva `fala` e `nota` (seção 3.1).
 
 | Layout | O que é | Quando usar |
 | --- | --- | --- |
@@ -247,15 +303,20 @@ Formato (tempos no tempo editado, como os eventos):
 "layout": {
   "padrao": "metade-inferior",
   "trechos": [
-    { "inicio": 0, "fim": 3.2, "layout": "tela-cheia" },
+    { "inicio": 0, "fim": 3.2, "layout": "tela-cheia",
+      "fala": "você está editando errado", "nota": "Gancho olho no olho: a pessoa inteira." },
     { "inicio": 21.4, "fim": 23.0, "layout": "grade", "copias": 2,
-      "looks": ["pb", "nenhum"], "rotulos": ["ANTES", "DEPOIS"] },
-    { "inicio": 40.1, "fim": 46.0, "layout": "pip" },
-    { "inicio": 52.0, "fim": 58.0, "layout": "tela-cheia", "transicao": "seca" }
+      "looks": ["pb", "nenhum"], "rotulos": ["ANTES", "DEPOIS"],
+      "fala": "olha a diferença da cor", "nota": "Ela compara a cor: as duas versões lado a lado." },
+    { "inicio": 40.1, "fim": 46.0, "layout": "pip",
+      "fala": "nesse print aqui", "nota": "Ela comenta o print: a pessoa vira a janelinha." },
+    { "inicio": 52.0, "fim": 58.0, "layout": "tela-cheia", "transicao": "seca",
+      "fala": "agora é com você", "nota": "CTA olho no olho: volta a pessoa inteira." }
   ]
 }
 ```
 
+- `fala` e `nota` são **obrigatórios** em cada trecho (V11): a `fala` é o que se ouve no trecho (conferida com a transcrição) e a `nota` diz por que a troca ajuda a contar aquela frase.
 - `padrao` (opcional) vale no vídeo todo fora dos trechos, **mesmo sem bloco** (a área livre fica vazia onde não houver bloco). Só ponha se o usuário pediu um layout no vídeo todo; sem ele, vale a regra do estilo acima.
 - Trechos sem sobreposição e com pelo menos 1 s (abaixo disso o `compor` avisa `layout-curto`).
 - `copias` (2 a 4, padrão 4), `looks` (`nenhum`, `pb`, `tinta`, `moody`, `quente`, `frio`, `contraste`, na ordem cima-esquerda primeiro; os mesmos filtros da seção 10) e `rotulos` (até 16 caracteres) só existem na `grade`.
@@ -266,7 +327,7 @@ Blocos e legenda com layout:
 
 - Use a zona `area-livre` nos blocos: é a área do quadro sem a pessoa (a metade de cima na `metade-inferior`, o fundo acima da janela). As zonas `terco-superior`, `centro` e `terco-inferior` que caem em cima da pessoa são trocadas por `area-livre` (aviso `zona-trocada-pelo-layout`). Na `grade` e no `pip` não há área livre: use poucos blocos nesses trechos.
 - Não ponha um bloco atravessando uma troca de layout (aviso `bloco-cruza-layout`): faça o bloco começar e acabar dentro do trecho.
-- Punch-in só em `tela-cheia`: fora dela o `compor` tira o punch-in (aviso `camera-fora-da-tela-cheia`).
+- Punch-in só em `tela-cheia`: fora dela o `compor` tira o punch-in (aviso `camera-fora-da-tela-cheia`). O mesmo vale para as transições que mexem na imagem da pessoa, `zoom-impacto` e `borrao-movimento` (aviso `transicao-fora-da-tela-cheia`): num layout, use `flash-transicao`, `glitch-rgb` ou `rasgo-papel`.
 - A legenda acompanha o layout sozinha (na linha da divisão nas metades e na grade; fora da pessoa nos outros) e quebra a frase na troca de layout. Não precisa de `linha_base_pct`.
 
 ## 10. Looks de cor
@@ -284,7 +345,7 @@ Um look muda a cor da imagem num trecho (R2 "moody", R3 P&B e vermelho, R4 frio)
 
 Regras:
 
-- **No máximo 3 ou 4 looks por minuto**, e nunca dois looks seguidos sem a fala mudar de assunto ou de tom. A maior parte do vídeo fica na cor original.
+- **Quantos looks**: no `calmo` e no `padrao`, no máximo 3 ou 4 por minuto, e a maior parte do vídeo fica na cor original. No `intenso`, a cor é uma das quatro camadas (seção 3.1) e pode chegar a 8 a 12 por minuto, quase sempre curtos (`flash-cor`, `tinta`) e cada um preso a uma palavra. Em qualquer nível: nunca dois looks seguidos sem a fala mudar de assunto ou de tom, e todo trecho leva `fala` e `nota`.
 - **Cubra a frase inteira** (comece na primeira palavra e termine na última, com os tempos de palavra do `transcricao.json`). Abaixo de 1 s o `compor` avisa `look-curto` (menos o `flash-cor`, que é curto de propósito; acima de 1,5 s ele avisa `flash-cor-longo`).
 - **Prefira os looks do estilo** (`camera_e_legenda.looks.sugeridos` no `estilo.json`): Creator `flash-cor`, `pb`, `quente`; Editorial `moody`, `pb`, `quente`; Tech/Mono `pb`, `frio`; Pop/Cor `pb`, `tinta`, `flash-cor`. Outro look só se a fala pedir muito.
 - **Pele**: os looks parciais (`moody`, `quente`, `frio`) foram ajustados para a pele continuar pele. Use-os em trechos longos à vontade. Os estilizados (`pb`, `tinta`, `flash-cor`) mudam a pele de propósito: use em trechos curtos e com motivo claro.
@@ -297,14 +358,19 @@ Formato (tempos no tempo editado, como os eventos):
 ```json
 "looks": {
   "trechos": [
-    { "inicio": 8.85, "fim": 16.6, "look": "pb", "transicao": "seca" },
-    { "inicio": 16.7, "fim": 17.6, "look": "flash-cor" },
-    { "inicio": 38.2, "fim": 42.15, "look": "frio" },
-    { "inicio": 50.75, "fim": 53.55, "look": "quente" }
+    { "inicio": 8.85, "fim": 16.6, "look": "pb", "transicao": "seca",
+      "fala": "antigamente eu editava tudo na mão", "nota": "Ela fala do passado: P&B até o \"hoje\"." },
+    { "inicio": 16.7, "fim": 17.6, "look": "flash-cor",
+      "fala": "e hoje", "nota": "A virada para o presente: banho de cor no \"hoje\"." },
+    { "inicio": 38.2, "fim": 42.15, "look": "frio",
+      "fala": "o problema é técnico", "nota": "Explicação técnica: a cor esfria." },
+    { "inicio": 50.75, "fim": 53.55, "look": "quente",
+      "fala": "e deu certo", "nota": "O resultado bom: a cor esquenta." }
   ]
 }
 ```
 
+- `fala` e `nota` são **obrigatórios** em cada trecho (V11), como nos eventos: a `fala` é conferida com o que se ouve e a `nota` liga o look à frase. Um look sem motivo é recusado.
 - `cor` (só `tinta` e `flash-cor`): nome de uma cor do estilo (`alerta`, `acento`, `acento_2`...) ou `#RRGGBB`. Sem ela vale a do estilo (`camera_e_legenda.looks.cor_tinta`/`cor_flash`). Uma cor que não existe vira o aviso `look-cor-desconhecida`.
 - `transicao`: `animada` (padrão; entra e sai em cerca de 0,3 s) ou `seca` (liga e desliga no corte). Use `seca` quando o look começa ou termina num corte, ou colado em outro look.
 - Trechos sem sobreposição. Trocar um look é barato: o `compor` só reescreve o HTML (o vídeo base não é refeito).

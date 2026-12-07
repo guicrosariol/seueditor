@@ -380,6 +380,10 @@ export type TrechoLookPlano = {
   cor?: string;
   /** `animada` (padrão): o look entra e sai em ~0,3 s; `seca`: liga e desliga no corte. */
   transicao?: 'animada' | 'seca';
+  /** V11: a frase que o look ilustra (como na transcrição, dentro do trecho). Obrigatória. */
+  fala?: string;
+  /** V11: por que este look ilustra esta frase. Obrigatória. */
+  nota?: string;
 };
 export type TrechoLookResolvido = TrechoLookPlano & { quadros: [number, number] };
 

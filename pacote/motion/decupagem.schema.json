@@ -52,6 +52,21 @@
         "trechos": { "type": "array", "items": { "$ref": "#/$defs/trechoLook" }, "description": "Trechos com look (sem sobreposição). Fora deles, a cor original." }
       }
     },
+    "ritmo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcional (V11): o ritmo só deste vídeo. Sem ele, vale o do estilo (movimento.ritmo.densidade; padrão: padrao).",
+      "properties": {
+        "densidade": { "enum": ["calmo", "padrao", "intenso"], "description": "calmo: 6 a 15 eventos visuais por minuto. padrao: 15 a 30. intenso: 30 a 60 (o das referências: um evento a cada 1 a 2 s)." },
+        "eventos_por_min": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 1, "maximum": 120 },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Meta [mínimo, máximo] de eventos visuais por minuto, no lugar da do nível."
+        }
+      }
+    },
     "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
   },
@@ -79,7 +94,9 @@
           "description": "pb: preto e branco (memória, passado, 'antes', seriedade). tinta: monocromático numa cor do estilo (alerta, perigo, intensidade). moody: mais escuro, menos saturado, com vinheta (confissão, problema, tensão). quente: puxa para o laranja (acolhimento, conquista). frio: sombras azuladas (análise, distância, o lado ruim). flash-cor: banho rápido de cor que se apaga (impacto de uma palavra, revelação; 0,3–1,5 s)."
         },
         "cor": { "type": "string", "x-formato": "nome de uma cor do estilo (alerta, acento, acento_2...) ou #RRGGBB", "description": "Só tinta e flash-cor. Padrão: a cor do estilo (camera_e_legenda.looks)." },
-        "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): entra e sai em ~0,3 s; seca: liga e desliga no corte. O flash-cor sempre sobe rápido e se apaga até o fim do trecho." }
+        "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): entra e sai em ~0,3 s; seca: liga e desliga no corte. O flash-cor sempre sobe rápido e se apaga até o fim do trecho." },
+        "fala": { "type": "string", "description": "Obrigatória (V11): a frase que o look ilustra, como está na transcrição, dentro do trecho. Sem frase, o look é enfeite." },
+        "nota": { "type": "string", "description": "Obrigatória (V11): por que este look ilustra esta frase (vai para o plano.md)." }
       }
     },
     "trechoLayout": {
@@ -93,7 +110,9 @@
         "copias": { "type": "integer", "minimum": 2, "maximum": 4, "description": "Só na grade: quantas cópias (padrão 4)." },
         "looks": { "type": "array", "maxItems": 4, "items": { "enum": ["nenhum", "pb", "tinta", "moody", "quente", "frio", "contraste"] }, "description": "Só na grade: o look de cada cópia, na ordem (cima-esquerda primeiro). Os mesmos filtros dos looks por trecho (V06), mais contraste." },
         "rotulos": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 16 }, "description": "Só na grade: rótulo curto de cada cópia (ex.: [\"EDITADO\", \"ORIGINAL\"]); vazio = sem rótulo." },
-        "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): o vídeo desliza do layout anterior para este; seca: troca no corte." }
+        "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): o vídeo desliza do layout anterior para este; seca: troca no corte." },
+        "fala": { "type": "string", "description": "Obrigatória (V11): a frase que a troca de layout ilustra, como está na transcrição, dentro do trecho. Sem frase, a troca é enfeite." },
+        "nota": { "type": "string", "description": "Obrigatória (V11): por que este layout ilustra esta frase (vai para o plano.md)." }
       }
     },
 
@@ -125,7 +144,7 @@
           "enum": ["terco-superior", "centro", "terco-inferior", "acima-da-legenda", "ancorado-rosto", "tela-cheia", "area-livre", null],
           "description": "Zona do quadro; null = zona_padrao do bloco. area-livre (V05): a área sem a pessoa no layout ativo (em tela-cheia, igual a terco-superior)."
         },
-        "nota": { "type": "string", "description": "Por que este bloco aqui (vai para o plano.md). Obrigatória no nível 3 (V10): o motivo da cena." },
+        "nota": { "type": "string", "description": "Por que este bloco aqui (vai para o plano.md). Obrigatória no nível 3 (V10): o motivo da cena. Em todo nível, sem ela o QA de densidade avisa (densidade-sem-motivo)." },
         "legenda": {
           "enum": ["auto", "manter", "ocultar"],
           "description": "A legenda enquanto este evento está na tela. auto (padrão): some só se o bloco mostra o que está sendo dito (enfase-palavra, gancho-cinetico, texto-atras-pessoa, lista-progressiva, card-numero, cta-arroba; metade das palavras significativas, números pelo valor). manter: nunca some. ocultar: some mesmo sem repetir a fala."

@@ -535,7 +535,13 @@ describe('critério 2: projeto limpo', { skip: semProjeto(LIMPO) }, () => {
     const d = r.env.dados as { aprovado: boolean; resumo: { ok: number; falhas: number; avisos: number }; itens: ItemQa[]; final: { versao: string } };
     assert.equal(d.aprovado, true, JSON.stringify(d.itens.filter((i) => i.estado !== 'ok')));
     assert.equal(d.resumo.falhas, 0);
-    assert.equal(d.resumo.avisos, 0, JSON.stringify(d.itens.filter((i) => i.estado !== 'ok')));
+    // V11: o plano deste projeto é da v1 (T18), anterior ao QA de densidade. As regras de densidade
+    // apontam nele só avisos verdadeiros para o ritmo padrao (trechos parados de 6 a 7 s, punch-in
+    // repetido em 6 s, eventos sem "nota"); fora delas, nenhum aviso.
+    const naoDensidade = d.itens.filter((i) => i.estado !== 'ok' && !i.regra.startsWith('densidade-'));
+    assert.equal(naoDensidade.length, 0, JSON.stringify(naoDensidade));
+    assert.ok(d.itens.filter((i) => i.regra.startsWith('densidade-')).every((i) => i.estado !== 'falha'));
+    assert.ok(d.itens.some((i) => i.regra === 'densidade-eventos'));
     assert.ok(r.env.avisos.every((a) => a.codigo !== 'qa-reprovado'));
     // Todas as categorias foram conferidas.
     for (const c of ['visual', 'ritmo', 'sincronia', 'audio', 'mp4']) assert.ok(d.itens.some((i) => i.categoria === c), c);

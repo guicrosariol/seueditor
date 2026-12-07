@@ -89,6 +89,8 @@ export type Estilo = {
       intervalo_corte_s: [number, number];
       densidade_motion: 'baixa' | 'media' | 'alta';
       max_motion_seguido_s: number;
+      /** V11: densidade de eventos visuais (sem ela, `padrao`). A meta de cada nível está em `densidade.ts`. */
+      densidade?: 'calmo' | 'padrao' | 'intenso';
     };
   };
   camera_e_legenda: {

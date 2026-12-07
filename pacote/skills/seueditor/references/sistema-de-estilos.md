@@ -60,7 +60,7 @@ A legenda tem três tipos (`camera_e_legenda.legenda.tipo`). Cada estilo tem o s
 | Seção | Para que serve | Quem usa |
 | --- | --- | --- |
 | `tokens` | cores, fontes (`italico` opcional), tamanhos, raios, sombras, espaçamentos, safe area, `textura` (`grade-sutil` no Tech/Mono), `icones` opcional (`linha` ou `pixel`), `ornamento` opcional (`rabisco` no Pop/Cor), `reforco_texto` (tarja atrás dos blocos de texto sobre fundo claro: `cor`, `opacidade`, `modo` opcional `auto` ou `sempre`), `tipografia` opcional (`destaque`: `tarja` ou `italico`, `caixa_destaque`, `contorno_titulo_px`) | blocos (variáveis CSS), legenda, QA |
-| `movimento` | easings, durações, mola, punch-in, `desfoque_entrada_px` opcional, `ritmo` (`intervalo_corte_s`, `densidade_motion`, `max_motion_seguido_s`) | blocos, QA de ritmo, você ao planejar |
+| `movimento` | easings, durações, mola, punch-in, `desfoque_entrada_px` opcional, `ritmo` (`intervalo_corte_s`, `densidade_motion`, `max_motion_seguido_s`, `densidade`: `calmo` | `padrao` | `intenso`, a meta de eventos visuais por minuto que o plano pode trocar) | blocos, QA de ritmo, você ao planejar |
 | `camera_e_legenda` | legenda (fonte, tamanho, caixa, cores, contorno, posição, linhas; opcional: `tipo`, os `*_ativa` da legenda mista e `progressiva`, os tokens da caixa), punch-in, `layout_padrao` opcional e `looks` opcional (looks sugeridos e cores da tinta e do flash, V06) | `compor`, QA |
 | `som` | loudness, voz, `musica` (climas, `volume_fala_db`, `volume_pausa_db`, fades), ducking, `sfx` | `mixar` |
 | `cortes` | `silencio_min_ms`, `respiro_ms`, retake, tropeços, pausa dramática | `cortes sugerir` |

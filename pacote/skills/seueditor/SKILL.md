@@ -139,6 +139,8 @@ Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada u
 - `references/cena-sob-medida.md`: a cena de nível 3 que ilustra exatamente uma frase (padrões, `cena criar`, `cena validar`, `cena previa`, limite de custo);
 - `references/sistema-de-estilos.md`: o que vem do estilo, da marca e do aprendizado.
 
+Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`; seção 3.1 da direção editorial). Todo evento, trecho de `layout` e de `looks` leva `fala` e `nota`. Antes de compor, confira o ritmo com `"$CLI" densidade <p> --json` (eventos por minuto e por camada, trechos parados, poluídos e repetidos) e olhe a faixa `trabalho/densidade/faixa.png`.
+
 Para cada evento de nível 3, antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
 
 ### 9. Compor, mixar e compor
@@ -223,7 +225,8 @@ Todo o resto você decide sozinho, pelas references.
 | `bloco-sem-rastreamento`, `fallback-rastreamento` | O rosto não foi bem seguido naquele trecho e o bloco usou a versão segura. Aceite ou troque por um bloco que não segue o rosto. |
 | `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro`, `fundo-confunde-mascara` | Conselho para a próxima gravação: repasse em uma frase (passo 6) e ajuste o plano pela `dica` (`references/gravacao.md`, seção 10). |
 | `conferencia-gravacao-falhou` | A conferência da gravação não rodou; o rastreamento está bom. Siga e tente `conferir-gravacao` depois. |
-| `camera-fora-da-tela-cheia`, `zona-trocada-pelo-layout`, `bloco-cruza-layout`, `layout-rosto-cortado`, `layout-curto` | Ajustes do layout do vídeo: o `compor` já corrigiu o que dava. Confira na folha e, se quiser, ajuste `layout.trechos` ou os eventos (`references/direcao-editorial.md`, seção 9). |
+| `layout-area-vazia` | Um trecho de `layout` do plano deixa a área livre sem bloco por mais de 0,3 s (layout sem sentido). Ajuste o trecho para começar e acabar com o bloco, ou divida-o e volte para `tela-cheia` no buraco. |
+| `camera-fora-da-tela-cheia`, `transicao-fora-da-tela-cheia`, `zona-trocada-pelo-layout`, `bloco-cruza-layout`, `layout-rosto-cortado`, `layout-curto` | Ajustes do layout do vídeo: o `compor` já corrigiu o que dava. Confira na folha e, se quiser, ajuste `layout.trechos` ou os eventos (`references/direcao-editorial.md`, seção 9). |
 | `look-curto`, `flash-cor-longo`, `look-cor-desconhecida` | Looks de cor: cubra a frase inteira (1 s ou mais), deixe o flash curto e use uma cor do estilo (`references/direcao-editorial.md`, seção 10). |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |

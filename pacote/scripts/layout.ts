@@ -60,6 +60,10 @@ export type TrechoLayoutPlano = {
   rotulos?: string[];
   /** `animada` (padrão): o vídeo desliza do estado anterior; `seca`: troca no corte. */
   transicao?: 'animada' | 'seca';
+  /** V11: a frase que a troca de layout ilustra (como na transcrição, dentro do trecho). Obrigatória no plano. */
+  fala?: string;
+  /** V11: por que este layout ilustra esta frase. Obrigatória no plano. */
+  nota?: string;
 };
 
 export type TrechoLayoutResolvido = TrechoLayoutPlano & { quadros: [number, number]; /** Veio do `layout_padrao` do estilo (não do plano). */ doEstilo?: boolean };
@@ -128,30 +132,43 @@ export function segmentosDoPlano(trechos: readonly TrechoLayoutResolvido[], padr
   return out;
 }
 
+/**
+ * Folga (quadros) entre o conteúdo da área livre e o layout dividido (V11, decisão provisória: 0,3 s).
+ * O layout com área livre abre no máximo isso antes do conteúdo entrar e fecha no máximo isso depois
+ * de ele sair; um buraco maior que isso entre dois blocos volta para tela cheia. O QA reprova a área
+ * livre vazia por mais que isso (`layout-area-vazia`).
+ */
+export const FOLGA_LAYOUT_Q = 9;
 /** Buraco máximo (quadros) entre dois blocos para o layout do estilo não fechar e abrir de novo. */
-export const JUNTAR_LAYOUT_Q = 45;
+export const JUNTAR_LAYOUT_Q = FOLGA_LAYOUT_Q;
 /** Trecho mínimo de layout (quadros); abaixo disso o plano avisa `layout-curto`. */
 export const MIN_TRECHO_LAYOUT_Q = 30;
+/** Transições que mexem na imagem do vídeo (V11): só valem na tela cheia; num layout o `compor` as tira (`transicao-fora-da-tela-cheia`). */
+export const TRANSICOES_SO_TELA_CHEIA = ['zoom-impacto', 'borrao-movimento'] as const;
+/** Layouts com área livre (a parte do quadro sem a pessoa, onde os blocos ficam). */
+export const LAYOUTS_COM_AREA_LIVRE: readonly NomeLayout[] = ['metade-inferior', 'metade-superior', 'janela', 'pip'];
 
 /**
  * Trechos do `layout_padrao` do estilo (V05, sem `layout.padrao` no plano): o layout do estilo só
- * vale onde um bloco ocupa a área livre, do começo do bloco (menos a transição, para o vídeo já
- * estar no lugar quando o bloco entra) até o fim dele. No resto, tela cheia, para não sobrar
- * metade ou fundo vazio. Blocos com buraco menor que `juntar` viram um trecho só; uma sobra de
- * tela cheia menor que `juntar` até o começo, o fim ou um trecho do plano também é engolida.
- * Os trechos do plano vencem: o do estilo só preenche o que eles não cobrem. Pedaço menor que
- * `minimo` é estendido (se couber) ou fica em tela cheia.
+ * vale enquanto um bloco ocupa a área livre (V11: área livre nunca vazia). Abre no máximo
+ * `folga` antes do bloco (a transição começa ali; o vídeo chega ao lugar enquanto o bloco entra)
+ * e fecha no fim dele. Blocos com buraco menor que `juntar` (padrão: a folga) viram um trecho só;
+ * buraco maior volta para tela cheia. Uma sobra de tela cheia menor que a folga até o começo, o
+ * fim ou um trecho do plano é engolida. Trecho menor que `minimo` só cresce dentro da folga.
+ * Os trechos do plano vencem: o do estilo só preenche o que eles não cobrem.
  */
 export function trechosDoEstilo(
   blocos: readonly [number, number][],
   layout: NomeLayout,
   explicitos: readonly TrechoLayoutResolvido[],
   quadros: number,
-  opcoes: { transicaoQ: number; juntar?: number; minimo?: number },
+  opcoes: { transicaoQ: number; juntar?: number; minimo?: number; folga?: number },
 ): TrechoLayoutResolvido[] {
   if (layout === 'tela-cheia' || !blocos.length) return [];
-  const juntar = opcoes.juntar ?? JUNTAR_LAYOUT_Q;
+  const folga = opcoes.folga ?? FOLGA_LAYOUT_Q;
+  const juntar = opcoes.juntar ?? folga;
   const minimo = opcoes.minimo ?? MIN_TRECHO_LAYOUT_Q;
+  const antes = Math.min(opcoes.transicaoQ, folga);
   const exp = explicitos.map((t) => [Math.max(0, t.quadros[0]), Math.min(quadros, t.quadros[1])] as [number, number]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
   // Faixas livres (fora dos trechos do plano).
   const livres: [number, number][] = [];
@@ -163,22 +180,45 @@ export function trechosDoEstilo(
   if (q < quadros) livres.push([q, quadros]);
   const out: TrechoLayoutResolvido[] = [];
   for (const [l0, l1] of livres) {
+    // Juntar e engolir pelo vazio real (do fim de um bloco ao começo do outro), sem contar a abertura.
     const brutos = blocos
-      .map(([a, b]) => [Math.max(l0, a - opcoes.transicaoQ), Math.min(l1, b)] as [number, number])
+      .map(([a, b]) => [Math.max(l0, a), Math.min(l1, b)] as [number, number])
       .filter(([a, b]) => b > a)
       .sort((x, y) => x[0] - y[0]);
     const juntos: [number, number][] = [];
     for (const r of brutos) {
       const u = juntos[juntos.length - 1];
-      if (u && r[0] - u[1] < juntar) u[1] = Math.max(u[1], r[1]);
+      if (u && r[0] - u[1] <= juntar) u[1] = Math.max(u[1], r[1]);
       else juntos.push([r[0], r[1]]);
     }
+    // A abertura (até `antes`) mais o que se engole antes do bloco nunca passa da folga, e a tela
+    // cheia entre dois trechos dura pelo menos a folga (senão a abertura encolhe).
+    const abertura: number[] = [];
+    let fimAnt = l0;
     for (const r of juntos) {
-      if (r[0] - l0 < juntar) r[0] = l0;
-      if (l1 - r[1] < juntar) r[1] = l1;
-      if (r[1] - r[0] < minimo) r[1] = Math.min(l1, r[0] + minimo);
-      if (r[1] - r[0] < minimo) r[0] = Math.max(l0, r[1] - minimo);
-      if (r[1] - r[0] < minimo) continue;
+      const a = r[0];
+      if (a - l0 <= folga) {
+        r[0] = l0;
+        abertura.push(folga);
+      } else {
+        const ab = Math.min(antes, Math.max(0, a - fimAnt - folga));
+        r[0] = a - ab;
+        abertura.push(ab);
+      }
+      fimAnt = r[1];
+      if (l1 - r[1] <= folga) r[1] = l1;
+    }
+    // Curto: cresce só dentro da folga e sem engolir a tela cheia até o vizinho.
+    juntos.forEach((r, i) => {
+      if (r[1] - r[0] >= minimo) return;
+      const falta = minimo - (r[1] - r[0]);
+      const prox = juntos[i + 1]?.[0] ?? l1 + folga;
+      const depois = Math.max(0, Math.min(folga, prox - r[1] - folga, falta));
+      r[1] = Math.min(l1, r[1] + depois);
+      const ant = (juntos[i - 1]?.[1] ?? l0 - folga) + folga;
+      if (r[0] > l0) r[0] = Math.min(r[0], Math.max(l0, ant, r[0] - Math.max(0, Math.min(folga - abertura[i]!, falta - depois))));
+    });
+    for (const r of juntos) {
       const u = out[out.length - 1];
       if (u && u.quadros[1] >= r[0]) {
         u.quadros[1] = Math.max(u.quadros[1], r[1]);
@@ -189,6 +229,25 @@ export function trechosDoEstilo(
     }
   }
   return out;
+}
+
+/**
+ * Pedaços (quadros) de um trecho com área livre sem nenhum bloco nela por mais que a `folga`
+ * (V11, `layout-area-vazia`): os buracos do trecho fora dos blocos, mais longos que a folga.
+ */
+export function vaziosNaAreaLivre(trecho: readonly [number, number], blocos: readonly (readonly [number, number])[], folga = FOLGA_LAYOUT_Q): [number, number][] {
+  const cobertos = blocos
+    .map(([a, b]) => [Math.max(trecho[0], a), Math.min(trecho[1], b)] as [number, number])
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  let q = trecho[0];
+  for (const [a, b] of cobertos) {
+    if (a > q) out.push([q, a]);
+    q = Math.max(q, b);
+  }
+  if (trecho[1] > q) out.push([q, trecho[1]]);
+  return out.filter(([a, b]) => b - a > folga);
 }
 
 /** Caixas da tela de cada cópia, por layout (px). */
@@ -316,10 +375,14 @@ export function estadoDoLayout(t: TrechoLayoutPlano, tk: Tokens, cabeca: Limites
 /** z-index do vídeo no PIP: acima dos prints e B-rolls em tela cheia (10), das cenas (12) e dos cards (33); abaixo do callout (35). */
 export const Z_PIP = 34;
 
-/** Quadros de transição: ~1,5 × a entrada do estilo (0,3 a 0,6 s), até 40% do trecho. */
+/**
+ * Quadros de transição: até a folga do layout (V11: 0,3 s; antes era ~1,5 × a entrada do estilo,
+ * até 0,6 s), até 40% do trecho. Assim a abertura antes do bloco e o fechamento depois dele nunca
+ * deixam a área livre vazia por mais que a folga.
+ */
 export function quadrosTransicao(tk: Tokens, durQ: number): number {
   const ms = num(tk, '--duracao-entrada', 300);
-  const s = Math.min(0.6, Math.max(0.3, (ms / 1000) * 1.5));
+  const s = Math.min(FOLGA_LAYOUT_Q / FPS, Math.max(0.2, (ms / 1000) * 1.5));
   return Math.max(0, Math.min(Math.round(s * FPS), Math.floor(durQ * 0.4)));
 }
 

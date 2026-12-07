@@ -240,6 +240,17 @@ describe('colagem: HTML', () => {
     assert.doesNotMatch(area.html, /colagem-fundo/);
     assert.ok(area.anim.some((l) => /opacity: 0, duration: 0\.2000/.test(l)));
   });
+  it('V11: a colagem que cobre a tela não abre num quadro só com o fundo (o primeiro item já entra visível)', () => {
+    const cobre = htmlColagem(planejarColagem(entrada('pilha', [print(1080, 1440, 0), print(1080, 1440, 1)]), tk), { z: 10, trilha: 20, adiantoS: 0.0005 });
+    const entradas = cobre.anim.filter((l) => /#x1-i\d|x1-i\d/.test(l) && /fromTo/.test(l) && /rotation/.test(l));
+    assert.match(entradas[0]!, /\{ opacity: 1, y: 60/);
+    assert.match(entradas[1]!, /\{ opacity: 0, y: 60/);
+    const feed = htmlColagem(planejarColagem(entrada('feed', [video(1080, 1920, 0), video(1080, 1920, 1)]), tk), { z: 10, trilha: 20, adiantoS: 0.0005 });
+    assert.ok(feed.anim.filter((l) => /y: 40, scale: 0\.9/.test(l)).every((l) => /\{ opacity: 1, y: 40/.test(l)));
+    // Na área livre (não cobre), entra com fade normal.
+    const area = htmlColagem(planejarColagem(entrada('janela', [print(1170, 2532)], { caixa: AREA_PIP, cobre: false }), tk), { z: 33, trilha: 20, adiantoS: 0.0005 });
+    assert.ok(area.anim.some((l) => /\{ opacity: 0, y: 70/.test(l)));
+  });
 });
 
 describe('colagem: onde fica (layout) e o fundo composto', () => {

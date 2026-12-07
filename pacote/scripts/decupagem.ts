@@ -19,6 +19,7 @@ import type { NomeLayout, TrechoLayoutPlano, TrechoLayoutResolvido } from './lay
 import { FLASH_MAX_S, type TrechoLookPlano, type TrechoLookResolvido } from './looks.ts';
 import { DURACAO_MIN_COLAGEM, ehModoColagem, ITENS_COLAGEM, lerRegiao, ROTULO_MAX, type ModoColagem } from './colagem.ts';
 import { chavesComparaveis, palavrasSignificativas } from './legenda.ts';
+import type { RitmoPlano } from './densidade.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -94,6 +95,8 @@ export type Decupagem = {
   layout?: { padrao?: NomeLayout; trechos?: TrechoLayoutPlano[] };
   /** Looks de cor por trecho (V06). */
   looks?: { trechos?: TrechoLookPlano[] };
+  /** Ritmo deste vídeo (V11): o nível de densidade e/ou a meta de eventos por minuto, que vencem os do estilo. */
+  ritmo?: RitmoPlano;
 };
 
 /** Evento pronto para montar: tempos no quadro, zona e camada resolvidas, valores completos. */
@@ -135,6 +138,8 @@ export type PlanoResolvido = {
   layout?: { padrao: NomeLayout | null; trechos: TrechoLayoutResolvido[] };
   /** Looks de cor por trecho (V06), no quadro. Opcional para quem monta o plano à mão. */
   looks?: TrechoLookResolvido[];
+  /** Ritmo do plano (V11), ou null (o do estilo). Opcional para quem monta o plano à mão. */
+  ritmo?: RitmoPlano | null;
 };
 
 let esquemaCache: Esquema | null = null;
@@ -269,6 +274,22 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (q[1] <= q[0]) add(`${caminho}.fim`, 'intervalo', `\`${caminho}\` termina (${seg(fim)}) antes de começar (${seg(inicio)}) ou dura menos de um quadro.`);
     if (q[1] > quadrosTotal) add(`${caminho}.fim`, 'intervalo', `\`${caminho}.fim\` (${seg(fim)}) passa do fim da edição (${seg(ctx.duracaoS)}).`);
     return q;
+  };
+  /**
+   * V11, regra do dono: todo look e toda troca de layout nasce de uma frase. Exige `fala` (a frase,
+   * conferida contra o que se ouve no trecho, como nas cenas do V10) e `nota` (por que este
+   * recurso ilustra esta frase).
+   */
+  const exigirMotivo = (c: string, oque: string, t: { inicio: number; fim: number; fala?: string; nota?: string }) => {
+    if (!t.fala?.trim()) {
+      add(`${c}.fala`, 'obrigatorio', `\`${c}\` (${oque}) precisa de "fala": a frase que ele ilustra, como está na transcrição. Sem frase, ${oque} é enfeite.`);
+    } else if (ctx.palavras) {
+      const f = conferirFala(t.fala, ctx.palavras, t.inicio, t.fim);
+      if (f.fracao < FALA_MIN_FRACAO) {
+        add(`${c}.fala`, 'valor', `\`${c}\` (${oque}): a fala "${t.fala}" não é a que se ouve de ${seg(t.inicio)} a ${seg(t.fim)} ("${f.ouvido}"); faltam ${f.faltando.join(', ')}. Ajuste o intervalo ou a fala.`);
+      }
+    }
+    if (!t.nota?.trim()) add(`${c}.nota`, 'obrigatorio', `\`${c}\` (${oque}) precisa de "nota": por que ${oque} ilustra esta frase.`);
   };
 
   const eventos: EventoResolvido[] = [];
@@ -483,6 +504,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
   (dec.layout?.trechos ?? []).forEach((t, i) => {
     const c = `layout.trechos[${i}]`;
     const quadros = conferirTempo(t.inicio, t.fim, c);
+    exigirMotivo(c, `o layout ${t.layout}`, t);
     if (t.layout !== 'grade' && (t.copias !== undefined || t.looks !== undefined || t.rotulos !== undefined)) {
       add(c, 'valor', `\`${c}\` (${t.layout}): "copias", "looks" e "rotulos" só valem na grade.`);
     }
@@ -506,6 +528,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
   (dec.looks?.trechos ?? []).forEach((t, i) => {
     const c = `looks.trechos[${i}]`;
     const quadros = conferirTempo(t.inicio, t.fim, c);
+    exigirMotivo(c, `o look ${t.look}`, t);
     if (t.cor !== undefined && t.look !== 'tinta' && t.look !== 'flash-cor') add(`${c}.cor`, 'valor', `\`${c}\` (${t.look}): "cor" só vale em tinta e flash-cor.`);
     const dur = (quadros[1] - quadros[0]) / FPS;
     if (t.look === 'flash-cor' && dur > FLASH_MAX_S + 1e-6) {
@@ -519,6 +542,10 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
   for (let k = 1; k < ordLook.length; k++) {
     if (ordLook[k]!.quadros[0] < ordLook[k - 1]!.quadros[1]) add('looks.trechos', 'intervalo', `Os trechos de look que começam em ${seg(ordLook[k - 1]!.inicio)} e ${seg(ordLook[k]!.inicio)} se sobrepõem.`);
   }
+
+  // Ritmo (V11): a meta do plano é [mínimo, máximo].
+  const meta = dec.ritmo?.eventos_por_min;
+  if (meta && meta[0] > meta[1]) add('ritmo.eventos_por_min', 'valor', `\`ritmo.eventos_por_min\` deve ser [mínimo, máximo] (recebido: [${meta[0]}, ${meta[1]}]).`);
 
   if (problemas.length) return { problemas, avisos, plano: null };
   return {
@@ -535,6 +562,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       estilo: dec.estilo ?? 'dinamico-creator',
       layout: { padrao: dec.layout?.padrao ?? null, trechos: trechosLayout },
       looks: trechosLook,
+      ritmo: dec.ritmo ?? null,
     },
   };
 }
@@ -554,6 +582,11 @@ export function erroDecupagemInvalida(arquivo: string, problemas: Problema[]): E
 // ------------------------------------------------------------ plano.md
 
 const NOME_NIVEL: Record<Nivel, string> = { 1: 'catálogo', 2: 'cópia editável', 3: 'cena sob medida' };
+
+/** “fala” — nota, para a última coluna do plano.md. */
+function falaNota(x: { fala?: string; nota?: string }): string {
+  return [x.fala ? `“${x.fala.replace(/\|/g, '\\|')}”` : '', x.nota ? x.nota.replace(/\|/g, '\\|') : ''].filter(Boolean).join(' — ') || '—';
+}
 
 function valorCurto(v: unknown): string {
   const s = Array.isArray(v) ? v.join(' · ') : typeof v === 'string' ? v : JSON.stringify(v);
@@ -593,11 +626,11 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
     const det = [l.copias !== undefined ? `copias: ${l.copias}` : '', l.looks?.length ? `looks: ${l.looks.join(' · ')}` : '', l.rotulos?.length ? `rotulos: ${valorCurto(l.rotulos)}` : '', l.transicao === 'seca' ? 'transicao: seca' : '']
       .filter(Boolean)
       .join('; ');
-    linhas.push({ q: l.quadros[0], texto: `| ${t(l.quadros[0])}–${t(l.quadros[1])} | layout | layout | vídeo em \`${l.layout}\` | — | ${det || '—'} | — |` });
+    linhas.push({ q: l.quadros[0], texto: `| ${t(l.quadros[0])}–${t(l.quadros[1])} | layout | layout | vídeo em \`${l.layout}\` | — | ${det || '—'} | ${falaNota(l)} |` });
   }
   for (const l of plano.looks ?? []) {
     const det = [l.cor ? `cor: ${l.cor}` : '', l.transicao === 'seca' ? 'transicao: seca' : ''].filter(Boolean).join('; ');
-    linhas.push({ q: l.quadros[0], texto: `| ${t(l.quadros[0])}–${t(l.quadros[1])} | look | look | cor \`${l.look}\` | — | ${det || '—'} | — |` });
+    linhas.push({ q: l.quadros[0], texto: `| ${t(l.quadros[0])}–${t(l.quadros[1])} | look | look | cor \`${l.look}\` | — | ${det || '—'} | ${falaNota(l)} |` });
   }
   linhas.sort((a, b) => a.q - b.q);
   return [
@@ -610,6 +643,7 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
     `- Estilo: ${plano.estilo}`,
     `- Legenda: ${plano.legenda ? `${plano.legendaTipo ? `${plano.legendaTipo} (escolhida no plano)` : 'tipo do estilo'}, ${plano.legendaLinhaBasePct !== null ? `fixa em ${plano.legendaLinhaBasePct}% da altura (desviando só da boca, dos olhos e dos blocos)` : 'num lugar legível, desviando dos blocos e do rosto'}` : 'desligada'}`,
     ...(plano.trilha ? [`- Trilha: ${plano.trilha} (escolhida no plano)`] : []),
+    ...(plano.ritmo?.densidade || plano.ritmo?.eventos_por_min ? [`- Ritmo: ${plano.ritmo.densidade ?? 'o do estilo'}${plano.ritmo.eventos_por_min ? ` (meta de ${plano.ritmo.eventos_por_min[0]} a ${plano.ritmo.eventos_por_min[1]} eventos por minuto)` : ''} (escolhido no plano)`] : []),
     ...(plano.looks?.length ? [`- Looks de cor: ${plano.looks.length} trecho(s) (${[...new Set(plano.looks.map((l) => l.look))].join(', ')})`] : []),
     ...(d.layout ? [`- Layout do vídeo: ${plano.layout?.padrao ? `${plano.layout.padrao} (escolhido no plano)` : 'o do estilo'}${plano.layout?.trechos.length ? `, com ${plano.layout.trechos.length} trecho(s) em outro layout` : ''}`] : []),
     `- ${plano.eventos.length} evento(s) e ${plano.extras.length} extra(s)`,

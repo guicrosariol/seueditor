@@ -64,7 +64,8 @@
       "transicao_padrao": "corte-seco",
       "intervalo_corte_s": [1.5, 4],
       "densidade_motion": "alta",
-      "max_motion_seguido_s": 8
+      "max_motion_seguido_s": 8,
+      "densidade": "padrao"
     }
   },
   "camera_e_legenda": {

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { lerCatalogoMotion } from '../pacote/scripts/catalogo.ts';
-import { validarDecupagem, type Decupagem } from '../pacote/scripts/decupagem.ts';
+import { gerarPlanoMd, validarDecupagem, type Decupagem } from '../pacote/scripts/decupagem.ts';
 import { carregarEstilo } from '../pacote/scripts/estilo.ts';
 import { htmlLayout, resolverLayouts, segmentosDoPlano } from '../pacote/scripts/layout.ts';
 import {
@@ -193,9 +193,37 @@ describe('decupagem.json: campo looks (V06)', () => {
   const validar = (looks: unknown) => validarDecupagem({ versao: 1, eventos: [], looks } as unknown as Decupagem, { catalogo, duracaoS: 10, pastaProjeto: '/tmp' });
 
   it('aceita trechos e resolve os quadros; plano.md lista os looks', () => {
-    const r = validar({ trechos: [{ inicio: 1, fim: 3, look: 'pb' }, { inicio: 4, fim: 4.6, look: 'flash-cor', cor: 'acento_2' }] });
+    const r = validar({
+      trechos: [
+        { inicio: 1, fim: 3, look: 'pb', fala: 'Antes, quase ninguém fazia isso.', nota: 'A frase fala do passado: o P&B marca o "antes".' },
+        { inicio: 4, fim: 4.6, look: 'flash-cor', cor: 'acento_2', fala: 'E hoje', nota: 'A volta ao presente: o banho de cor marca o "hoje".' },
+      ],
+    });
     assert.deepEqual(r.problemas, []);
     assert.deepEqual(r.plano!.looks!.map((t) => t.quadros), [[30, 90], [120, 138]]);
+    const md = gerarPlanoMd(r.plano!, { projeto: 'p', duracaoS: 10 });
+    assert.match(md, /cor `pb` .*“Antes, quase ninguém fazia isso\.” — A frase fala do passado/);
+    assert.match(md, /cor `flash-cor` .*“E hoje”/);
+  });
+
+  it('V11: look sem fala ou sem nota é recusado; a fala tem de ser a que se ouve no trecho', () => {
+    const r = validar({ trechos: [{ inicio: 1, fim: 3, look: 'frio' }] });
+    assert.deepEqual(r.problemas.map((p) => p.caminho).sort(), ['looks.trechos[0].fala', 'looks.trechos[0].nota']);
+    const palavras = [
+      { texto: 'Botox', inicio: 1.1, fim: 1.5 },
+      { texto: 'não', inicio: 1.5, fim: 1.7 },
+      { texto: 'preenche', inicio: 1.7, fim: 2.2 },
+      { texto: 'rugas.', inicio: 2.2, fim: 2.8 },
+    ];
+    const comFala = (fala: string) =>
+      validarDecupagem({ versao: 1, eventos: [], looks: { trechos: [{ inicio: 1, fim: 3, look: 'frio', fala, nota: 'Desmente um mito: o frio dá o tom de análise.' }] } } as unknown as Decupagem, {
+        catalogo,
+        duracaoS: 10,
+        pastaProjeto: '/tmp',
+        palavras,
+      });
+    assert.deepEqual(comFala('Botox não preenche rugas.').problemas, []);
+    assert.ok(comFala('O preço do apartamento').problemas.some((p) => p.caminho === 'looks.trechos[0].fala' && /faltam/.test(p.mensagem)));
   });
 
   it('recusa look desconhecido, sobreposição e cor fora de tinta/flash', () => {

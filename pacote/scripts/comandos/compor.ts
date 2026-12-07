@@ -56,6 +56,7 @@ export const compor: Comando = {
       `Composição: ${d.composicao} (${d.duracaoS.toFixed(2)} s, ${d.quadros} quadros)`,
       `Plano legível: ${d.plano}`,
       `Blocos: ${blocos.length} (${blocos.map((b) => `${b.id}${b.preservado ? ' [cópia mantida]' : ''}`).join(', ') || 'nenhum'})`,
+      `Ritmo: ${d.densidade.nivel}, ${d.densidade.eventosPorMin.toFixed(1).replace('.', ',')} eventos/min (meta ${d.densidade.meta[0]} a ${d.densidade.meta[1]}): ${Object.entries(d.densidade.porCamada).map(([c, n]) => `${c} ${n}`).join(', ')}`,
       `Extras: ${extras.length}${extras.length ? ` (${extras.map((x) => x.id).join(', ')})` : ''}`,
       `Legenda: ${d.legenda ? `${d.legenda.frases} frases, ${d.legenda.desvios} desviadas${d.legenda.semSaida ? `, ${d.legenda.semSaida} sem posição livre` : ''}` : 'desligada'}`,
       ...(d.aprendizado.length ? [`Preferências aplicadas: ${d.aprendizado.map((a) => `${a.id} = ${String(a.valor)} (estilo: ${String(a.anterior)})`).join(', ')}`] : []),

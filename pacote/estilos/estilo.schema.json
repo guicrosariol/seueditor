@@ -208,7 +208,8 @@
               "maxItems": 2
             },
             "densidade_motion": { "enum": ["baixa", "media", "alta"] },
-            "max_motion_seguido_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 60, "description": "Máximo de motion pesado seguido antes de um respiro." }
+            "max_motion_seguido_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 60, "description": "Máximo de motion pesado seguido antes de um respiro." },
+            "densidade": { "enum": ["calmo", "padrao", "intenso"], "description": "V11: densidade de eventos visuais. calmo: 6 a 15 por minuto; padrao (o padrão): 15 a 30; intenso: 30 a 60, um evento a cada 1 a 2 s como nas referências. O plano pode trocar (ritmo.densidade)." }
           }
         }
       }

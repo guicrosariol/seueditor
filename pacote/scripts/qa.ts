@@ -566,6 +566,118 @@ export function percentilCinza(cinza: Uint8Array, w: number, h: number, caixa: C
   return 255;
 }
 
+// ------------------------------------------------------------ área livre vazia (V11)
+
+/**
+ * Limiares de `layout-area-vazia` (decisão provisória): um pixel é "conteúdo" quando se afasta mais
+ * de `difCinza` da mediana da área (o fundo do estilo); a área tem conteúdo visível com pelo menos
+ * `fracaoMin` dos pixels assim (`fracaoMinTela` na tela inteira sem a pessoa, onde uma cena de
+ * traços finos ocupa pouco da tela). Vazia por mais que `folgaS` (a folga do layout) é falha.
+ */
+export const LIMIARES_AREA_VAZIA = { difCinza: 24, fracaoMin: 0.015, fracaoMinTela: 0.005, folgaS: 0.3 } as const;
+
+/** Fração dos pixels de `caixa` (px do quadro 1080×1920) que se afastam do fundo (a mediana da caixa). */
+export function fracaoConteudo(cinza: Uint8Array, w: number, h: number, caixa: Caixa, dif: number = LIMIARES_AREA_VAZIA.difCinza): number | null {
+  const med = percentilCinza(cinza, w, h, caixa, 0.5);
+  if (med === null) return null;
+  const sx = w / 1080;
+  const sy = h / 1920;
+  const x0 = Math.max(0, Math.floor(caixa.x * sx));
+  const x1 = Math.min(w, Math.ceil((caixa.x + caixa.w) * sx));
+  const y0 = Math.max(0, Math.floor(caixa.y * sy));
+  const y1 = Math.min(h, Math.ceil((caixa.y + caixa.h) * sy));
+  let n = 0;
+  let fora = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    n++;
+    if (Math.abs(cinza[y * w + x]! - med) > dif) fora++;
+  }
+  return n ? fora / n : null;
+}
+
+/**
+ * Uma amostra (um quadro) de uma área que precisa ter conteúdo: a área livre de um layout dividido
+ * (`area-livre`) ou a tela de um print, colagem ou cena que tira a pessoa (`tela-sem-pessoa`).
+ * `fracao`: a de `fracaoConteudo`; `caixa`: um elemento medido que conta como conteúdo mesmo sem
+ * pixel (vídeo da colagem, que sai preto na foto).
+ */
+export type AmostraAreaVazia = { q: number; trecho: string; tipo: 'area-livre' | 'tela-sem-pessoa'; layout?: string; fracao: number; caixa: boolean };
+
+/**
+ * `layout-area-vazia` (V11): a área livre de um layout dividido, ou a tela sem a pessoa, sem
+ * conteúdo visível por mais que a folga. Medida nos quadros (fotos da composição sem a legenda),
+ * em amostras a cada `passoQ` quadros. Uma falha por trecho vazio; sem nenhum, um item ok.
+ */
+export function analisarAreaVazia(amostras: readonly AmostraAreaVazia[], fps: number, passoQ: number, lim: { fracaoMin: number; fracaoMinTela: number; folgaS: number } = LIMIARES_AREA_VAZIA): ItemQa[] {
+  const porTrecho = new Map<string, AmostraAreaVazia[]>();
+  for (const a of amostras) {
+    const l = porTrecho.get(a.trecho) ?? [];
+    l.push(a);
+    porTrecho.set(a.trecho, l);
+  }
+  const itens: ItemQa[] = [];
+  const vazia = (a: AmostraAreaVazia) => !a.caixa && a.fracao < (a.tipo === 'tela-sem-pessoa' ? lim.fracaoMinTela : lim.fracaoMin);
+  for (const [trecho, lista] of porTrecho) {
+    lista.sort((a, b) => a.q - b.q);
+    let ini: AmostraAreaVazia | null = null;
+    let ult: AmostraAreaVazia | null = null;
+    const fechar = () => {
+      if (!ini || !ult) return;
+      const durS = (ult.q - ini.q + passoQ) / fps;
+      if (durS > lim.folgaS + 1e-6) {
+        const t0 = ini.q / fps;
+        const onde = ini.tipo === 'area-livre' ? `a área livre do layout ${ini.layout ?? ''}`.trim() : 'a tela sem a pessoa';
+        itens.push({
+          id: `layout-area-vazia@${trecho}@${arred(t0, 2)}`,
+          regra: 'layout-area-vazia',
+          categoria: 'visual',
+          estado: 'falha',
+          camada: 'plano',
+          instancia: trecho,
+          inicio: arred(t0, 3),
+          fim: arred(t0 + durS, 3),
+          t: arred(t0, 3),
+          mensagem: `${onde} fica sem conteúdo de ${arred(t0, 1).toString().replace('.', ',')} a ${arred(t0 + durS, 1).toString().replace('.', ',')} s (${arred(durS, 1).toString().replace('.', ',')} s; folga ${lim.folgaS.toString().replace('.', ',')} s): só o fundo do estilo na tela.`,
+          dica:
+            ini.tipo === 'area-livre'
+              ? 'No decupagem.json, faça o trecho de layout começar e acabar junto com o bloco da área livre (ou volte para tela-cheia no buraco), e componha de novo.'
+              : 'A tela cheia sem a pessoa precisa entrar já com o print, a colagem ou a cena visível: encurte o trecho ou mude a entrada.',
+          medidas: { tipo: ini.tipo, layout: ini.layout ?? null, duracaoS: arred(durS, 3), fracaoMax: arred(Math.max(...lista.filter((a) => a.q >= ini!.q && a.q <= ult!.q).map((a) => a.fracao)), 4) },
+        });
+      }
+      ini = null;
+      ult = null;
+    };
+    for (const a of lista) {
+      if (vazia(a) && (!ult || a.q - ult.q <= passoQ)) {
+        ini ??= a;
+        ult = a;
+      } else {
+        fechar();
+        if (vazia(a)) {
+          ini = a;
+          ult = a;
+        }
+      }
+    }
+    fechar();
+  }
+  if (!itens.length) {
+    itens.push({
+      id: 'layout-area-vazia',
+      regra: 'layout-area-vazia',
+      categoria: 'visual',
+      estado: 'ok',
+      camada: 'plano',
+      mensagem: porTrecho.size
+        ? `A área livre dos layouts e as telas sem a pessoa têm conteúdo visível (${porTrecho.size} trecho(s), ${amostras.length} quadros medidos).`
+        : 'Nenhum layout dividido nem tela sem a pessoa para medir.',
+      medidas: { trechos: porTrecho.size, amostras: amostras.length },
+    });
+  }
+  return itens;
+}
+
 /** Cinza sRGB (0–255) de uma cor `#RRGGBB` (pela luminância relativa). */
 export function cinzaDeHex(hex: string): number {
   const l = luminanciaHex(hex);

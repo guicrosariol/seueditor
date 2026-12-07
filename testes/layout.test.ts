@@ -25,6 +25,8 @@ import {
   segmentosDoPlano,
   transformacaoCopia,
   trechosDoEstilo,
+  vaziosNaAreaLivre,
+  FOLGA_LAYOUT_Q,
   type PlanoLayout,
 } from '../pacote/scripts/layout.ts';
 import type { AmostraRosto } from '../pacote/scripts/rastreamento.ts';
@@ -113,26 +115,40 @@ describe('layout: padrão do estilo só onde há bloco (rodada 2)', () => {
     assert.equal(ocupaAreaLivre({ ...base, camadaFinal: 'sobreposto', bloco: 'barra-progresso' }), false);
   });
 
-  it('o layout vale do bloco (menos a transição) ao fim dele; no resto, tela cheia', () => {
+  it('o layout vale do bloco (menos a transição, até a folga de 0,3 s) ao fim dele; no resto, tela cheia', () => {
     const { segs } = comEstilo([q(20, 24)]);
     assert.deepEqual(segs.map((s) => [s.q0, s.q1, s.trecho.layout, s.origem]), [
-      [0, 590, 'tela-cheia', 'padrao'],
-      [590, 720, 'metade-inferior', 'padrao'],
+      [0, 591, 'tela-cheia', 'padrao'],
+      [591, 720, 'metade-inferior', 'padrao'],
       [720, 1800, 'tela-cheia', 'padrao'],
     ]);
   });
 
-  it('dois blocos próximos (buraco < 1,5 s) viram um trecho só; longe, dois trechos', () => {
-    assert.deepEqual(comEstilo([q(20, 23), q(24, 27)]).est.map((t) => t.quadros), [[590, 810]]);
-    assert.deepEqual(comEstilo([q(20, 23), q(30, 33)]).est.map((t) => t.quadros), [[590, 690], [890, 990]]);
+  it('V11: dois blocos com buraco até a folga (0,3 s) viram um trecho só; buraco maior volta para tela cheia', () => {
+    assert.equal(FOLGA_LAYOUT_Q, 9);
+    assert.deepEqual(comEstilo([q(20, 23), [698, 810]]).est.map((t) => t.quadros), [[591, 810]]);
+    assert.deepEqual(comEstilo([q(20, 23), q(24, 27)]).est.map((t) => t.quadros), [[591, 690], [711, 810]]);
+  });
+
+  it('V11: o layout do estilo nunca deixa a área livre vazia por mais que a folga', () => {
+    const blocos: [number, number][] = [q(0.5, 2), q(2.6, 3.4), q(3.5, 6), q(9, 9.4), q(20, 21)];
+    const { est } = comEstilo(blocos);
+    for (const t of est) assert.deepEqual(vaziosNaAreaLivre(t.quadros, blocos), [], JSON.stringify(t.quadros));
+  });
+
+  it('V11: vaziosNaAreaLivre acha os buracos da área livre maiores que a folga', () => {
+    assert.deepEqual(vaziosNaAreaLivre([0, 300], [[0, 100], [105, 200]]), [[200, 300]]);
+    assert.deepEqual(vaziosNaAreaLivre([0, 300], [[20, 100], [130, 295]]), [[0, 20], [100, 130]]);
+    assert.deepEqual(vaziosNaAreaLivre([0, 300], [[5, 295]]), []);
   });
 
   it('sobra curta até o começo ou um trecho do plano é engolida; trecho curto é estendido; o plano vence', () => {
-    const { est } = comEstilo([q(0.2, 2), q(10, 10.3)], [{ inicio: 11, fim: 15, layout: 'tela-cheia' }]);
-    assert.deepEqual(est.map((t) => t.quadros), [[0, 60], [290, 330]]);
+    const { est } = comEstilo([q(0.2, 2), q(10, 10.3), q(10.7, 10.95)], [{ inicio: 11, fim: 15, layout: 'tela-cheia' }]);
+    assert.deepEqual(est.map((t) => t.quadros), [[0, 60], [291, 309], [318, 330]]);
     // Bloco dentro de um trecho do plano: o plano manda, o estilo não entra.
     assert.deepEqual(comEstilo([q(12, 14)], [{ inicio: 11, fim: 15, layout: 'tela-cheia' }]).est, []);
-    for (const t of comEstilo([q(5, 5.2)]).est) assert.ok(t.quadros[1] - t.quadros[0] >= 30);
+    // Curto: cresce só dentro da folga (bloco de 6 quadros: 9 antes, 9 depois).
+    assert.deepEqual(comEstilo([q(5, 5.2)]).est.map((t) => t.quadros), [[141, 165]]);
   });
 
   it('o layout.padrao explícito do plano vale no vídeo todo', () => {
@@ -255,7 +271,17 @@ describe('decupagem.json: campo layout (V05)', () => {
   const validar = (d: Decupagem) => validarDecupagem(d, { catalogo, duracaoS: 10, pastaProjeto: '/tmp' });
 
   it('aceita padrão e trechos e resolve os quadros', () => {
-    const r = validar(base({ padrao: 'janela', trechos: [{ inicio: 1, fim: 3, layout: 'grade', copias: 2, looks: ['pb', 'nenhum'], rotulos: ['ANTES', 'DEPOIS'] }] }));
+    const r = validar(
+      base({
+        padrao: 'janela',
+        trechos: [
+          {
+            inicio: 1, fim: 3, layout: 'grade', copias: 2, looks: ['pb', 'nenhum'], rotulos: ['ANTES', 'DEPOIS'],
+            fala: 'Olha a diferença: antes e depois da cor.', nota: 'A frase compara as duas versões; as duas cópias lado a lado mostram a comparação.',
+          },
+        ],
+      }),
+    );
     assert.deepEqual(r.problemas, []);
     assert.equal(r.plano!.layout!.padrao, 'janela');
     assert.deepEqual(r.plano!.layout!.trechos[0]!.quadros, [30, 90]);
@@ -266,6 +292,22 @@ describe('decupagem.json: campo layout (V05)', () => {
     assert.ok(validar(base({ trechos: [{ inicio: 1, fim: 3, layout: 'janela' }, { inicio: 2, fim: 4, layout: 'pip' }] })).problemas.some((p) => /sobrepõem/.test(p.mensagem)));
     assert.ok(validar(base({ trechos: [{ inicio: 1, fim: 3, layout: 'janela', copias: 2 }] })).problemas.some((p) => /só valem na grade/.test(p.mensagem)));
     assert.ok(validar(base({ trechos: [{ inicio: 1, fim: 3, layout: 'grade', rotulos: ['UM RÓTULO LONGO DEMAIS'] }] })).problemas.some((p) => /máximo é 16/.test(p.mensagem)));
+  });
+
+  it('V11: trecho sem fala ou sem nota é recusado; a fala tem de ser a que se ouve no trecho', () => {
+    const r = validar(base({ trechos: [{ inicio: 1, fim: 3, layout: 'pip' }] }));
+    assert.deepEqual(r.problemas.map((p) => p.caminho).sort(), ['layout.trechos[0].fala', 'layout.trechos[0].nota']);
+    assert.match(r.problemas.find((p) => p.caminho.endsWith('.fala'))!.mensagem, /enfeite/);
+    const palavras = [
+      { texto: 'olha', inicio: 1.1, fim: 1.4 },
+      { texto: 'esse', inicio: 1.5, fim: 1.7 },
+      { texto: 'print', inicio: 1.8, fim: 2.2 },
+      { texto: 'agora', inicio: 6, fim: 6.4 },
+    ];
+    const comFala = (fala: string) =>
+      validarDecupagem(base({ trechos: [{ inicio: 1, fim: 3, layout: 'pip', fala, nota: 'O print ocupa a tela e a pessoa vai para o canto.' }] }), { catalogo, duracaoS: 10, pastaProjeto: '/tmp', palavras });
+    assert.deepEqual(comFala('Olha esse print').problemas, []);
+    assert.ok(comFala('Agora sim').problemas.some((p) => p.caminho === 'layout.trechos[0].fala' && /não é a que se ouve/.test(p.mensagem)));
   });
 
   it('trecho de menos de 1 s vira aviso; sem o campo, o plano não muda', () => {

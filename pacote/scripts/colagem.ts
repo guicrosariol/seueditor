@@ -814,13 +814,16 @@ export function htmlColagem(p: PlanoColagem, opcoes: { z: number; trilha: number
     linhas.push(`        <div id="${idItem}" class="colagem-item ${classe}" data-qa-caixa="colagem" style="${pos(it.quadro)}${raioQuadro}; z-index: ${k + 1}">${dentro}</div>`);
 
     // Entrada de cada item (no quadro do cronograma) e o movimento lento depois dela.
+    // V11: a colagem que cobre a tela não pode abrir num quadro só com o fundo (a pessoa saiu e
+    // nada entrou): o primeiro item (e os ladrilhos do feed) já entram visíveis, só com o movimento.
     const t0 = ini + it.entradaS;
+    const op0 = p.cobre && (k === 0 || p.modo === 'feed') ? 1 : 0;
     if (p.modo === 'feed') {
-      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: 0, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: ${easeE} }, ${f4(t0)});`);
+      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: ${easeE} }, ${f4(t0)});`);
     } else if (p.modo === 'pilha') {
-      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: 0, y: 60, scale: 0.88, rotation: ${r1(it.giro * 1.8)} }, { opacity: 1, y: 0, scale: 1, rotation: ${it.giro}, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
+      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 60, scale: 0.88, rotation: ${r1(it.giro * 1.8)} }, { opacity: 1, y: 0, scale: 1, rotation: ${it.giro}, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
     } else {
-      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: 0, y: 70, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
+      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 70, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
     }
     const resto = fim - (t0 + dEntrada);
     if (p.movimento && resto > 0.3) {
