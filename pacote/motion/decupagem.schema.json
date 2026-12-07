@@ -139,13 +139,20 @@
       "additionalProperties": false,
       "properties": {
         "id": { "$ref": "#/$defs/slug" },
-        "tipo": { "enum": ["print", "broll"], "description": "print: imagem (PNG, JPG, WebP); broll: vídeo (o áudio original nunca entra; D16)." },
+        "tipo": { "enum": ["print", "broll"], "description": "print: imagem (PNG, JPG, WebP); broll: vídeo (o áudio original nunca entra; D16). Na pilha e no feed, o tipo do \"arquivo\" (o dos \"mais_arquivos\" sai da extensão)." },
         "arquivo": { "type": "string", "minLength": 1, "description": "Relativo à pasta do projeto (ex.: extras/print-01.png) ou absoluto." },
         "inicio": { "$ref": "#/$defs/segundos" },
         "fim": { "$ref": "#/$defs/segundos" },
-        "modo": { "enum": ["tela_cheia", "sobreposto"], "description": "D16: print em tela_cheia (com movimento leve) ou card sobreposto; B-roll só em tela_cheia." },
-        "movimento": { "enum": ["leve", "nenhum"], "description": "Print: zoom lento (padrão: leve)." },
+        "modo": {
+          "enum": ["tela_cheia", "sobreposto", "janela", "dispositivo", "pilha", "feed", "zoom-em-detalhe"],
+          "description": "D16: print em tela_cheia (com movimento leve) ou card sobreposto; B-roll em tela_cheia. Colagem (V09; print ou vídeo, menos o zoom, que é só print): janela (a mídia inteira num cartão), dispositivo (moldura genérica de celular ou navegador), pilha (2 a 4 mídias empilhadas entrando uma a uma), feed (mural de 2 a 9 vídeos curtos ou prints, recortados em 9:16), zoom-em-detalhe (o print num cartão e depois a aproximação da \"regiao\", com destaque). A colagem cobre a tela com o fundo do estilo (a legenda fica embaixo) num trecho com o vídeo em tela cheia; num trecho com layout que tem área livre (janela, metade-inferior, metade-superior, pip), fica na área livre e a pessoa continua no quadro."
+        },
+        "movimento": { "enum": ["leve", "nenhum"], "description": "Print em tela cheia e colagem (janela, dispositivo, pilha): aproximação lenta depois da entrada (padrão: leve)." },
         "zona": { "enum": ["terco-superior", "centro", "acima-da-legenda"], "description": "Card sobreposto: zona do quadro (padrão: terco-superior)." },
+        "mais_arquivos": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1 }, "description": "Pilha e feed (V09): as outras mídias, na ordem de entrada, depois do \"arquivo\" (pilha: 2 a 4 no total; feed: 2 a 9). Imagem ou vídeo, pela extensão." },
+        "moldura": { "enum": ["celular", "navegador"], "description": "Dispositivo (V09): celular genérico (padrão; print ou gravação de tela em pé) ou janela de navegador genérica (tela de computador, gravação deitada). Sem marca nem logo." },
+        "regiao": { "type": "string", "pattern": "^[A-Za-z]+[0-9]+(\\s*[:\\-–]\\s*[A-Za-z]+[0-9]+)?$", "x-formato": "uma célula ou um intervalo da grade do T10 (ex.: \"C5\" ou \"C5:F8\"; veja `seueditor folha <arquivo> --grade`)", "description": "Janela e dispositivo: o trecho da mídia que ganha destaque (moldura na cor de acento, o resto escurece) no meio do extra. zoom-em-detalhe: a região aproximada (obrigatória)." },
+        "rotulo": { "type": "string", "minLength": 1, "description": "Colagem (V09): rótulo curto (até 40 caracteres) numa pílula acima da colagem, ex.: \"3 ORÇAMENTOS\". Opcional." },
         "midia_inicio": { "$ref": "#/$defs/segundos", "description": "B-roll: segundo do arquivo em que o trecho começa (padrão: 0)." },
         "descricao": { "type": "string", "description": "O que o extra mostra (o agente descreve; vai para o plano.md). Num print, escreva o texto principal que aparece nele: a legenda usa a descrição para saber se o print repete a fala." },
         "legenda": {

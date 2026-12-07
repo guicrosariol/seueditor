@@ -42,7 +42,7 @@ export function textoFolha(r: ResultadoFolha): string {
 
 export const folha: Comando = {
   nome: 'folha',
-  descricao: 'Gera uma folha de quadros (mosaico com timestamps) de um vídeo, com grade de coordenadas opcional.',
+  descricao: 'Gera uma folha de quadros (mosaico com timestamps) de um vídeo, com grade de coordenadas opcional. Com um print (PNG, JPG), mostra a imagem com a grade, para apontar uma região.',
   uso: '<video>',
   opcoes: [
     { nome: 'intervalo', descricao: 'Tempo entre quadros (padrão 2s; ex.: 1s, 0.5s, 500ms).', tipo: 'texto' },

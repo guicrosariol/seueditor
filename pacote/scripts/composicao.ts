@@ -19,7 +19,8 @@
 // rastreamento nem vídeo. O manifesto fica em `trabalho/composicao/manifesto.json`.
 
 import { createHash } from 'node:crypto';
-import { existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
@@ -92,6 +93,7 @@ import {
   type PlanoLayout,
 } from './layout.ts';
 import { COR_PADRAO, hexParaRgb, htmlLooks, type HtmlLooks, type Look, type TrechoLookResolvido } from './looks.ts';
+import { avaliarLeitura, caixaColagemTelaCheia, cssColagem, ehModoColagem, faixaLegendaColagem, htmlColagem, LIMIARES_LEITURA, planejarColagem, type ImagemCinza, type MidiaColagem, type PlanoColagem } from './colagem.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
 import {
@@ -719,6 +721,13 @@ export function ocupaAreaLivre(e: Pick<EventoResolvido, 'camadaFinal' | 'zonaFin
   return e.bloco !== 'barra-progresso';
 }
 
+/** A colagem (V09) cobre a tela no quadro `q`? Sim com o vídeo em tela cheia ou em grade (layouts sem área livre). */
+export function colagemCobreNoLayout(segs: readonly { q0: number; q1: number; trecho: { layout: NomeLayout } }[], q: number): boolean {
+  const s = segs.find((x) => q >= x.q0 && q < x.q1) ?? segs.at(-1);
+  const l = s?.trecho.layout ?? 'tela-cheia';
+  return l === 'tela-cheia' || l === 'grade';
+}
+
 export function subtrairIntervalos([a, b]: readonly [number, number], fora: readonly (readonly [number, number])[]): [number, number][] {
   let partes: [number, number][] = [[a, b]];
   for (const [x, y] of fora) {
@@ -732,9 +741,14 @@ export function subtrairIntervalos([a, b]: readonly [number, number], fora: read
  * em tela cheia e cenas ou blocos em tela cheia (menos as transições, como o flash, que duram
  * um instante e não são fundo de leitura).
  */
-export function trechosFundoComposto(plano: { eventos: readonly Pick<EventoResolvido, 'id' | 'camadaFinal' | 'def' | 'quadros'>[]; extras: readonly Pick<ExtraResolvido, 'id' | 'tipo' | 'modo' | 'quadros'>[] }): { id: string; tipo: 'print' | 'cena'; quadros: [number, number] }[] {
-  const out: { id: string; tipo: 'print' | 'cena'; quadros: [number, number] }[] = [];
+export function trechosFundoComposto(
+  plano: { eventos: readonly Pick<EventoResolvido, 'id' | 'camadaFinal' | 'def' | 'quadros'>[]; extras: readonly Pick<ExtraResolvido, 'id' | 'tipo' | 'modo' | 'quadros'>[] },
+  /** Colagem (V09): as que cobrem a tela (fundo do estilo); padrão: todas. As da área livre ficam sobre o vídeo e o fundo é o dele. */
+  colagemCobre: (id: string) => boolean = () => true,
+): { id: string; tipo: 'print' | 'cena' | 'colagem'; quadros: [number, number] }[] {
+  const out: { id: string; tipo: 'print' | 'cena' | 'colagem'; quadros: [number, number] }[] = [];
   for (const x of plano.extras) if (x.tipo === 'print' && x.modo === 'tela_cheia') out.push({ id: x.id, tipo: 'print', quadros: x.quadros });
+  for (const x of plano.extras) if (ehModoColagem(x.modo) && colagemCobre(x.id)) out.push({ id: x.id, tipo: 'colagem', quadros: x.quadros });
   for (const e of plano.eventos) if (e.camadaFinal === 'tela_cheia' && e.def?.funcao !== 'transicao') out.push({ id: e.id, tipo: 'cena', quadros: e.quadros });
   return out.sort((a, b) => a.quadros[0] - b.quadros[0]);
 }
@@ -920,6 +934,23 @@ async function dimensoesImagem(arquivo: string): Promise<{ w: number; h: number 
   return { w, h };
 }
 
+/**
+ * Pixels em cinza de um print, ou do quadro `t` (s) de um vídeo (V09: o destaque e o zoom da
+ * colagem acham as linhas de texto e não cortam letra na borda).
+ */
+async function cinzaDaImagem(arquivo: string, w: number, h: number, t: number | null = null): Promise<ImagemCinza | null> {
+  const tmp = mkdtempSync(join(tmpdir(), 'seueditor-cinza-'));
+  try {
+    const saida = join(tmp, 'cinza.raw');
+    const r = await executarBinario('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...(t !== null ? ['-ss', t.toFixed(3)] : []), '-i', arquivo, '-frames:v', '1', '-vf', `scale=${w}:${h},format=gray`, '-f', 'rawvideo', saida], { timeoutMs: 60_000 });
+    if (r.codigo !== 0 || !existsSync(saida)) return null;
+    const px = new Uint8Array(readFileSync(saida));
+    return px.length === w * h ? { largura: w, altura: h, px } : null;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 // ------------------------------------------------------------ montagem
 
 export type OpcoesCompor = {
@@ -971,6 +1002,8 @@ export type DadosCompor = {
   reforcos?: { evento: string; bloco: string; contrasteEstimado: number | null; fundo: 'tarja' | 'nenhum' }[];
   /** Layout do vídeo (V05), só quando algum trecho sai da tela cheia. */
   layout?: { padrao: NomeLayout; segmentos: { inicio: number; fim: number; layout: NomeLayout; origem: 'plano' | 'padrao'; transicaoS: number; enquadramento: PlanoLayout['segmentos'][number]['enquadramento'] }[] };
+  /** Colagem do material de apoio (V09): modo, onde ficou (cobrindo a tela ou na área livre) e a leitura. */
+  colagem?: { id: string; modo: string; moldura: string | null; cobre: boolean; inicio: number; fim: number; ocupada: Caixa; leitura: number | null; itens: number }[];
   /** Looks de cor por trecho (V06): no filtro do Chrome, sem refazer o vídeo base. */
   looks?: { trechos: { inicio: number; fim: number; look: string; cor: string | null; transicao: 'animada' | 'seca' }[]; trocasDeFiltro: number };
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
@@ -1049,7 +1082,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const algumLayout = segsLayout.some((x) => x.trecho.layout !== 'tela-cheia');
   // No PIP a pessoa aparece por cima dos extras em tela cheia: o rosto continua lá.
   const pips = segsLayout.filter((x) => x.trecho.layout === 'pip').map((x) => [x.q0, x.q1] as [number, number]);
-  const telaCheia = plano.extras.filter((x) => x.modo === 'tela_cheia').flatMap((x) => subtrairIntervalos(x.quadros, pips));
+  // Colagem (V09): cobre a tela num trecho em tela cheia (ou grade); com layout de área livre, fica nela.
+  const colagemCobre = new Map(plano.extras.filter((x) => ehModoColagem(x.modo)).map((x) => [x.id, colagemCobreNoLayout(segsLayout, x.quadros[0])]));
+  const telaCheia = plano.extras.filter((x) => x.modo === 'tela_cheia' || colagemCobre.get(x.id) === true).flatMap((x) => subtrairIntervalos(x.quadros, pips));
   const rostoOriginal = montarRostoEdicao(tl, rostos, telaCheia, comMascara, algumLayout ? quadrosDeLayout(segsLayout, quadrosTransicao(tk, Infinity)) : []);
   const planoLayout: PlanoLayout = resolverLayouts(segsLayout, padraoLayout, rostoOriginal, tk);
   const easeLayout = easingLayout(tk);
@@ -1478,7 +1513,75 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   mkdirSync(pastaExtras, { recursive: true });
   const vivosExtras = new Set<string>();
   manifesto.duracoes ??= {};
+  const colagens: PlanoColagem[] = [];
+  const dimsDe = async (arquivo: string) => {
+    const id = JSON.stringify(idArquivo(arquivo));
+    manifesto.dimensoes ??= {};
+    return manifesto.dimensoes[id] ?? (manifesto.dimensoes[id] = await dimensoesImagem(arquivo));
+  };
+  const conferirBrollCurto = async (id: string, arquivo: string, midiaInicio: number, durS: number) => {
+    const chave = JSON.stringify(idArquivo(arquivo));
+    const d = manifesto.duracoes![chave] ?? (manifesto.duracoes![chave] = await duracaoMidia(arquivo));
+    const precisa = midiaInicio + durS;
+    if (precisa > d + 1e-3) {
+      avisos.push({
+        codigo: 'broll-curto',
+        mensagem: `${id}: o vídeo ${arquivo.split('/').pop()} tem ${d.toFixed(2)} s e o plano usa até ${precisa.toFixed(2)} s; o último quadro fica parado.`,
+        dica: 'Encurte o extra ou mude "midia_inicio".',
+      });
+    }
+  };
   for (const x of plano.extras) {
+    if (ehModoColagem(x.modo)) {
+      // Colagem (V09): cada mídia ligada em assets/extras/<id>[-k].<ext>. Vídeo fora de 9:16 usa a
+      // cópia inteira (`<id>.inteiro.mp4`, sem o recorte central) quando existe; o feed usa a 9:16.
+      const fontes = [{ caminho: x.caminho, tipo: x.tipo }, ...(x.mais ?? [])];
+      const midias: MidiaColagem[] = [];
+      for (let k = 0; k < fontes.length; k++) {
+        const f = fontes[k]!;
+        const inteiro = f.tipo === 'broll' ? f.caminho.replace(/\.mp4$/i, '.inteiro.mp4') : null;
+        const arquivo = inteiro && x.modo !== 'feed' && inteiro !== f.caminho && existsSync(inteiro) ? inteiro : f.caminho;
+        const nome = `${x.id}${k ? `-${k}` : ''}${extname(arquivo).toLowerCase()}`;
+        vivosExtras.add(nome);
+        ligarArquivo(arquivo, join(pastaExtras, nome));
+        const d = await dimsDe(arquivo);
+        const durS = (x.quadros[1] - x.quadros[0]) / FPS;
+        if (f.tipo === 'broll') await conferirBrollCurto(x.id, arquivo, x.midia_inicio ?? 0, durS);
+        // Com região, os pixels do print (o zoom não corta texto e o destaque fica justo na linha).
+        // No vídeo, o último quadro do trecho (numa gravação de tela, o texto vai se acumulando).
+        const quadroFinal = x.regiao && f.tipo === 'broll' ? Math.max(0, (x.midia_inicio ?? 0) + durS - 0.1) : null;
+        const cinza = x.regiao && k === 0 ? await cinzaDaImagem(arquivo, d.w, d.h, quadroFinal) : null;
+        midias.push({ src: `assets/extras/${nome}`, tipo: f.tipo === 'broll' ? 'video' : 'print', largura: d.w, altura: d.h, midiaInicio: x.midia_inicio ?? 0, ...(cinza ? { cinza } : {}) });
+      }
+      const cobre = colagemCobre.get(x.id) !== false;
+      const area = cobre ? null : areaLivreEm(planoLayout, x.quadros[0]);
+      const caixa = area ?? caixaColagemTelaCheia(tk);
+      const pc = planejarColagem(
+        { id: x.id, modo: x.modo, quadros: x.quadros, itens: midias, regiao: x.regiao ?? null, moldura: x.moldura, rotulo: x.rotulo ?? null, movimento: x.movimento, caixa, cobre: cobre || !area },
+        tk,
+      );
+      colagens.push(pc);
+      const z = pc.cobre ? Z.extraTelaCheia : Z.extraSobreposto;
+      const r = htmlColagem(pc, { z, trilha, adiantoS: ADIANTO_S });
+      trilha += r.trilhas;
+      extras.push(r.html);
+      animExtras.push(...r.anim);
+      instancias.push({ id: x.id, tipo: 'extra', bloco: `colagem-${x.modo}`, nivel: null, inicio: q2s(x.quadros[0]), fim: q2s(x.quadros[1]), zona: pc.cobre ? 'tela-cheia' : 'area-livre', z, arquivo: midias.map((m) => m.src).join(', ') });
+      const estado = avaliarLeitura(pc);
+      if (estado !== 'ok') {
+        const pct = Math.round((pc.leitura ?? 0) * 100);
+        avisos.push({
+          codigo: estado === 'falha' ? 'colagem-ilegivel' : 'colagem-pequena',
+          mensagem: `${x.id} (${x.modo}${pc.cobre ? '' : ', na área livre'}): o texto da mídia aparece a ${pct}% do tamanho da tela original (mínimo ${Math.round(LIMIARES_LEITURA[estado === 'falha' ? 'falha' : 'aviso'] * 100)}%).`,
+          dica: pc.modo === 'zoom-em-detalhe' ? 'Aponte uma região menor (menos células) para o zoom aproximar mais.' : 'Use o zoom-em-detalhe no trecho que importa, menos mídias na pilha, ou a colagem em tela cheia (sem layout no trecho).',
+          detalhes: { extra: x.id, leitura: pc.leitura, itens: pc.itens.map((i) => ({ src: i.src, leitura: i.leitura })) },
+        });
+      }
+      if (!pc.cobre && segmentoEm(planoLayout, x.quadros[1] - 1)?.estado.layout !== segmentoEm(planoLayout, x.quadros[0])?.estado.layout) {
+        avisos.push({ codigo: 'colagem-cruza-layout', mensagem: `${x.id} começa num layout e termina em outro: a colagem fica na área livre do começo.`, dica: 'Alinhe o fim do extra com a troca de layout.', detalhes: { extra: x.id } });
+      }
+      continue;
+    }
     const nome = `${x.id}${extname(x.caminho).toLowerCase()}`;
     vivosExtras.add(nome);
     ligarArquivo(x.caminho, join(pastaExtras, nome));
@@ -1532,6 +1635,8 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       const c = caixaZona(zonasExtras.get(x.id) ?? x.zona ?? 'terco-superior', x.quadros[0]);
       if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
     }
+    // Colagem (V09): a legenda desvia da área ocupada (ela fica embaixo, no fundo do estilo).
+    for (const c of colagens) blocos.push({ id: c.id, inicio: c.inicioS, fim: c.inicioS + c.duracaoS, caixa: c.ocupada });
     // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
     // "Legenda menor/maior" (aprendizado `tamanho_px`) vira escala sobre o encaixe no tamanho do estilo.
     const ajusteTamanho = estilo.aprendizado?.aplicados.find((a) => a.id === 'legenda/tamanho_px');
@@ -1544,9 +1649,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     } else {
       let fundo = await obterFundo();
       // Print ou cena em tela cheia: o fundo é a imagem composta (fotografada sem a legenda).
-      const compostos = trechosFundoComposto(plano);
+      const compostos = trechosFundoComposto(plano, (id) => colagemCobre.get(id) !== false);
       if (compostos.length) {
-        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml, efeitos }), manifesto, arqManifesto, progresso);
+        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml, efeitos, colagem: colagens.length ? { css: cssColagem(tk), planos: colagens } : null }), manifesto, arqManifesto, progresso);
         fundo = comFundoComposto(fundo, compostos.map((x) => x.quadros), r.imagens);
         tempos.fundoCompostoS = r.tempoS;
       }
@@ -1575,17 +1680,35 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       blocos,
       // Layout (V05): a troca de layout quebra a frase e a tira da tela (o rosto muda de lugar).
       quebras: quebrasDaTimeline(tl),
-      ...(planoLayout.ativo ? { cortes: planoLayout.segmentos.filter((x, i) => i > 0 && x.estado.layout !== planoLayout.segmentos[i - 1]!.estado.layout).map((x) => q2s(x.q0)) } : {}),
+      // Colagem que cobre a tela (V09): começo e fim também quebram a frase (a legenda muda de altura).
+      ...(planoLayout.ativo || colagens.some((c) => c.cobre)
+        ? {
+            cortes: [
+              ...(planoLayout.ativo ? planoLayout.segmentos.filter((x, i) => i > 0 && x.estado.layout !== planoLayout.segmentos[i - 1]!.estado.layout).map((x) => q2s(x.q0)) : []),
+              ...colagens.filter((c) => c.cobre).flatMap((c) => [q2s(Math.round(c.inicioS * FPS)), q2s(Math.round((c.inicioS + c.duracaoS) * FPS))]),
+            ].sort((a, b) => a - b),
+          }
+        : {}),
       contraste,
       blocosTexto: blocosTextoDoPlano(plano.eventos, plano.extras),
       // Layout (V05): na tela dividida e na grade a legenda prefere a linha da divisão.
-      ...(planoLayout.ativo && plano.legendaLinhaBasePct === null ? { linhaBaseEm: (q0: number, q1: number) => segmentoEm(planoLayout, Math.floor((q0 + q1 - 1) / 2))?.estado.linhaBase ?? null } : {}),
+      // Colagem que cobre a tela (V09): a legenda desce para a faixa do pé da safe zone.
+      ...((planoLayout.ativo || colagens.some((c) => c.cobre)) && plano.legendaLinhaBasePct === null
+        ? {
+            linhaBaseEm: (q0: number, q1: number) => {
+              const meio = Math.floor((q0 + q1 - 1) / 2);
+              const naColagem = colagens.some((c) => c.cobre && meio >= Math.round(c.inicioS * FPS) && meio < Math.round((c.inicioS + c.duracaoS) * FPS));
+              if (naColagem) return faixaLegendaColagem(tk).linhaBase;
+              return planoLayout.ativo ? (segmentoEm(planoLayout, meio)?.estado.linhaBase ?? null) : null;
+            },
+          }
+        : {}),
     });
     for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
   }
 
   // index.html.
-  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml, efeitos });
+  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml, efeitos, colagem: colagens.length ? { css: cssColagem(tk), planos: colagens } : null });
   const arqIndex = join(comp, 'index.html');
   escreverSeMudou(arqIndex, indice);
   // A data do index marca a composição como em dia com o plano, a timeline e o
@@ -1641,6 +1764,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         : {}),
       ...(looksHtml && trechosLook.length
         ? { looks: { trechos: trechosLook.map((t) => ({ inicio: q2s(t.quadros[0]), fim: q2s(t.quadros[1]), look: t.look, cor: t.corHex, transicao: t.transicao ?? 'animada' })), trocasDeFiltro: looksHtml.trocas } }
+        : {}),
+      ...(colagens.length
+        ? { colagem: colagens.map((c) => ({ id: c.id, modo: c.modo, moldura: c.moldura, cobre: c.cobre, inicio: c.inicioS, fim: q2s(Math.round((c.inicioS + c.duracaoS) * FPS)), ocupada: c.ocupada, leitura: c.leitura, itens: c.itens.length })) }
         : {}),
       reaproveitados: { base: reaproveitouBase, audio: reaproveitouAudio, pessoa: pessoaInfo },
       lint,
@@ -1799,6 +1925,8 @@ function montarIndex(p: {
   looks?: HtmlLooks | null;
   /** Dados dos efeitos com máscara (V07, `#seueditor-efeitos`); vazio = nada muda. */
   efeitos?: Record<string, unknown> | null;
+  /** Colagem (V09): CSS e planos (`#seueditor-colagem`, lido pelo QA); null = nada muda. */
+  colagem?: { css: string; planos: PlanoColagem[] } | null;
 }): string {
   const D = f4(p.duracaoS);
   const lay = p.layout ?? null;
@@ -1823,7 +1951,7 @@ function montarIndex(p: {
     <script src="assets/gsap.min.js"></script>
     <script src="assets/seueditor-bloco.js"></script>
     <script type="application/json" id="seueditor-rosto">${p.rosto ? jsonScript(p.rosto) : ''}</script>
-${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}${lay ? `    <script type="application/json" id="seueditor-layout">${jsonScript(lay.plano)}</script>\n` : ''}${p.efeitos && Object.keys(p.efeitos).length ? `    <script type="application/json" id="seueditor-efeitos">${jsonScript(p.efeitos)}</script>\n` : ''}    <style>
+${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}${lay ? `    <script type="application/json" id="seueditor-layout">${jsonScript(lay.plano)}</script>\n` : ''}${p.efeitos && Object.keys(p.efeitos).length ? `    <script type="application/json" id="seueditor-efeitos">${jsonScript(p.efeitos)}</script>\n` : ''}${p.colagem ? `    <script type="application/json" id="seueditor-colagem">${jsonScript(p.colagem.planos)}</script>\n` : ''}    <style>
       html, body { margin: 0; background: #000; }
       #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
       .base, .pessoa, .extra-broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
@@ -1832,7 +1960,7 @@ ${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">$
       .extra-print-frente { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: contain; }
       .extra-print-card { position: absolute; display: block; object-fit: contain; box-sizing: border-box; background: var(--cor-fundo, #0A0A0F);
         border-radius: var(--raio-grande, 40px); border: 6px solid var(--cor-texto, #FFFFFF); box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)); opacity: 0; }
-${lay ? lay.html.css + '\n' : ''}${lk ? lk.css + '\n' : ''}    </style>
+${lay ? lay.html.css + '\n' : ''}${lk ? lk.css + '\n' : ''}${p.colagem ? p.colagem.css + '\n' : ''}    </style>
   </head>
   <body>
     <div id="main" data-composition-id="main" data-start="0" data-duration="${D}" data-width="1080" data-height="1920" data-fps="30">

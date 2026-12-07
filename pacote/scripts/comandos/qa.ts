@@ -54,6 +54,7 @@ import {
 import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
 import { cinzaComLayout, easingLayout, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
+import { avaliarLeitura, LIMIARES_LEITURA, type PlanoColagem } from '../colagem.ts';
 import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
 import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
 import { gravarJson } from '../transcricao.ts';
@@ -153,6 +154,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const rosto = jsonDoIndex<ArquivoRosto>(index, 'seueditor-rosto');
   const legenda = jsonDoIndex<PlanoLegenda>(index, 'seueditor-legenda');
   const planoLayout = jsonDoIndex<PlanoLayout>(index, 'seueditor-layout');
+  const colagens = jsonDoIndex<PlanoColagem[]>(index, 'seueditor-colagem') ?? [];
   const safe = safeEfetiva(estilo?.tokens.safe_area);
 
   // ---------------------------------------------------------------- visual
@@ -190,11 +192,36 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     });
   }
 
+  // Colagem (V09): o texto dos prints e das gravações na tela, relativo ao tamanho da tela original.
+  if (colagens.length) {
+    const contam = colagens.filter((c) => c.leitura !== null);
+    const ruins = contam.filter((c) => avaliarLeitura(c) === 'falha');
+    const pequenas = contam.filter((c) => avaliarLeitura(c) === 'aviso');
+    const pior = [...contam].sort((a, b) => a.leitura! - b.leitura!)[0];
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    itens.push({
+      id: 'colagem-leitura',
+      regra: 'colagem-leitura',
+      categoria: 'visual',
+      estado: ruins.length ? 'falha' : pequenas.length ? 'aviso' : 'ok',
+      camada: 'plano',
+      ...(pior ? { instancia: pior.id, inicio: pior.inicioS, fim: pior.inicioS + pior.duracaoS, t: pior.inicioS } : {}),
+      mensagem: ruins.length
+        ? `O texto de ${ruins.length} colagem(ns) fica pequeno demais para ler (pior: ${pior!.id}, ${pior!.modo}, ${pct(pior!.leitura!)} do tamanho original; mínimo ${pct(LIMIARES_LEITURA.falha)}).`
+        : pequenas.length
+          ? `O texto de ${pequenas.length} colagem(ns) fica pequeno (pior: ${pior!.id}, ${pior!.modo}, ${pct(pior!.leitura!)} do tamanho original; confortável a partir de ${pct(LIMIARES_LEITURA.aviso)}).`
+          : `${colagens.length} colagem(ns) sem distorção e com o texto legível${pior ? ` (menor: ${pior.id}, ${pct(pior.leitura!)} do tamanho original)` : ' (só mural)'}.`,
+      ...(ruins.length || pequenas.length ? { dica: 'No decupagem.json, use o zoom-em-detalhe no trecho que importa, menos mídias na pilha, ou a colagem em tela cheia (sem layout no trecho), e componha de novo.' } : {}),
+      medidas: { colagens: colagens.map((c) => ({ id: c.id, modo: c.modo, cobre: c.cobre, leitura: c.leitura, itens: c.itens.map((i) => ({ src: i.src, encaixe: i.encaixe, leitura: i.leitura, proporcaoMidia: Math.round((i.largura / i.altura) * 1000) / 1000, proporcaoTela: Math.round((i.tela.w / i.tela.h) * 1000) / 1000 })) })) },
+    });
+  }
+
   // Contraste: fundo (vídeo base, B-roll em tela cheia, ou a imagem composta de um print ou
   // cena em tela cheia, fotografada sem a legenda) sob a caixa medida da frase.
   progresso('QA: medindo o contraste da legenda...');
   const brolls = plano.extras.filter((x) => x.tipo === 'broll' && x.modo === 'tela_cheia');
-  const compostos = trechosFundoComposto(plano);
+  const cobreColagem = new Map(colagens.map((c) => [c.id, c.cobre]));
+  const compostos = trechosFundoComposto(plano, (id) => cobreColagem.get(id) !== false);
   const emComposto = (q: number) => compostos.some((x) => q >= x.quadros[0] && q < x.quadros[1]);
   const pedidosComposto: number[] = [];
   const pedidosBase: number[] = [];
@@ -382,7 +409,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
     : null;
   if (mix?.sfx?.disparos) {
-    const ev = new Map(plano.eventos.map((e) => [e.id, { inicio: e.quadros[0] / fps - 0.0005, fim: e.quadros[1] / fps }]));
+    const ev = new Map([...plano.eventos, ...plano.extras].map((e) => [e.id, { inicio: e.quadros[0] / fps - 0.0005, fim: e.quadros[1] / fps }]));
     itens.push(...analisarSfx(mix.sfx.disparos, ev, fps));
   }
 

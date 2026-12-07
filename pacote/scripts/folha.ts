@@ -39,6 +39,8 @@ const COR_GRADE: Cor = [255, 214, 0];
 export type OpcoesFolha = {
   intervaloS?: number;
   grade?: boolean;
+  /** Divisões do lado curto da grade (padrão 9; num print, `DIVISOES_GRADE_PRINT`). */
+  divisoesGrade?: number;
   /** Lado curto da célula em px (padrão 240). */
   larguraCelula?: number;
   colunas?: number;
@@ -137,11 +139,16 @@ export function letraColuna(i: number): string {
   return s;
 }
 
-/** Grade de células quase quadradas: o lado curto tem 9 divisões (9:16 → 9 colunas A–I × 16 linhas). */
-export function planejarGrade(largura: number, altura: number): Grade {
-  const curto = 9;
+/** Divisões do lado curto na grade de um print (V09): o dobro da do vídeo, para uma região pegar uma linha de texto só. */
+export const DIVISOES_GRADE_PRINT = 18;
+
+/**
+ * Grade de células quase quadradas: o lado curto tem `curto` divisões (padrão 9: 9:16 → 9 colunas
+ * A–I × 16 linhas). Num print, `DIVISOES_GRADE_PRINT` (a grade fina).
+ */
+export function planejarGrade(largura: number, altura: number, curto = 9): Grade {
   const razao = Math.max(largura, altura) / Math.min(largura, altura);
-  const longo = Math.min(26, Math.max(curto, Math.round(curto * razao)));
+  const longo = Math.min(Math.round((curto * 26) / 9), Math.max(curto, Math.round(curto * razao)));
   const colunas = largura <= altura ? curto : longo;
   const linhas = largura <= altura ? longo : curto;
   return {
@@ -217,7 +224,7 @@ export function planejarFolha(
 
   const escalaRotulo = Math.max(2, Math.min(4, Math.round(cw / 80)));
   const cabecalho = 7 * 2 + 4 * 2 + ESPACO;
-  const grade = opcoes.grade ? planejarGrade(video.largura, video.altura) : null;
+  const grade = opcoes.grade ? planejarGrade(video.largura, video.altura, opcoes.divisoesGrade ?? 9) : null;
   const escalaGrade = grade ? Math.max(1, Math.min(3, Math.floor(Math.min(cw / grade.colunas, ch / grade.linhas) / 10))) : 0;
   // Com a grade, os rótulos dela e o timestamp ficam numa margem em volta do
   // quadro (nada cobre a imagem além das linhas finas).
@@ -344,12 +351,19 @@ export function pastaPadraoFolhas(video: string, env: Ambiente = process.env): s
   return join(pastaMotor(env), 'cache', 'folhas');
 }
 
-/** Gera a folha de `video` em `saida` (PNG). Devolve o plano e o que foi lido. */
+/** Duração tratada para uma imagem parada (um quadro). */
+const DURACAO_IMAGEM_S = 0.04;
+
+/** Gera a folha de `video` em `saida` (PNG; também aceita uma imagem parada). Devolve o plano e o que foi lido. */
 export async function gerarFolha(video: string, saida: string, opcoes: OpcoesFolha = {}, probe?: ProbeVideo): Promise<ResultadoFolha> {
   const inicio = performance.now();
   const p = probe ?? (await sondar(video));
   const v = p.video;
-  const plano = planejarFolha({ duracaoS: p.duracaoS, largura: v.largura, altura: v.altura }, opcoes);
+  // V09: uma imagem parada (print) tem duração 0; vira um quadro só, para a grade apontar a `regiao`.
+  const imagem = !(p.duracaoS > 0);
+  const duracaoS = imagem ? DURACAO_IMAGEM_S : p.duracaoS;
+  // No print, a grade é a fina (a mesma que a `regiao` da colagem usa).
+  const plano = planejarFolha({ duracaoS, largura: v.largura, altura: v.altura }, imagem ? { ...opcoes, divisoesGrade: opcoes.divisoesGrade ?? DIVISOES_GRADE_PRINT } : opcoes);
   const { largura: cw, altura: ch } = plano.celula;
 
   const I = plano.intervaloS;
@@ -394,7 +408,7 @@ export async function gerarFolha(video: string, saida: string, opcoes: OpcoesFol
         detalhes: { arquivo: video, inicioS: plano.inicioS, fimS: plano.fimS },
       });
     }
-    const img = montarMosaico(plano, rgb, opcoes.titulo ?? tituloPadrao(video, plano, p.duracaoS));
+    const img = montarMosaico(plano, rgb, opcoes.titulo ?? tituloPadrao(video, plano, duracaoS));
     opcoes.anotar?.(img, plano);
     await salvarPng(img, saida);
     const { tempos: _t, ...resto } = plano;

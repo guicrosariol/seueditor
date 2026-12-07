@@ -17,6 +17,7 @@ import { ErroSeuEditor } from './erros.ts';
 import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
 import type { NomeLayout, TrechoLayoutPlano, TrechoLayoutResolvido } from './layout.ts';
 import { FLASH_MAX_S, type TrechoLookPlano, type TrechoLookResolvido } from './looks.ts';
+import { DURACAO_MIN_COLAGEM, ehModoColagem, ITENS_COLAGEM, lerRegiao, ROTULO_MAX, type ModoColagem } from './colagem.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -56,8 +57,17 @@ export type ExtraPlano = {
   arquivo: string;
   inicio: number;
   fim: number;
-  modo: 'tela_cheia' | 'sobreposto';
+  /** D16 (`tela_cheia`, `sobreposto`) e a colagem do V09 (`janela`, `dispositivo`, `pilha`, `feed`, `zoom-em-detalhe`). */
+  modo: 'tela_cheia' | 'sobreposto' | ModoColagem;
   movimento?: 'leve' | 'nenhum';
+  /** Pilha e feed (V09): as outras mídias, na ordem de entrada, depois do `arquivo`. */
+  mais_arquivos?: string[];
+  /** Dispositivo (V09): moldura genérica de celular (padrão) ou de navegador. */
+  moldura?: 'celular' | 'navegador';
+  /** Janela, dispositivo e zoom-em-detalhe (V09): células da grade do T10 (ex.: "C5:F8") do destaque ou do zoom. */
+  regiao?: string;
+  /** Colagem (V09): rótulo curto numa pílula acima da colagem. */
+  rotulo?: string;
   zona?: 'terco-superior' | 'centro' | 'acima-da-legenda';
   midia_inicio?: number;
   descricao?: string;
@@ -96,7 +106,15 @@ export type EventoResolvido = EventoPlano & {
   origemHtml: string;
 };
 
-export type ExtraResolvido = ExtraPlano & { caminho: string; quadros: [number, number] };
+export type ExtraResolvido = ExtraPlano & {
+  caminho: string;
+  quadros: [number, number];
+  /** Colagem (V09): caminhos absolutos dos `mais_arquivos`, com o tipo de cada um (pela extensão). */
+  mais?: { caminho: string; tipo: 'print' | 'broll' }[];
+};
+
+/** O extra cobre a tela inteira na v1 (print ou B-roll em `tela_cheia`)? A colagem (V09) depende do layout: veja `colagem.ts`. */
+export const ehTelaCheia = (x: Pick<ExtraPlano, 'modo'>) => x.modo === 'tela_cheia';
 
 export type PlanoResolvido = {
   decupagem: Decupagem;
@@ -317,10 +335,50 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     const ext = extname(caminho).toLowerCase();
     if (x.tipo === 'print' && !EXTENSOES_PRINT.includes(ext)) add(`${c}.arquivo`, 'formato', `\`${c}\` é um print: o arquivo deve ser ${EXTENSOES_PRINT.join(', ')} (recebido: "${ext || 'sem extensão'}").`);
     if (x.tipo === 'broll' && !EXTENSOES_BROLL.includes(ext)) add(`${c}.arquivo`, 'formato', `\`${c}\` é um B-roll: o arquivo deve ser ${EXTENSOES_BROLL.join(', ')} (recebido: "${ext || 'sem extensão'}").`);
-    if (x.tipo === 'broll' && x.modo !== 'tela_cheia') add(`${c}.modo`, 'valor', `\`${c}\`: B-roll só entra em "tela_cheia" (D16).`);
-    if (x.tipo === 'broll' && x.movimento !== undefined) add(`${c}.movimento`, 'valor', `\`${c}\`: "movimento" só vale para print.`);
-    if (x.modo === 'tela_cheia' && x.zona !== undefined) add(`${c}.zona`, 'valor', `\`${c}\`: "zona" só vale para o card sobreposto.`);
-    extras.push({ ...x, caminho, quadros });
+    const colagem = ehModoColagem(x.modo);
+    if (x.tipo === 'broll' && x.modo === 'sobreposto') add(`${c}.modo`, 'valor', `\`${c}\`: B-roll não entra como card "sobreposto" (D16); use "tela_cheia" ou um modo de colagem (janela, dispositivo, pilha, feed).`);
+    if (x.tipo === 'broll' && x.modo === 'zoom-em-detalhe') add(`${c}.modo`, 'valor', `\`${c}\`: o "zoom-em-detalhe" é para print (a imagem parada).`);
+    if (x.tipo === 'broll' && x.modo === 'tela_cheia' && x.movimento !== undefined) add(`${c}.movimento`, 'valor', `\`${c}\`: "movimento" só vale para print ou colagem.`);
+    if (x.zona !== undefined && x.modo !== 'sobreposto') add(`${c}.zona`, 'valor', `\`${c}\`: "zona" só vale para o card sobreposto (a colagem vai para a tela cheia ou para a área livre do layout).`);
+    if (!colagem) {
+      for (const k of ['mais_arquivos', 'moldura', 'regiao', 'rotulo'] as const) {
+        if (x[k] !== undefined) add(`${c}.${k}`, 'valor', `\`${c}\`: "${k}" só vale nos modos de colagem (janela, dispositivo, pilha, feed, zoom-em-detalhe).`);
+      }
+    }
+    const mais: NonNullable<ExtraResolvido['mais']> = [];
+    if (colagem) {
+      const modo = x.modo as ModoColagem;
+      const [min, max] = ITENS_COLAGEM[modo];
+      const n = 1 + (x.mais_arquivos?.length ?? 0);
+      if (x.mais_arquivos !== undefined && max === 1) add(`${c}.mais_arquivos`, 'valor', `\`${c}\`: "mais_arquivos" só vale na pilha e no feed.`);
+      else if (n < min || n > max) add(`${c}.mais_arquivos`, 'valor', `\`${c}\` (${modo}) pede de ${min} a ${max} mídias (o "arquivo" mais os "mais_arquivos"); recebeu ${n}.`);
+      (x.mais_arquivos ?? []).forEach((a, k) => {
+        const cam = isAbsolute(a) ? a : resolve(ctx.pastaProjeto, a);
+        const e = extname(cam).toLowerCase();
+        const tipo = EXTENSOES_PRINT.includes(e) ? 'print' : EXTENSOES_BROLL.includes(e) ? 'broll' : null;
+        if (!existsSync(cam)) add(`${c}.mais_arquivos[${k}]`, 'arquivo', `\`${c}.mais_arquivos[${k}]\` aponta para "${a}", que não existe.`);
+        if (!tipo) add(`${c}.mais_arquivos[${k}]`, 'formato', `\`${c}.mais_arquivos[${k}]\` deve ser imagem (${EXTENSOES_PRINT.join(', ')}) ou vídeo (${EXTENSOES_BROLL.join(', ')}).`);
+        else mais.push({ caminho: cam, tipo });
+      });
+      if (x.moldura !== undefined && modo !== 'dispositivo') add(`${c}.moldura`, 'valor', `\`${c}\`: "moldura" só vale no modo "dispositivo".`);
+      if (x.regiao !== undefined && !['janela', 'dispositivo', 'zoom-em-detalhe'].includes(modo)) add(`${c}.regiao`, 'valor', `\`${c}\`: "regiao" só vale na janela, no dispositivo e no zoom-em-detalhe.`);
+      if (x.regiao !== undefined && !lerRegiao(x.regiao)) add(`${c}.regiao`, 'formato', `\`${c}.regiao\` deve ser uma célula ou um intervalo da grade do T10, ex.: "C5" ou "C5:F8" (recebido: "${x.regiao}").`);
+      if (modo === 'zoom-em-detalhe' && x.regiao === undefined) add(`${c}.regiao`, 'valor', `\`${c}\` (zoom-em-detalhe) precisa da "regiao" a aproximar (células da grade do T10, ex.: "C5:F8").`);
+      if (x.rotulo !== undefined && x.rotulo.trim().length > ROTULO_MAX) {
+        avisos.push({ codigo: 'rotulo-longo', mensagem: `${x.id}: o rótulo tem ${x.rotulo.trim().length} caracteres; só os ${ROTULO_MAX} primeiros entram.`, dica: 'Encurte o rótulo (2 a 5 palavras).' });
+      }
+      const dur = (quadros[1] - quadros[0]) / FPS;
+      const minimo = DURACAO_MIN_COLAGEM[modo] + (modo === 'pilha' ? 0.5 * Math.max(0, n - 2) : 0);
+      if (dur < minimo - 1e-6) {
+        avisos.push({
+          codigo: 'colagem-curta',
+          mensagem: `${x.id} (${modo}) dura ${seg(dur)}: pouco para ver${modo === 'pilha' ? ` ${n} mídias entrando` : modo === 'zoom-em-detalhe' ? ' o print e depois o detalhe' : ''} (recomendado: ${seg(minimo)} ou mais).`,
+          dica: 'Estique o extra até o fim da frase sobre aquele assunto, ou use menos mídias.',
+          detalhes: { extra: x.id },
+        });
+      }
+    }
+    extras.push({ ...x, caminho, quadros, ...(colagem ? { mais } : {}) });
   });
 
   // Sobreposições que merecem aviso (não impedem a montagem).
@@ -337,11 +395,11 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
         });
       }
     }
-    for (const x of extras.filter((y) => y.modo === 'tela_cheia')) {
+    for (const x of extras.filter((y) => y.modo === 'tela_cheia' || ehModoColagem(y.modo))) {
       if (e.quadros[0] < x.quadros[1] && x.quadros[0] < e.quadros[1]) {
         avisos.push({
           codigo: 'rastreamento-sob-extra',
-          mensagem: `${e.id} segue o rosto durante o extra em tela cheia ${x.id}, que esconde a pessoa: o bloco cai no fallback.`,
+          mensagem: `${e.id} segue o rosto durante o extra ${ehModoColagem(x.modo) ? `em colagem (${x.modo})` : 'em tela cheia'} ${x.id}, que ${ehModoColagem(x.modo) ? 'pode esconder' : 'esconde'} a pessoa: o bloco cai no fallback.`,
           detalhes: { evento: e.id, extra: x.id },
         });
       }
@@ -464,10 +522,15 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
     });
   }
   for (const x of plano.extras) {
-    const como = x.tipo === 'broll' ? 'B-roll em tela cheia, sem o áudio original' : x.modo === 'tela_cheia' ? `print em tela cheia${x.movimento === 'nenhum' ? '' : ', zoom lento'}` : `print em card (${x.zona ?? 'terco-superior'})`;
+    const n = 1 + (x.mais_arquivos?.length ?? 0);
+    const como = ehModoColagem(x.modo)
+      ? `colagem: ${x.modo === 'dispositivo' ? `dispositivo (${x.moldura ?? 'celular'})` : x.modo}${n > 1 ? ` com ${n} mídias` : ''}${x.regiao ? `, região ${x.regiao}` : ''}${x.rotulo ? `, rótulo “${x.rotulo.replace(/\|/g, '\\|')}”` : ''}${x.tipo === 'broll' || (x.mais ?? []).some((m) => m.tipo === 'broll') ? ', vídeo sem o áudio original' : ''}`
+      : x.tipo === 'broll' ? 'B-roll em tela cheia, sem o áudio original' : x.modo === 'tela_cheia' ? `print em tela cheia${x.movimento === 'nenhum' ? '' : ', zoom lento'}` : `print em card (${x.zona ?? 'terco-superior'})`;
+    const onde = ehModoColagem(x.modo) ? 'tela-cheia ou área livre' : x.modo === 'tela_cheia' ? 'tela-cheia' : x.zona ?? 'terco-superior';
+    const arquivos = [x.arquivo, ...(x.mais_arquivos ?? [])].join(', ').replace(/\|/g, '\\|');
     linhas.push({
       q: x.quadros[0],
-      texto: `| ${t(x.quadros[0])}–${t(x.quadros[1])} | ${x.id} | extra | ${como} | ${x.modo === 'tela_cheia' ? 'tela-cheia' : x.zona ?? 'terco-superior'} | arquivo: ${x.arquivo.replace(/\|/g, '\\|')} | ${(x.descricao ?? '—').replace(/\|/g, '\\|')} |`,
+      texto: `| ${t(x.quadros[0])}–${t(x.quadros[1])} | ${x.id} | extra | ${como} | ${onde} | arquivo${n > 1 ? 's' : ''}: ${arquivos} | ${(x.descricao ?? '—').replace(/\|/g, '\\|')} |`,
     });
   }
   for (const l of plano.layout?.trechos ?? []) {

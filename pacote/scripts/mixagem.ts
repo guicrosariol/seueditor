@@ -29,7 +29,8 @@ import type { Mensagem } from './cli.ts';
 import { arquivoCatalogo, lerCatalogoMotion, lerCatalogoSom, validarFaixa, type CatalogoSom, type Faixa, type FamiliaSfx, type Sfx, type SfxBloco } from './catalogo.ts';
 import { ARQUIVO_AUDIO_FINAL, grafoAudioTimeline, lerTimeline, trechosMidia } from './composicao.ts';
 import type { Timeline } from './cortes.ts';
-import { ARQUIVO_DECUPAGEM, erroDecupagemInvalida, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from './decupagem.ts';
+import { ARQUIVO_DECUPAGEM, erroDecupagemInvalida, lerJsonDecupagem, validarDecupagem, type ExtraResolvido, type PlanoResolvido } from './decupagem.ts';
+import { ehModoColagem, sfxDaColagem } from './colagem.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { carregarEstiloEfetivo, type AjusteAplicado } from './aprendizado.ts';
 import { ESTILO_PADRAO, type Estilo } from './estilo.ts';
@@ -727,6 +728,13 @@ function momentosDoPlano(plano: PlanoResolvido | null): { ancoras: Ancora[]; sil
   return { ancoras, silencios };
 }
 
+/** SFX dos extras em colagem (V09), como eventos de bloco. */
+export function eventosSomColagem(extras: readonly Pick<ExtraResolvido, 'id' | 'modo' | 'quadros' | 'regiao' | 'mais_arquivos'>[], familias: readonly string[]): EventoSom[] {
+  return extras
+    .filter((x) => ehModoColagem(x.modo))
+    .map((x) => ({ id: x.id, quadros: x.quadros, sfx: sfxDaColagem({ modo: x.modo, quadros: x.quadros, itens: 1 + (x.mais_arquivos?.length ?? 0), regiao: x.regiao ?? null }, familias) }));
+}
+
 function transicoesDoProjeto(tl: Timeline, plano: PlanoResolvido | null): Transicao[] {
   const out: Transicao[] = tl.juncoes.filter((j) => j.tipo === 'clipe').map((j, i) => ({ id: `juncao-${i + 1}`, t: j.t, tipo: 'juncao-clipe' }));
   if (plano) {
@@ -963,7 +971,11 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
 
     // ------------------------------------------------ 3. SFX
     t = performance.now();
-    const eventosSom: EventoSom[] = (plano?.eventos ?? []).filter((e) => e.def && e.def.sfx.length).map((e) => ({ id: e.id, quadros: e.quadros, sfx: e.def!.sfx }));
+    const eventosSom: EventoSom[] = [
+      ...(plano?.eventos ?? []).filter((e) => e.def && e.def.sfx.length).map((e) => ({ id: e.id, quadros: e.quadros, sfx: e.def!.sfx })),
+      // Colagem (V09): whoosh na entrada, pop em cada cartão da pilha, no zoom e no destaque (mesmo cronograma da animação).
+      ...eventosSomColagem(plano?.extras ?? [], som.sfx.familias),
+    ];
     const planoSfx = planejarSfx({ eventos: eventosSom, transicoes: transicoesDoProjeto(tl, plano), catalogo: catalogo.sfx, estilo: som.sfx, semente, duracaoS: D });
     const sfxPcm = new Float32Array(N * 2);
     const cacheSfx = new Map<string, Float32Array>();

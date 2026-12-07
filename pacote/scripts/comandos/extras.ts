@@ -7,7 +7,7 @@
 import { resolve } from 'node:path';
 import type { Comando, Contexto } from '../cli.ts';
 import { ErroUso } from '../erros.ts';
-import { descreverExtra, lerExtras, lerSugestaoTrecho, receberExtras, type Extra, type SugestaoTrecho } from '../extras.ts';
+import { descreverExtra, lerExtras, lerSugestaoTrecho, MODOS_EXTRA, receberExtras, type Extra, type ModoExtra, type SugestaoTrecho } from '../extras.ts';
 import { exigirProjeto, lerProjeto } from '../projeto.ts';
 
 function projetoDe(ctx: Contexto, exemplo: string): { pasta: string; nome: string } {
@@ -24,7 +24,8 @@ function resumo(x: Extra): string {
   const dur = p.duracaoS !== undefined ? `, ${p.duracaoS.toFixed(1).replace('.', ',')} s` : '';
   const desc = x.descricao ? `\n    descrição: ${x.descricao}` : '\n    descrição: (falta)';
   const sug = x.sugestao_trecho ? `\n    sugestão: ${x.sugestao_trecho.inicio}–${x.sugestao_trecho.fim} s${x.sugestao_trecho.modo ? ` (${x.sugestao_trecho.modo})` : ''}` : '';
-  return `  ${x.id} (${x.tipo}) ${x.arquivo}: ${p.largura}×${p.altura}${dur} ← ${x.origem.nomeOriginal}\n    folha: ${x.folha}${desc}${sug}`;
+  const inteiro = x.tratamento.inteiro ? `\n    inteiro (para colagem): ${x.tratamento.inteiro.arquivo} ${x.tratamento.inteiro.largura}×${x.tratamento.inteiro.altura}` : '';
+  return `  ${x.id} (${x.tipo}) ${x.arquivo}: ${p.largura}×${p.altura}${dur} ← ${x.origem.nomeOriginal}\n    folha: ${x.folha}${inteiro}${desc}${sug}`;
 }
 
 const receber: Comando = {
@@ -54,7 +55,7 @@ const descrever: Comando = {
     OPCAO_PROJETO,
     { nome: 'descricao', descricao: 'O que o extra mostra, em uma ou duas frases.', tipo: 'texto' },
     { nome: 'sugestao-trecho', descricao: 'Trecho sugerido em tempo editado, ex.: 12.5-16 (ou "nenhum" para limpar).', tipo: 'texto' },
-    { nome: 'modo', descricao: 'Sugestão de modo: tela_cheia ou sobreposto (só print).', tipo: 'texto' },
+    { nome: 'modo', descricao: 'Sugestão de modo: tela_cheia, sobreposto (só print) ou uma colagem (janela, dispositivo, pilha, feed, zoom-em-detalhe).', tipo: 'texto' },
     { nome: 'fala', descricao: 'A frase da fala que motivou a sugestão.', tipo: 'texto' },
   ],
   executar(ctx) {
@@ -71,8 +72,8 @@ const descrever: Comando = {
       throw new ErroUso('nada-a-gravar', 'Informe --descricao e/ou --sugestao-trecho.', { dica: `Exemplo: ${exemplo}` });
     }
     if (descricao === '') throw new ErroUso('descricao-vazia', 'A descrição está vazia.', { dica: 'Descreva em uma ou duas frases o que o extra mostra.' });
-    if (modo !== undefined && modo !== 'tela_cheia' && modo !== 'sobreposto') {
-      throw new ErroUso('modo-invalido', `Modo "${modo}" inválido: use tela_cheia ou sobreposto.`);
+    if (modo !== undefined && !(MODOS_EXTRA as readonly string[]).includes(modo)) {
+      throw new ErroUso('modo-invalido', `Modo "${modo}" inválido: use ${MODOS_EXTRA.join(', ')}.`);
     }
     if ((modo !== undefined || fala !== undefined) && textoSug === undefined) {
       throw new ErroUso('sugestao-ausente', '--modo e --fala acompanham --sugestao-trecho.', { dica: 'Exemplo: --sugestao-trecho 12.5-16 --modo tela_cheia' });
@@ -87,7 +88,7 @@ const descrever: Comando = {
             dica: 'Use início-fim em segundos do tempo editado (o da timeline.json), com o fim depois do início. Ex.: 12.5-16',
           });
         }
-        sugestao = { ...t, ...(modo ? { modo: modo as SugestaoTrecho['modo'] } : {}), ...(fala ? { fala } : {}) };
+        sugestao = { ...t, ...(modo ? { modo: modo as ModoExtra } : {}), ...(fala ? { fala } : {}) };
       }
     }
     const x = descreverExtra(pasta, ctx.args[0]!, { descricao, sugestao });

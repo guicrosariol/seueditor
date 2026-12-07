@@ -27,6 +27,7 @@ import { gerarFolha, type ResultadoFolha } from './folha.ts';
 import { executarBinario } from './motor.ts';
 import { ALVO, CODIFICACAO_VIDEO, filtroTonemap } from './normalizacao.ts';
 import { sondar, type ProbeVideo, type TipoHdr } from './probe.ts';
+import { MODOS_COLAGEM } from './colagem.ts';
 
 export const ARQUIVO_EXTRAS = 'extras.json';
 export const PASTA_EXTRAS = 'extras';
@@ -47,6 +48,11 @@ export const LADO_MINIATURA = 1536;
 export const TOLERANCIA_RECORTE = 0.02;
 
 export type TipoExtra = 'print' | 'broll';
+/** Modos de um extra no plano: os da D16 e os da colagem (V09). */
+export const MODOS_EXTRA = ['tela_cheia', 'sobreposto', ...MODOS_COLAGEM] as const;
+export type ModoExtra = (typeof MODOS_EXTRA)[number];
+/** Modos que um B-roll aceita (D16: nunca card sobreposto; o zoom é de print). */
+export const modoValeParaBroll = (m: ModoExtra) => m !== 'sobreposto' && m !== 'zoom-em-detalhe';
 
 export type ProbeExtra = {
   formato: string;
@@ -66,7 +72,8 @@ export type SugestaoTrecho = {
   /** Tempo editado (o da timeline.json), em segundos. */
   inicio: number;
   fim: number;
-  modo?: 'tela_cheia' | 'sobreposto';
+  /** D16 (`tela_cheia`, `sobreposto`) ou um modo de colagem do V09. */
+  modo?: ModoExtra;
   /** Trecho da fala que motivou a escolha. */
   fala?: string;
 };
@@ -101,6 +108,11 @@ export type Extra = {
     audioDescartado?: boolean;
     convertidoDe?: string;
     reduzido?: boolean;
+    /**
+     * V09: cópia do B-roll com a imagem inteira (sem o recorte central), na proporção original,
+     * para a colagem (janela, dispositivo, pilha). Só quando a proporção foge de 9:16.
+     */
+    inteiro?: { arquivo: string; largura: number; altura: number };
   };
   descricao: string | null;
   sugestao_trecho: SugestaoTrecho | null;
@@ -139,7 +151,7 @@ export function proximoId(extras: readonly Extra[], tipo: TipoExtra): string {
 }
 
 /** Extra no formato do `decupagem.json` (T16), para o agente posicionar. */
-export function paraDecupagem(x: Extra, inicio: number, fim: number, modo?: 'tela_cheia' | 'sobreposto'): Record<string, unknown> {
+export function paraDecupagem(x: Extra, inicio: number, fim: number, modo?: ModoExtra): Record<string, unknown> {
   const m = modo ?? x.sugestao_trecho?.modo ?? 'tela_cheia';
   return {
     id: x.id,
@@ -147,7 +159,7 @@ export function paraDecupagem(x: Extra, inicio: number, fim: number, modo?: 'tel
     arquivo: x.arquivo,
     inicio,
     fim,
-    modo: x.tipo === 'broll' ? 'tela_cheia' : m,
+    modo: x.tipo === 'broll' && !modoValeParaBroll(m) ? 'tela_cheia' : m,
     ...(x.descricao ? { descricao: x.descricao } : {}),
   };
 }
@@ -227,6 +239,53 @@ export function planejarBroll(probe: ProbeVideo, saida: string) {
     saida,
   ];
   return { ...rec, hdr: v.hdr, filtroVideo: cadeia.join(','), args };
+}
+
+/** Sufixo da cópia inteira de um B-roll (`extras/broll-01.inteiro.mp4`), que a colagem do V09 procura. */
+export const SUFIXO_INTEIRO = '.inteiro.mp4';
+
+/**
+ * Dimensões da cópia inteira: a proporção original, sem ampliar, dentro de 1920×1080 (deitado)
+ * ou 1080×1920 (em pé), em números pares. Pura.
+ */
+export function dimensoesInteiro(largura: number, altura: number): { largura: number; altura: number } {
+  const [bw, bh] = largura > altura ? [1920, 1080] : [1080, 1920];
+  const k = Math.min(1, bw / largura, bh / altura);
+  return { largura: Math.max(2, par(largura * k)), altura: Math.max(2, par(altura * k)) };
+}
+
+/** Argumentos do ffmpeg da cópia inteira (mesma cor, fps e codificação do B-roll; sem recorte). Pura. */
+export function planejarBrollInteiro(probe: ProbeVideo, saida: string) {
+  const v = probe.video;
+  const d = dimensoesInteiro(v.largura, v.altura);
+  const cadeia: string[] = [`fps=${ALVO.fps}`, 'sidedata=mode=delete'];
+  if (v.hdr) cadeia.push(filtroTonemap(v, v.hdr));
+  const entradaMatriz = !v.hdr && !v.cor.matriz && Math.min(v.largura, v.altura) >= 720 ? ':in_color_matrix=bt709' : '';
+  cadeia.push(
+    `scale=${d.largura}:${d.altura}:flags=lanczos+accurate_rnd+full_chroma_int${entradaMatriz}:out_color_matrix=bt709:out_range=tv`,
+    'setsar=1',
+    'format=yuv420p',
+    'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
+  );
+  const codificacao = [...CODIFICACAO_VIDEO];
+  codificacao[codificacao.indexOf('-g') + 1] = String(GOP_BROLL);
+  codificacao[codificacao.indexOf('-keyint_min') + 1] = String(GOP_BROLL);
+  const args = [
+    '-hide_banner', '-nostdin', '-y', '-v', 'error',
+    '-i', probe.arquivo,
+    '-map', `0:${v.indice}`,
+    '-an', '-sn', '-dn',
+    '-map_metadata', '-1',
+    '-map_chapters', '-1',
+    '-vf', cadeia.join(','),
+    '-r', String(ALVO.fps),
+    '-fps_mode', 'cfr',
+    ...codificacao,
+    '-movflags', '+faststart',
+    '-f', 'mp4',
+    saida,
+  ];
+  return { ...d, args };
 }
 
 // ------------------------------------------------------------------ probes
@@ -462,13 +521,20 @@ export async function receberExtras(pastaProjeto: string, nomeProjeto: string, a
       tratamento.audioDescartado = pv.audio !== null;
       const nome = basename(e.caminho);
       if (r.plano.enquadramento === 'recorte') {
+        // V09: a cópia inteira, para a colagem mostrar a gravação sem cortar as laterais.
+        const relInteiro = `${PASTA_EXTRAS}/${id}${SUFIXO_INTEIRO}`;
+        const parcial = join(pastaProjeto, relInteiro.replace(/\.mp4$/, '.parcial.mp4'));
+        const pi = planejarBrollInteiro(pv, parcial);
+        await ffmpeg(pi.args, { codigo: 'falha-broll', mensagem: `O ffmpeg não conseguiu preparar a cópia inteira do B-roll "${nome}".`, detalhes: { arquivo: e.caminho } }, Math.max(10 * 60_000, pv.duracaoS * 30_000));
+        renameSync(parcial, join(pastaProjeto, relInteiro));
+        tratamento.inteiro = { arquivo: relInteiro, largura: pi.largura, altura: pi.altura };
         const forma = pv.video.orientacao === 'horizontal' ? 'na horizontal' : pv.video.orientacao === 'quadrado' ? 'quadrado' : 'numa proporção diferente de 9:16';
         const pct = Math.round(100 * Math.min(r.plano.visivel.largura, r.plano.visivel.altura));
         const eixo = r.plano.visivel.largura < r.plano.visivel.altura ? 'da largura' : 'da altura';
         avisos.push({
           codigo: 'recorte-central',
-          mensagem: `O B-roll "${nome}" está ${forma} (${pv.video.largura}×${pv.video.altura}). Ele entra em tela cheia com recorte central: aparece só a faixa do meio (${pct}% ${eixo}).`,
-          dica: 'Confira a folha de quadros: se o assunto do vídeo estiver nas laterais, peça uma versão vertical ao usuário.',
+          mensagem: `O B-roll "${nome}" está ${forma} (${pv.video.largura}×${pv.video.altura}). Em tela cheia ele entra com recorte central: aparece só a faixa do meio (${pct}% ${eixo}). Na colagem (janela, dispositivo, pilha) ele entra inteiro.`,
+          dica: 'A folha de quadros mostra o vídeo inteiro: se o assunto do vídeo estiver nas laterais (uma gravação de tela deitada, por exemplo), use uma colagem (janela ou dispositivo navegador) em vez da tela cheia.',
           detalhes: { id, largura: pv.video.largura, altura: pv.video.altura, visivel: tratamento.visivel },
         });
       }
@@ -482,7 +548,10 @@ export async function receberExtras(pastaProjeto: string, nomeProjeto: string, a
       if (pv.audio) {
         avisos.push({ codigo: 'audio-descartado', mensagem: `O som original do B-roll "${nome}" não entra no vídeo (D16): por cima dele fica a fala.`, detalhes: { id } });
       }
-      const f = await gerarFolha(join(pastaProjeto, arquivo), folhaAbs, { intervaloS: intervaloFolhaBroll(probe.duracaoS ?? 0), titulo: `${id}  ${nome}` }, r.probe);
+      // V09: com a cópia inteira, a folha mostra o quadro todo (o agente vê o que há nas laterais).
+      const f = tratamento.inteiro
+        ? await gerarFolha(join(pastaProjeto, tratamento.inteiro.arquivo), folhaAbs, { intervaloS: intervaloFolhaBroll(probe.duracaoS ?? 0), titulo: `${id}  ${nome}  (inteiro)` })
+        : await gerarFolha(join(pastaProjeto, arquivo), folhaAbs, { intervaloS: intervaloFolhaBroll(probe.duracaoS ?? 0), titulo: `${id}  ${nome}` }, r.probe);
       folhas[id] = { arquivo: folhaAbs, intervaloS: f.intervaloS, quadrosLidos: f.quadrosLidos, largura: f.largura, altura: f.altura };
     } else {
       origemProbe = e.probeImagem!;
@@ -549,8 +618,8 @@ export function descreverExtra(
   }
   if (dados.descricao !== undefined) x.descricao = dados.descricao;
   if (dados.sugestao !== undefined) x.sugestao_trecho = dados.sugestao;
-  if (x.tipo === 'broll' && x.sugestao_trecho?.modo === 'sobreposto') {
-    throw new ErroUso('modo-invalido', `O ${id} é um B-roll: ele só entra em tela cheia (D16).`, { dica: 'Use --modo tela_cheia ou deixe sem --modo.' });
+  if (x.tipo === 'broll' && x.sugestao_trecho?.modo && !modoValeParaBroll(x.sugestao_trecho.modo)) {
+    throw new ErroUso('modo-invalido', `O ${id} é um B-roll: ele entra em tela cheia (D16) ou numa colagem (janela, dispositivo, pilha, feed), nunca como card sobreposto nem no zoom-em-detalhe.`, { dica: 'Use --modo tela_cheia, janela, dispositivo, pilha ou feed, ou deixe sem --modo.' });
   }
   x.descritoEm = new Date().toISOString();
   salvarExtras(pastaProjeto, registro);
