@@ -13,7 +13,7 @@
 //   --saida <pasta>     Padrão: testes/saidas/t14
 //   --rascunho          Render --quality draft (padrão: final, --crf 18)
 //   --sem-render        Só monta as composições (para abrir no preview)
-//   --marcas a,b        Padrão: creator,teste (há também editorial, do V02, e tech-mono, do V03; até 3 lado a lado)
+//   --marcas a,b        Padrão: creator,teste (há também editorial, do V02, tech-mono, do V03, e pop-cor, do V15; até 3 lado a lado)
 //   --reaproveitar      Não renderiza de novo os MP4 que já existem (só refaz folhas e provas)
 //   --legenda           Monta também a legenda palavra-ativa com a fala do clipe-01 (V02)
 //   --sem-provas        Não renderiza a versão sobre fundo liso nem as provas de SFX
@@ -197,9 +197,10 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
   // (Tech/Mono, texto grafite), o compor ligaria a placa sobre este vídeo (escuro) em todos os
   // blocos de texto; a vitrine liga direto. Texto claro: fica o `auto` do catálogo, como antes.
   const { estilo: estiloMarca } = estiloDaMarca(marca);
-  const textoEscuro = luminancia(estiloMarca.tokens.cores.texto) < 0.2;
+  // V15: com `reforco_texto.modo: "sempre"` (Pop/Cor), a placa liga como no compor.
+  const placa = luminancia(estiloMarca.tokens.cores.texto) < 0.2 || estiloMarca.tokens.reforco_texto?.modo === 'sempre';
   for (const [i, original] of instancias.entries()) {
-    const inst = textoEscuro && original.valores.fundo === 'auto' ? { ...original, valores: { ...original.valores, fundo: 'tarja' } } : original;
+    const inst = placa && original.valores.fundo === 'auto' ? { ...original, valores: { ...original.valores, fundo: 'tarja' } } : original;
     const dir = join(pasta, 'blocos', inst.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'bloco.html'), htmlDoBloco(inst.bloco, inst.id));
@@ -563,7 +564,7 @@ section { border-top: 1px solid #333; padding: 12px 0; }
 code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
 </style></head><body>
 <h1>Vitrine dos blocos (T14: blocos 2 a 10 · T15: blocos 11 a 13, com rastreamento)</h1>
-<p>${marcas.map((m, i) => `${(marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto. Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<p>${marcas.map((m, i) => `${(marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto; o Pop/Cor (V15) troca para grotesca extra pesada, cards pretos com sombra dura verde-limão, destaque em tarja verde-limão, legenda em etiqueta preta com texto verde-limão e entradas rápidas que crescem e assentam. Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
 <video src="vitrine.mp4" controls playsinline></video>
 <p>Vídeos separados em 1080×1920: ${marcas.map((m) => `<a href="vitrine-${m.id}.mp4">${html(m.nome)}</a>`).join(' · ')}. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
 ${linhas}

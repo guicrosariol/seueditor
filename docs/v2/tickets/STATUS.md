@@ -20,10 +20,11 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [V12](V12-sound-design-denso.md) Sound design denso | pendente | T17, V11 | **aprovar** a lista de SFX antes de baixar e o som final | |
 | [V13](V13-bateria-nivel-referencia.md) Bateria "nível referência" | pendente | V02–V12, V14 | **gravar** os vídeos e **aprovar** | |
 | [V14](V14-guia-de-gravacao.md) Guia de gravação | feito | V01 | — | `references/gravacao.md`; comando `tomadas <roteiro>` (esqueleto da lista de tomadas); `conferir-gravacao` e avisos no fim do `rastrear`: `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro`, `fundo-confunde-mascara` (limiares em `LIMIARES_GRAVACAO`). Casos sintéticos disparam e os 3 vídeos bons do corpus não. **Decisões provisórias:** fundo ruim = outra pessoa/rosto atrás (ruído e cor de pele não confundem o segmentador); ruído de imagem e “pouco espaço acima da cabeça” não medidos. **Ponto a reforçar:** o rastreador travou com vídeos SAR≠1:1 ou faixa cheia (o `normalizar` evita, mas falta guarda/tempo-limite). |
-| [V15](V15-estilo-pop-cor.md) Estilo-base Pop/Cor | pendente | V01 | **aprovar** a vitrine | Criado em 2026-12-06 com a aprovação do dono. |
+| [V15](V15-estilo-pop-cor.md) Estilo-base Pop/Cor | aguardando você | V01 | **aprovar** a vitrine | `pacote/estilos/pop-cor.json`: Archivo (900/800/500) em tudo, off-white, cards pretos com sombra dura verde-limão, tarja verde-limão nos destaques, entradas rápidas com escala. Legenda `caixa-progressiva`: etiqueta preta justa, Archivo 800 caixa alta em verde-limão, uma linha. Placa preta sempre ligada atrás dos títulos (`reforco_texto.modo: sempre`, novo, opcional). CSS dos outros 3 estilos idêntico. Vitrine em `testes/saidas/v15/vitrine-celular.mp4`; caso 1 em `testes/saidas/v15/caso1-popcor-celular.mp4` (QA 21 ok). **Decisões provisórias:** placa sempre ligada; cards pretos (acento ilegível em branco); `ornamento: rabisco` e `layout_padrao: janela-fundo-claro` sem consumidor até V04/V05. |
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-07 — V15 — aguardando você: estilo Pop/Cor pronto; aprovar a vitrine e o caso 1.
 - 2026-12-07 — V03 — aguardando você: estilo Tech/Mono pronto; aprovar a vitrine e o caso 1.
 - 2026-12-07 — V02 — legenda do Editorial simplificada a pedido do dono (uma linha, menor, sem filete); QA do caso 1: 21 ok.
 - 2026-12-07 — V14 — feito: guia de gravação, lista de tomadas e avisos pós-recebimento.

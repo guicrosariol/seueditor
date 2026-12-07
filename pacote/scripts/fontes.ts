@@ -51,6 +51,7 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   'Instrument Serif': 'OFL-1.1',
   'Inter Tight': 'OFL-1.1',
   'JetBrains Mono': 'OFL-1.1',
+  Archivo: 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

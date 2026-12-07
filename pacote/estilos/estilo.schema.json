@@ -116,6 +116,7 @@
           }
         },
         "textura": { "enum": ["nenhuma", "grao-sutil", "grade-sutil"], "description": "Identificador da textura do fundo das cenas gráficas (sai em --textura). `grade-sutil` (V03, Tech/Mono): grade fina sobre o fundo claro, desenhada pelas cenas de tela cheia e pela tela dividida (V05, V10). Nenhum bloco da v1 lê este valor." },
+        "ornamento": { "enum": ["nenhum", "rabisco"], "description": "Opcional (V15). Ornamento gráfico do estilo: `rabisco` (traços à mão, setas e círculos no acento, do Pop/Cor), desenhado pelos blocos de rabiscos e pílulas do V04. Lido do JSON; nenhum bloco da v1 desenha ornamentos e não sai variável CSS. Padrão: nenhum." },
         "icones": { "enum": ["linha", "pixel"], "description": "Opcional (V03). Traço dos ícones das interfaces recriadas e cenas gráficas (V08, V10): `linha` (contorno fino) ou `pixel` (grade de pixels). Lido do JSON; nenhum bloco da v1 desenha ícones. Padrão: linha." },
         "tipografia": {
           "type": "object",
@@ -133,7 +134,8 @@
           "additionalProperties": false,
           "properties": {
             "cor": { "$ref": "#/$defs/ref_cor" },
-            "opacidade": { "type": "number", "minimum": 0.3, "maximum": 0.95 }
+            "opacidade": { "type": "number", "minimum": 0.3, "maximum": 0.95 },
+            "modo": { "enum": ["auto", "sempre"], "description": "Opcional (V15). `auto`: o `compor` liga a tarja só quando mede pouco contraste no fundo (blocos com `fundo: \"auto\"`). `sempre`: a tarja faz parte do visual e liga em todos esses blocos (Pop/Cor: texto branco numa placa preta, também sobre parede clara). Um `fundo` explícito no plano continua vencendo. Não sai variável CSS. Padrão: auto." }
           }
         }
       }
@@ -291,7 +293,7 @@
         },
         "respeitar_safe_area": { "type": "boolean" },
         "evitar_rosto": { "type": "boolean" },
-        "layout_padrao": { "enum": ["tela-cheia", "dividida-grafico-em-cima"], "description": "Opcional (V03). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1) ou `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; quem monta é o V05). Lido do JSON pelo agente e pelo compor do V05. Padrão: tela-cheia." }
+        "layout_padrao": { "enum": ["tela-cheia", "dividida-grafico-em-cima", "janela-fundo-claro"], "description": "Opcional (V03; `janela-fundo-claro` no V15). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1), `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o fundo claro do estilo, Pop/Cor); quem monta os dois últimos é o V05. Lido do JSON pelo agente e pelo compor do V05. Padrão: tela-cheia." }
       }
     },
 

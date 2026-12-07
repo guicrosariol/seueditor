@@ -61,10 +61,13 @@ export type Estilo = {
     textura?: 'nenhuma' | 'grao-sutil' | 'grade-sutil';
     /** Traço dos ícones das interfaces e cenas gráficas (V03; lido pelo V08/V10). Ausente = `linha`. */
     icones?: 'linha' | 'pixel';
+    /** Ornamento gráfico (V15; desenhado pelos blocos do V04). Ausente = `nenhum`. Não sai no CSS. */
+    ornamento?: 'nenhum' | 'rabisco';
     /** Títulos e destaque dos blocos de texto (V02). Padrão: o do Dinâmico/Creator. */
     tipografia?: { contorno_titulo_px?: number; destaque?: 'tarja' | 'italico'; caixa_destaque?: 'alta' | 'baixa' | 'original' };
     /** Tarja atrás dos blocos de texto sem fundo próprio sobre fundo claro (padrão: cor `fundo`, opacidade 0,7). */
-    reforco_texto?: { cor?: RefCor; opacidade?: number };
+    /** `modo` (V15): `auto` (padrão, o compor mede o fundo) ou `sempre` (tarja em todo bloco com `fundo: "auto"`). */
+    reforco_texto?: { cor?: RefCor; opacidade?: number; modo?: 'auto' | 'sempre' };
   };
   movimento: {
     personalidade: 'seco' | 'snappy' | 'suave' | 'elastico';
@@ -127,7 +130,7 @@ export type Estilo = {
     respeitar_safe_area: boolean;
     evitar_rosto: boolean;
     /** Layout preferido (V03; montado pelo V05). Ausente = `tela-cheia`. */
-    layout_padrao?: 'tela-cheia' | 'dividida-grafico-em-cima';
+    layout_padrao?: 'tela-cheia' | 'dividida-grafico-em-cima' | 'janela-fundo-claro';
   };
   som: {
     loudness: { alvo_lufs: number; pico_dbtp: number };

@@ -17,14 +17,15 @@ export const PASTA_VITRINE = fileURLToPath(new URL('./', import.meta.url));
 
 /**
  * As variações da vitrine: o estilo puro, uma marca de teste com cores e display diferentes
- * e os estilos Editorial (V02) e Tech/Mono (V03). `estilo` ausente = o padrão (Dinâmico/Creator).
+ * e os estilos Editorial (V02), Tech/Mono (V03) e Pop/Cor (V15). `estilo` ausente = o padrão (Dinâmico/Creator).
  */
-export type Marca = { id: 'creator' | 'teste' | 'editorial' | 'tech-mono'; nome: string; perfil: string | null; estilo?: string };
+export type Marca = { id: 'creator' | 'teste' | 'editorial' | 'tech-mono' | 'pop-cor'; nome: string; perfil: string | null; estilo?: string };
 export const MARCAS: readonly Marca[] = [
   { id: 'creator', nome: 'Dinâmico / Creator', perfil: null },
   { id: 'teste', nome: 'Marca de teste (perfil.md)', perfil: join(PASTA_VITRINE, 'marca-teste', 'perfil.md') },
   { id: 'editorial', nome: 'Editorial', perfil: null, estilo: 'editorial' },
   { id: 'tech-mono', nome: 'Tech / Mono', perfil: null, estilo: 'tech-mono' },
+  { id: 'pop-cor', nome: 'Pop / Cor', perfil: null, estilo: 'pop-cor' },
 ];
 
 /** GSAP embutido no HyperFrames do motor (nunca a CDN; spike T05). */

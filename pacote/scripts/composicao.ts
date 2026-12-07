@@ -967,6 +967,8 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         if (d.fundo === 'tarja') decisao = { contraste: decisao.contraste, fundo: 'tarja' };
       }
     }
+    // V15: o estilo pode pedir a tarja sempre (Pop/Cor); a medida fica no relatório.
+    if (estilo.estilo.tokens.reforco_texto?.modo === 'sempre') decisao = { contraste: decisao.contraste, fundo: 'tarja' };
     e.parametros = { ...e.parametros, fundo: decisao.fundo };
     reforcos.push({ evento: e.id, bloco: e.bloco, contrasteEstimado: decisao.contraste, fundo: decisao.fundo });
   }

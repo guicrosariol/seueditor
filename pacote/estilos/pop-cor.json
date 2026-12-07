@@ -1,0 +1,138 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "pop-cor",
+  "nome": "Pop / Cor",
+  "descricao": "Visual pop de cartaz: grotesca extra pesada em caixa alta, preto e branco com um único acento verde-limão (tarjas, números, legenda), cards pretos com sombra dura em verde-limão e fundo off-white nas telas cheias. A legenda é uma etiqueta preta de uma linha com o texto em verde-limão (as palavras acendem conforme a fala). Entradas rápidas que crescem e assentam com um leve passo além do alvo, cortes secos, pops e swooshes no som e trilha animada.",
+  "quando_usar": "Sugira para criadores de conteúdo, tendências, cultura pop, ferramentas criativas e de IA mostradas com energia, edição e design, música, moda de rua, beleza, games, lançamentos e listas de dicas com personalidade. Tom animado, ousado e visual, de quem quer chamar atenção sem parecer bagunça; público jovem e conectado. Evite em conteúdo sério ou de autoridade (aí é o Editorial), em tutorial técnico com telas e dados (aí é o Tech/Mono) e em humor, desafio e react de energia máxima (aí é o Dinâmico/Creator).",
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#F3F1EA",
+      "superficie": "#111111",
+      "texto": "#FFFFFF",
+      "texto_suave": "#BDBCB4",
+      "acento": "#C8F031",
+      "acento_2": "#FF7A59",
+      "sobre_acento": "#111111",
+      "contorno": "#111111",
+      "sucesso": "#1A7340",
+      "alerta": "#C8372D"
+    },
+    "fontes": {
+      "display": { "familia": "Archivo", "pesos": [800, 900], "fallback": "'Arial Black', 'Helvetica Neue', Arial, sans-serif" },
+      "corpo": { "familia": "Archivo", "pesos": [500, 800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Archivo", "pesos": [800], "fallback": "'Arial Black', 'Helvetica Neue', Arial, sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 118,
+      "titulo": 100,
+      "destaque": 150,
+      "numero": 230,
+      "corpo": 44,
+      "rotulo": 32
+    },
+    "raios": { "pequeno": 8, "medio": 20, "grande": 28, "pilula": 999 },
+    "sombras": {
+      "texto": "0 3px 0 rgba(0, 0, 0, 0.55), 0 6px 22px rgba(0, 0, 0, 0.5)",
+      "card": "10px 10px 0 var(--cor-acento)",
+      "brilho": "0 0 32px color-mix(in srgb, var(--cor-acento) 45%, transparent)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "nenhuma",
+    "ornamento": "rabisco",
+    "tipografia": { "contorno_titulo_px": 5, "destaque": "tarja", "caixa_destaque": "alta" },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.82, "modo": "sempre" }
+  },
+  "movimento": {
+    "personalidade": "elastico",
+    "easings": {
+      "entrada": "cubic-bezier(0.3, 1.3, 0.5, 1)",
+      "saida": "cubic-bezier(0.6, 0, 0.85, 0.3)",
+      "enfase": "cubic-bezier(0.3, 1.6, 0.55, 1)",
+      "padrao": "cubic-bezier(0.6, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 220,
+      "saida": 150,
+      "enfase": 240,
+      "transicao": 110,
+      "stagger": 45,
+      "permanencia_min": 700
+    },
+    "mola": { "rigidez": 460, "amortecimento": 20, "massa": 1, "overshoot": 0.14 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.1, "duracao_ms": 0 },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [1.5, 3.5],
+      "densidade_motion": "alta",
+      "max_motion_seguido_s": 8
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 800,
+      "tamanho_px": 56,
+      "caixa": "alta",
+      "cor_ativa": "texto",
+      "cor_inativa": "acento",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1.04,
+      "contorno": { "cor": "contorno", "largura_px": 6 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 3,
+      "max_linhas": 1,
+      "max_chars_por_linha": 18,
+      "tipo": "caixa-progressiva",
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 800,
+        "caixa": "alta",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.4,
+        "transicao_ms": 80,
+        "fundo": "superficie",
+        "opacidade_fundo": 0.92,
+        "raio": "pequeno",
+        "padding_x_px": 22,
+        "padding_y_px": 10
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "janela-fundo-claro"
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["divertido", "energetico", "moderno"],
+      "volume_fala_db": -22,
+      "volume_pausa_db": -12,
+      "fade_entrada_ms": 300,
+      "fade_saida_ms": 1200
+    },
+    "ducking": { "ativo": true, "ataque_ms": 60, "liberacao_ms": 300 },
+    "sfx": {
+      "volume_db": -16,
+      "intensidade": "moderada",
+      "familias": ["pop-seco", "swoosh-texto", "whoosh-curto", "impacto-grave", "ding-positivo"],
+      "intervalo_min_ms": 400
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 120,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 700
+  }
+}

@@ -1,8 +1,10 @@
 # Tokens do estilo: variáveis CSS e campos lidos pelos scripts
 
-Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`. Estilos-base: `dinamico-creator.json` (v1, D21), `editorial.json` (v2, V02) e `tech-mono.json` (v2, V03).
+Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`. Estilos-base: `dinamico-creator.json` (v1, D21), `editorial.json` (v2, V02), `tech-mono.json` (v2, V03) e `pop-cor.json` (v2, V15).
 
-Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa`, `tipo` e `progressiva` da legenda, `italico` nas fontes e `quando_usar`; no V03, `tokens.icones`, `camera_e_legenda.layout_padrao` e o valor `grade-sutil` de `tokens.textura`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
+Quando sugerir cada estilo-base está no campo `quando_usar` de cada JSON (e na skill, `references/sistema-de-estilos.md`). Em resumo: Dinâmico/Creator para energia alta (humor, desafio, react); Editorial para autoridade e acabamento; Tech/Mono para tecnologia e tutorial com dados ou telas; **Pop/Cor** para criadores, tendências, cultura pop, ferramentas criativas e de IA mostradas com energia, moda de rua, beleza, música e games (tom ousado e visual, público jovem).
+
+Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa`, `tipo` e `progressiva` da legenda, `italico` nas fontes e `quando_usar`; no V03, `tokens.icones`, `camera_e_legenda.layout_padrao` e o valor `grade-sutil` de `tokens.textura`; no V15, `tokens.ornamento`, `tokens.reforco_texto.modo` e o valor `janela-fundo-claro` de `layout_padrao`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
 
 `seueditor estilo css <estilo> [--perfil perfil.md]` gera um bloco `:root { ... }` com **todas** as variáveis abaixo, nesta ordem e com estes nomes. Os blocos de motion (T13, T14) e as cenas sob medida consomem só estas variáveis, sempre com fallback (`var(--cor-acento, #FFE14D)`). Um teste confere que cada variável desta tabela sai no CSS e que o CSS não tem variável fora dela.
 
@@ -179,7 +181,9 @@ Os scripts leem estes campos com `carregarEstilo()` / `aplicarMarca()` de `scrip
 | `movimento.ritmo`, `movimento.personalidade` | Agente, no plano editorial. |
 | `quando_usar` (opcional) | `estilo listar`: assunto, tom e público para o agente sugerir o estilo. |
 | `tokens.icones` (opcional, V03; padrão `linha`) | Interfaces recriadas e cenas gráficas (V08, V10): ícones de `linha` (contorno fino) ou `pixel`. Nenhum bloco da v1 desenha ícones. |
-| `camera_e_legenda.layout_padrao` (opcional, V03; padrão `tela-cheia`) | Agente e compor do V05: `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; padrão do Tech/Mono). Até o V05 o compor monta sempre em tela cheia. |
+| `camera_e_legenda.layout_padrao` (opcional, V03; padrão `tela-cheia`) | Agente e compor do V05: `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; padrão do Tech/Mono) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o `fundo` claro do estilo; padrão do Pop/Cor, V15). Até o V05 o compor monta sempre em tela cheia. |
+| `tokens.reforco_texto.modo` (opcional, V15; padrão `auto`) | `compor` (e a vitrine): `auto` liga a tarja de reforço só quando mede pouco contraste no fundo; `sempre` liga em todo bloco de texto com `fundo: "auto"` (Pop/Cor: placa preta atrás dos títulos brancos, também sobre parede clara). Um `fundo` explícito no plano vence. Não sai variável CSS. |
+| `tokens.ornamento` (opcional, V15; padrão `nenhum`) | Blocos de rabiscos e pílulas (V04): `rabisco` liga os traços à mão (setas, círculos, sublinhados) no acento como ornamento. Não sai variável CSS; nenhum bloco da v1 desenha ornamentos. |
 | `tokens.fontes.<papel>.italico` (opcional) | `estilo fontes`: baixa também as faces itálicas dos pesos (eixo `ital` do Google Fonts). Se a família não tiver itálico (ex.: a display da marca), fica só a normal e o manifesto registra `semItalico`. |
 
 ## Fontes em cache
