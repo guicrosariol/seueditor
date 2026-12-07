@@ -134,7 +134,7 @@ No fim, o `rastrear` confere a gravação e pode avisar `pouca-luz`, `rosto-cort
 
 Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada um, em **tempo editado** (o de `timeline.json` → `transcricao.palavras[]`, que já desconta os cortes). Siga:
 
-- `references/direcao-editorial.md`: tipos de momento, ritmo, hierarquia visual, qual bloco para cada momento, exemplos;
+- `references/direcao-editorial.md`: tipos de momento, ritmo, hierarquia visual, qual bloco para cada momento, exemplos, layouts do vídeo e looks de cor (quando usar cada um pela fala);
 - `references/composicao-hibrida.md`: quando usar o bloco como está (nível 1), adaptar (nível 2) ou criar uma cena (nível 3);
 - `references/sistema-de-estilos.md`: o que vem do estilo, da marca e do aprendizado.
 
@@ -221,6 +221,7 @@ Todo o resto você decide sozinho, pelas references.
 | `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro`, `fundo-confunde-mascara` | Conselho para a próxima gravação: repasse em uma frase (passo 6) e ajuste o plano pela `dica` (`references/gravacao.md`, seção 10). |
 | `conferencia-gravacao-falhou` | A conferência da gravação não rodou; o rastreamento está bom. Siga e tente `conferir-gravacao` depois. |
 | `camera-fora-da-tela-cheia`, `zona-trocada-pelo-layout`, `bloco-cruza-layout`, `layout-rosto-cortado`, `layout-curto` | Ajustes do layout do vídeo: o `compor` já corrigiu o que dava. Confira na folha e, se quiser, ajuste `layout.trechos` ou os eventos (`references/direcao-editorial.md`, seção 9). |
+| `look-curto`, `flash-cor-longo`, `look-cor-desconhecida` | Looks de cor: cubra a frase inteira (1 s ou mais), deixe o flash curto e use uma cor do estilo (`references/direcao-editorial.md`, seção 10). |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |
 | `trilha-curta`, `trilha-sem-alinhamento` | Normal com música curta ou sem batida marcada; nada a fazer. |

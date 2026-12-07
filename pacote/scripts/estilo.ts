@@ -131,6 +131,8 @@ export type Estilo = {
     evitar_rosto: boolean;
     /** Layout preferido (V03; montado pelo V05). Ausente = `tela-cheia`. */
     layout_padrao?: 'tela-cheia' | 'dividida-grafico-em-cima' | 'janela-fundo-claro';
+    /** Looks de cor que o estilo sugere e as cores de tinta e flash (V06). Ausente = nenhuma sugestão, cores padrão. */
+    looks?: { sugeridos?: ('pb' | 'tinta' | 'moody' | 'quente' | 'frio' | 'flash-cor')[]; cor_tinta?: string; cor_flash?: string };
   };
   som: {
     loudness: { alvo_lufs: number; pico_dbtp: number };
@@ -305,6 +307,8 @@ function validarSemantica(e: Estilo): Problema[] {
     ['camera_e_legenda.legenda.progressiva.fundo', leg.progressiva?.fundo],
     ['camera_e_legenda.legenda.progressiva.filete', leg.progressiva?.filete],
     ['tokens.reforco_texto.cor', e.tokens.reforco_texto?.cor],
+    ['camera_e_legenda.looks.cor_tinta', e.camera_e_legenda.looks?.cor_tinta],
+    ['camera_e_legenda.looks.cor_flash', e.camera_e_legenda.looks?.cor_flash],
   ];
   for (const [caminho, valor] of refsCor) {
     if (valor !== undefined && !ehHex(valor) && !cores.includes(valor)) {

@@ -107,7 +107,8 @@
     "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
     "respeitar_safe_area": true,
     "evitar_rosto": true,
-    "layout_padrao": "janela-fundo-claro"
+    "layout_padrao": "janela-fundo-claro",
+    "looks": { "sugeridos": ["pb", "tinta", "flash-cor"], "cor_tinta": "alerta", "cor_flash": "acento_2" }
   },
   "som": {
     "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },

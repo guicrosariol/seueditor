@@ -15,21 +15,14 @@
 // tela e o recorte do quadro original (mesma proporção), escolhido para
 // conter a cabeça (zona `rosto` do rosto.json) do trecho inteiro.
 
+import { filtroCss, LOOKS_GRADE } from './looks.ts';
 import type { AmostraRosto, ArquivoRosto, Caixa, Ponto, Zonas } from './rastreamento.ts';
 
 export const LAYOUTS = ['tela-cheia', 'janela', 'metade-inferior', 'metade-superior', 'grade', 'pip'] as const;
 export type NomeLayout = (typeof LAYOUTS)[number];
-export const LOOKS = ['nenhum', 'pb', 'quente', 'frio', 'contraste'] as const;
-export type Look = (typeof LOOKS)[number];
-
-/** Filtro CSS de cada look (variações da grade e do antes/depois). */
-export const FILTRO_LOOK: Readonly<Record<Look, string>> = {
-  nenhum: 'none',
-  pb: 'grayscale(1) contrast(1.08)',
-  quente: 'sepia(0.3) saturate(1.35) hue-rotate(-8deg)',
-  frio: 'saturate(0.85) hue-rotate(14deg) brightness(1.03)',
-  contraste: 'contrast(1.25) saturate(1.25)',
-};
+/** Looks das cópias da grade: os mesmos filtros dos looks por trecho (V06, `looks.ts`). */
+export const LOOKS = LOOKS_GRADE;
+export type Look = (typeof LOOKS_GRADE)[number];
 
 /** Layout do estilo (`camera_e_legenda.layout_padrao`, V03/V15) no vocabulário do plano. */
 export const LAYOUT_DO_ESTILO: Readonly<Record<string, NomeLayout>> = {
@@ -596,7 +589,8 @@ export type HtmlLayout = {
  * no 1º quadro de cada segmento e em cada quadro da transição (meio milissegundo antes, como
  * a legenda), então o render, a prévia e o QA veem a mesma geometria de `quadroLayout`.
  */
-export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotulos: number; adiantoS: number }): HtmlLayout {
+export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotulos: number; adiantoS: number; /** Cor do look `tinta` na grade (hex; padrão do looks.ts). */ corTinta?: string | null }): HtmlLayout {
+  const filtro = (l: Look) => filtroCss(l, l === 'tinta' ? opcoes.corTinta ?? null : null);
   const ease = easingLayout(tk);
   const n = maxCopias(plano);
   const g0 = quadroLayout(plano, 0, ease)!;
@@ -606,7 +600,7 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
     g.copias.forEach((c, i) => {
       const e = estiloCopia(c);
       // No quadro 0, o estado inicial (o transform fica só no GSAP: o lint do HyperFrames recusa transform no CSS e no GSAP).
-      const v: Record<string, string | number | boolean> = { ...e.gsap, display: c.visivel ? 'block' : 'none', filter: FILTRO_LOOK[c.look], ...(q === 0 ? { immediateRender: true } : {}) };
+      const v: Record<string, string | number | boolean> = { ...e.gsap, display: c.visivel ? 'block' : 'none', filter: filtro(c.look), ...(q === 0 ? { immediateRender: true } : {}) };
       // A cópia 1 inclui os recortes da pessoa (.layout-v-0); o z-index muda só no vídeo base (PIP).
       if (i === 0) {
         anim.push(`tl.set('.layout-v-0', ${JSON.stringify(v)}, ${quando(q)});`);
@@ -627,7 +621,7 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
   }
   // Cópia 1 (vídeo base e recortes da pessoa) e cartões no estado do quadro 0.
   const ini = (i: number) => g0.copias[i]!;
-  const cssCopia = (i: number) => `${estiloCopia(ini(i)).css}; filter: ${FILTRO_LOOK[ini(i).look]}; display: ${ini(i).visivel ? 'block' : 'none'}`;
+  const cssCopia = (i: number) => `${estiloCopia(ini(i)).css}; filter: ${filtro(ini(i).look)}; display: ${ini(i).visivel ? 'block' : 'none'}`;
   const antes = [
     `      <div id="layout-fundo" class="layout-fundo" aria-hidden="true"></div>`,
     ...Array.from({ length: n }, (_, i) => `      <div id="layout-cartao${i}" class="layout-cartao" aria-hidden="true" style="z-index: ${g0.z}; ${estiloCartao(ini(i)).css}; display: ${ini(i).visivel && g0.sombra ? 'block' : 'none'}"></div>`),

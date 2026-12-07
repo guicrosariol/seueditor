@@ -16,6 +16,7 @@ import { conferirValor, type BlocoMotion, type CatalogoMotion, type ParametroBlo
 import { ErroSeuEditor } from './erros.ts';
 import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
 import type { NomeLayout, TrechoLayoutPlano, TrechoLayoutResolvido } from './layout.ts';
+import { FLASH_MAX_S, type TrechoLookPlano, type TrechoLookResolvido } from './looks.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -78,6 +79,8 @@ export type Decupagem = {
   extras?: ExtraPlano[];
   /** Layout do vídeo da pessoa (V05): o padrão do vídeo (sem ele, o do estilo) e os trechos com outro layout. */
   layout?: { padrao?: NomeLayout; trechos?: TrechoLayoutPlano[] };
+  /** Looks de cor por trecho (V06). */
+  looks?: { trechos?: TrechoLookPlano[] };
 };
 
 /** Evento pronto para montar: tempos no quadro, zona e camada resolvidas, valores completos. */
@@ -109,6 +112,8 @@ export type PlanoResolvido = {
   estilo: string;
   /** Layout do vídeo (V05): padrão do plano (null = o do estilo) e trechos no quadro. Opcional para quem monta o plano à mão. */
   layout?: { padrao: NomeLayout | null; trechos: TrechoLayoutResolvido[] };
+  /** Looks de cor por trecho (V06), no quadro. Opcional para quem monta o plano à mão. */
+  looks?: TrechoLookResolvido[];
 };
 
 let esquemaCache: Esquema | null = null;
@@ -382,6 +387,25 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (ordLayout[k]!.quadros[0] < ordLayout[k - 1]!.quadros[1]) add('layout.trechos', 'intervalo', `Os trechos de layout que começam em ${seg(ordLayout[k - 1]!.inicio)} e ${seg(ordLayout[k]!.inicio)} se sobrepõem.`);
   }
 
+  // Looks de cor (V06): trechos dentro da edição, sem sobreposição; cor só em tinta e flash-cor.
+  const trechosLook: TrechoLookResolvido[] = [];
+  (dec.looks?.trechos ?? []).forEach((t, i) => {
+    const c = `looks.trechos[${i}]`;
+    const quadros = conferirTempo(t.inicio, t.fim, c);
+    if (t.cor !== undefined && t.look !== 'tinta' && t.look !== 'flash-cor') add(`${c}.cor`, 'valor', `\`${c}\` (${t.look}): "cor" só vale em tinta e flash-cor.`);
+    const dur = (quadros[1] - quadros[0]) / FPS;
+    if (t.look === 'flash-cor' && dur > FLASH_MAX_S + 1e-6) {
+      avisos.push({ codigo: 'flash-cor-longo', mensagem: `${c} (flash-cor) dura ${seg(dur)}: o flash é um impacto curto (até ${seg(FLASH_MAX_S)}).`, dica: 'Encurte o trecho para a palavra de impacto, ou use tinta para um trecho longo.' });
+    } else if (t.look !== 'flash-cor' && dur < 1 - 1e-6) {
+      avisos.push({ codigo: 'look-curto', mensagem: `${c} (${t.look}) dura ${seg(dur)}: um look de menos de 1 s parece defeito.`, dica: 'Cubra a frase inteira, ou use flash-cor para um impacto curto.' });
+    }
+    trechosLook.push({ ...t, quadros });
+  });
+  const ordLook = [...trechosLook].sort((a, b) => a.quadros[0] - b.quadros[0]);
+  for (let k = 1; k < ordLook.length; k++) {
+    if (ordLook[k]!.quadros[0] < ordLook[k - 1]!.quadros[1]) add('looks.trechos', 'intervalo', `Os trechos de look que começam em ${seg(ordLook[k - 1]!.inicio)} e ${seg(ordLook[k]!.inicio)} se sobrepõem.`);
+  }
+
   if (problemas.length) return { problemas, avisos, plano: null };
   return {
     problemas,
@@ -396,6 +420,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       trilha: dec.trilha ?? null,
       estilo: dec.estilo ?? 'dinamico-creator',
       layout: { padrao: dec.layout?.padrao ?? null, trechos: trechosLayout },
+      looks: trechosLook,
     },
   };
 }
@@ -451,6 +476,10 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
       .join('; ');
     linhas.push({ q: l.quadros[0], texto: `| ${t(l.quadros[0])}–${t(l.quadros[1])} | layout | layout | vídeo em \`${l.layout}\` | — | ${det || '—'} | — |` });
   }
+  for (const l of plano.looks ?? []) {
+    const det = [l.cor ? `cor: ${l.cor}` : '', l.transicao === 'seca' ? 'transicao: seca' : ''].filter(Boolean).join('; ');
+    linhas.push({ q: l.quadros[0], texto: `| ${t(l.quadros[0])}–${t(l.quadros[1])} | look | look | cor \`${l.look}\` | — | ${det || '—'} | — |` });
+  }
   linhas.sort((a, b) => a.q - b.q);
   return [
     `# Plano editorial · ${info.projeto}`,
@@ -462,6 +491,7 @@ export function gerarPlanoMd(plano: PlanoResolvido, info: { projeto: string; dur
     `- Estilo: ${plano.estilo}`,
     `- Legenda: ${plano.legenda ? `${plano.legendaTipo ? `${plano.legendaTipo} (escolhida no plano)` : 'tipo do estilo'}, ${plano.legendaLinhaBasePct !== null ? `fixa em ${plano.legendaLinhaBasePct}% da altura (desviando só da boca, dos olhos e dos blocos)` : 'num lugar legível, desviando dos blocos e do rosto'}` : 'desligada'}`,
     ...(plano.trilha ? [`- Trilha: ${plano.trilha} (escolhida no plano)`] : []),
+    ...(plano.looks?.length ? [`- Looks de cor: ${plano.looks.length} trecho(s) (${[...new Set(plano.looks.map((l) => l.look))].join(', ')})`] : []),
     ...(d.layout ? [`- Layout do vídeo: ${plano.layout?.padrao ? `${plano.layout.padrao} (escolhido no plano)` : 'o do estilo'}${plano.layout?.trechos.length ? `, com ${plano.layout.trechos.length} trecho(s) em outro layout` : ''}`] : []),
     `- ${plano.eventos.length} evento(s) e ${plano.extras.length} extra(s)`,
     '',

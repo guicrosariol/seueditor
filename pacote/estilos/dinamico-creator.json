@@ -89,7 +89,8 @@
     },
     "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
     "respeitar_safe_area": true,
-    "evitar_rosto": true
+    "evitar_rosto": true,
+    "looks": { "sugeridos": ["flash-cor", "pb", "quente"], "cor_tinta": "alerta", "cor_flash": "acento_2" }
   },
   "som": {
     "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },

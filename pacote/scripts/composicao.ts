@@ -91,6 +91,7 @@ import {
   type NomeLayout,
   type PlanoLayout,
 } from './layout.ts';
+import { COR_PADRAO, hexParaRgb, htmlLooks, type HtmlLooks, type Look, type TrechoLookResolvido } from './looks.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
 
@@ -941,6 +942,8 @@ export type DadosCompor = {
   reforcos?: { evento: string; bloco: string; contrasteEstimado: number | null; fundo: 'tarja' | 'nenhum' }[];
   /** Layout do vídeo (V05), só quando algum trecho sai da tela cheia. */
   layout?: { padrao: NomeLayout; segmentos: { inicio: number; fim: number; layout: NomeLayout; origem: 'plano' | 'padrao'; transicaoS: number; enquadramento: PlanoLayout['segmentos'][number]['enquadramento'] }[] };
+  /** Looks de cor por trecho (V06): no filtro do Chrome, sem refazer o vídeo base. */
+  looks?: { trechos: { inicio: number; fim: number; look: string; cor: string | null; transicao: 'animada' | 'seca' }[]; trocasDeFiltro: number };
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
   lint: { ok: boolean; erros: number; avisos: number; achados: { codigo: string; severidade: string; mensagem: string }[] } | null;
   tempos: { totalS: number; baseS: number; audioS: number; pessoaS: number; fundoCompostoS: number; lintS: number };
@@ -1082,7 +1085,23 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       }
     }
   }
-  const layoutHtml: HtmlLayout | null = planoLayout.ativo ? htmlLayout(planoLayout, tk, { trilhaRotulos: 80, adiantoS: ADIANTO_S }) : null;
+  // Looks de cor (V06): filtro SVG no Chrome, no embrulho de cada vídeo da pessoa. A cor de tinta e
+  // flash vem do trecho, senão do estilo (`camera_e_legenda.looks`), senão o padrão do looks.ts.
+  const looksEstilo = estilo.estilo.camera_e_legenda.looks;
+  const corDoLook = (look: Look, pedida: string | undefined, onde: string): string | null => {
+    if (look !== 'tinta' && look !== 'flash-cor') return null;
+    const ref = pedida ?? (look === 'tinta' ? looksEstilo?.cor_tinta : looksEstilo?.cor_flash);
+    if (!ref) return COR_PADRAO[look];
+    const hex = ref.startsWith('#') ? (hexParaRgb(ref) ? ref.toUpperCase() : null) : corHex(resolverToken(tk, `--cor-${ref.replace(/_/g, '-')}`));
+    if (hex) return hex;
+    avisos.push({ codigo: 'look-cor-desconhecida', mensagem: `${onde}: a cor "${ref}" não existe no estilo; o ${look} usa ${COR_PADRAO[look]}.`, dica: 'Use o nome de uma cor do estilo (alerta, acento, acento_2...) ou #RRGGBB.' });
+    return COR_PADRAO[look];
+  };
+  const trechosLook: (TrechoLookResolvido & { corHex: string | null })[] = (plano.looks ?? []).map((t, i) => ({ ...t, corHex: corDoLook(t.look, t.cor, `looks.trechos[${i}]`) }));
+  const corTinta = corDoLook('tinta', undefined, 'estilo');
+  const usosGrade = planoLayout.ativo ? planoLayout.segmentos.flatMap((x) => x.estado.looks.map((look) => ({ look: look as Look, cor: look === 'tinta' ? corTinta : null }))) : [];
+  const looksHtml: HtmlLooks | null = htmlLooks(trechosLook, quadros, { adiantoS: ADIANTO_S, usosGrade });
+  const layoutHtml: HtmlLayout | null = planoLayout.ativo ? htmlLayout(planoLayout, tk, { trilhaRotulos: 80, adiantoS: ADIANTO_S, corTinta }) : null;
 
   // Blocos com rastreamento: a mesma decisão do bloco no render (CONTRATO 2.13).
   const avaliacoes = new Map<string, ReturnType<typeof avaliarTrecho>>();
@@ -1261,7 +1280,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         `      <video id="${e.id}-pessoa" class="clip pessoa" data-seueditor-pessoa="${e.id}" data-seueditor-camera src="${rel}" muted playsinline style="z-index: ${z + 1}"` +
         ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-media-start="0" data-track-index="${trilha++}"></video>`;
       // Com layout, o recorte vai no mesmo embrulho da cópia 1 (mesma geometria do vídeo base).
-      hosts.push(layoutHtml ? layoutHtml.embrulhar(video, `${e.id}-pessoa-layout`, z + 1) : video);
+      // Com look, o recorte leva o mesmo filtro do vídeo base (dentro do embrulho do layout, se houver).
+      const comLook = looksHtml ? looksHtml.embrulhar(video, layoutHtml ? null : z + 1) : video;
+      hosts.push(layoutHtml ? layoutHtml.embrulhar(comLook, `${e.id}-pessoa-layout`, z + 1) : comLook);
     }
     const av = avaliacoes.get(e.id);
     instancias.push({
@@ -1383,7 +1404,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       // Print ou cena em tela cheia: o fundo é a imagem composta (fotografada sem a legenda).
       const compostos = trechosFundoComposto(plano);
       if (compostos.length) {
-        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null }), manifesto, arqManifesto, progresso);
+        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml }), manifesto, arqManifesto, progresso);
         fundo = comFundoComposto(fundo, compostos.map((x) => x.quadros), r.imagens);
         tempos.fundoCompostoS = r.tempoS;
       }
@@ -1422,7 +1443,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   }
 
   // index.html.
-  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null });
+  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null, looks: looksHtml });
   const arqIndex = join(comp, 'index.html');
   escreverSeMudou(arqIndex, indice);
   // A data do index marca a composição como em dia com o plano, a timeline e o
@@ -1475,6 +1496,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
               segmentos: planoLayout.segmentos.map((x) => ({ inicio: q2s(x.q0), fim: q2s(x.q1), layout: x.estado.layout, origem: x.origem, transicaoS: q2s(x.transicaoQ), enquadramento: x.enquadramento })),
             },
           }
+        : {}),
+      ...(looksHtml && trechosLook.length
+        ? { looks: { trechos: trechosLook.map((t) => ({ inicio: q2s(t.quadros[0]), fim: q2s(t.quadros[1]), look: t.look, cor: t.corHex, transicao: t.transicao ?? 'animada' })), trocasDeFiltro: looksHtml.trocas } }
         : {}),
       reaproveitados: { base: reaproveitouBase, audio: reaproveitouAudio, pessoa: pessoaInfo },
       lint,
@@ -1627,14 +1651,21 @@ function montarIndex(p: {
   titulo: string;
   /** Layout do vídeo (V05); null = a página da v1, sem mudar um byte. */
   layout?: { html: HtmlLayout; plano: PlanoLayout } | null;
+  /** Looks de cor (V06); null = sem embrulho nem filtro. */
+  looks?: HtmlLooks | null;
 }): string {
   const D = f4(p.duracaoS);
   const lay = p.layout ?? null;
   const videoBase = `      <video id="base" class="clip base" data-seueditor-camera src="assets/base.mp4" muted playsinline data-start="0" data-duration="${D}" data-media-start="0" data-track-index="0"></video>`;
   // Cópias da grade: o mesmo arquivo, início e duração do vídeo base (o HyperFrames extrai os quadros uma vez só).
   const copia = (i: number) => `      <video id="base-copia-${i}" class="clip base" src="assets/base.mp4" muted playsinline data-start="0" data-duration="${D}" data-media-start="0" data-track-index="${1 + i}"></video>`;
-  const videos = lay ? [...lay.html.antes, lay.html.embrulhar(videoBase, 'layout-v0', 1), ...lay.html.copias(copia)].join('\n') : videoBase;
-  const anim = lay ? [...p.animExtras, ...lay.html.anim] : p.animExtras;
+  const lk = p.looks ?? null;
+  // Look (V06): cada vídeo da pessoa num `.look-v`; com layout, por dentro do embrulho do layout.
+  const comLook = (v: string, z: number) => (lk ? lk.embrulhar(v, lay ? null : z) : v);
+  const videos = lay
+    ? [...lay.html.antes, lay.html.embrulhar(comLook(videoBase, Z.base), 'layout-v0', 1), ...lay.html.copias((i) => comLook(copia(i), Z.base))].join('\n')
+    : comLook(videoBase, Z.base);
+  const anim = [...p.animExtras, ...(lay ? lay.html.anim : []), ...(lk ? lk.anim : [])];
   return `<!doctype html>
 <html lang="pt-BR">
   <head>
@@ -1655,11 +1686,11 @@ ${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">$
       .extra-print-frente { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: contain; }
       .extra-print-card { position: absolute; display: block; object-fit: contain; box-sizing: border-box; background: var(--cor-fundo, #0A0A0F);
         border-radius: var(--raio-grande, 40px); border: 6px solid var(--cor-texto, #FFFFFF); box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)); opacity: 0; }
-${lay ? lay.html.css + '\n' : ''}    </style>
+${lay ? lay.html.css + '\n' : ''}${lk ? lk.css + '\n' : ''}    </style>
   </head>
   <body>
     <div id="main" data-composition-id="main" data-start="0" data-duration="${D}" data-width="1080" data-height="1920" data-fps="30">
-${videos}
+${lk && lk.svg ? lk.svg + '\n' : ''}${videos}
       <audio id="audio" class="clip" src="${p.audio}" data-start="0" data-duration="${D}" data-track-index="1" data-volume="1"></audio>
 ${[...p.extras, ...p.hosts, ...(lay ? lay.html.rotulos : []), ...p.legendas].join('\n')}
     </div>

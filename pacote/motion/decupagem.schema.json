@@ -44,6 +44,14 @@
         "trechos": { "type": "array", "items": { "$ref": "#/$defs/trechoLayout" }, "description": "Trechos com outro layout (sem sobreposição). Entre eles vale o padrão." }
       }
     },
+    "looks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcional (V06): looks de cor por trecho, nos momentos de virada. Sem ele, a cor do vídeo não muda.",
+      "properties": {
+        "trechos": { "type": "array", "items": { "$ref": "#/$defs/trechoLook" }, "description": "Trechos com look (sem sobreposição). Fora deles, a cor original." }
+      }
+    },
     "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
   },
@@ -59,6 +67,21 @@
       "enum": ["tela-cheia", "janela", "metade-inferior", "metade-superior", "grade", "pip"],
       "description": "tela-cheia: a pessoa ocupa o quadro (v1). janela: cartão com cantos e sombra sobre o fundo do estilo (blocos em cima dele). metade-inferior: tela dividida, pessoa embaixo e blocos na metade de cima, legenda na linha da divisão. metade-superior: o contrário. grade: 2 a 4 cópias do vídeo (com looks e rótulos; antes/depois empilhado = 2 cópias). pip: janelinha da pessoa no canto de baixo, por cima de prints e B-rolls em tela cheia."
     },
+    "trechoLook": {
+      "type": "object",
+      "required": ["inicio", "fim", "look"],
+      "additionalProperties": false,
+      "properties": {
+        "inicio": { "$ref": "#/$defs/segundos" },
+        "fim": { "$ref": "#/$defs/segundos" },
+        "look": {
+          "enum": ["pb", "tinta", "moody", "quente", "frio", "flash-cor"],
+          "description": "pb: preto e branco (memória, passado, 'antes', seriedade). tinta: monocromático numa cor do estilo (alerta, perigo, intensidade). moody: mais escuro, menos saturado, com vinheta (confissão, problema, tensão). quente: puxa para o laranja (acolhimento, conquista). frio: sombras azuladas (análise, distância, o lado ruim). flash-cor: banho rápido de cor que se apaga (impacto de uma palavra, revelação; 0,3–1,5 s)."
+        },
+        "cor": { "type": "string", "x-formato": "nome de uma cor do estilo (alerta, acento, acento_2...) ou #RRGGBB", "description": "Só tinta e flash-cor. Padrão: a cor do estilo (camera_e_legenda.looks)." },
+        "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): entra e sai em ~0,3 s; seca: liga e desliga no corte. O flash-cor sempre sobe rápido e se apaga até o fim do trecho." }
+      }
+    },
     "trechoLayout": {
       "type": "object",
       "required": ["inicio", "fim", "layout"],
@@ -68,7 +91,7 @@
         "fim": { "$ref": "#/$defs/segundos" },
         "layout": { "$ref": "#/$defs/nomeLayout" },
         "copias": { "type": "integer", "minimum": 2, "maximum": 4, "description": "Só na grade: quantas cópias (padrão 4)." },
-        "looks": { "type": "array", "maxItems": 4, "items": { "enum": ["nenhum", "pb", "quente", "frio", "contraste"] }, "description": "Só na grade: o look de cada cópia, na ordem (cima-esquerda primeiro)." },
+        "looks": { "type": "array", "maxItems": 4, "items": { "enum": ["nenhum", "pb", "tinta", "moody", "quente", "frio", "contraste"] }, "description": "Só na grade: o look de cada cópia, na ordem (cima-esquerda primeiro). Os mesmos filtros dos looks por trecho (V06), mais contraste." },
         "rotulos": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 16 }, "description": "Só na grade: rótulo curto de cada cópia (ex.: [\"EDITADO\", \"ORIGINAL\"]); vazio = sem rótulo." },
         "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): o vídeo desliza do layout anterior para este; seca: troca no corte." }
       }

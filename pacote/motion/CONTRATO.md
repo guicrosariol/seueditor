@@ -435,6 +435,18 @@ O vídeo da pessoa vira um elemento do quadro. O plano escolhe o layout por trec
 - **Namespace do SVG** em elementos criados por JS: leia de um `<svg>` do próprio bloco (`namespaceURI`); o teste recusa qualquer endereço `http(s)://` no bloco.
 - **Traço à mão:** curva amostrada com tremor sorteado por semente fixa, desenhada com `pathLength = 100` e `stroke-dashoffset` (o GSAP arredonda o dashoffset para px inteiros: com `pathLength = 1` o traço pularia de nada para inteiro). Com `--ornamento: rabisco` (Pop/Cor) o tremor é maior e o traço troca entre três variações a cada 3 quadros. Um tracejado que se desenha usa uma máscara com traço contínuo (o `dasharray` já está ocupado).
 
+### Looks de cor por trecho (V06)
+
+O plano escolhe um look por trecho (`looks.trechos[]`: `pb`, `tinta`, `moody`, `quente`, `frio`, `flash-cor`); a grade do V05 usa os mesmos filtros (mais `contraste`). Tudo em `scripts/looks.ts`.
+
+- **Onde:** no Chrome, como filtro SVG no embrulho `<div class="look-v">` de cada vídeo da pessoa (vídeo base, recortes da pessoa dos blocos de máscara e cópias da grade). Com layout, o `.look-v` fica **dentro** do embrulho do layout (o layout cuida de geometria e `z-index`; o look, da cor); sem layout, o `.look-v` leva o `z-index` que o vídeo teria. Blocos, extras e legenda não recebem o look.
+- **Por que no Chrome e não no ffmpeg:** o recorte da pessoa (`pessoa/<hash>.webm`) sai do normalizado, não do `base.mp4`; um look gravado no base deixaria a pessoa recortada na cor original por cima do vídeo com look. No Chrome o mesmo filtro vale para os dois. Trocar de look também não refaz o vídeo base (só o HTML), e a entrada e a saída animadas saem de graça.
+- **Filtro:** `feColorMatrix` + `feComponentTransfer` (tabelas por canal), com `color-interpolation-filters="sRGB"` e região igual à caixa do elemento. A vinheta do `moody` é um `feImage` (gradiente em `data:` no tamanho do quadro) multiplicado por `feComposite operator="arithmetic"`: o alfa do recorte da pessoa se mantém e a vinheta cai no mesmo lugar no base e no recorte.
+- **Um filtro por degrau.** Cada look usado gera 12 filtros estáticos (`#look-<look>[-<cor>]-<k>`, k = 1..12, intensidade k/12), num `<svg id="looks-filtros">` no começo do `#main`. A timeline da raiz faz `tl.set('.look-v', { filter: 'url(#…)' })` só nos quadros em que o degrau muda (meio milissegundo antes, como o layout) e `none` no fim do trecho. Nada muda atributo de filtro em tempo de execução (o Chrome não refaz o filtro, V04).
+- **Envelope:** `animada` sobe e desce em até 9 quadros (30% do trecho); `seca` liga e desliga no corte; `flash-cor` sobe em 2 quadros e se apaga até o fim do trecho.
+- **Pele:** os looks parciais (`moody`, `quente`, `frio`, `contraste`) mantêm a pele com matiz a\*b\* entre 20° e 75°, giro de no máximo 10° e croma entre 70% e 135% do original. `aplicarLook` reproduz em JS o que o Chrome faz (diferença medida abaixo de 1,5°); o teste mede a pele real do corpus com a máscara do T09 (`testes/looks.test.ts`) e `ferramentas/looks-pele.ts` gera a folha comparativa no Chrome.
+- **Sem looks** (e sem looks na grade), o `index.html` não muda um byte.
+
 ### Pendências conhecidas
 
 - **SFX de itens que faltam** (T17): a `lista-progressiva` declara um SFX por item (até 4). Com menos itens, os SFX dos itens que não existem não têm imagem. O contrato não tem SFX condicional; até lá, o mixer descarta os SFX de item além de `itens.length` (o 1º SFX é o do painel).

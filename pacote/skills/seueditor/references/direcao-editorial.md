@@ -207,7 +207,7 @@ Formato (tempos no tempo editado, como os eventos):
 
 - `padrao` (opcional) vale no vídeo todo fora dos trechos, **mesmo sem bloco** (a área livre fica vazia onde não houver bloco). Só ponha se o usuário pediu um layout no vídeo todo; sem ele, vale a regra do estilo acima.
 - Trechos sem sobreposição e com pelo menos 1 s (abaixo disso o `compor` avisa `layout-curto`).
-- `copias` (2 a 4, padrão 4), `looks` (`nenhum`, `pb`, `quente`, `frio`, `contraste`, na ordem cima-esquerda primeiro) e `rotulos` (até 16 caracteres) só existem na `grade`.
+- `copias` (2 a 4, padrão 4), `looks` (`nenhum`, `pb`, `tinta`, `moody`, `quente`, `frio`, `contraste`, na ordem cima-esquerda primeiro; os mesmos filtros da seção 10) e `rotulos` (até 16 caracteres) só existem na `grade`.
 - `transicao`: `animada` (padrão; o vídeo desliza do layout anterior em cerca de meio segundo) ou `seca` (troca no corte). Use `seca` quando a troca cai num corte da edição ou quando dois trechos estão a menos de 0,5 s um do outro.
 - O rosto nunca é cortado: o `compor` enquadra a cabeça inteira dentro da área do layout. Se não couber (rosto muito perto da câmera), ele avisa `layout-rosto-cortado`; volte o trecho para `tela-cheia`.
 
@@ -217,3 +217,43 @@ Blocos e legenda com layout:
 - Não ponha um bloco atravessando uma troca de layout (aviso `bloco-cruza-layout`): faça o bloco começar e acabar dentro do trecho.
 - Punch-in só em `tela-cheia`: fora dela o `compor` tira o punch-in (aviso `camera-fora-da-tela-cheia`).
 - A legenda acompanha o layout sozinha (na linha da divisão nas metades e na grade; fora da pessoa nos outros) e quebra a frase na troca de layout. Não precisa de `linha_base_pct`.
+
+## 10. Looks de cor
+
+Um look muda a cor da imagem num trecho (R2 "moody", R3 P&B e vermelho, R4 frio). É uma **virada de sentido**, não enfeite: o look sempre nasce do que está sendo dito naquele trecho. Sem motivo na fala, não ponha look.
+
+| Look | O que faz | Quando usar (ligado à fala) | Pele |
+| --- | --- | --- | --- |
+| `pb` | Preto e branco com um pouco de contraste. | Passado, "antes", "era assim", memória, o jeito velho de fazer, um fato sério. Volte à cor quando a fala volta ao presente ("hoje", "agora"). | Estilizado (sem cor, de propósito) |
+| `tinta` | Monocromático na cor do estilo (vermelho no Pop/Cor e no Creator). | Alerta, erro, perigo, raiva, "nunca faça isso", o vilão da história. Trecho curto (1 a 4 s). | Estilizado |
+| `moody` | Mais escuro, menos saturado e com vinheta. | Confissão, problema, tensão, dúvida, "a parte que ninguém conta", pausa dramática antes da virada. | Protegida: continua pele |
+| `quente` | Puxa para o laranja, um pouco mais vivo. | Conquista, acolhimento, resultado bom, "deu certo", lembrança boa, fechamento. | Protegida |
+| `frio` | Sombras azuladas, pele quase intacta. | Análise, explicação técnica ou clínica, distância, "o lado ruim", desmentir um mito. | Protegida |
+| `flash-cor` | Banho de uma cor do estilo que sobe em 2 quadros e se apaga. | A palavra de impacto, a revelação, a volta do P&B para a cor ("E hoje..."), o "BUM" de um número. 0,3 a 1,5 s, em cima da palavra. | Estilizado (curto) |
+
+Regras:
+
+- **No máximo 3 ou 4 looks por minuto**, e nunca dois looks seguidos sem a fala mudar de assunto ou de tom. A maior parte do vídeo fica na cor original.
+- **Cubra a frase inteira** (comece na primeira palavra e termine na última, com os tempos de palavra do `transcricao.json`). Abaixo de 1 s o `compor` avisa `look-curto` (menos o `flash-cor`, que é curto de propósito; acima de 1,5 s ele avisa `flash-cor-longo`).
+- **Prefira os looks do estilo** (`camera_e_legenda.looks.sugeridos` no `estilo.json`): Creator `flash-cor`, `pb`, `quente`; Editorial `moody`, `pb`, `quente`; Tech/Mono `pb`, `frio`; Pop/Cor `pb`, `tinta`, `flash-cor`. Outro look só se a fala pedir muito.
+- **Pele**: os looks parciais (`moody`, `quente`, `frio`) foram ajustados para a pele continuar pele. Use-os em trechos longos à vontade. Os estilizados (`pb`, `tinta`, `flash-cor`) mudam a pele de propósito: use em trechos curtos e com motivo claro.
+- **Pouca luz** (aviso `pouca-luz` do `rastrear`): evite `moody` e `pb`, que escurecem ainda mais o rosto.
+- `pb` seguido de `flash-cor` é a virada clássica "antes → hoje": termine o `pb` com `"transicao": "seca"` exatamente onde o `flash-cor` começa.
+- O look vale no vídeo da pessoa (também no recorte do texto atrás da pessoa e nas cópias da grade), não nos blocos, prints, B-rolls nem na legenda. Pode cair em qualquer layout. Numa `grade` com `looks` por cópia, o look do trecho soma com o da cópia: evite os dois juntos.
+
+Formato (tempos no tempo editado, como os eventos):
+
+```json
+"looks": {
+  "trechos": [
+    { "inicio": 8.85, "fim": 16.6, "look": "pb", "transicao": "seca" },
+    { "inicio": 16.7, "fim": 17.6, "look": "flash-cor" },
+    { "inicio": 38.2, "fim": 42.15, "look": "frio" },
+    { "inicio": 50.75, "fim": 53.55, "look": "quente" }
+  ]
+}
+```
+
+- `cor` (só `tinta` e `flash-cor`): nome de uma cor do estilo (`alerta`, `acento`, `acento_2`...) ou `#RRGGBB`. Sem ela vale a do estilo (`camera_e_legenda.looks.cor_tinta`/`cor_flash`). Uma cor que não existe vira o aviso `look-cor-desconhecida`.
+- `transicao`: `animada` (padrão; entra e sai em cerca de 0,3 s) ou `seca` (liga e desliga no corte). Use `seca` quando o look começa ou termina num corte, ou colado em outro look.
+- Trechos sem sobreposição. Trocar um look é barato: o `compor` só reescreve o HTML (o vídeo base não é refeito).
