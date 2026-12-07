@@ -53,6 +53,7 @@ import {
 } from '../qa.ts';
 import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
+import { cinzaComLayout, easingLayout, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
 import { conferirD20, exigirComposicao, lerVersao } from '../saida.ts';
 import { pintarRetangulo, type Cor, type ImagemRgb } from '../texto-bitmap.ts';
 import { gravarJson } from '../transcricao.ts';
@@ -151,6 +152,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const index = readFileSync(join(comp, 'index.html'), 'utf8');
   const rosto = jsonDoIndex<ArquivoRosto>(index, 'seueditor-rosto');
   const legenda = jsonDoIndex<PlanoLegenda>(index, 'seueditor-legenda');
+  const planoLayout = jsonDoIndex<PlanoLayout>(index, 'seueditor-layout');
   const safe = safeEfetiva(estilo?.tokens.safe_area);
 
   // ---------------------------------------------------------------- visual
@@ -168,6 +170,25 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   };
   itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm, entradaMs: estilo?.movimento.duracoes_ms.entrada }));
   itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
+  // Layout do vídeo (V05): a cabeça inteira dentro do recorte de cada trecho fora da tela cheia.
+  if (planoLayout?.ativo) {
+    const medidos = planoLayout.segmentos.filter((x) => x.enquadramento && x.enquadramento.amostras > 0);
+    const ruins = medidos.filter((x) => x.enquadramento!.fracao < MIN_ENQUADRAMENTO);
+    const pior = [...medidos].sort((a, b) => a.enquadramento!.fracao - b.enquadramento!.fracao)[0];
+    itens.push({
+      id: 'layout-enquadramento',
+      regra: 'layout-enquadramento',
+      categoria: 'visual',
+      estado: ruins.length ? 'falha' : 'ok',
+      camada: 'plano',
+      ...(pior ? { inicio: pior.q0 / fps, fim: pior.q1 / fps, t: pior.q0 / fps } : {}),
+      mensagem: ruins.length
+        ? `Em ${ruins.length} trecho(s) com layout a cabeça sai do recorte (pior: ${pior!.estado.layout}, ${Math.round(pior!.enquadramento!.fracao * 100)}% dos quadros com a cabeça inteira).`
+        : `A cabeça fica inteira no recorte em ${medidos.length} trecho(s) com layout (pior: ${pior ? Math.round(pior.enquadramento!.fracao * 100) : 100}% dos quadros).`,
+      ...(ruins.length ? { dica: 'No decupagem.json, troque o layout desses trechos por janela ou tela-cheia, ou encurte-os, e componha de novo.' } : {}),
+      medidas: { trechos: medidos.map((x) => ({ inicio: x.q0 / fps, fim: x.q1 / fps, layout: x.estado.layout, ...x.enquadramento })) },
+    });
+  }
 
   // Contraste: fundo (vídeo base, B-roll em tela cheia, ou a imagem composta de um print ou
   // cena em tela cheia, fotografada sem a legenda) sob a caixa medida da frase.
@@ -252,9 +273,17 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     cinzas.set('composto', await fotografarComposicao(comp, pastaFotos, pedidosComposto));
     rmSync(pastaFotos, { recursive: true, force: true });
   }
+  // Layout (V05): sob a legenda e os blocos, a tela composta (fundo do estilo + cópias do vídeo base).
+  const easeL = easingLayout(new Map(Object.entries(medicao.tokens)));
+  const cinzaFundoLayout = cinzaDeHex(corHex(medicao.tokens['--cor-fundo']) ?? '#0A0A0F');
+  const comLayout = (fonte: string, q: number, img: Uint8Array | undefined): Uint8Array | undefined => {
+    if (!img || fonte !== 'base' || !planoLayout?.ativo) return img;
+    const g = quadroLayout(planoLayout, q, easeL);
+    return g ? cinzaComLayout(img, { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO }, g, cinzaFundoLayout) : img;
+  };
   const amostrasContraste: AmostraContraste[] = [];
   for (const a of amostrasFrase) {
-    const img = cinzas.get(a.fonte)?.get(a.qFonte);
+    const img = comLayout(a.fonte, a.qFonte, cinzas.get(a.fonte)?.get(a.qFonte));
     if (!img) continue;
     const l = luminanciaFundo(img, LARGURA_FUNDO, ALTURA_FUNDO, a.caixa);
     if (l !== null) amostrasContraste.push({ frase: a.frase, inicio: a.inicio, fim: a.fim, t: a.q / fps, luminanciaFundo: l, caixa: a.caixa });
@@ -280,7 +309,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     const cinzaVeu = cinzaDeHex(corHex(tk['--reforco-texto-cor']) ?? corHex(tk['--cor-fundo']) ?? '#0A0A0F');
     const amostras: AmostraContrasteBloco[] = [];
     for (const a of amostrasBloco) {
-      const img = cinzas.get(a.fonte)?.get(a.qFonte);
+      const img = comLayout(a.fonte, a.qFonte, cinzas.get(a.fonte)?.get(a.qFonte));
       if (!img) continue;
       const v = percentilCinza(img, LARGURA_FUNDO, ALTURA_FUNDO, a.caixa);
       if (v === null) continue;

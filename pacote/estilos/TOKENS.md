@@ -71,7 +71,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--safe-base` | `tokens.safe_area.base` | Faixa inferior (descrição, botões). |
 | `--safe-esquerda` | `tokens.safe_area.esquerda` | |
 | `--safe-direita` | `tokens.safe_area.direita` | Coluna de botões (curtir, comentar...). |
-| `--textura` | `tokens.textura` | `nenhuma`, `grao-sutil` ou `grade-sutil` (identificador). `grade-sutil` (Tech/Mono): grade fina sobre o fundo claro, para as cenas de tela cheia e a tela dividida (V05, V10); nenhum bloco da v1 lê esta variável. |
+| `--textura` | `tokens.textura` | `nenhuma`, `grao-sutil` ou `grade-sutil` (identificador). `grade-sutil` (Tech/Mono): grade fina sobre o fundo claro, para as cenas de tela cheia e o fundo dos layouts do V05 (`#layout-fundo`, V10); nenhum bloco da v1 lê esta variável. |
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 
@@ -181,7 +181,7 @@ Os scripts leem estes campos com `carregarEstilo()` / `aplicarMarca()` de `scrip
 | `movimento.ritmo`, `movimento.personalidade` | Agente, no plano editorial. |
 | `quando_usar` (opcional) | `estilo listar`: assunto, tom e público para o agente sugerir o estilo. |
 | `tokens.icones` (opcional, V03; padrão `linha`) | Interfaces recriadas e cenas gráficas (V08, V10): ícones de `linha` (contorno fino) ou `pixel`. Nenhum bloco da v1 desenha ícones. |
-| `camera_e_legenda.layout_padrao` (opcional, V03; padrão `tela-cheia`) | Agente e compor do V05: `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; padrão do Tech/Mono) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o `fundo` claro do estilo; padrão do Pop/Cor, V15). Até o V05 o compor monta sempre em tela cheia. |
+| `camera_e_legenda.layout_padrao` (opcional, V03; padrão `tela-cheia`) | Agente e compor do V05: `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo; padrão do Tech/Mono) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o `fundo` claro do estilo; padrão do Pop/Cor, V15). O `compor` (V05) usa `metade-inferior` ou `janela` só onde um bloco ocupa a área livre; no resto, tela cheia. O `layout` do plano vence. |
 | `tokens.reforco_texto.modo` (opcional, V15; padrão `auto`) | `compor` (e a vitrine): `auto` liga a tarja de reforço só quando mede pouco contraste no fundo; `sempre` liga em todo bloco de texto com `fundo: "auto"` (Pop/Cor: placa preta atrás dos títulos brancos, também sobre parede clara). Um `fundo` explícito no plano vence. Não sai variável CSS. |
 | `tokens.ornamento` (opcional, V15; padrão `nenhum`) | Blocos de rabiscos e pílulas (V04): `rabisco` liga os traços à mão (setas, círculos, sublinhados) no acento como ornamento. Não sai variável CSS; nenhum bloco da v1 desenha ornamentos. |
 | `tokens.fontes.<papel>.italico` (opcional) | `estilo fontes`: baixa também as faces itálicas dos pesos (eixo `ital` do Google Fonts). Se a família não tiver itálico (ex.: a display da marca), fica só a normal e o manifesto registra `semItalico`. |

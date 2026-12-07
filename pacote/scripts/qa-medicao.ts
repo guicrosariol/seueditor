@@ -104,7 +104,7 @@ const SCRIPT_PAGINA = `
     var cs = getComputedStyle(document.documentElement);
     var nomes = ['--cor-texto', '--cor-acento', '--legenda-cor-inativa', '--legenda-cor-ativa', '--legenda-contorno-largura', '--legenda-contorno-cor',
       '--safe-topo', '--safe-base', '--safe-esquerda', '--safe-direita', '--cor-fundo', '--reforco-texto-cor', '--reforco-texto-opacidade',
-      '--legenda-tipo', '--legenda-caixa-cor', '--legenda-caixa-opacidade'];
+      '--legenda-tipo', '--legenda-caixa-cor', '--legenda-caixa-opacidade', '--easing-padrao'];
     var out = {};
     nomes.forEach(function (n) { out[n] = cs.getPropertyValue(n).trim(); });
     return out;

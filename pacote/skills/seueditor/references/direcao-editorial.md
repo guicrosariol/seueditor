@@ -112,7 +112,7 @@ O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está e
 }
 ```
 
-Campos do plano: `legenda` (`ativa`; opcional `linha_base_pct`, seção 4), `trilha` (opcional, seção 8), `eventos`, `extras`.
+Campos do plano: `legenda` (`ativa`; opcional `linha_base_pct`, seção 4), `trilha` (opcional, seção 8), `layout` (opcional, seção 9), `eventos`, `extras`.
 
 Campos de cada evento: `id` (único, minúsculas com hífen, vira a pasta da instância), `tipo_momento`, `inicio`, `fim`, `bloco` (id do catálogo; `null` no nível 3), `nivel` (1, 2 ou 3), `parametros`, `zona`; opcionais `fala` e `nota` (vão para o `plano.md` legível, que o `compor` gera: não edite o `plano.md`), `legenda` (`auto`, `manter` ou `ocultar`: a legenda enquanto o evento está na tela; seção 4), `cena` e `camada` (nível 3). Extras: `references/extras.md`.
 
@@ -140,3 +140,53 @@ Escolha a trilha pelo **clima do vídeo** e ponha o id no plano (`"trilha": "<id
 - O pedido do usuário vence ("quero uma música mais calma"); a música dele (`musica receber`) vence tudo.
 - Id que não existe: o `mixar` para com `trilha-inexistente` e lista os ids na `dica`.
 - Trocar a trilha depois ("outra música"): mude o `trilha` do plano e refaça `mixar` → `compor` → `renderizar`.
+
+## 9. Layout do vídeo
+
+O layout diz onde a pessoa fica no quadro. Sem o campo `layout` no plano, o `compor` usa o layout do
+estilo (Tech/Mono: `metade-inferior`; Pop/Cor: `janela`) **só enquanto um bloco ocupa a área livre**
+(card, lista, número, gancho, ênfase, CTA, print sobreposto): o vídeo abre o layout um pouco antes do
+bloco entrar e volta para `tela-cheia` quando ele sai. Blocos a menos de 1,5 s um do outro ficam num
+trecho só. Callout, punch-in, texto atrás da pessoa e barra de progresso não abrem layout. Nos outros
+estilos, tudo fica em `tela-cheia` (o vídeo de sempre). Assim nunca sobra metade ou fundo vazio.
+
+Ao pôr um trecho no plano, siga a mesma regra: um layout com área livre (`metade-*`, `janela`, `pip`)
+só onde há bloco para ocupá-la; feche o trecho quando o bloco sai. Troque o layout de um trecho quando a troca **ajuda a contar** a fala,
+não para enfeitar: no máximo uma troca a cada 4 a 8 s.
+
+| Layout | O que é | Quando usar |
+| --- | --- | --- |
+| `tela-cheia` | A pessoa ocupa o quadro. Único layout com punch-in. | Gancho, frase de impacto, emoção, CTA olho no olho. |
+| `metade-inferior` | Tela dividida: pessoa embaixo, metade de cima livre para os blocos, legenda na linha da divisão. | Explicação com dado, gráfico, lista ou print que precisa de espaço (padrão do Tech/Mono). |
+| `metade-superior` | O contrário: pessoa em cima, blocos embaixo. | Variar a tela dividida num trecho longo, ou quando o bloco lê melhor embaixo. |
+| `janela` | A pessoa num cartão 3:4 com cantos e sombra sobre o fundo do estilo; os blocos ficam no fundo acima dele. | Trecho de "aula" com lista, passos ou números (padrão do Pop/Cor). |
+| `grade` | 2 a 4 cópias do mesmo vídeo, cada uma com um `look` e um rótulo curto. | Antes/depois de cor ou de edição (2 cópias empilhadas), "qual filtro?" (4 cópias). Trecho curto (1 a 3 s). |
+| `pip` | Janelinha da pessoa no canto de baixo, por cima de print ou B-roll em tela cheia. | Quando a pessoa comenta o que está no print/B-roll: ponha o trecho `pip` **igual** ao do extra `tela_cheia`. |
+
+Formato (tempos no tempo editado, como os eventos):
+
+```json
+"layout": {
+  "padrao": "metade-inferior",
+  "trechos": [
+    { "inicio": 0, "fim": 3.2, "layout": "tela-cheia" },
+    { "inicio": 21.4, "fim": 23.0, "layout": "grade", "copias": 2,
+      "looks": ["pb", "nenhum"], "rotulos": ["ANTES", "DEPOIS"] },
+    { "inicio": 40.1, "fim": 46.0, "layout": "pip" },
+    { "inicio": 52.0, "fim": 58.0, "layout": "tela-cheia", "transicao": "seca" }
+  ]
+}
+```
+
+- `padrao` (opcional) vale no vídeo todo fora dos trechos, **mesmo sem bloco** (a área livre fica vazia onde não houver bloco). Só ponha se o usuário pediu um layout no vídeo todo; sem ele, vale a regra do estilo acima.
+- Trechos sem sobreposição e com pelo menos 1 s (abaixo disso o `compor` avisa `layout-curto`).
+- `copias` (2 a 4, padrão 4), `looks` (`nenhum`, `pb`, `quente`, `frio`, `contraste`, na ordem cima-esquerda primeiro) e `rotulos` (até 16 caracteres) só existem na `grade`.
+- `transicao`: `animada` (padrão; o vídeo desliza do layout anterior em cerca de meio segundo) ou `seca` (troca no corte). Use `seca` quando a troca cai num corte da edição ou quando dois trechos estão a menos de 0,5 s um do outro.
+- O rosto nunca é cortado: o `compor` enquadra a cabeça inteira dentro da área do layout. Se não couber (rosto muito perto da câmera), ele avisa `layout-rosto-cortado`; volte o trecho para `tela-cheia`.
+
+Blocos e legenda com layout:
+
+- Use a zona `area-livre` nos blocos: é a área do quadro sem a pessoa (a metade de cima na `metade-inferior`, o fundo acima da janela). As zonas `terco-superior`, `centro` e `terco-inferior` que caem em cima da pessoa são trocadas por `area-livre` (aviso `zona-trocada-pelo-layout`). Na `grade` e no `pip` não há área livre: use poucos blocos nesses trechos.
+- Não ponha um bloco atravessando uma troca de layout (aviso `bloco-cruza-layout`): faça o bloco começar e acabar dentro do trecho.
+- Punch-in só em `tela-cheia`: fora dela o `compor` tira o punch-in (aviso `camera-fora-da-tela-cheia`).
+- A legenda acompanha o layout sozinha (na linha da divisão nas metades e na grade; fora da pessoa nos outros) e quebra a frase na troca de layout. Não precisa de `linha_base_pct`.

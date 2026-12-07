@@ -220,6 +220,7 @@ Todo o resto você decide sozinho, pelas references.
 | `bloco-sem-rastreamento`, `fallback-rastreamento` | O rosto não foi bem seguido naquele trecho e o bloco usou a versão segura. Aceite ou troque por um bloco que não segue o rosto. |
 | `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro`, `fundo-confunde-mascara` | Conselho para a próxima gravação: repasse em uma frase (passo 6) e ajuste o plano pela `dica` (`references/gravacao.md`, seção 10). |
 | `conferencia-gravacao-falhou` | A conferência da gravação não rodou; o rastreamento está bom. Siga e tente `conferir-gravacao` depois. |
+| `camera-fora-da-tela-cheia`, `zona-trocada-pelo-layout`, `bloco-cruza-layout`, `layout-rosto-cortado`, `layout-curto` | Ajustes do layout do vídeo: o `compor` já corrigiu o que dava. Confira na folha e, se quiser, ajuste `layout.trechos` ou os eventos (`references/direcao-editorial.md`, seção 9). |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |
 | `trilha-curta`, `trilha-sem-alinhamento` | Normal com música curta ou sem batida marcada; nada a fazer. |

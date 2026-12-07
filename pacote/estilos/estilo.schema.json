@@ -293,7 +293,7 @@
         },
         "respeitar_safe_area": { "type": "boolean" },
         "evitar_rosto": { "type": "boolean" },
-        "layout_padrao": { "enum": ["tela-cheia", "dividida-grafico-em-cima", "janela-fundo-claro"], "description": "Opcional (V03; `janela-fundo-claro` no V15). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1), `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o fundo claro do estilo, Pop/Cor); quem monta os dois últimos é o V05. Lido do JSON pelo agente e pelo compor do V05. Padrão: tela-cheia." }
+        "layout_padrao": { "enum": ["tela-cheia", "dividida-grafico-em-cima", "janela-fundo-claro"], "description": "Opcional (V03; `janela-fundo-claro` no V15). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1), `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o fundo claro do estilo, Pop/Cor); o compor (V05) os monta como os layouts `metade-inferior` e `janela` só onde um bloco ocupa a área livre (no resto, tela cheia), salvo se o `layout` do plano disser outro. Padrão: tela-cheia." }
       }
     },
 

@@ -72,6 +72,25 @@ import { pastaSeuEditor } from './pastas.ts';
 import { cinzaDeHex, corHex, LIMIARES_QA, luminanciaComVeu, luminanciaHex, percentilCinza, razaoContraste } from './qa.ts';
 import { amostrarCinza, fotografarComposicao, quadrosCinza } from './qa-medicao.ts';
 import { caminhoNormalizado, lerProjeto, type Clipe, type Projeto } from './projeto.ts';
+import {
+  areaLivreEm,
+  cinzaComLayout,
+  easingLayout,
+  htmlLayout,
+  LAYOUT_DO_ESTILO,
+  MIN_ENQUADRAMENTO,
+  quadroLayout,
+  quadrosDeLayout,
+  quadrosTransicao,
+  resolverLayouts,
+  rostoNaTela,
+  segmentoEm,
+  segmentosDoPlano,
+  trechosDoEstilo,
+  type HtmlLayout,
+  type NomeLayout,
+  type PlanoLayout,
+} from './layout.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
 
@@ -317,7 +336,14 @@ export type RostoEdicao = ArquivoRosto & { origem: { clipe: string; inicio_s: nu
  * do seguinte), para a interpolação nunca atravessar um corte. Nos extras em
  * tela cheia a pessoa não aparece: `detectado: false` e `pessoa: null`.
  */
-export function montarRostoEdicao(tl: Timeline, rostos: Record<string, ArquivoRosto>, extrasTelaCheia: readonly [number, number][], comMascara: boolean): RostoEdicao | null {
+export function montarRostoEdicao(
+  tl: Timeline,
+  rostos: Record<string, ArquivoRosto>,
+  extrasTelaCheia: readonly [number, number][],
+  comMascara: boolean,
+  /** Quadros a mais (V05: as pontas e as transições dos layouts), para a interpolação seguir a geometria. */
+  extraQuadros: readonly number[] = [],
+): RostoEdicao | null {
   const algum = Object.values(rostos)[0];
   if (!algum) return null;
   const quadros = Math.round(tl.duracaoS * FPS);
@@ -334,6 +360,7 @@ export function montarRostoEdicao(tl: Timeline, rostos: Record<string, ArquivoRo
     if (b < quadros) tempos.add(b);
     tempos.add(b - 1);
   }
+  for (const q of extraQuadros) tempos.add(q);
   tempos.add(quadros - 1);
   const amostras: AmostraRosto[] = [...tempos]
     .filter((q) => q >= 0 && q < quadros)
@@ -539,7 +566,7 @@ async function fundoDaLegenda(
   total: number,
   manifesto: Manifesto,
   arqManifesto: string,
-): Promise<FundoLegenda> {
+): Promise<FundoComBase> {
   const { largura, altura } = DIMS_FUNDO_LEGENDA;
   const tam = largura * altura;
   const chaveBase = base.chave;
@@ -580,6 +607,7 @@ async function fundoDaLegenda(
   return {
     largura,
     altura,
+    base: (q: number) => (q % PASSO_FUNDO_LEGENDA === 0 && q / PASSO_FUNDO_LEGENDA < quadros.length ? imagem(q / PASSO_FUNDO_LEGENDA) : null),
     amostras(q0, q1) {
       const out: Uint8Array[] = [];
       const primeiro = Math.ceil(q0 / PASSO_FUNDO_LEGENDA);
@@ -598,6 +626,59 @@ async function fundoDaLegenda(
       return out;
     },
   };
+}
+
+/** Fundo da legenda com acesso ao quadro do vídeo base (sem o B-roll), para compor o layout. */
+type FundoComBase = FundoLegenda & { base: (q: number) => Uint8Array | null };
+
+/**
+ * Fundo da legenda com o layout do vídeo (V05): nos quadros fora da tela cheia, a tela composta
+ * em cinza (o fundo do estilo e as cópias do vídeo base, `cinzaComLayout`). Nos trechos cobertos
+ * por um extra ou uma cena em tela cheia fica o que já havia (no PIP, com a janelinha por cima).
+ */
+export function fundoComLayout(f: FundoComBase, plano: PlanoLayout, ease: (x: number) => number, cinzaFundo: number, cobertos: readonly [number, number][]): FundoLegenda {
+  const P = PASSO_FUNDO_LEGENDA;
+  const dims = { largura: f.largura, altura: f.altura };
+  const em = (q: number): readonly Uint8Array[] => {
+    const orig = f.amostras(q, q + 1);
+    const g = quadroLayout(plano, q, ease);
+    const b = f.base(q);
+    if (!g || !b || !orig.length || (g.segmento.estado.layout === 'tela-cheia' && !g.emTransicao)) return orig;
+    if (cobertos.some(([a, z]) => q >= a && q < z)) return g.segmento.estado.layout === 'pip' ? [cinzaComLayout(b, dims, g, cinzaFundo, orig[0])] : orig;
+    return [cinzaComLayout(b, dims, g, cinzaFundo)];
+  };
+  return {
+    largura: f.largura,
+    altura: f.altura,
+    amostras(q0, q1) {
+      const out: Uint8Array[] = [];
+      for (let q = Math.ceil(q0 / P) * P; q < q1; q += P) out.push(...em(q));
+      if (!out.length) return em(Math.round((q0 + q1) / 2 / P) * P);
+      return out;
+    },
+  };
+}
+
+/** Partes de [a, b) fora dos intervalos dados. */
+/**
+ * O bloco ocupa a área livre de um layout (V05)? Sim para os blocos sobrepostos de zona fixa
+ * (cards, listas, gancho, ênfase, CTA...). Não para câmera, tela cheia, os que seguem o rosto
+ * (callout, `ancorado-rosto`), os que dependem da máscara da pessoa (texto atrás da pessoa) e a
+ * barra de progresso (um filete que atravessa o vídeo).
+ */
+export function ocupaAreaLivre(e: Pick<EventoResolvido, 'camadaFinal' | 'zonaFinal' | 'usaRastreamento' | 'bloco'>): boolean {
+  if (e.camadaFinal !== 'sobreposto') return false;
+  if (e.zonaFinal === 'ancorado-rosto' || e.zonaFinal === 'tela-cheia') return false;
+  if (e.usaRastreamento === 'mascara') return false;
+  return e.bloco !== 'barra-progresso';
+}
+
+export function subtrairIntervalos([a, b]: readonly [number, number], fora: readonly (readonly [number, number])[]): [number, number][] {
+  let partes: [number, number][] = [[a, b]];
+  for (const [x, y] of fora) {
+    partes = partes.flatMap(([p, q]): [number, number][] => (y <= p || x >= q ? [[p, q]] : [...(x > p ? [[p, x] as [number, number]] : []), ...(y < q ? [[y, q] as [number, number]] : [])]));
+  }
+  return partes.filter(([p, q]) => q > p);
 }
 
 /**
@@ -842,6 +923,8 @@ export type DadosCompor = {
   aprendizado: { id: string; valor: ValorAprendizado; anterior: unknown }[];
   /** Reforço de legibilidade decidido para os blocos de texto com `fundo: "auto"`. */
   reforcos?: { evento: string; bloco: string; contrasteEstimado: number | null; fundo: 'tarja' | 'nenhum' }[];
+  /** Layout do vídeo (V05), só quando algum trecho sai da tela cheia. */
+  layout?: { padrao: NomeLayout; segmentos: { inicio: number; fim: number; layout: NomeLayout; origem: 'plano' | 'padrao'; transicaoS: number; enquadramento: PlanoLayout['segmentos'][number]['enquadramento'] }[] };
   reaproveitados: { base: boolean; audio: boolean; pessoa: { arquivo: string; reaproveitado: boolean }[] };
   lint: { ok: boolean; erros: number; avisos: number; achados: { codigo: string; severidade: string; mensagem: string }[] } | null;
   tempos: { totalS: number; baseS: number; audioS: number; pessoaS: number; fundoCompostoS: number; lintS: number };
@@ -895,8 +978,95 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   }
   const trechos = trechosMidia(pasta, projeto, tl);
   const comMascara = trechos.every((x) => x.mascara);
-  const telaCheia = plano.extras.filter((x) => x.modo === 'tela_cheia').map((x) => x.quadros);
-  const rosto = montarRostoEdicao(tl, rostos, telaCheia, comMascara);
+
+  // Layout do vídeo (V05): o do plano, senão o do estilo. Só tela cheia = a composição da v1.
+  // O `layout.padrao` do plano vale no vídeo todo (o agente pediu). O `layout_padrao` do estilo só
+  // vale onde um bloco ocupa a área livre (trechosDoEstilo); no resto, tela cheia.
+  const layoutDoEstilo: NomeLayout = LAYOUT_DO_ESTILO[estilo.estilo.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? 'tela-cheia';
+  const padraoLayout: NomeLayout = plano.layout?.padrao ?? 'tela-cheia';
+  const trechosPlano = plano.layout?.trechos ?? [];
+  const trechosEstilo = plano.layout?.padrao
+    ? []
+    : trechosDoEstilo(
+        [
+          ...plano.eventos.filter((e) => ocupaAreaLivre(e)).map((e) => e.quadros),
+          ...plano.extras.filter((x) => x.modo === 'sobreposto').map((x) => x.quadros),
+        ],
+        layoutDoEstilo,
+        trechosPlano,
+        quadros,
+        { transicaoQ: quadrosTransicao(tk, Infinity) },
+      );
+  const segsLayout = segmentosDoPlano([...trechosPlano, ...trechosEstilo], padraoLayout, quadros);
+  const algumLayout = segsLayout.some((x) => x.trecho.layout !== 'tela-cheia');
+  // No PIP a pessoa aparece por cima dos extras em tela cheia: o rosto continua lá.
+  const pips = segsLayout.filter((x) => x.trecho.layout === 'pip').map((x) => [x.q0, x.q1] as [number, number]);
+  const telaCheia = plano.extras.filter((x) => x.modo === 'tela_cheia').flatMap((x) => subtrairIntervalos(x.quadros, pips));
+  const rostoOriginal = montarRostoEdicao(tl, rostos, telaCheia, comMascara, algumLayout ? quadrosDeLayout(segsLayout, quadrosTransicao(tk, Infinity)) : []);
+  const planoLayout: PlanoLayout = resolverLayouts(segsLayout, padraoLayout, rostoOriginal, tk);
+  const easeLayout = easingLayout(tk);
+  // Rosto na tela (contrato 2.5): passa pela cópia 1 do layout. É o que os blocos, a legenda e o QA usam.
+  const rosto = rostoOriginal && planoLayout.ativo ? rostoNaTela(rostoOriginal, planoLayout, easeLayout) : rostoOriginal;
+  /** Zona em px no quadro `q` (a `area-livre` vem do layout). */
+  const caixaZona = (nome: string, q: number): Caixa | null => (nome === 'area-livre' ? areaLivreEm(planoLayout, q) ?? zonaPx('terco-superior', tk) : zonaPx(nome, tk));
+  const zonasExtras = new Map<string, string>();
+  if (planoLayout.ativo) {
+    // Fora da tela cheia: um segmento em layout, ou a transição que leva à tela cheia.
+    const foraDaTelaCheia = (q0: number, q1: number) =>
+      planoLayout.segmentos.some((x) => (x.estado.layout !== 'tela-cheia' ? x.q0 < q1 && q0 < x.q1 : x.q0 < q1 && q0 < x.q0 + x.transicaoQ));
+    // Punch-in só na tela cheia: num layout, o vídeo já está recortado e a câmera brigaria com ele.
+    const semCamera = plano.eventos.filter((e) => e.camadaFinal === 'camera' && foraDaTelaCheia(e.quadros[0], e.quadros[1]));
+    for (const e of semCamera) {
+      avisos.push({
+        codigo: 'camera-fora-da-tela-cheia',
+        mensagem: `${e.id} (${e.bloco}) cai num trecho com o vídeo em layout (${segmentoEm(planoLayout, e.quadros[0])?.estado.layout}): o punch-in só vale na tela cheia e ficou de fora.`,
+        dica: 'Mova o punch-in para um trecho em tela-cheia ou tire-o do plano.',
+        detalhes: { evento: e.id },
+      });
+    }
+    plano.eventos = plano.eventos.filter((e) => !semCamera.includes(e));
+    // Blocos de zona fixa: num layout, vão para a área livre (a não ser que a zona pedida não cubra o vídeo).
+    const zonaNoLayout = (id: string, zonaPedida: string | null, zonaFinal: string, q: number): string => {
+      const seg = segmentoEm(planoLayout, q);
+      if (!seg || seg.estado.layout === 'tela-cheia') return zonaFinal;
+      const c = zonaPx(zonaFinal, tk);
+      const cobre = !!c && seg.estado.copias.some((j) => c.x < j.tela.x + j.tela.w && j.tela.x < c.x + c.w && c.y < j.tela.y + j.tela.h && j.tela.y < c.y + c.h);
+      if (zonaPedida !== null && !cobre) return zonaFinal;
+      if (!seg.estado.areaLivre) return zonaFinal;
+      if (zonaPedida !== null) {
+        avisos.push({
+          codigo: 'zona-trocada-pelo-layout',
+          mensagem: `${id}: a zona "${zonaPedida}" cobre o vídeo no layout ${seg.estado.layout}; o bloco foi para a área livre.`,
+          dica: 'Use "zona": null (a área livre do layout) ou outra zona fora do vídeo.',
+          detalhes: { evento: id, layout: seg.estado.layout },
+        });
+      }
+      return 'area-livre';
+    };
+    for (const e of plano.eventos) {
+      if (e.camadaFinal !== 'sobreposto' || e.zonaFinal === 'ancorado-rosto' || e.zonaFinal === 'tela-cheia') continue;
+      e.zonaFinal = zonaNoLayout(e.id, e.zona, e.zonaFinal, e.quadros[0]) as typeof e.zonaFinal;
+      const a = segmentoEm(planoLayout, e.quadros[0])!;
+      const b = segmentoEm(planoLayout, e.quadros[1] - 1)!;
+      if (a !== b && a.estado.layout !== b.estado.layout) {
+        avisos.push({ codigo: 'bloco-cruza-layout', mensagem: `${e.id} começa em ${a.estado.layout} e termina em ${b.estado.layout}: a zona segue o layout do começo.`, dica: 'Alinhe o fim do bloco com a troca de layout.', detalhes: { evento: e.id } });
+      }
+    }
+    for (const x of plano.extras) {
+      if (x.modo === 'sobreposto') zonasExtras.set(x.id, zonaNoLayout(x.id, x.zona ?? null, x.zona ?? 'terco-superior', x.quadros[0]));
+    }
+    for (const sg of planoLayout.segmentos) {
+      if (sg.enquadramento && sg.enquadramento.amostras > 0 && sg.enquadramento.fracao < MIN_ENQUADRAMENTO) {
+        avisos.push({
+          codigo: 'layout-rosto-cortado',
+          mensagem: `No trecho ${(sg.q0 / FPS).toFixed(2)}–${(sg.q1 / FPS).toFixed(2)} s (${sg.estado.layout}) a cabeça fica inteira em só ${Math.round(sg.enquadramento.fracao * 100)}% dos quadros: a pessoa se mexe mais do que o recorte comporta.`,
+          dica: 'Use janela ou tela-cheia nesse trecho, ou encurte o trecho.',
+          detalhes: { inicio: sg.q0 / FPS, fim: sg.q1 / FPS, layout: sg.estado.layout, enquadramento: sg.enquadramento },
+        });
+      }
+    }
+  }
+  const layoutHtml: HtmlLayout | null = planoLayout.ativo ? htmlLayout(planoLayout, tk, { trilhaRotulos: 80, adiantoS: ADIANTO_S }) : null;
 
   // Blocos com rastreamento: a mesma decisão do bloco no render (CONTRATO 2.13).
   const avaliacoes = new Map<string, ReturnType<typeof avaliarTrecho>>();
@@ -935,7 +1105,14 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const obterFundo = () => {
     if (!fundoMedido) {
       progresso('Medindo o fundo do vídeo (legenda e blocos de texto)...');
-      fundoMedido = fundoDaLegenda(pasta, { arquivo: arqBase, chave: chaveBase }, plano, quadros, manifesto, arqManifesto);
+      fundoMedido = fundoDaLegenda(pasta, { arquivo: arqBase, chave: chaveBase }, plano, quadros, manifesto, arqManifesto).then((f) =>
+        planoLayout.ativo
+          ? fundoComLayout(f, planoLayout, easeLayout, cinzaDeHex(corHex(resolverToken(tk, '--cor-fundo')) ?? '#0A0A0F'), [
+              ...plano.extras.filter((x) => x.modo === 'tela_cheia').map((x) => x.quadros),
+              ...plano.eventos.filter((e) => e.camadaFinal === 'tela_cheia' && e.def?.funcao !== 'transicao').map((e) => e.quadros),
+            ])
+          : f,
+      );
     }
     return fundoMedido;
   };
@@ -947,7 +1124,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     const pedido = typeof e.parametros.fundo === 'string' ? e.parametros.fundo : 'auto';
     if (pedido !== 'auto') continue;
     const ok = avaliacoes.get(e.id)?.ok ?? true;
-    const caixa = e.bloco === 'texto-atras-pessoa' ? caixaDoBloco(e, tk, rosto, ok) : zonaPx(e.zonaFinal, tk);
+    const caixa = e.bloco === 'texto-atras-pessoa' ? caixaDoBloco(e, tk, rosto, ok, caixaZona) : caixaZona(e.zonaFinal, e.quadros[0]);
     let decisao: DecisaoReforco = { contraste: null, fundo: 'nenhum' };
     if (caixa && caixa.w > 0 && caixa.h > 0) {
       const fundo = await obterFundo();
@@ -1064,10 +1241,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     const rel = pessoa.get(e.id);
     if (rel) {
       // Recorte da pessoa logo acima do bloco, no mesmo intervalo (contrato 2.6 e 2.13).
-      hosts.push(
+      const video =
         `      <video id="${e.id}-pessoa" class="clip pessoa" data-seueditor-pessoa="${e.id}" data-seueditor-camera src="${rel}" muted playsinline style="z-index: ${z + 1}"` +
-          ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-media-start="0" data-track-index="${trilha++}"></video>`,
-      );
+        ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-media-start="0" data-track-index="${trilha++}"></video>`;
+      // Com layout, o recorte vai no mesmo embrulho da cópia 1 (mesma geometria do vídeo base).
+      hosts.push(layoutHtml ? layoutHtml.embrulhar(video, `${e.id}-pessoa-layout`, z + 1) : video);
     }
     const av = avaliacoes.get(e.id);
     instancias.push({
@@ -1131,7 +1309,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       manifesto.dimensoes ??= {};
       dims = manifesto.dimensoes[id] ?? (manifesto.dimensoes[id] = await dimensoesImagem(x.caminho));
     }
-    const r = montarExtra(x, `assets/extras/${nome}`, tk, trilha, dims);
+    const r = montarExtra(x, `assets/extras/${nome}`, tk, trilha, dims, caixaZona(zonasExtras.get(x.id) ?? x.zona ?? 'terco-superior', x.quadros[0]));
     trilha += 2;
     if (x.tipo === 'broll') {
       const id = JSON.stringify(idArquivo(x.caminho));
@@ -1147,14 +1325,14 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     }
     extras.push(r.html);
     animExtras.push(...r.anim);
-    instancias.push({ id: x.id, tipo: 'extra', bloco: null, nivel: null, inicio: q2s(x.quadros[0]), fim: q2s(x.quadros[1]), zona: x.modo === 'tela_cheia' ? 'tela-cheia' : x.zona ?? 'terco-superior', z: r.z, arquivo: `assets/extras/${nome}` });
+    instancias.push({ id: x.id, tipo: 'extra', bloco: null, nivel: null, inicio: q2s(x.quadros[0]), fim: q2s(x.quadros[1]), zona: x.modo === 'tela_cheia' ? 'tela-cheia' : zonasExtras.get(x.id) ?? x.zona ?? 'terco-superior', z: r.z, arquivo: `assets/extras/${nome}` });
   }
   for (const f of readdirSync(pastaExtras)) if (!vivosExtras.has(f)) rmSync(join(pastaExtras, f), { force: true });
 
   // Legenda, desviando dos blocos e do rosto (com o zoom do punch-in).
   let planoLegenda: PlanoLegenda | null = null;
   if (plano.legenda) {
-    const cameras = plano.eventos.filter((e) => e.camadaFinal === 'camera').map((e) => transformacaoPunchIn(e, tk, rosto));
+    const cameras = plano.eventos.filter((e) => e.camadaFinal === 'camera').map((e) => transformacaoPunchIn(e, tk, rostoOriginal));
     const zonasEm = (t: number): Zonas | null => {
       const a = rosto ? rostoDaEdicaoEmArquivoZonas(rosto, t) : null;
       if (!a) return null;
@@ -1167,12 +1345,12 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     const blocos: BlocoAtivo[] = [];
     for (const e of plano.eventos) {
       if (e.camadaFinal !== 'sobreposto') continue;
-      const c = caixaDoBloco(e, tk, rosto, avaliacoes.get(e.id)?.ok ?? true);
+      const c = caixaDoBloco(e, tk, rosto, avaliacoes.get(e.id)?.ok ?? true, caixaZona);
       if (c) blocos.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, caixa: c });
     }
     for (const x of plano.extras) {
       if (x.modo !== 'sobreposto') continue;
-      const c = zonaPx(x.zona ?? 'terco-superior', tk);
+      const c = caixaZona(zonasExtras.get(x.id) ?? x.zona ?? 'terco-superior', x.quadros[0]);
       if (c) blocos.push({ id: x.id, inicio: x.quadros[0] / FPS, fim: x.quadros[1] / FPS, caixa: c });
     }
     // Posição: fixada no plano (só deste vídeo) ou escolhida também pelo contraste do fundo.
@@ -1189,7 +1367,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       // Print ou cena em tela cheia: o fundo é a imagem composta (fotografada sem a legenda).
       const compostos = trechosFundoComposto(plano);
       if (compostos.length) {
-        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome }), manifesto, arqManifesto, progresso);
+        const r = await fundoComposto(pasta, comp, compostos, montarIndex({ duracaoS, quadros, rosto, planoLegenda: null, audio: audio.arquivo, hosts, legendas: [], extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null }), manifesto, arqManifesto, progresso);
         fundo = comFundoComposto(fundo, compostos.map((x) => x.quadros), r.imagens);
         tempos.fundoCompostoS = r.tempoS;
       }
@@ -1216,15 +1394,19 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       config,
       zonasEm,
       blocos,
+      // Layout (V05): a troca de layout quebra a frase e a tira da tela (o rosto muda de lugar).
       quebras: quebrasDaTimeline(tl),
+      ...(planoLayout.ativo ? { cortes: planoLayout.segmentos.filter((x, i) => i > 0 && x.estado.layout !== planoLayout.segmentos[i - 1]!.estado.layout).map((x) => q2s(x.q0)) } : {}),
       contraste,
       blocosTexto: blocosTextoDoPlano(plano.eventos, plano.extras),
+      // Layout (V05): na tela dividida e na grade a legenda prefere a linha da divisão.
+      ...(planoLayout.ativo && plano.legendaLinhaBasePct === null ? { linhaBaseEm: (q0: number, q1: number) => segmentoEm(planoLayout, Math.floor((q0 + q1 - 1) / 2))?.estado.linhaBase ?? null } : {}),
     });
     for (const a of planoLegenda.avisos) avisos.push({ codigo: a.codigo, mensagem: a.mensagem, ...(a.frase ? { detalhes: { frase: a.frase } } : {}) });
   }
 
   // index.html.
-  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome });
+  const indice = montarIndex({ duracaoS, quadros, rosto, planoLegenda, audio: audio.arquivo, hosts, legendas, extras, animExtras, titulo: projeto.nome, layout: layoutHtml ? { html: layoutHtml, plano: planoLayout } : null });
   const arqIndex = join(comp, 'index.html');
   escreverSeMudou(arqIndex, indice);
   // A data do index marca a composição como em dia com o plano, a timeline e o
@@ -1270,6 +1452,14 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         : null,
       aprendizado: ajustesDoCompor(estilo),
       reforcos,
+      ...(planoLayout.ativo
+        ? {
+            layout: {
+              padrao: padraoLayout,
+              segmentos: planoLayout.segmentos.map((x) => ({ inicio: q2s(x.q0), fim: q2s(x.q1), layout: x.estado.layout, origem: x.origem, transicaoS: q2s(x.transicaoQ), enquadramento: x.enquadramento })),
+            },
+          }
+        : {}),
       reaproveitados: { base: reaproveitouBase, audio: reaproveitouAudio, pessoa: pessoaInfo },
       lint,
       tempos,
@@ -1325,7 +1515,7 @@ function rostoDaEdicaoEmArquivoZonas(rosto: Pick<ArquivoRosto, 'amostras'>, t: n
  * - callout: a faixa em volta do topo da cabeça (o rótulo fica acima ou ao lado dela).
  * O spotlight é só uma vinheta (sem caixa).
  */
-function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null, rastreamentoOk: boolean): Caixa | null {
+function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null, rastreamentoOk: boolean, caixaZona?: (nome: string, q: number) => Caixa | null): Caixa | null {
   if (e.bloco === 'spotlight-rosto') return null;
   const topoSafe = num(tk, '--safe-topo', 240);
   const esq = num(tk, '--safe-esquerda', 64);
@@ -1349,7 +1539,7 @@ function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null,
     return { x: esq, y, w, h: Math.max(0, meio - y) };
   }
   if (e.zonaFinal === 'tela-cheia') return null;
-  return zonaPx(e.zonaFinal, tk);
+  return caixaZona ? caixaZona(e.zonaFinal, e.quadros[0]) : zonaPx(e.zonaFinal, tk);
 }
 
 function zDoEvento(e: EventoResolvido): number {
@@ -1361,7 +1551,7 @@ function zDoEvento(e: EventoResolvido): number {
 }
 
 /** Marcação e animação de um extra (D16). Tempos absolutos na timeline da raiz. */
-function montarExtra(x: ExtraResolvido, src: string, tk: Tokens, trilha: number, dims: { w: number; h: number } | null): { html: string; anim: string[]; z: number } {
+function montarExtra(x: ExtraResolvido, src: string, tk: Tokens, trilha: number, dims: { w: number; h: number } | null, caixaZona?: Caixa | null): { html: string; anim: string[]; z: number } {
   const ini = x.quadros[0] / FPS;
   const dur = (x.quadros[1] - x.quadros[0]) / FPS;
   const tempo = (k: number) => `data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-track-index="${k}"`;
@@ -1388,7 +1578,7 @@ function montarExtra(x: ExtraResolvido, src: string, tk: Tokens, trilha: number,
   }
   // Card sobreposto: a imagem inteira, centrada na zona (padrão: terço superior), com moldura,
   // entrada e saída curtas. O tamanho sai das dimensões do arquivo, para a moldura abraçar a imagem.
-  const c = zonaPx(x.zona ?? 'terco-superior', tk)!;
+  const c = caixaZona ?? zonaPx(x.zona ?? 'terco-superior', tk)!;
   const d = dims ?? { w: c.w, h: c.h };
   const k = Math.min(c.w / d.w, c.h / d.h);
   const w = Math.round(d.w * k);
@@ -1419,8 +1609,16 @@ function montarIndex(p: {
   extras: string[];
   animExtras: string[];
   titulo: string;
+  /** Layout do vídeo (V05); null = a página da v1, sem mudar um byte. */
+  layout?: { html: HtmlLayout; plano: PlanoLayout } | null;
 }): string {
   const D = f4(p.duracaoS);
+  const lay = p.layout ?? null;
+  const videoBase = `      <video id="base" class="clip base" data-seueditor-camera src="assets/base.mp4" muted playsinline data-start="0" data-duration="${D}" data-media-start="0" data-track-index="0"></video>`;
+  // Cópias da grade: o mesmo arquivo, início e duração do vídeo base (o HyperFrames extrai os quadros uma vez só).
+  const copia = (i: number) => `      <video id="base-copia-${i}" class="clip base" src="assets/base.mp4" muted playsinline data-start="0" data-duration="${D}" data-media-start="0" data-track-index="${1 + i}"></video>`;
+  const videos = lay ? [...lay.html.antes, lay.html.embrulhar(videoBase, 'layout-v0', 1), ...lay.html.copias(copia)].join('\n') : videoBase;
+  const anim = lay ? [...p.animExtras, ...lay.html.anim] : p.animExtras;
   return `<!doctype html>
 <html lang="pt-BR">
   <head>
@@ -1432,7 +1630,7 @@ function montarIndex(p: {
     <script src="assets/gsap.min.js"></script>
     <script src="assets/seueditor-bloco.js"></script>
     <script type="application/json" id="seueditor-rosto">${p.rosto ? jsonScript(p.rosto) : ''}</script>
-${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}    <style>
+${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">${jsonScript(p.planoLegenda)}</script>\n` : ''}${lay ? `    <script type="application/json" id="seueditor-layout">${jsonScript(lay.plano)}</script>\n` : ''}    <style>
       html, body { margin: 0; background: #000; }
       #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
       .base, .pessoa, .extra-broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
@@ -1441,18 +1639,18 @@ ${p.planoLegenda ? `    <script type="application/json" id="seueditor-legenda">$
       .extra-print-frente { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: contain; }
       .extra-print-card { position: absolute; display: block; object-fit: contain; box-sizing: border-box; background: var(--cor-fundo, #0A0A0F);
         border-radius: var(--raio-grande, 40px); border: 6px solid var(--cor-texto, #FFFFFF); box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)); opacity: 0; }
-    </style>
+${lay ? lay.html.css + '\n' : ''}    </style>
   </head>
   <body>
     <div id="main" data-composition-id="main" data-start="0" data-duration="${D}" data-width="1080" data-height="1920" data-fps="30">
-      <video id="base" class="clip base" data-seueditor-camera src="assets/base.mp4" muted playsinline data-start="0" data-duration="${D}" data-media-start="0" data-track-index="0"></video>
+${videos}
       <audio id="audio" class="clip" src="${p.audio}" data-start="0" data-duration="${D}" data-track-index="1" data-volume="1"></audio>
-${[...p.extras, ...p.hosts, ...p.legendas].join('\n')}
+${[...p.extras, ...p.hosts, ...(lay ? lay.html.rotulos : []), ...p.legendas].join('\n')}
     </div>
     <script>
       (function () {
         var tl = gsap.timeline({ paused: true });
-        ${p.animExtras.join('\n        ')}
+        ${anim.join('\n        ')}
         window.__timelines = window.__timelines || {};
         window.__timelines['main'] = tl;
       })();

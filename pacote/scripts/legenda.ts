@@ -335,6 +335,17 @@ export type EntradaLegenda = {
    * legenda some (não mostra as frases desse trecho) e volta quando ele sai.
    */
   blocosTexto?: readonly BlocoTexto[];
+  /**
+   * Linha-base preferida de uma frase (quadros [q0, q1)), em fração da altura, ou null para a do
+   * estilo (V05: na tela dividida e na grade, a linha da divisão).
+   */
+  linhaBaseEm?: ((q0: number, q1: number) => number | null) | null;
+  /**
+   * Instantes (s) em que a frase sai da tela, mesmo segurando (V05: troca de layout, quando o
+   * rosto muda de lugar). Também quebram a frase. A frase não passa do próximo, salvo se a última
+   * palavra começa depois dele.
+   */
+  cortes?: readonly number[];
 };
 
 /**
@@ -780,7 +791,8 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   const quadros = Math.round(e.duracaoS * fps);
   const avisos: PlanoLegenda['avisos'] = [];
   const palavras = redistribuirTempos(e.palavras, cfg.minPalavraS);
-  const brutas = agruparFrases(palavras, cfg, e.quebras ?? []);
+  const cortesQ = (e.cortes ?? []).map((c) => Math.round(c * fps));
+  const brutas = agruparFrases(palavras, cfg, [...(e.quebras ?? []), ...(e.cortes ?? [])].sort((a, b) => a - b));
 
   // Quadro de cada palavra: estritamente crescente (cada palavra fica ativa pelo menos um quadro).
   const quadroPalavra: number[] = [];
@@ -891,7 +903,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     const qUltima = quadroPalavra[ultima]!;
     let q1 = Math.round((palavras[ultima]!.fim + cfg.segurarS) * fps);
     q1 = Math.max(q1, q0 + Math.round(cfg.permanenciaMinS * fps), qUltima + 1);
-    q1 = Math.min(q1, qProx, quadros, limiteJanela(q0));
+    q1 = Math.min(q1, qProx, quadros, limiteJanela(q0), ...cortesQ.filter((c) => c > q0));
     if (q1 <= qUltima) q1 = Math.min(quadros, qUltima + 1);
     const linhas =
       b.indices.length === 1
@@ -899,7 +911,8 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
         : b.linhas.map((l) => l.map((k) => textoExibido(palavras[k]!.texto)).join(' '));
     const h = alturaFrase(linhas.length, cfg);
     const est = e.contraste ? estimadorContraste(e.contraste, q0, q1, caixaTexto(linhas, cfg), cfg) : null;
-    preps.push({ b, q0, q1, h, linhas, cands: candidatos(h, obstaculos(q0, q1, e), cfg, est, e.contraste?.minimo ?? 0) });
+    const lb = e.linhaBaseEm?.(q0, q1) ?? null;
+    preps.push({ b, q0, q1, h, linhas, cands: candidatos(h, obstaculos(q0, q1, e), lb === null ? cfg : { ...cfg, linhaBase: lb }, est, e.contraste?.minimo ?? 0) });
   });
 
   // 2ª passada: posições escolhidas juntas.

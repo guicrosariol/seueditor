@@ -13,6 +13,8 @@
  *   rostoEm(t)                       rosto no instante t (segundos da composição), interpolado, ou null
  *   legenda()                        plano da legenda palavra-ativa (#seueditor-legenda, T13), ou null
  *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
+ *                                    ("area-livre": a área livre do layout do vídeo no instante t, V05)
+ *   layout()                         plano do layout do vídeo (#seueditor-layout, V05), ou null na tela cheia
  *   caber(el, largura, altura, min, aoAjustar)
  *                                    reduz a fonte de el até o texto caber na caixa (refaz quando a fonte carrega)
  *   desfoque()                       desfoque das entradas em px (--desfoque-entrada; 0 = sem desfoque, V02)
@@ -193,6 +195,36 @@
 
   // ------------------------------------------------------------ zonas
 
+  // Plano do layout do vídeo (V05, scripts/layout.ts), injetado pelo compositor em
+  // <script type="application/json" id="seueditor-layout"> quando algum trecho sai da tela cheia.
+  var layoutCache;
+  function layout() {
+    if (window.__seueditorLayout !== undefined) return window.__seueditorLayout;
+    if (layoutCache !== undefined) return layoutCache;
+    layoutCache = null;
+    var el = document.getElementById('seueditor-layout');
+    if (el) {
+      try {
+        layoutCache = JSON.parse(el.textContent || 'null');
+      } catch (e) {
+        layoutCache = null;
+      }
+    }
+    return layoutCache;
+  }
+
+  // Área livre do layout no instante t (zona "area-livre"); sem layout, null.
+  function areaLivre(t) {
+    var p = layout();
+    if (!p || !p.segmentos || !p.segmentos.length) return null;
+    var q = Math.round((t || 0) * 30);
+    var s = p.segmentos;
+    var seg = q < s[0].q0 ? s[0] : s[s.length - 1];
+    for (var i = 0; i < s.length; i++) if (q >= s[i].q0 && q < s[i].q1) { seg = s[i]; break; }
+    var a = seg.estado && seg.estado.areaLivre;
+    return a ? { x: a.x, y: a.y, w: a.w, h: a.h } : null;
+  }
+
   function zona(nome, t) {
     var topo = numero('--safe-topo', 240);
     var base = ALTURA - numero('--safe-base', 440);
@@ -216,6 +248,8 @@
         var alt = (base - topo) / 4;
         return { x: esq, y: Math.max(topo, fim - alt), w: largura, h: Math.min(alt, fim - topo) };
       }
+      case 'area-livre':
+        return areaLivre(t) || { x: esq, y: topo, w: largura, h: terco };
       case 'ancorado-rosto': {
         var r = rostoEm(t || 0);
         if (!r || !r.caixa) return null;
@@ -590,6 +624,7 @@
     rostoEm: rostoEm,
     legenda: legenda,
     zona: zona,
+    layout: layout,
     caber: caber,
     desfoque: desfoque,
     entrarDesfocado: entrarDesfocado,

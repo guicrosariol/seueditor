@@ -310,6 +310,7 @@ Calculadas a partir dos tokens do estilo por `SeuEditor.zona(nome, t)`. Área ú
 | `terco-inferior` | 3º terço. Disputa espaço com a legenda: só com a legenda em outra posição. | 64, 1067, 866, 413 |
 | `acima-da-legenda` | Faixa de ¼ da altura útil que termina `--espaco-md` acima da legenda (`--legenda-linha-base`, `--legenda-max-linhas` × `--legenda-tamanho` × 1,1). | 64, 871, 866, 310 |
 | `ancorado-rosto` | Caixa do rosto no instante `t` (o bloco se posiciona em relação a ela, sem cobri-la). | varia; `null` sem rosto |
+| `area-livre` | Área livre do layout do vídeo no instante `t` (2.14). Posta pelo compositor; sem layout, vale o `terco-superior`. | varia |
 
 ### 2.9 Camada `camera` (punch-in, zoom)
 
@@ -320,6 +321,8 @@ Um bloco de camada `camera` não desenha nada: transforma os vídeos da pessoa.
 - A imagem ampliada cobre sempre o quadro (`x` em `[1080(1−s), 0]`, `y` em `[1920(1−s), 0]`).
 - O host de um bloco `camera` não precisa de `z-index` alto (não há nada para pintar).
 - O rosto da edição (2.5) já deve vir com as coordenadas **na tela** depois do punch-in: é o compositor quem refaz as zonas com a transformação, não o bloco.
+
+- **Layout do vídeo (V05, 2.14):** com o vídeo fora da tela cheia, o compositor não monta o punch-in (aviso `camera-fora-da-tela-cheia`): a câmera transforma o `<video>`, e o layout, o embrulho dele.
 
 ### 2.10 Ajudantes de layout
 
@@ -400,6 +403,29 @@ O montador (T16) **não precisa renderizar para saber**. Ele chama `avaliarTrech
 - O bloco desenha o escurecimento da parede e o título. Nada que precise ficar na frente da pessoa pode estar num bloco de máscara. A legenda e o callout ficam acima do recorte (`z-index` maior).
 - O rosto da edição tem `mascara` não nulo quando há recorte e `pessoa` em cada amostra.
 - O `z-index` usado nos renders do T15 vai do fundo para a frente: vídeo base 1, spotlight 20, texto atrás da pessoa 30, recorte 31, callout 35 e legenda 40.
+
+### 2.14 Layout do vídeo (V05)
+
+O vídeo da pessoa vira um elemento do quadro. O plano escolhe o layout por trecho (`decupagem.json` → `layout`: `padrao` e `trechos[]`); fora dos trechos, vale o `layout.padrao` do plano no vídeo todo, se o agente o pôs. Sem `layout.padrao`, o `camera_e_legenda.layout_padrao` do estilo (`dividida-grafico-em-cima` → `metade-inferior`; `janela-fundo-claro` → `janela`) só vale **onde um bloco ocupa a área livre** (`trechosDoEstilo`): do início do bloco, menos a transição, até o fim dele; blocos com buraco menor que 1,5 s viram um trecho só, uma sobra de tela cheia menor que 1,5 s até o começo, o fim ou um trecho do plano é engolida, e um pedaço menor que 1 s é estendido ou fica em tela cheia. No resto, tela cheia, para nunca sobrar metade ou fundo vazio. Ocupam a área livre os blocos sobrepostos de zona fixa e os extras `sobreposto`; não ocupam: câmera, tela cheia, `ancorado-rosto` (callout), os de máscara (`texto-atras-pessoa`) e a `barra-progresso` (`ocupaAreaLivre`, em `scripts/composicao.ts`). Os trechos do plano vencem. Geometria e regras em `scripts/layout.ts` (puro).
+
+| Layout | Vídeo (px, 1080×1920) | Área livre (`area-livre`) | Legenda prefere |
+| --- | --- | --- | --- |
+| `tela-cheia` | o quadro todo (v1) | — | a linha do estilo |
+| `metade-inferior` | 0, 960, 1080, 960 | da safe de cima até a divisão menos meia legenda e `--espaco-md` | a divisão (50%) |
+| `metade-superior` | 0, 0, 1080, 960 | da divisão mais meia legenda e `--espaco-md` até a safe de baixo | a divisão (50%) |
+| `janela` | cartão 3:4 centrado, topo abaixo do terço superior útil, `--raio-grande` e `--sombra-card` | da safe de cima até o topo da janela | a linha do estilo |
+| `grade` | 2 (empilhadas), 3 (uma em cima, duas embaixo) ou 4 (2×2) células com vão de 12 px e `--raio-pequeno`; `looks` e `rotulos` por cópia | — (os blocos ficam por cima) | a divisão (50%) |
+| `pip` | 360×480 no canto de baixo à esquerda, zoom até 1,5 no rosto, z-index 34 (acima de prints, B-rolls, cenas e cards) | da safe de cima até o topo do PIP | a linha do estilo |
+
+- **Recorte (enquadramento):** cada cópia mostra um recorte do quadro original com a proporção da sua caixa, posto para conter a cabeça (zona `rosto`, com o cabelo) de **todas** as amostras do trecho, com 6% de folga em cima. A fração de amostras com a cabeça inteira vai para o plano (`enquadramento`); abaixo de 95% o compor avisa (`layout-rosto-cortado`) e o QA reprova (`layout-enquadramento`).
+- **Transição:** `animada` (padrão) desliza caixa e recorte do estado anterior para o novo em ~1,5 × `--duracao-entrada` (0,3 a 0,6 s, até 40% do trecho), com `--easing-padrao`; o 1º quadro do trecho já se move. Cópias que nascem saem da cópia 1 anterior; as que somem voltam para a cópia 1 nova. `seca` troca no corte.
+- **Marcação:** cada cópia é um `<div class="layout-v">` (a cópia 1 também leva `layout-v-0`, junto com os recortes da pessoa) com `clip-path: inset(... round r)` e, pelo GSAP da raiz, `x`, `y`, `scale` (origem 0 0), `display`, `filter` (look) e `z-index`, em `tl.set` no quadro 0 (`immediateRender`) e em cada quadro de troca e transição (meio milissegundo antes, como a legenda). Nada de `transform` no CSS (o lint do HyperFrames recusa). O `<video>` fica dentro do embrulho: o punch-in continua transformando o vídeo. Atrás: `#layout-fundo` (`--cor-fundo`, com a grade da `--textura: grade-sutil`) e um `#layout-cartaoN` com a sombra de cada cópia. Rótulos da grade: `.clip.layout-rotulo` com `data-qa-caixa="rotulo-layout"` e `data-qa-card`.
+- **Decodificação única:** as cópias da grade são `<video>` com o mesmo `src`, `data-start`, `data-duration` e `data-media-start` do vídeo base; o HyperFrames extrai os quadros uma vez só (o lint avisa `duplicate_media_discovery_risk`, esperado).
+- **Plano injetado:** `<script type="application/json" id="seueditor-layout">` com o plano (`PlanoLayout`: segmentos, estados, transições, enquadramento), lido por `SeuEditor.layout()`/`zona('area-livre', t)` e pelo QA (fundo composto da legenda e dos blocos, `layout-enquadramento`).
+- **Rosto da edição (2.5):** as amostras saem **na tela**, levadas pela cópia 1 (caixas cortadas na parte visível). Na grade, só a cópia 1 conta para a legenda e para o QA de rosto.
+- **Zonas dos blocos:** num trecho fora da tela cheia, um bloco sobreposto de zona fixa vai para a `area-livre` (se a zona pedida cobre o vídeo, com aviso `zona-trocada-pelo-layout`); a zona é a do layout no início do bloco (`bloco-cruza-layout` avisa quando ele atravessa uma troca). Prints em card seguem a mesma regra.
+- **Legenda:** a troca de layout quebra a frase; a linha-base preferida vem do layout (a divisão na tela dividida e na grade), salvo `legenda.linha_base_pct` no plano. O fundo medido sob ela (e sob os blocos de texto) é a tela composta em cinza (`cinzaComLayout`).
+- **Sem layout** (só tela cheia), o `index.html` sai byte a byte igual ao da v1.
 
 ### Pendências conhecidas
 

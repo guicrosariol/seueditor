@@ -35,6 +35,15 @@
       "x-formato": "o id de uma faixa do acervo (som/catalogo.json → faixas[].id)",
       "description": "Opcional: id da faixa do acervo que o `mixar` usa neste vídeo (escolhida pelo clima do vídeo). Sem ele, o `mixar` escolhe entre as faixas compatíveis com o estilo. A música do usuário (musica receber) sempre vence."
     },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcional (V05): layout do vídeo da pessoa. Sem ele, o layout_padrao do estilo (Tech/Mono: metade-inferior; Pop/Cor: janela) só vale onde um bloco ocupa a área livre; no resto, tela-cheia.",
+      "properties": {
+        "padrao": { "$ref": "#/$defs/nomeLayout", "description": "Layout do vídeo inteiro (fora dos trechos), só deste vídeo, mesmo onde não há bloco. Vence o do estilo." },
+        "trechos": { "type": "array", "items": { "$ref": "#/$defs/trechoLayout" }, "description": "Trechos com outro layout (sem sobreposição). Entre eles vale o padrão." }
+      }
+    },
     "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
   },
@@ -46,6 +55,24 @@
       "x-formato": "um identificador em minúsculas com hífens (ex.: \"e01-gancho\")"
     },
     "segundos": { "type": "number", "minimum": 0 },
+    "nomeLayout": {
+      "enum": ["tela-cheia", "janela", "metade-inferior", "metade-superior", "grade", "pip"],
+      "description": "tela-cheia: a pessoa ocupa o quadro (v1). janela: cartão com cantos e sombra sobre o fundo do estilo (blocos em cima dele). metade-inferior: tela dividida, pessoa embaixo e blocos na metade de cima, legenda na linha da divisão. metade-superior: o contrário. grade: 2 a 4 cópias do vídeo (com looks e rótulos; antes/depois empilhado = 2 cópias). pip: janelinha da pessoa no canto de baixo, por cima de prints e B-rolls em tela cheia."
+    },
+    "trechoLayout": {
+      "type": "object",
+      "required": ["inicio", "fim", "layout"],
+      "additionalProperties": false,
+      "properties": {
+        "inicio": { "$ref": "#/$defs/segundos" },
+        "fim": { "$ref": "#/$defs/segundos" },
+        "layout": { "$ref": "#/$defs/nomeLayout" },
+        "copias": { "type": "integer", "minimum": 2, "maximum": 4, "description": "Só na grade: quantas cópias (padrão 4)." },
+        "looks": { "type": "array", "maxItems": 4, "items": { "enum": ["nenhum", "pb", "quente", "frio", "contraste"] }, "description": "Só na grade: o look de cada cópia, na ordem (cima-esquerda primeiro)." },
+        "rotulos": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 16 }, "description": "Só na grade: rótulo curto de cada cópia (ex.: [\"EDITADO\", \"ORIGINAL\"]); vazio = sem rótulo." },
+        "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): o vídeo desliza do layout anterior para este; seca: troca no corte." }
+      }
+    },
 
     "evento": {
       "type": "object",
@@ -71,8 +98,8 @@
         "camada": { "enum": ["sobreposto", "tela_cheia"], "description": "Nível 3: camada da cena (padrão: sobreposto)." },
         "parametros": { "type": "object", "description": "Valores dos parâmetros do bloco (catálogo). Lista (string_list) como lista JSON." },
         "zona": {
-          "enum": ["terco-superior", "centro", "terco-inferior", "acima-da-legenda", "ancorado-rosto", "tela-cheia", null],
-          "description": "Zona do quadro; null = zona_padrao do bloco."
+          "enum": ["terco-superior", "centro", "terco-inferior", "acima-da-legenda", "ancorado-rosto", "tela-cheia", "area-livre", null],
+          "description": "Zona do quadro; null = zona_padrao do bloco. area-livre (V05): a área sem a pessoa no layout ativo (em tela-cheia, igual a terco-superior)."
         },
         "nota": { "type": "string", "description": "Por que este bloco aqui (vai para o plano.md)." },
         "legenda": {
