@@ -18,6 +18,8 @@ import { caminhoNormalizado, exigirProjeto, lerProjeto, salvarProjeto, type Clip
 import { rastrearVideo, renderDebug, type Delegate, type ResultadoDebug } from '../rastreador.ts';
 import { PASTA_RASTREAMENTO, lerRosto, type ArquivoRosto } from '../rastreamento.ts';
 import { gravarJson } from '../transcricao.ts';
+import { conferirSemFalhar } from './conferir-gravacao.ts';
+import type { ResultadoGravacao } from '../conferencia-gravacao.ts';
 
 export const PASTA_TRABALHO_RASTREAMENTO = 'trabalho/rastreamento';
 /** Abaixo desta fração de amostras com rosto, o clipe ganha o aviso `pouco-rosto`. */
@@ -37,7 +39,13 @@ export type ClipeRastreado = {
   erro?: Mensagem;
 };
 
-export type DadosRastrear = { projeto: string; pasta: string; clipes: ClipeRastreado[] };
+export type DadosRastrear = {
+  projeto: string;
+  pasta: string;
+  clipes: ClipeRastreado[];
+  /** Conferência da gravação (V14): medidas e problemas de cada clipe (`trabalho/gravacao.json`). */
+  gravacao: ResultadoGravacao[];
+};
 
 function arquivos(pasta: string, clipe: Clipe) {
   return {
@@ -211,16 +219,19 @@ export const rastrear: Comando = {
       }
     }
 
-    const dados: DadosRastrear = { projeto: projeto.pasta, pasta, clipes: resultado };
     const falhas = resultado.filter((c) => c.estado === 'falhou');
     if (falhas.length) {
       const primeira = falhas[0]!.erro!;
       throw new ErroSeuEditor(
         primeira.codigo,
         `Não consegui rastrear ${falhas.map((f) => f.id).join(', ')}: ${primeira.mensagem}`,
-        { dica: primeira.dica, detalhes: { falhas: falhas.map((f) => ({ id: f.id, erro: f.erro })) }, dados },
+        { dica: primeira.dica, detalhes: { falhas: falhas.map((f) => ({ id: f.id, erro: f.erro })) }, dados: { projeto: projeto.pasta, pasta, clipes: resultado, gravacao: [] } },
       );
     }
+    // V14: o que na gravação limita a edição (fundo, rosto cortado, luz).
+    process.stderr.write('Conferindo a gravação (fundo, enquadramento, luz)...\n');
+    const gravacao = await conferirSemFalhar(pasta, ordenados);
+    const dados: DadosRastrear = { projeto: projeto.pasta, pasta, clipes: resultado, gravacao: gravacao.clipes };
     const avisos: Mensagem[] = [];
     const poucos = resultado.filter((c) => (c.fracaoComRosto ?? 1) < FRACAO_MINIMA_ROSTO);
     if (poucos.length) {
@@ -231,6 +242,7 @@ export const rastrear: Comando = {
         detalhes: { porClipe: Object.fromEntries(poucos.map((c) => [c.id, c.fracaoComRosto])) },
       });
     }
+    avisos.push(...gravacao.avisos);
     const linhas = [
       `Projeto: ${projeto.pasta}`,
       ...resultado.map((c) => {
@@ -241,6 +253,7 @@ export const rastrear: Comando = {
             : `  ${c.id}  ${c.duracaoS} s rastreados em ${c.tempoS} s (${pct})`;
         return c.debug ? `${base}\n      debug: ${[c.debug.rosto, c.debug.mascara, ...c.debug.folhas].filter(Boolean).join(', ')}` : base;
       }),
+      ...gravacao.clipes.map((g) => `  ${g.clipe}  gravação: ${g.problemas.length ? g.problemas.join(', ') : 'sem problemas'}`),
       `Arquivos: ${join(pasta, PASTA_RASTREAMENTO)}`,
     ];
     return { dados, avisos, texto: linhas.join('\n') };

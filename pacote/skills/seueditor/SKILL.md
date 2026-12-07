@@ -1,6 +1,6 @@
 ---
 name: seueditor
-description: Use quando o usuário mandar um vídeo vertical para editar ("edita esse vídeo", "corta as pausas", "põe legenda e música"), pedir um ajuste numa edição ("a música tá alta", "tira esse texto"), uma nova versão, ou pedir para lembrar ou esquecer uma preferência de edição. Conduz o Seu Editor do vídeo bruto ao MP4 pronto (cortes, legenda, motion, trilha e QA) em português simples.
+description: Use quando o usuário mandar um vídeo vertical para editar ("edita esse vídeo", "corta as pausas", "põe legenda e música"), pedir um ajuste numa edição ("a música tá alta", "tira esse texto"), uma nova versão, ou pedir para lembrar ou esquecer uma preferência de edição. Também orienta a gravação (roteiro, lista de tomadas, luz, fundo, enquadramento) antes de o criador gravar. Conduz o Seu Editor do vídeo bruto ao MP4 pronto (cortes, legenda, motion, trilha e QA) em português simples.
 ---
 
 # Seu Editor: do vídeo bruto ao MP4 pronto
@@ -25,6 +25,7 @@ CLI="$MOTOR/bin/seueditor"          # use sempre: "$CLI" <comando> --json
 
 | Pedido | O que fazer |
 | --- | --- |
+| Vai gravar: mandou um roteiro ou uma ideia, ou pergunta como gravar ("como eu gravo para ficar assim?") | `references/gravacao.md`: a lista de tomadas (seção 9) e os cuidados de gravação. |
 | Mandou vídeo(s) para editar | O fluxo abaixo, do passo 1. |
 | Pediu um ajuste numa edição já feita ("a música tá alta", "corta esse pedaço", "tira o texto do começo") | `references/ajustes-e-memoria.md`. |
 | Pediu para esquecer ou ver as preferências ("esquece que eu gosto da música baixa") | `references/ajustes-e-memoria.md`, seção "Memória". |
@@ -121,6 +122,8 @@ As palavras **trocadas** são uma segunda opinião sobre o texto: "Repare"/"Repa
 
 Cerca de 0,5× a duração; pode rodar em segundo plano enquanto você planeja. Aviso `pouco-rosto`: evite os blocos que seguem o rosto (`callout-rosto`, `spotlight-rosto`, `texto-atras-pessoa`) e o punch-in nesse vídeo.
 
+No fim, o `rastrear` confere a gravação e pode avisar `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro` ou `fundo-confunde-mascara` (`references/gravacao.md`, seção 10). Não pare a edição: conte ao criador em uma frase, com a `dica` do aviso ("O vídeo ficou um pouco escuro. Na próxima, grave de frente para a janela."), e siga o que a dica diz para o plano. Para conferir de novo sem rastrear: `"$CLI" conferir-gravacao --projeto <p> --json`.
+
 ### 7. Extras e música
 
 - Extras (prints, fotos, B-roll): `references/extras.md`. Na dúvida sobre onde um extra entra, pergunte (D16); o pedido do usuário sempre vence.
@@ -215,6 +218,8 @@ Todo o resto você decide sozinho, pelas references.
 | `trilha-inexistente` | O `trilha` do plano não é um id do acervo: use um id da `dica` (ou tire o campo). |
 | `trilha-do-plano-ignorada` | O projeto tem música do usuário, que vence: tire o `trilha` do plano. |
 | `bloco-sem-rastreamento`, `fallback-rastreamento` | O rosto não foi bem seguido naquele trecho e o bloco usou a versão segura. Aceite ou troque por um bloco que não segue o rosto. |
+| `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro`, `fundo-confunde-mascara` | Conselho para a próxima gravação: repasse em uma frase (passo 6) e ajuste o plano pela `dica` (`references/gravacao.md`, seção 10). |
+| `conferencia-gravacao-falhou` | A conferência da gravação não rodou; o rastreamento está bom. Siga e tente `conferir-gravacao` depois. |
 | `rastreamento-sob-camera`, `rastreamento-sob-extra` | Bloco que segue o rosto sobre punch-in ou extra: separe no tempo. |
 | `sem-trilha`, `sem-sfx` | O acervo de som não está instalado (catálogo vazio) e não há música do usuário: o vídeo sai só com a voz. Diga isso na entrega, ofereça usar uma música dele e sugira refazer a instalação. |
 | `trilha-curta`, `trilha-sem-alinhamento` | Normal com música curta ou sem batida marcada; nada a fazer. |

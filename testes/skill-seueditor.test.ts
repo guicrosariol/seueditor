@@ -12,7 +12,7 @@ import { gerarAgente, HOSTS, lerAgentes } from '../pacote/instalador/agentes.ts'
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const SKILL = join(RAIZ, 'pacote', 'skills', 'seueditor');
-const REFERENCIAS = ['direcao-editorial.md', 'sistema-de-estilos.md', 'composicao-hibrida.md', 'checklist-qa.md', 'extras.md', 'ajustes-e-memoria.md'];
+const REFERENCIAS = ['direcao-editorial.md', 'sistema-de-estilos.md', 'composicao-hibrida.md', 'checklist-qa.md', 'extras.md', 'ajustes-e-memoria.md', 'gravacao.md'];
 const texto = readFileSync(join(SKILL, 'SKILL.md'), 'utf8');
 const arquivos = [join(SKILL, 'SKILL.md'), ...readdirSync(join(SKILL, 'references')).map((f) => join(SKILL, 'references', f))];
 
@@ -76,7 +76,7 @@ describe('skill seueditor', () => {
     assert.doesNotMatch(d, /^["'|>]/);
   });
 
-  it('as 6 referências existem e as citadas na SKILL.md também', () => {
+  it('as 7 referências existem e as citadas na SKILL.md também', () => {
     const existentes = readdirSync(join(SKILL, 'references'));
     for (const r of REFERENCIAS) assert.ok(existentes.includes(r), r);
     const citadas = new Set([...arquivos.flatMap((a) => [...readFileSync(a, 'utf8').matchAll(/references\/([a-z0-9-]+\.md)/g)].map((x) => x[1]!))]);
@@ -110,7 +110,7 @@ describe('skill seueditor', () => {
       }
     }
     assert.ok(vistos >= 40, `só ${vistos} comandos citados`);
-    for (const c of ['receber', 'normalizar', 'transcrever', 'transcricao corrigir', 'cortes sugerir', 'cortes decidir', 'cortes adicionar', 'cortes timeline', 'cortes conferir', 'rastrear', 'musica receber', 'extras receber', 'extras descrever', 'compor', 'mixar', 'qa', 'previa', 'renderizar', 'aprendizado gravar', 'aprendizado esquecer', 'aprendizado listar']) {
+    for (const c of ['receber', 'normalizar', 'transcrever', 'transcricao corrigir', 'cortes sugerir', 'cortes decidir', 'cortes adicionar', 'cortes timeline', 'cortes conferir', 'rastrear', 'musica receber', 'extras receber', 'extras descrever', 'compor', 'mixar', 'qa', 'previa', 'renderizar', 'aprendizado gravar', 'aprendizado esquecer', 'aprendizado listar', 'tomadas', 'conferir-gravacao']) {
       assert.ok(usados.has(c), `a skill não ensina "seueditor ${c}"`);
     }
   });
