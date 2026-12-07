@@ -952,11 +952,20 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     if (caixa && caixa.w > 0 && caixa.h > 0) {
       const fundo = await obterFundo();
       const corTexto = e.bloco === 'texto-atras-pessoa' && e.parametros.cor === 'acento' ? '--cor-acento' : '--cor-texto';
-      decisao = decidirReforco(fundo.amostras(e.quadros[0], e.quadros[1]), fundo, caixa, {
-        luminanciaTexto: luminanciaHex(resolverToken(tk, corTexto) ?? '#FFFFFF'),
-        veu: veuProprio(e.bloco, ok),
-        cinzaVeu: cinzaDeHex(corHex(resolverToken(tk, '--reforco-texto-cor')) ?? corHex(resolverToken(tk, '--cor-fundo')) ?? '#0A0A0F'),
-      });
+      // V02: com o destaque em itálico (Editorial), o apoio da ênfase e o destaque do gancho ficam na
+      // cor de acento: a tarja liga se qualquer uma das duas cores ficar sem contraste.
+      const cores = [corTexto];
+      if (resolverToken(tk, '--destaque-estilo') === 'italico' && (e.bloco === 'enfase-palavra' || e.bloco === 'gancho-cinetico')) cores.push('--cor-acento');
+      const imagens = fundo.amostras(e.quadros[0], e.quadros[1]);
+      for (const cor of cores) {
+        const d = decidirReforco(imagens, fundo, caixa, {
+          luminanciaTexto: luminanciaHex(resolverToken(tk, cor) ?? '#FFFFFF'),
+          veu: veuProprio(e.bloco, ok),
+          cinzaVeu: cinzaDeHex(corHex(resolverToken(tk, '--reforco-texto-cor')) ?? corHex(resolverToken(tk, '--cor-fundo')) ?? '#0A0A0F'),
+        });
+        if (decisao.contraste === null || (d.contraste !== null && d.contraste < decisao.contraste)) decisao = { contraste: d.contraste, fundo: decisao.fundo };
+        if (d.fundo === 'tarja') decisao = { contraste: decisao.contraste, fundo: 'tarja' };
+      }
     }
     e.parametros = { ...e.parametros, fundo: decisao.fundo };
     reforcos.push({ evento: e.id, bloco: e.bloco, contrasteEstimado: decisao.contraste, fundo: decisao.fundo });

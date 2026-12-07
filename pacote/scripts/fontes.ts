@@ -48,9 +48,12 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   Lato: 'OFL-1.1',
   'Open Sans': 'OFL-1.1',
   'Playfair Display': 'OFL-1.1',
+  'Instrument Serif': 'OFL-1.1',
+  'Inter Tight': 'OFL-1.1',
 };
 
-export type PedidoFonte = { familia: string; pesos: number[] };
+/** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */
+export type PedidoFonte = { familia: string; pesos: number[]; italico?: boolean };
 
 export type FaceFonte = {
   familia: string;
@@ -69,6 +72,10 @@ export type FamiliaManifesto = {
   licenca: string;
   licencaUrl: string;
   pesos: number[];
+  /** Faces itálicas no cache (V02). */
+  italico?: boolean;
+  /** A família não tem itálico no Google Fonts: o navegador inclina a normal (V02). */
+  semItalico?: boolean;
   faces: FaceFonte[];
   baixadoEm: string;
 };
@@ -87,13 +94,18 @@ export function pastaCacheFontes(env: Ambiente = process.env): string {
 
 /** Famílias e pesos usados pelo estilo (já com a marca aplicada), sem repetir família. */
 export function fontesDoEstilo(estilo: Estilo): PedidoFonte[] {
-  const porFamilia = new Map<string, Set<number>>();
+  const porFamilia = new Map<string, { pesos: Set<number>; italico: boolean }>();
   for (const f of Object.values(estilo.tokens.fontes)) {
-    const pesos = porFamilia.get(f.familia) ?? new Set<number>();
-    for (const p of f.pesos) pesos.add(p);
-    porFamilia.set(f.familia, pesos);
+    const atual = porFamilia.get(f.familia) ?? { pesos: new Set<number>(), italico: false };
+    for (const p of f.pesos) atual.pesos.add(p);
+    if (f.italico) atual.italico = true;
+    porFamilia.set(f.familia, atual);
   }
-  return [...porFamilia].map(([familia, pesos]) => ({ familia, pesos: [...pesos].sort((a, b) => a - b) }));
+  return [...porFamilia].map(([familia, x]) => {
+    const pedido: PedidoFonte = { familia, pesos: [...x.pesos].sort((a, b) => a - b) };
+    if (x.italico) pedido.italico = true;
+    return pedido;
+  });
 }
 
 export function slugFamilia(familia: string): string {
@@ -131,7 +143,11 @@ function arquivoOk(pasta: string, face: FaceFonte): boolean {
 function familiaCompleta(pasta: string, m: ManifestoFontes, pedido: PedidoFonte): boolean {
   const fam = m.familias[pedido.familia];
   if (!fam) return false;
-  return pedido.pesos.every((p) => fam.faces.some((f) => f.peso === p)) && fam.faces.every((f) => arquivoOk(pasta, f));
+  const estilos: FaceFonte['estilo'][] = pedido.italico && !fam.semItalico ? ['normal', 'italic'] : ['normal'];
+  return (
+    pedido.pesos.every((p) => estilos.every((e) => fam.faces.some((f) => f.peso === p && (f.estilo ?? 'normal') === e))) &&
+    fam.faces.every((f) => arquivoOk(pasta, f))
+  );
 }
 
 export type FacesEmCache = { faces: FaceCss[]; faltando: PedidoFonte[] };
@@ -148,6 +164,7 @@ export function facesEmCache(pedidos: PedidoFonte[], pasta: string): FacesEmCach
     }
     for (const f of m.familias[pedido.familia]!.faces) {
       if (!pedido.pesos.includes(f.peso)) continue;
+      if (f.estilo === 'italic' && !pedido.italico) continue;
       const face: FaceCss = { familia: f.familia, peso: f.peso, estilo: f.estilo, caminho: join(pasta, f.arquivo) };
       if (f.unicodeRange) face.unicodeRange = f.unicodeRange;
       faces.push(face);
@@ -194,6 +211,11 @@ export function analisarCssGoogle(css: string): FaceGoogle[] {
 
 export function urlCssGoogle(pedido: PedidoFonte): string {
   const familia = encodeURIComponent(pedido.familia).replace(/%20/g, '+');
+  if (pedido.italico) {
+    // Eixos ital,wght: primeiro todas as normais (0,p), depois as itálicas (1,p), como o Google exige.
+    const tuplas = [...pedido.pesos.map((p) => `0,${p}`), ...pedido.pesos.map((p) => `1,${p}`)];
+    return `${URL_CSS}?family=${familia}:ital,wght@${tuplas.join(';')}&display=block`;
+  }
   return `${URL_CSS}?family=${familia}:wght@${pedido.pesos.join(';')}&display=block`;
 }
 
@@ -256,15 +278,21 @@ export async function baixarFontes(
         pesos: pedido.pesos,
         estado: 'ja-em-cache',
         licenca: anterior!.licenca,
-        arquivos: [...new Set(anterior!.faces.filter((f) => pedido.pesos.includes(f.peso)).map((f) => f.arquivo))],
+        arquivos: [...new Set(anterior!.faces.filter((f) => pedido.pesos.includes(f.peso) && (pedido.italico || f.estilo !== 'italic')).map((f) => f.arquivo))],
         bytesBaixados: 0,
       });
       continue;
     }
     // Pede também os pesos que já estavam no cache, para o manifesto da família ficar inteiro.
     const pesos = [...new Set([...(anterior?.pesos ?? []), ...pedido.pesos])].sort((a, b) => a - b);
-    const urlCss = urlCssGoogle({ familia: pedido.familia, pesos });
-    const resposta = await buscarComErro(buscar, urlCss);
+    const italico = !!(pedido.italico || anterior?.italico || anterior?.semItalico);
+    let urlCss = urlCssGoogle({ familia: pedido.familia, pesos, ...(italico ? { italico } : {}) });
+    let resposta = await buscarComErro(buscar, urlCss);
+    if (italico && (resposta.status === 400 || resposta.status === 404)) {
+      // O Google recusa o eixo `ital` numa família sem itálico: pede só as normais.
+      urlCss = urlCssGoogle({ familia: pedido.familia, pesos });
+      resposta = await buscarComErro(buscar, urlCss);
+    }
     if (resposta.status === 400 || resposta.status === 404) {
       throw new ErroSeuEditor(
         'fonte-inexistente',
@@ -283,9 +311,12 @@ export async function baixarFontes(
     }
     const todas = analisarCssGoogle(await resposta.text());
     const escolhidas = todas.filter(
-      (f) => f.estilo === 'normal' && ((SUBCONJUNTOS as readonly string[]).includes(f.subconjunto) || f.subconjunto === 'todos'),
+      (f) => (f.estilo === 'normal' || italico) && ((SUBCONJUNTOS as readonly string[]).includes(f.subconjunto) || f.subconjunto === 'todos'),
     );
-    const faltam = pesos.filter((p) => !escolhidas.some((f) => f.peso === p));
+    // Família sem itálico (ex.: a display da marca é a Anton): fica só a normal, e o navegador a inclina.
+    const semItalico = italico && !escolhidas.some((f) => f.estilo === 'italic');
+    const estilos: FaceFonte['estilo'][] = italico && !semItalico ? ['normal', 'italic'] : ['normal'];
+    const faltam = pesos.filter((p) => !estilos.every((e) => escolhidas.some((f) => f.peso === p && f.estilo === e)));
     if (!escolhidas.length || faltam.length) {
       throw new ErroSeuEditor('fonte-inexistente', `O Google Fonts não devolveu a fonte "${pedido.familia}" nos pesos ${(faltam.length ? faltam : pesos).join(', ')}.`, {
         dica: 'Confira os pesos disponíveis da família em fonts.google.com.',
@@ -352,6 +383,7 @@ export async function baixarFontes(
       licenca,
       licencaUrl: `https://fonts.google.com/specimen/${pedido.familia.replace(/ /g, '+')}/license`,
       pesos,
+      ...(italico ? (semItalico ? { semItalico } : { italico }) : {}),
       faces,
       baixadoEm: agora().toISOString(),
     };

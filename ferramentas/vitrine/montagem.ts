@@ -15,11 +15,15 @@ import { lerPerfil } from '../../pacote/scripts/perfil.ts';
 export const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 export const PASTA_VITRINE = fileURLToPath(new URL('./', import.meta.url));
 
-/** As duas marcas da vitrine: o estilo puro e uma marca de teste com cores e display diferentes. */
-export type Marca = { id: 'creator' | 'teste'; nome: string; perfil: string | null };
+/**
+ * As variações da vitrine: o estilo puro, uma marca de teste com cores e display diferentes
+ * e o estilo Editorial (V02). `estilo` ausente = o padrão (Dinâmico/Creator).
+ */
+export type Marca = { id: 'creator' | 'teste' | 'editorial'; nome: string; perfil: string | null; estilo?: string };
 export const MARCAS: readonly Marca[] = [
   { id: 'creator', nome: 'Dinâmico / Creator', perfil: null },
   { id: 'teste', nome: 'Marca de teste (perfil.md)', perfil: join(PASTA_VITRINE, 'marca-teste', 'perfil.md') },
+  { id: 'editorial', nome: 'Editorial', perfil: null, estilo: 'editorial' },
 ];
 
 /** GSAP embutido no HyperFrames do motor (nunca a CDN; spike T05). */
@@ -41,7 +45,7 @@ export function catalogo(): CatalogoMotion {
  * HyperFrames busca substitutas em fonts.googleapis.com (spike T05).
  */
 export function estiloDaMarca(marca: Marca): { estilo: Estilo; css: (urlFonte: (f: FaceCss) => string) => { css: string; faces: FaceCss[] } } {
-  const base = carregarEstilo(ESTILO_PADRAO).estilo;
+  const base = carregarEstilo(marca.estilo ?? ESTILO_PADRAO).estilo;
   const perfil = marca.perfil ? lerPerfil(marca.perfil).marca : null;
   const { estilo } = aplicarMarca(base, perfil);
   for (const f of Object.values(estilo.tokens.fontes)) f.fallback = 'sans-serif';
@@ -51,7 +55,7 @@ export function estiloDaMarca(marca: Marca): { estilo: Estilo; css: (urlFonte: (
       const { faces, faltando } = facesEmCache(fontesDoEstilo(estilo), pastaCacheFontes());
       if (faltando.length) {
         throw new Error(
-          `Fontes fora do cache: ${faltando.map((f) => f.familia).join(', ')}. Rode \`seueditor estilo fontes dinamico-creator\`${marca.perfil ? ` --perfil ${marca.perfil}` : ''}.`,
+          `Fontes fora do cache: ${faltando.map((f) => f.familia).join(', ')}. Rode \`seueditor estilo fontes ${base.id}\`${marca.perfil ? ` --perfil ${marca.perfil}` : ''}.`,
         );
       }
       let css = gerarCss(estilo, { marca: perfil, faces, urlFonte });

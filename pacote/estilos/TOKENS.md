@@ -1,6 +1,8 @@
 # Tokens do estilo: variáveis CSS e campos lidos pelos scripts
 
-Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`; o estilo-base da v1 é `dinamico-creator.json` (D21).
+Contrato do `estilo.json` (T02). O schema completo está em `estilo.schema.json`. Estilos-base: `dinamico-creator.json` (v1, D21) e `editorial.json` (v2, V02).
+
+Os campos opcionais acrescentados na v2 (`tokens.tipografia`, `movimento.desfoque_entrada_px`, os `*_ativa` da legenda, `italico` nas fontes e `quando_usar`) têm padrão igual ao comportamento do Dinâmico/Creator: um estilo sem eles sai idêntico ao da v1.
 
 `seueditor estilo css <estilo> [--perfil perfil.md]` gera um bloco `:root { ... }` com **todas** as variáveis abaixo, nesta ordem e com estes nomes. Os blocos de motion (T13, T14) e as cenas sob medida consomem só estas variáveis, sempre com fallback (`var(--cor-acento, #FFE14D)`). Um teste confere que cada variável desta tabela sai no CSS e que o CSS não tem variável fora dela.
 
@@ -71,6 +73,14 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 
+### Tipografia dos títulos e do destaque (`tokens.tipografia`, opcional, V02)
+
+| Variável | Origem | Uso |
+| --- | --- | --- |
+| `--contorno-titulo` | `tokens.tipografia.contorno_titulo_px` (padrão `6`) | Contorno (`--cor-contorno`) das palavras grandes da ênfase. `0px` para serifas finas (Editorial). |
+| `--destaque-estilo` | `tokens.tipografia.destaque` (padrão `tarja`) | `tarja`: destaque do gancho numa caixa de acento e marca-texto na ênfase. `italico`: destaque na fonte display em itálico, na cor de acento; na ênfase, um fio de acento sob a palavra e o apoio em itálico. Pede `italico: true` em `tokens.fontes.display`. |
+| `--destaque-caixa` | `tokens.tipografia.caixa_destaque` (padrão `alta`) | `text-transform` do texto em itálico do destaque (`uppercase`, `lowercase` ou `none`). |
+
 ### Movimento
 
 | Variável | Origem | Uso |
@@ -96,6 +106,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--ritmo-max-motion-seguido` | `movimento.ritmo.max_motion_seguido_s` | Motion pesado seguido antes de um respiro. |
 | `--densidade-motion` | `movimento.ritmo.densidade_motion` | `baixa`, `media` ou `alta`. |
 | `--transicao-padrao` | `movimento.ritmo.transicao_padrao` | `corte-seco`, `flash`, `whip` ou `dissolver`. |
+| `--desfoque-entrada` | `movimento.desfoque_entrada_px` (opcional, padrão `0`; V02) | Desfoque com que os textos e cards entram, até ficarem nítidos no fim da entrada (`SeuEditor.entrarDesfocado`). No flash de transição, a imagem embaixo sai com o dobro desse desfoque. `0px` = entradas secas (Dinâmico/Creator). |
 
 ### Legenda palavra-ativa (`camera_e_legenda.legenda`)
 
@@ -118,6 +129,12 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--legenda-max-palavras` | `legenda.max_palavras_por_linha` | Quebra das linhas (JS). |
 | `--legenda-max-linhas` | `legenda.max_linhas` | |
 | `--legenda-max-chars` | `legenda.max_chars_por_linha` | |
+| `--legenda-mista` | `1` se algum campo `*_ativa` abaixo difere da palavra inativa, senão `0` | Liga a legenda em fonte mista (V02): a palavra ativa troca de fonte e cada palavra reserva a largura das duas formas, para a linha não pular. |
+| `--legenda-ativa-fonte` | `legenda.fonte_ativa` (padrão: `legenda.fonte`) | `var(--fonte-<papel>)` da palavra ativa (Editorial: a serifa display). |
+| `--legenda-ativa-estilo` | `legenda.italico_ativa` (padrão `false`) | `font-style` da palavra ativa: `italic` ou `normal`. Itálico pede `italico: true` na fonte. |
+| `--legenda-ativa-peso` | `legenda.peso_ativa` (padrão: `legenda.peso`) | Peso da palavra ativa (um dos pesos da fonte dela). |
+| `--legenda-ativa-caixa` | `legenda.caixa_ativa` (padrão: `legenda.caixa`) | `text-transform` da palavra ativa. |
+| `--legenda-ativa-tamanho` | `legenda.tamanho_ativa_pct` / 100 (padrão `1`) | Tamanho da palavra ativa em relação ao resto da linha (compensa o olho pequeno de uma serifa). A altura da linha não muda. |
 
 ### Marca (`perfil.md`)
 
@@ -137,13 +154,15 @@ Os scripts leem estes campos com `carregarEstilo()` / `aplicarMarca()` de `scrip
 | `camera_e_legenda.punch_in.*` (`ativo`, `nos_cortes`, `alternar`, `centro`), `camera_e_legenda.respeitar_safe_area`, `camera_e_legenda.evitar_rosto` | T14/T15 (punch-in e composição). |
 | `som.loudness` (`alvo_lufs` -14, `pico_dbtp` -1, D20), `som.voz`, `som.musica` (volumes em dB relativos à voz), `som.ducking`, `som.sfx` | T17 (áudio). |
 | `movimento.ritmo`, `movimento.personalidade` | Agente, no plano editorial. |
+| `quando_usar` (opcional) | `estilo listar`: assunto, tom e público para o agente sugerir o estilo. |
+| `tokens.fontes.<papel>.italico` (opcional) | `estilo fontes`: baixa também as faces itálicas dos pesos (eixo `ital` do Google Fonts). Se a família não tiver itálico (ex.: a display da marca), fica só a normal e o manifesto registra `semItalico`. |
 
 ## Fontes em cache
 
 `seueditor estilo fontes <estilo> [--perfil perfil.md]` baixa do Google Fonts (só `fonts.googleapis.com/css2` e `fonts.gstatic.com`) os `.woff2` das famílias e pesos do estilo (com a marca aplicada), subconjuntos `latin` e `latin-ext`, para `<.motor>/cache/fontes/` (em dev, `$SEUEDITOR_MOTOR/cache/fontes/`):
 
 ```
-cache/fontes/manifesto.json     { versao, origem, subconjuntos, familias: { "<Família>": { licenca, licencaUrl, pesos, faces: [{ peso, subconjunto, unicodeRange, arquivo, url, bytes, sha256 }], baixadoEm } } }
+cache/fontes/manifesto.json     { versao, origem, subconjuntos, familias: { "<Família>": { licenca, licencaUrl, pesos, italico?, semItalico?, faces: [{ peso, estilo, subconjunto, unicodeRange, arquivo, url, bytes, sha256 }], baixadoEm } } }
 cache/fontes/<familia-slug>/<arquivo>.woff2
 ```
 

@@ -1,0 +1,127 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "editorial",
+  "nome": "Editorial",
+  "descricao": "Visual de revista: serifa de display com destaques em itálico dourado, grotesca pesada na legenda e nos textos de apoio, verde-garrafa, creme e dourado. Movimento mais lento, entradas com desfoque, SFX discretos e trilha calma.",
+  "quando_usar": "Sugira para conteúdo de autoridade e bastidor: negócios, carreira, arquitetura e imóveis de alto padrão, design, moda, gastronomia, cultura, livros, tecnologia contada com calma. Tom seguro, sofisticado, de quem explica sem gritar; público adulto que valoriza acabamento. Evite em humor, desafio, react, unboxing e conteúdo de energia alta (aí é o Dinâmico/Creator).",
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#0E2A1F",
+      "superficie": "#163A2B",
+      "texto": "#F3EBD8",
+      "texto_suave": "#CFC4A8",
+      "acento": "#D2AC5B",
+      "acento_2": "#9CC3A0",
+      "sobre_acento": "#0E2A1F",
+      "contorno": "#06150E",
+      "sucesso": "#8FC29B",
+      "alerta": "#D0644A"
+    },
+    "fontes": {
+      "display": { "familia": "Instrument Serif", "pesos": [400], "italico": true, "fallback": "Georgia, 'Times New Roman', serif" },
+      "corpo": { "familia": "Inter Tight", "pesos": [500, 800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Inter Tight", "pesos": [800], "fallback": "'Helvetica Neue', Arial, sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 156,
+      "titulo": 124,
+      "destaque": 184,
+      "numero": 260,
+      "corpo": 44,
+      "rotulo": 34
+    },
+    "raios": { "pequeno": 6, "medio": 14, "grande": 22, "pilula": 999 },
+    "sombras": {
+      "texto": "0 2px 3px rgba(4, 16, 10, 0.6), 0 6px 26px rgba(4, 16, 10, 0.55)",
+      "card": "0 22px 56px rgba(3, 14, 9, 0.5)",
+      "brilho": "0 0 28px rgba(210, 172, 91, 0.32)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "nenhuma",
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "italico", "caixa_destaque": "baixa" },
+    "reforco_texto": { "cor": "fundo", "opacidade": 0.72 }
+  },
+  "movimento": {
+    "personalidade": "suave",
+    "easings": {
+      "entrada": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "saida": "cubic-bezier(0.55, 0, 0.75, 0.2)",
+      "enfase": "cubic-bezier(0.25, 1.12, 0.5, 1)",
+      "padrao": "cubic-bezier(0.45, 0, 0.25, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 520,
+      "saida": 320,
+      "enfase": 420,
+      "transicao": 240,
+      "stagger": 90,
+      "permanencia_min": 900
+    },
+    "mola": { "rigidez": 170, "amortecimento": 26, "massa": 1, "overshoot": 0.04 },
+    "desfoque_entrada_px": 16,
+    "punch_in": { "escala": 1.08, "duracao_ms": 600 },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [2.5, 6],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 6
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 800,
+      "tamanho_px": 70,
+      "caixa": "alta",
+      "cor_ativa": "acento",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1.04,
+      "contorno": { "cor": "contorno", "largura_px": 3 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 3,
+      "max_linhas": 2,
+      "max_chars_por_linha": 18,
+      "fonte_ativa": "display",
+      "italico_ativa": true,
+      "peso_ativa": 400,
+      "caixa_ativa": "baixa",
+      "tamanho_ativa_pct": 145
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["minimal-tech", "pulso-leve", "inspirador"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -14,
+      "fade_entrada_ms": 600,
+      "fade_saida_ms": 1800
+    },
+    "ducking": { "ativo": true, "ataque_ms": 80, "liberacao_ms": 400 },
+    "sfx": {
+      "volume_db": -18,
+      "intensidade": "sutil",
+      "familias": ["whoosh-curto", "whoosh-longo", "impacto-grave", "tick-sutil", "click-ui"],
+      "intervalo_min_ms": 600
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 140,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 900
+  }
+}

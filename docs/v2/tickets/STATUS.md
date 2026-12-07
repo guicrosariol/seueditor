@@ -7,7 +7,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | Ticket | Estado | Depende de | Ponto que precisa de você | Notas |
 | --- | --- | --- | --- | --- |
 | [V01](V01-banco-de-referencias.md) Banco de referências | feito | T24 (v1 pronta) | — | Banco por estilo em `docs/v2/referencias/` (fichas R1–R5, `_modelo.md`, README com índice de técnicas e prioridade). Ferramenta `ferramentas/referencia.ts`. 173 de 175 eventos classificados (99%). **Aprovado pelo dono (2026-12-06):** a prioridade das 10 técnicas transversais e a inclusão do estilo Pop/Cor (V15). Recorte cinemático fica para depois; Vitrine de efeitos é só repertório. Distância medida: referências ~51 eventos/min contra ~17 da v1. |
-| [V02](V02-estilo-editorial.md) Estilo-base Editorial | em andamento | V01 | **aprovar** a vitrine | |
+| [V02](V02-estilo-editorial.md) Estilo-base Editorial | aguardando você | V01 | **aprovar** a vitrine | `pacote/estilos/editorial.json`: Instrument Serif (itálico nos destaques) + Inter Tight 800, verde-garrafa, creme e dourado, entrada de 520 ms com desfoque de 16 px. Legenda mista (palavra ativa em serifa itálica dourada). Os 13 blocos renderizam só com tokens; o Creator não mudou (recorte dos blocos idêntico). Vitrine em `testes/saidas/v02/vitrine-celular.mp4`; caso 1 em Editorial em `testes/saidas/v02/caso1-editorial-celular.mp4` (QA 21 ok). Render sem rede provado. **Decisão provisória:** a persistência mínima de invasão no QA acompanha a entrada do estilo (~0,55 s no Editorial). **Ponto fraco:** a palavra ativa dourada da legenda tem pouco contraste em parede clara (1,73:1). |
 | [V03](V03-estilo-tech-mono.md) Estilo-base Tech/Mono | pendente | V01 | **aprovar** a vitrine | |
 | [V04](V04-curadoria-registry.md) Curadoria do registry do HyperFrames | pendente | V01, V02 | **aprovar** a vitrine | |
 | [V05](V05-layouts-de-video.md) Layouts de vídeo | pendente | V01 | — | |
@@ -24,6 +24,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-06 — V02 — aguardando você: estilo Editorial pronto; aprovar a vitrine e o caso 1.
 - 2026-12-06 — V01 — feito: o dono aprovou a prioridade e a inclusão do estilo Pop/Cor (novo ticket V15). V02 começou.
 - 2026-12-06 — V01 — aguardando você: banco de referências por estilo pronto; aprovar a prioridade das técnicas e as famílias Pop/Cor, Recorte cinemático e Vitrine de efeitos.
 - 2026-12-06 — v2 — o dono aprovou DV1–DV6 (DV4 com limite de render; DV5 começa em `padrao`); T23 e T25 da v1 ficam para depois. V01 começou.

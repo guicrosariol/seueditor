@@ -15,6 +15,9 @@
  *   zona(nome, t)                    retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona
  *   caber(el, largura, altura, min, aoAjustar)
  *                                    reduz a fonte de el até o texto caber na caixa (refaz quando a fonte carrega)
+ *   desfoque()                       desfoque das entradas em px (--desfoque-entrada; 0 = sem desfoque, V02)
+ *   entrarDesfocado(tl, alvos, t, duracao, ease)
+ *                                    com desfoque > 0, os alvos entram desfocados e ficam nítidos em `duracao` (V02)
  *   camera()                         elementos que um bloco de camada "camera" transforma ([data-seueditor-camera])
  *   pessoa(instancia)                recortes da pessoa montados para a instância ([data-seueditor-pessoa], T15)
  *   avaliarRastreamento(inicio, dur, usa)
@@ -246,8 +249,24 @@
     ajustar();
     if (document.fonts && document.fonts.load) {
       var cs = getComputedStyle(el);
-      document.fonts.load(cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily, el.textContent || 'A').then(ajustar, function () {});
+      // Com o estilo (itálico) na descrição, para carregar a face que o elemento usa (V02).
+      var estilo = cs.fontStyle === 'italic' ? 'italic ' : '';
+      document.fonts.load(estilo + cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily, el.textContent || 'A').then(ajustar, function () {});
     }
+  }
+
+  // ------------------------------------------------------------ entradas com desfoque (V02)
+
+  // Desfoque (px) com que os textos entram (--desfoque-entrada). 0 no Dinâmico/Creator:
+  // aí entrarDesfocado não acrescenta nada à timeline.
+  function desfoque() {
+    return Math.max(0, numero('--desfoque-entrada', 0));
+  }
+
+  function entrarDesfocado(tl, alvos, t, duracao, ease) {
+    var px = desfoque();
+    if (!(px > 0)) return;
+    tl.fromTo(alvos, { filter: 'blur(' + px + 'px)' }, { filter: 'blur(0px)', duration: duracao, ease: ease, immediateRender: false }, t);
   }
 
   // ------------------------------------------------------------ câmera
@@ -572,6 +591,8 @@
     legenda: legenda,
     zona: zona,
     caber: caber,
+    desfoque: desfoque,
+    entrarDesfocado: entrarDesfocado,
     camera: camera,
     pessoa: pessoa,
     avaliarRastreamento: avaliarRastreamento,

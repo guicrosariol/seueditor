@@ -161,6 +161,7 @@
         var t = T_ITEM[i];
         tl.set(l.item, { opacity: 1 }, t);
         tl.fromTo(l.item, { x: -36 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+        SE.entrarDesfocado(tl, l.item, t, entrada, eEntrada); // V02: só com --desfoque-entrada > 0
         tl.fromTo(l.num, { scale: 1.6 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t);
         // O item anterior fica mais apagado quando o próximo chega.
         if (i > 0) tl.to(linhas[i - 1].item, { opacity: 0.55, duration: entrada, ease: eEntrada }, t);

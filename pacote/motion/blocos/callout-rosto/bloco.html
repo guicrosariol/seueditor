@@ -264,6 +264,7 @@
         // t = 0: a pílula salta seca (pico: pop-seco) e a linha começa a sair dela.
         tl.set([pilula, linha, contorno], { opacity: 1 }, 0);
         tl.fromTo(pilula, { scale: 0.55 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, 0);
+        SE.entrarDesfocado(tl, pilula, 0, enfase, SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)')); // V02: só com --desfoque-entrada > 0
         tl.set(ponto, { opacity: 1 }, T_LINHA);
         // Saída: tudo some, terminando um quadro antes do fim.
         tl.fromTo(conteudo, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);

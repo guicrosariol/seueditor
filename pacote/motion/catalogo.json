@@ -47,7 +47,13 @@
         "--safe-topo",
         "--safe-base",
         "--safe-esquerda",
-        "--safe-direita"
+        "--safe-direita",
+        "--legenda-mista",
+        "--legenda-ativa-fonte",
+        "--legenda-ativa-estilo",
+        "--legenda-ativa-peso",
+        "--legenda-ativa-caixa",
+        "--legenda-ativa-tamanho"
       ],
       "caminho": "blocos/legenda-palavra-ativa",
       "origem": {
@@ -145,7 +151,10 @@
         "--reforco-texto-opacidade",
         "--raio-medio",
         "--sombra-card",
-        "--cor-fundo"
+        "--cor-fundo",
+        "--destaque-estilo",
+        "--destaque-caixa",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/gancho-cinetico",
       "origem": {
@@ -243,7 +252,12 @@
         "--reforco-texto-opacidade",
         "--raio-medio",
         "--sombra-card",
-        "--cor-fundo"
+        "--cor-fundo",
+        "--contorno-titulo",
+        "--peso-display-normal",
+        "--destaque-estilo",
+        "--destaque-caixa",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/enfase-palavra",
       "origem": {
@@ -358,7 +372,8 @@
         "--duracao-enfase",
         "--legenda-tamanho",
         "--legenda-linha-base",
-        "--legenda-max-linhas"
+        "--legenda-max-linhas",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/card-numero",
       "origem": {
@@ -460,7 +475,8 @@
         "--easing-enfase",
         "--duracao-entrada",
         "--duracao-saida",
-        "--duracao-enfase"
+        "--duracao-enfase",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/lista-progressiva",
       "origem": {
@@ -568,7 +584,8 @@
         "--duracao-enfase",
         "--legenda-tamanho",
         "--legenda-linha-base",
-        "--legenda-max-linhas"
+        "--legenda-max-linhas",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/antes-depois",
       "origem": {
@@ -676,7 +693,8 @@
         "--cor-acento",
         "--easing-entrada",
         "--easing-padrao",
-        "--duracao-transicao"
+        "--duracao-transicao",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/flash-transicao",
       "origem": {
@@ -869,7 +887,8 @@
         "--legenda-max-linhas",
         "--marca-nome",
         "--marca-arroba",
-        "--marca-logo"
+        "--marca-logo",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/cta-arroba",
       "origem": {
@@ -955,7 +974,8 @@
         "--duracao-entrada",
         "--duracao-saida",
         "--reforco-texto-cor",
-        "--reforco-texto-opacidade"
+        "--reforco-texto-opacidade",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/texto-atras-pessoa",
       "origem": {
@@ -1045,7 +1065,9 @@
         "--easing-saida",
         "--duracao-entrada",
         "--duracao-enfase",
-        "--duracao-saida"
+        "--duracao-saida",
+        "--easing-entrada",
+        "--desfoque-entrada"
       ],
       "caminho": "blocos/callout-rosto",
       "origem": {

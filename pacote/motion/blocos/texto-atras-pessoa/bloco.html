@@ -219,6 +219,8 @@
       // t = 0: parede escurece e o título bate seco, assentando (pico: impacto-grave).
       tl.set([fundo, titulo], { opacity: 1 }, 0);
       tl.fromTo(titulo, { scale: ENTRADA, y: 36 }, { scale: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // V02: com --desfoque-entrada > 0 (Editorial), o título entra desfocado.
+      SE.entrarDesfocado(tl, titulo, 0, entrada, eEntrada);
       // Respiro lento até a saída.
       tl.fromTo(pos, { scale: 1 }, { scale: 1.03, duration: Math.max(Q, inicioSaida), ease: 'none', immediateRender: false }, 0);
       // Saída: título e parede somem, terminando um quadro antes do fim.

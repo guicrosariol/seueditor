@@ -88,7 +88,7 @@ export const LIMIARES_QA = {
   toleranciaSafePx: 2,
   /** Interseção mínima, nos dois eixos, para contar colisão ou sobreposição com o rosto (antisserrilhado). */
   sobreposicaoMinPx: 4,
-  /** Duração mínima de uma invasão/colisão: acima da entrada do estilo (260 ms), para não acusar o deslize de entrada e saída. */
+  /** Duração mínima de uma invasão/colisão: acima da entrada do Creator (260 ms), para não acusar o deslize de entrada e saída. Estilos de entrada mais lenta sobem esse piso (ver `entradaMs`). */
   persistenciaMinS: 0.3,
   /** Fração da zona do rosto coberta por um bloco que gera aviso (sem cobrir olhos nem boca). */
   coberturaRostoAviso: 0.3,
@@ -242,6 +242,12 @@ export type EntradaVisual = {
   safe: Safe;
   /** Frase da legenda visível no instante t (para o relatório). */
   fraseEm?: (t: number) => string | null;
+  /**
+   * Duração da entrada do estilo (ms). Estilos de entrada lenta (Editorial: 520 ms)
+   * deslizam por mais tempo; a persistência mínima passa a ser entrada + 1 quadro,
+   * nunca abaixo de `LIMIARES_QA.persistenciaMinS`.
+   */
+  entradaMs?: number;
 };
 
 const ehLegenda = (c: CaixaMedida) => c.papel === 'legenda' || c.papel === 'legenda-texto';
@@ -262,6 +268,7 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
   const L = LIMIARES_QA;
   const { medicao: m, fps, safe } = e;
   const passo = m.passo;
+  const persistencia = Math.max(L.persistenciaMinS, (e.entradaMs ?? 0) / 1000 + 1 / fps);
   const W = 1080;
   const H = 1920;
   const area = { x: safe.esquerda, y: safe.topo, w: W - safe.esquerda - safe.direita, h: H - safe.topo - safe.base };
@@ -399,27 +406,27 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
 
   const itens: ItemQa[] = [];
   const quem = (b: Omit<ItemQa, 'id' | 'mensagem'>) => (b.camada === 'legenda' ? `A legenda${b.medidas?.frase ? ` (${b.medidas.frase})` : ''}` : `O bloco ${b.instancia}${b.bloco ? ` (${b.bloco})` : ''}`);
-  const sf = safeC.trechos(fps, passo, L.persistenciaMinS, (b, p, i, f) => ({
+  const sf = safeC.trechos(fps, passo, persistencia, (b, p, i, f) => ({
     mensagem: `${quem({ ...b, medidas: { ...b.medidas, ...p.medidas } })} invade a safe zone (${b.medidas?.lado}) em ${arred(Number(p.medidas.excessoPx), 0)} px de ${fmt(i)} a ${fmt(f)}.`,
     dica: b.camada === 'legenda'
       ? 'Componha de novo (`seueditor compor`): o plano da legenda fica dentro da safe area. Se persistir, confira `tokens.safe_area` e `camera_e_legenda.legenda.linha_base_pct` do estilo.'
       : 'No decupagem.json, troque a `zona` do evento (ou encurte o texto do parâmetro) e componha de novo.',
   }));
-  const ro = rostoC.trechos(fps, passo, L.persistenciaMinS, (b, p, i, f) => ({
+  const ro = rostoC.trechos(fps, passo, persistencia, (b, p, i, f) => ({
     mensagem: `${quem({ ...b, medidas: { ...b.medidas, ...p.medidas } })} cobre ${b.medidas?.zona === 'boca' ? 'a boca' : 'os olhos'} de ${fmt(i)} a ${fmt(f)}.`,
     dica: b.camada === 'legenda'
       ? 'Componha de novo: o plano da legenda desvia da boca e dos olhos. Se não houver posição livre (aviso `legenda-sem-posicao-livre` do compor), libere espaço: mova ou encurte o bloco do mesmo trecho no decupagem.json.'
       : 'No decupagem.json, mude a `zona` do evento para longe do rosto (ex.: `terco-superior`), mude o trecho ou troque o bloco, e componha de novo.',
   }));
-  const co = cobertoC.trechos(fps, passo, L.persistenciaMinS, (b, p, i, f) => ({
+  const co = cobertoC.trechos(fps, passo, persistencia, (b, p, i, f) => ({
     mensagem: `O bloco ${b.instancia} cobre ${Math.round(Number(p.medidas.fracaoRosto) * 100)}% da zona do rosto de ${fmt(i)} a ${fmt(f)}.`,
     dica: 'Confira na folha de risco; se tampar a pessoa, mude a `zona` do evento.',
   }));
-  const cl = colLeg.trechos(fps, passo, L.persistenciaMinS, (b, _p, i, f) => ({
+  const cl = colLeg.trechos(fps, passo, persistencia, (b, _p, i, f) => ({
     mensagem: `A legenda colide com o bloco ${b.instancia} de ${fmt(i)} a ${fmt(f)}.`,
     dica: 'Componha de novo (a legenda desvia da zona dos blocos). Se o bloco sai da própria zona, reduza o texto ou mude a `zona` no decupagem.json.',
   }));
-  const cb = colBlo.trechos(fps, passo, L.persistenciaMinS, (b, _p, i, f) => ({
+  const cb = colBlo.trechos(fps, passo, persistencia, (b, _p, i, f) => ({
     mensagem: `Os blocos ${b.instancia} e ${b.medidas?.outra} se sobrepõem de ${fmt(i)} a ${fmt(f)}.`,
     dica: 'No decupagem.json, separe os dois no tempo ou ponha cada um numa zona.',
   }));

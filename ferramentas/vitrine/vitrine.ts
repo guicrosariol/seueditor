@@ -13,8 +13,10 @@
 //   --saida <pasta>     Padrão: testes/saidas/t14
 //   --rascunho          Render --quality draft (padrão: final, --crf 18)
 //   --sem-render        Só monta as composições (para abrir no preview)
-//   --marcas a,b        Padrão: creator,teste
+//   --marcas a,b        Padrão: creator,teste (há também editorial, o estilo do V02)
 //   --reaproveitar      Não renderiza de novo os MP4 que já existem (só refaz folhas e provas)
+//   --legenda           Monta também a legenda palavra-ativa com a fala do clipe-01 (V02)
+//   --sem-provas        Não renderiza a versão sobre fundo liso nem as provas de SFX
 //
 // Saídas em <saida>/: comp-<marca>/ (composição), vitrine-<marca>.mp4,
 // vitrine.mp4 (as duas lado a lado, com os marcadores de SFX no áudio),
@@ -26,7 +28,10 @@ import { parseArgs } from 'node:util';
 import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
-import { catalogo, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
+import { zonaPx } from '../../pacote/scripts/composicao.ts';
+import { variaveisCss } from '../../pacote/scripts/estilo.ts';
+import { configDoEstilo, planejarLegenda, type BlocoAtivo, type PalavraLegenda, type PlanoLegenda } from '../../pacote/scripts/legenda.ts';
+import { catalogo, estiloDaMarca, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
 const FPS = 30;
 const Q = 1 / FPS;
@@ -34,6 +39,7 @@ const PROJETO = join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-
 const VIDEO = join(PROJETO, 'normalizados', 'clipe-01.mp4');
 const ROSTO = join(PROJETO, 'rastreamento', 'clipe-01.rosto.json');
 const MASCARA = join(PROJETO, 'rastreamento', 'clipe-01.mascara.mp4');
+const TRANSCRICAO = join(PROJETO, 'transcricoes', 'clipe-01.json');
 
 /** Roteiro da vitrine: cada cena é uma instância de bloco com os parâmetros de exemplo do catálogo. */
 type Cena = { bloco: string; duracao: number; extra?: Record<string, unknown>; nota?: string };
@@ -129,11 +135,56 @@ function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
   } as unknown as ArquivoRosto;
 }
 
+/**
+ * Legenda da vitrine (V02): a fala do clipe-01 levada ao tempo da composição pelos dois
+ * trechos, planejada como o compor faz (zonas do rosto, quebra no corte e os blocos como
+ * obstáculos, na zona de cada um).
+ */
+function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): PlanoLegenda {
+  const { instancias, total, corte } = plano;
+  const { estilo } = estiloDaMarca(marca);
+  const tk = new Map(variaveisCss(estilo).map((x) => [x.nome, x.valor]));
+  const lidas = (JSON.parse(readFileSync(TRANSCRICAO, 'utf8')) as { palavras: { texto: string; inicio: number; fim: number }[] }).palavras;
+  const palavras: PalavraLegenda[] = [];
+  const trechos = [
+    { de: 0, ate: corte, midia: MIDIA_1 },
+    { de: corte, ate: total, midia: MIDIA_2 },
+  ];
+  for (const tr of trechos) {
+    for (const p of lidas) {
+      const ini = p.inicio - tr.midia + tr.de;
+      if (ini < tr.de || ini >= tr.ate - 0.05) continue;
+      const fim = Math.min(p.fim - tr.midia + tr.de, tr.ate);
+      palavras.push({ texto: p.texto, inicio: Number(ini.toFixed(3)), fim: Number(fim.toFixed(3)) });
+    }
+  }
+  const rosto = rostoDaComposicao(total, corte);
+  const blocos: BlocoAtivo[] = [];
+  for (const i of instancias) {
+    if (i.bloco.camada !== 'sobreposto' || i.bloco.id === 'spotlight-rosto') continue;
+    // Texto atrás da pessoa e callout ficam acima da cabeça: a legenda foge da metade de cima inteira.
+    const z = i.bloco.usa_rastreamento ? zonaPx('terco-superior', tk) : zonaPx(String(i.valores.zona ?? i.bloco.zona_padrao), tk);
+    const caixa = z && i.bloco.usa_rastreamento ? { ...z, h: 2 * z.h } : z;
+    if (caixa) blocos.push({ id: i.id, inicio: i.inicio, fim: i.inicio + i.duracao, caixa });
+  }
+  return planejarLegenda({
+    palavras,
+    duracaoS: total,
+    config: configDoEstilo(estilo, FPS),
+    zonasEm: (t) => {
+      const a = amostraEm(rosto, t);
+      return a && a.detectado ? a.zonas : null;
+    },
+    blocos,
+    quebras: [corte],
+  });
+}
+
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** `fundo: 'liso'` monta sem o vídeo (cinza liso), para medir o movimento só dos blocos. */
-function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>, fundo: 'video' | 'liso' = 'video'): void {
+function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>, fundo: 'video' | 'liso' = 'video', comLegenda = false): void {
   rmSync(pasta, { recursive: true, force: true });
   mkdirSync(join(pasta, 'assets'), { recursive: true });
   gravarAssets(marca, join(pasta, 'assets'));
@@ -167,6 +218,22 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
     );
   }
 
+  // Legenda palavra-ativa (V02), acima dos blocos e do recorte da pessoa (z-index 40).
+  let legenda = '';
+  if (comLegenda) {
+    const bloco = catalogo().blocos.find((b) => b.id === 'legenda-palavra-ativa')!;
+    mkdirSync(join(pasta, 'blocos', 'legenda'), { recursive: true });
+    writeFileSync(join(pasta, 'blocos', 'legenda', 'bloco.html'), htmlDoBloco(bloco, 'legenda'));
+    const pl = planoDaLegenda(marca, plano);
+    legenda =
+      `    <script type="application/json" id="seueditor-legenda">${JSON.stringify(pl).replace(/</g, '\\u003c')}</script>\n`;
+    hosts.push(
+      `      <div id="legenda" data-composition-id="legenda" data-composition-src="blocos/legenda/bloco.html" class="clip" style="z-index: 40"` +
+        ` data-start="0" data-duration="${plano.total.toFixed(4)}" data-track-index="7" data-width="1080" data-height="1920"\n` +
+        `           data-variable-values='${attr(JSON.stringify({ duracao_s: plano.total, inicio_s: 0, zona: 'terco-inferior' }))}'></div>`,
+    );
+  }
+
   // Linha do tempo da página: código de tempo quadro a quadro e marcador de SFX no quadro declarado.
   const sets: string[] = [];
   const quadros = Math.round(total * FPS);
@@ -195,7 +262,7 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
     <script src="assets/gsap.min.js"></script>
     <script src="assets/seueditor-bloco.js"></script>
     <script type="application/json" id="seueditor-rosto">${rosto}</script>
-    <style>
+${legenda}    <style>
       html, body { margin: 0; background: #000; }
       #main { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: ${fundo === 'liso' ? '#4A4A52' : '#000'}; }
       .base { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; }
@@ -336,8 +403,11 @@ async function principal(): Promise<void> {
       'sem-render': { type: 'boolean', default: false },
       marcas: { type: 'string', default: 'creator,teste' },
       reaproveitar: { type: 'boolean', default: false },
+      legenda: { type: 'boolean', default: false },
+      'sem-provas': { type: 'boolean', default: false },
     },
   });
+  const semProvas = values['sem-provas']!;
   const saida = values.saida!;
   const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
   mkdirSync(saida, { recursive: true });
@@ -356,7 +426,7 @@ async function principal(): Promise<void> {
   };
   for (const marca of marcas) {
     const comp = join(saida, `comp-${marca.id}`);
-    montar(marca, comp, plano);
+    montar(marca, comp, plano, 'video', values.legenda);
     if (plano.instancias.some((i) => i.bloco.usa_rastreamento === 'mascara')) {
       await gerarPessoa(VIDEO, MASCARA, MIDIA_2, plano.total - plano.corte, join(comp, 'assets', 'pessoa.webm'));
     }
@@ -365,6 +435,7 @@ async function principal(): Promise<void> {
     videos[marca.id] = join(saida, `vitrine-${marca.id}.mp4`);
     await renderizar(comp, videos[marca.id]!, marca.id, values.rascunho ? ['--quality', 'draft'] : ['--crf', '18']);
     // Mesma composição sobre fundo liso, só para medir o movimento dos blocos (prova do SFX).
+    if (semProvas) continue;
     const compLiso = join(saida, 'medicao', `comp-${marca.id}`);
     if (!(values.reaproveitar && existsSync(join(saida, 'medicao', `liso-${marca.id}.mp4`)))) montar(marca, compLiso, plano, 'liso');
     lisos[marca.id] = join(saida, 'medicao', `liso-${marca.id}.mp4`);
@@ -413,7 +484,7 @@ async function principal(): Promise<void> {
 
   // Prova do SFX: quadro anterior × quadro do pico, e diferença entre quadros vizinhos ao redor.
   const relatorio: unknown[] = [];
-  for (const inst of plano.instancias) {
+  for (const inst of semProvas ? [] : plano.instancias) {
     for (const x of inst.sfx) {
       const partes: string[] = [];
       const medidas: Record<string, unknown> = {};
@@ -445,13 +516,13 @@ async function principal(): Promise<void> {
     }
   }
   writeFileSync(join(pastaProvas, 'sfx.json'), JSON.stringify(relatorio, null, 2) + '\n');
-  writeFileSync(join(saida, 'vitrine.html'), paginaVitrine(plano, relatorio as Relatorio[]));
+  writeFileSync(join(saida, 'vitrine.html'), paginaVitrine(plano, relatorio as Relatorio[], marcas));
   console.log(`Página: ${relative(RAIZ, join(saida, 'vitrine.html'))}`);
 }
 
 type Relatorio = { instancia: string; sfx: number; familia: string; t_bloco: number; quadro: number; picoNoQuadro: boolean };
 
-function paginaVitrine(plano: ReturnType<typeof planejar>, rel: Relatorio[]): string {
+function paginaVitrine(plano: ReturnType<typeof planejar>, rel: Relatorio[], marcas: readonly Marca[]): string {
   const linhas = plano.instancias
     .map((inst) => {
       const sfx = inst.sfx.length
@@ -483,9 +554,9 @@ section { border-top: 1px solid #333; padding: 12px 0; }
 code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
 </style></head><body>
 <h1>Vitrine dos blocos (T14: blocos 2 a 10 · T15: blocos 11 a 13, com rastreamento)</h1>
-<p>Esquerda: estilo Dinâmico/Creator. Direita: marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>), que troca só cores, fonte de display e logo. Mesmo movimento nos dois lados. Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<p>${marcas.map((m, i) => `${['Esquerda', 'Direita'][i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica). Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
 <video src="vitrine.mp4" controls playsinline></video>
-<p>Vídeos separados em 1080×1920: <a href="vitrine-creator.mp4">Creator</a> · <a href="vitrine-teste.mp4">marca de teste</a>. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
+<p>Vídeos separados em 1080×1920: ${marcas.map((m) => `<a href="vitrine-${m.id}.mp4">${html(m.nome)}</a>`).join(' · ')}. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
 ${linhas}
 </body></html>
 `;

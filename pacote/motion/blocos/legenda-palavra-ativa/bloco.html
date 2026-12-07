@@ -8,6 +8,10 @@
   o compositor pode dividir a legenda em várias instâncias (catálogo: no máximo 60 s cada).
   Contraste sobre qualquer fundo: contorno (--legenda-contorno-*) colado à letra, sombra e um halo
   escuro suave atrás da frase. A frase entra e sai seca; cada troca de palavra é seca, no quadro da palavra (sem SFX).
+  Fonte mista (V02, `--legenda-mista: 1`, ex.: Editorial): a palavra ativa troca de fonte, estilo,
+  peso, caixa e tamanho (--legenda-ativa-*), por exemplo serifa itálica no meio da grotesca. Para a
+  linha não pular a cada troca, cada palavra reserva a largura da maior das duas formas (min-width)
+  e a ativa não muda a altura nem a linha de base da linha. Sem fonte mista (Dinâmico/Creator), nada disso é aplicado.
 -->
 <template>
   <style>
@@ -78,6 +82,23 @@
       -webkit-text-stroke-width: 0;
       text-shadow: none;
     }
+    /* Fonte mista (V02): só com a classe .mista (--legenda-mista: 1). */
+    #__BLOCO__ .mista .p {
+      text-align: center;
+      box-sizing: border-box;
+    }
+    #__BLOCO__ .mista .p[data-ativa="1"] {
+      font-family: var(--legenda-ativa-fonte, var(--legenda-fonte, "Montserrat", sans-serif));
+      font-style: var(--legenda-ativa-estilo, normal);
+      font-weight: var(--legenda-ativa-peso, 900);
+      text-transform: var(--legenda-ativa-caixa, uppercase);
+      font-size: calc(1em * var(--legenda-ativa-tamanho, 1));
+      /* Altura de linha zero: a palavra maior não empurra a linha de base nem a altura da linha
+         (o glifo transborda a caixa, visível); as outras palavras não pulam quando a ativa troca. */
+      line-height: 0;
+      letter-spacing: 0;
+      -webkit-text-stroke-width: calc(var(--legenda-contorno-largura, 7px) * 0.6 / var(--legenda-ativa-tamanho, 1));
+    }
     #__BLOCO__ .modo-sublinhado .p[data-ativa="1"] {
       text-decoration: underline;
       text-decoration-color: var(--legenda-cor-ativa, #FFE14D);
@@ -117,6 +138,29 @@
 
       var modo = SE.token('--legenda-destaque-ativa', 'cor');
       frases.classList.add('modo-' + (['cor', 'caixa', 'sublinhado'].indexOf(modo) >= 0 ? modo : 'cor'));
+      // Fonte mista (V02): a palavra ativa muda de fonte; cada palavra reserva a largura das duas formas.
+      var mista = SE.numero('--legenda-mista', 0) === 1;
+      if (mista) frases.classList.add('mista');
+      // Largura (em em da linha) da palavra nas duas formas, medida no tamanho atual da linha.
+      var reservar = function (spans) {
+        spans.forEach(function (s) {
+          var antes = s.getAttribute('data-ativa');
+          s.style.minWidth = '';
+          var fs = parseFloat(getComputedStyle(s.parentNode).fontSize) || 1;
+          s.setAttribute('data-ativa', '0');
+          var normal = s.offsetWidth;
+          s.setAttribute('data-ativa', '1');
+          var ativa = s.offsetWidth;
+          s.setAttribute('data-ativa', antes || '0');
+          s.setAttribute('data-em', (Math.max(normal, ativa) / fs).toFixed(4));
+        });
+      };
+      var aplicarReserva = function (linha) {
+        var fs = parseFloat(linha.style.fontSize || getComputedStyle(linha).fontSize);
+        for (var c = linha.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType === 1 && c.hasAttribute('data-em')) c.style.minWidth = (Number(c.getAttribute('data-em')) * fs).toFixed(2) + 'px';
+        }
+      };
 
       var plano = SE.legenda();
       if (plano && plano.frases) {
@@ -143,12 +187,18 @@
         var ajustar = function (texto, linhas, spans, largura) {
           var base = parseFloat(getComputedStyle(texto).fontSize) / escalaUsuario;
           var util = largura - 2 * tip.folgaX - 4; // folga para o arredondamento
+          if (mista) {
+            linhas.forEach(function (l) { l.style.fontSize = base + 'px'; });
+            reservar(spans);
+          }
           var tam = linhas.map(function (l) {
             var t = base;
             l.style.fontSize = t + 'px';
+            if (mista) aplicarReserva(l);
             while (l.scrollWidth > util && t > tip.minimoPx) {
               t -= 2;
               l.style.fontSize = t + 'px';
+              if (mista) aplicarReserva(l);
             }
             return t;
           });
@@ -159,10 +209,12 @@
             var encaixe = normal(t) ? uniforme : t;
             var f = encaixe * escalaUsuario;
             linhas[i].style.fontSize = f + 'px';
+            if (mista) aplicarReserva(linhas[i]);
             // Maior que o estilo: a linha comprida não passa da largura (não desce abaixo do encaixe).
             while (escalaUsuario > 1 && linhas[i].scrollWidth > util && f > encaixe) {
               f = Math.max(encaixe, f - 1);
               linhas[i].style.fontSize = f + 'px';
+              if (mista) aplicarReserva(linhas[i]);
             }
             return f;
           });
@@ -171,6 +223,7 @@
             var u = fn.length ? Math.min.apply(null, fn) : 0;
             finais.forEach(function (f, i) { if (normal(tam[i])) linhas[i].style.fontSize = u + 'px'; });
           }
+          if (mista) linhas.forEach(aplicarReserva);
           spans.forEach(function (s) {
             var fs = parseFloat(getComputedStyle(s).fontSize);
             var e = Math.min(escalaAtiva, 1 + (0.2 * fs) / Math.max(1, s.offsetWidth));
@@ -242,6 +295,11 @@
           if (amostra) {
             var cs = getComputedStyle(amostra);
             document.fonts.load(cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, 'A').then(refazer, function () {});
+            // Fonte mista: a face da palavra ativa (ex.: serifa itálica) também.
+            if (mista) {
+              var face = SE.token('--legenda-ativa-estilo', 'normal') + ' ' + SE.token('--legenda-ativa-peso', '400') + ' ' + cs.fontSize + ' ' + SE.token('--legenda-ativa-fonte', cs.fontFamily);
+              document.fonts.load(face, 'a').then(refazer, function () {});
+            }
           }
           document.fonts.ready.then(refazer, function () {});
         }

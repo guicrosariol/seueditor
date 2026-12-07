@@ -234,7 +234,10 @@ function noLimite(b: BlocoMotion): Record<string, unknown> {
   return t;
 }
 
-describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
+// Os mesmos testes no Dinâmico/Creator e no Editorial (V02: serifa, movimento mais lento e entradas com desfoque).
+for (const marca of [MARCAS.find((m) => m.id === 'creator')!, MARCAS.find((m) => m.id === 'editorial')!]) {
+const creator = marca.id === 'creator';
+describe(`blocos base (T14) no Chrome do motor: ${marca.nome}`, { skip: PULAR }, () => {
   let pasta: string;
   let nav: NavegadorChrome;
   let pagina: PaginaChrome;
@@ -242,7 +245,7 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
 
   before(async () => {
     pasta = mkdtempSync(join(tmpdir(), 'seueditor-blocos-'));
-    gravarAssets(MARCAS[0]!, join(pasta, 'assets'));
+    gravarAssets(marca, join(pasta, 'assets'));
     writeFileSync(join(pasta, 'pagina.html'), PAGINA);
     nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });
     pagina = await nav.newPage();
@@ -305,7 +308,7 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
     }
   });
 
-  it('punch-in: cobre o quadro inteiro o tempo todo, usa --punch-in-escala no modo seco e volta a 1 no fim', async () => {
+  it('punch-in: cobre o quadro inteiro o tempo todo, usa --punch-in-escala no modo seco e volta a 1 no fim', { skip: !creator && 'a escala esperada é a do Creator' }, async () => {
     const b = porId.get('punch-in-olhos')!;
     const dur = 2;
     // Rosto sintético: olhos andando do centro até perto dos cantos (o pior caso para a cobertura).
@@ -330,7 +333,7 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
     }
   });
 
-  it('gancho-cinetico: o destaque aceita várias palavras ("CONTEÚDO 2.0", "SUA TELA") numa tarja só', async () => {
+  it('gancho-cinetico: o destaque aceita várias palavras ("CONTEÚDO 2.0", "SUA TELA") numa tarja só', { skip: !creator && 'no Editorial o destaque é itálico (estilo-editorial.test.ts)' }, async () => {
     const b = porId.get('gancho-cinetico')!;
     const casos: [string, string, string][] = [
       ['ESSE FORMATO VAI TOMAR SUA TELA', 'SUA TELA', 'SUA TELA'],
@@ -354,3 +357,4 @@ describe('blocos base (T14) no Chrome do motor', { skip: PULAR }, () => {
     }
   });
 });
+}

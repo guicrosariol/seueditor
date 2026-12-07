@@ -26,13 +26,16 @@ export type Cor = string;
 export type RefCor = string;
 export type Easing = string;
 
-export type Fonte = { familia: string; pesos: number[]; fallback: string };
+/** `italico`: o cache baixa também as faces itálicas dos pesos (destaque e legenda em fonte mista, V02). */
+export type Fonte = { familia: string; pesos: number[]; italico?: boolean; fallback: string };
 
 export type Estilo = {
   $schema?: string;
   id: string;
   nome: string;
   descricao?: string;
+  /** Quando sugerir o estilo (assunto, tom, público); mostrado no `estilo listar` (V02). */
+  quando_usar?: string;
   versao: number;
   formato: '9:16';
   tokens: {
@@ -56,6 +59,8 @@ export type Estilo = {
     espacamentos: { xs: number; sm: number; md: number; lg: number; xl: number };
     safe_area: { topo: number; base: number; esquerda: number; direita: number };
     textura?: 'nenhuma' | 'grao-sutil';
+    /** Títulos e destaque dos blocos de texto (V02). Padrão: o do Dinâmico/Creator. */
+    tipografia?: { contorno_titulo_px?: number; destaque?: 'tarja' | 'italico'; caixa_destaque?: 'alta' | 'baixa' | 'original' };
     /** Tarja atrás dos blocos de texto sem fundo próprio sobre fundo claro (padrão: cor `fundo`, opacidade 0,7). */
     reforco_texto?: { cor?: RefCor; opacidade?: number };
   };
@@ -71,6 +76,8 @@ export type Estilo = {
       permanencia_min: number;
     };
     mola: { rigidez: number; amortecimento: number; massa: number; overshoot: number };
+    /** Desfoque (px) das entradas de texto (V02). Ausente = 0. */
+    desfoque_entrada_px?: number;
     punch_in: { escala: number; duracao_ms: number };
     ritmo: {
       transicao_padrao: 'corte-seco' | 'flash' | 'whip' | 'dissolver';
@@ -98,6 +105,12 @@ export type Estilo = {
       max_palavras_por_linha: number;
       max_linhas: number;
       max_chars_por_linha: number;
+      /** Legenda em fonte mista (V02): fonte, itálico, peso, caixa e tamanho da palavra ativa. */
+      fonte_ativa?: PapelFonte;
+      italico_ativa?: boolean;
+      peso_ativa?: number;
+      caixa_ativa?: 'alta' | 'baixa' | 'original';
+      tamanho_ativa_pct?: number;
     };
     punch_in: { ativo: boolean; nos_cortes: boolean; alternar: boolean; centro: 'olhos' | 'rosto' | 'quadro' };
     respeitar_safe_area: boolean;
@@ -225,6 +238,26 @@ function validarSemantica(e: Estilo): Problema[] {
       `\`camera_e_legenda.legenda.peso\` é ${leg.peso}, mas a fonte "${leg.fonte}" (${fonte.familia}) só tem os pesos ${fonte.pesos.join(', ')} em \`tokens.fontes.${leg.fonte}.pesos\`.`,
     );
   }
+  // Legenda em fonte mista (V02): a fonte da palavra ativa precisa ter o peso e, se for itálica, as faces itálicas.
+  if (leg.fonte_ativa || leg.peso_ativa !== undefined || leg.italico_ativa) {
+    const papel = leg.fonte_ativa ?? leg.fonte;
+    const fa = e.tokens.fontes[papel];
+    if (fa && leg.peso_ativa !== undefined && !fa.pesos.includes(leg.peso_ativa)) {
+      add(
+        'camera_e_legenda.legenda.peso_ativa',
+        `\`camera_e_legenda.legenda.peso_ativa\` é ${leg.peso_ativa}, mas a fonte "${papel}" (${fa.familia}) só tem os pesos ${fa.pesos.join(', ')} em \`tokens.fontes.${papel}.pesos\`.`,
+      );
+    }
+    if (fa && leg.italico_ativa && !fa.italico) {
+      add(
+        'camera_e_legenda.legenda.italico_ativa',
+        `\`camera_e_legenda.legenda.italico_ativa\` pede itálico, mas a fonte "${papel}" (${fa.familia}) não tem \`italico: true\` em \`tokens.fontes.${papel}\`.`,
+      );
+    }
+  }
+  if (e.tokens.tipografia?.destaque === 'italico' && !e.tokens.fontes.display.italico) {
+    add('tokens.tipografia.destaque', '`tokens.tipografia.destaque` é "italico", mas a fonte display não tem `italico: true` em `tokens.fontes.display`.');
+  }
   const [min, max] = e.movimento.ritmo.intervalo_corte_s;
   if (min > max) {
     add('movimento.ritmo.intervalo_corte_s', `\`movimento.ritmo.intervalo_corte_s\` deve ser [mínimo, máximo] (recebido: [${min}, ${max}]).`);
@@ -342,7 +375,10 @@ export function aplicarMarca(estilo: Estilo, marca: Marca | null | undefined): E
 
   for (const [papel, fonte] of Object.entries(marca.fontes) as [PapelFonte, NonNullable<Marca['fontes'][PapelFonte]>][]) {
     const atual = final.tokens.fontes[papel];
-    final.tokens.fontes[papel] = { familia: fonte.familia, pesos: fonte.pesos ?? atual.pesos, fallback: atual.fallback };
+    const nova: Fonte = { familia: fonte.familia, pesos: fonte.pesos ?? atual.pesos, fallback: atual.fallback };
+    // Itálico é do estilo (destaque, legenda mista): a fonte da marca herda o pedido.
+    if (atual.italico) nova.italico = true;
+    final.tokens.fontes[papel] = nova;
   }
 
   // A legenda precisa de um peso que a fonte tenha.
@@ -356,6 +392,11 @@ export function aplicarMarca(estilo: Estilo, marca: Marca | null | undefined): E
       dica: `Para manter ${leg.peso}, inclua o peso no perfil: fonte_${leg.fonte}: ${final.tokens.fontes[leg.fonte].familia} (${[...pesos, leg.peso].sort((a, b) => a - b).join(', ')}).`,
     });
     leg.peso = maisPerto;
+  }
+  // E a palavra ativa da legenda mista (V02), um peso que a fonte dela tenha (sem aviso: é detalhe do estilo).
+  if (leg.peso_ativa !== undefined) {
+    const pa = final.tokens.fontes[leg.fonte_ativa ?? leg.fonte].pesos;
+    if (!pa.includes(leg.peso_ativa)) leg.peso_ativa = [...pa].sort((a, b) => Math.abs(a - leg.peso_ativa!) - Math.abs(b - leg.peso_ativa!) || b - a)[0]!;
   }
 
   const problemas = validarEstilo(final);
@@ -394,6 +435,8 @@ export function textoCss(v: string): string {
 const familiaCss = (f: Fonte) => `${textoCss(f.familia)}, ${f.fallback}`;
 /** Opacidade padrão da tarja de reforço dos blocos de texto (`tokens.reforco_texto.opacidade`). */
 export const REFORCO_TEXTO_OPACIDADE = 0.7;
+/** Contorno padrão das palavras grandes da ênfase (`tokens.tipografia.contorno_titulo_px`), o do Dinâmico/Creator. */
+export const CONTORNO_TITULO_PX = 6;
 const refCor = (v: string) => (ehHex(v) ? v.toUpperCase() : `var(--cor-${kebab(v)})`);
 const CAIXA: Record<Estilo['camera_e_legenda']['legenda']['caixa'], string> = {
   alta: 'uppercase',
@@ -430,6 +473,9 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('safe-area', 'textura', t.textura ?? 'nenhuma');
   v('reforco', 'reforco-texto-cor', refCor(t.reforco_texto?.cor ?? 'fundo'));
   v('reforco', 'reforco-texto-opacidade', t.reforco_texto?.opacidade ?? REFORCO_TEXTO_OPACIDADE);
+  v('tipografia', 'contorno-titulo', px(t.tipografia?.contorno_titulo_px ?? CONTORNO_TITULO_PX));
+  v('tipografia', 'destaque-estilo', t.tipografia?.destaque ?? 'tarja');
+  v('tipografia', 'destaque-caixa', CAIXA[t.tipografia?.caixa_destaque ?? 'alta']);
 
   for (const [nome, e] of Object.entries(m.easings)) v('movimento', `easing-${kebab(nome)}`, e);
   for (const [nome, n] of Object.entries(m.duracoes_ms)) {
@@ -443,6 +489,7 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('movimento', 'ritmo-max-motion-seguido', s(m.ritmo.max_motion_seguido_s));
   v('movimento', 'densidade-motion', m.ritmo.densidade_motion);
   v('movimento', 'transicao-padrao', m.ritmo.transicao_padrao);
+  v('movimento', 'desfoque-entrada', px(m.desfoque_entrada_px ?? 0));
 
   v('legenda', 'legenda-fonte', `var(--fonte-${leg.fonte})`);
   v('legenda', 'legenda-peso', leg.peso);
@@ -461,6 +508,18 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('legenda', 'legenda-max-palavras', leg.max_palavras_por_linha);
   v('legenda', 'legenda-max-linhas', leg.max_linhas);
   v('legenda', 'legenda-max-chars', leg.max_chars_por_linha);
+  // Legenda em fonte mista (V02). Sem os campos, a palavra ativa usa a mesma fonte do resto e `--legenda-mista` é 0.
+  const papelAtiva = leg.fonte_ativa ?? leg.fonte;
+  const pesoAtiva = leg.peso_ativa ?? leg.peso;
+  const caixaAtiva = leg.caixa_ativa ?? leg.caixa;
+  const tamanhoAtiva = (leg.tamanho_ativa_pct ?? 100) / 100;
+  const mista = papelAtiva !== leg.fonte || !!leg.italico_ativa || pesoAtiva !== leg.peso || caixaAtiva !== leg.caixa || tamanhoAtiva !== 1;
+  v('legenda', 'legenda-mista', mista ? 1 : 0);
+  v('legenda', 'legenda-ativa-fonte', `var(--fonte-${papelAtiva})`);
+  v('legenda', 'legenda-ativa-estilo', leg.italico_ativa ? 'italic' : 'normal');
+  v('legenda', 'legenda-ativa-peso', pesoAtiva);
+  v('legenda', 'legenda-ativa-caixa', CAIXA[caixaAtiva]);
+  v('legenda', 'legenda-ativa-tamanho', tamanhoAtiva);
 
   v('marca', 'marca-nome', textoCss(marca?.nome ?? ''));
   v('marca', 'marca-arroba', textoCss(marca?.arroba ?? ''));

@@ -4,6 +4,8 @@
   (cor do texto, ou de acento no tom "acento") e ele se apaga em ~2× --duracao-transicao, com um
   núcleo mais forte no centro que some primeiro.
   Pico (catálogo): t = 0 (flash cheio no corte, whoosh-curto).
+  Com --desfoque-entrada > 0 (V02, ex.: Editorial), a imagem embaixo do flash sai desfocada (o dobro
+  do desfoque do estilo) e fica nítida enquanto o flash se apaga, em ~3× --duracao-transicao.
 -->
 <template>
   <style>
@@ -21,6 +23,11 @@
     }
     #__BLOCO__ .flash.acento {
       background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .desfoque {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
     }
     #__BLOCO__ .nucleo {
       position: absolute;
@@ -44,6 +51,7 @@
       {"id":"tom","type":"enum","label":"Tom","default":"claro","options":[{"value":"claro","label":"Claro (cor do texto)"},{"value":"acento","label":"Cor de acento"}]}
     ]'
   >
+    <div id="__BLOCO__-desfoque" class="desfoque"></div>
     <div id="__BLOCO__-flash" class="flash"></div>
     <div id="__BLOCO__-nucleo" class="nucleo"></div>
   </div>
@@ -72,6 +80,16 @@
       tl.set([flash, nucleo], { opacity: 1 }, 0);
       tl.fromTo(flash, { opacity: 1 }, { opacity: 0, duration: decai, ease: ePadrao, immediateRender: false }, Q);
       tl.fromTo(nucleo, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.25, duration: decai * 0.7, ease: eEntrada, immediateRender: false }, Q);
+      // V02: desfoque da imagem embaixo, que se desfaz depois do flash (só com --desfoque-entrada > 0).
+      var px = SE.desfoque();
+      if (px > 0) {
+        var camada = document.getElementById(ID + '-desfoque');
+        var limpa = Math.min(Math.max(3 * transicao, 0.2), dur - Q);
+        camada.style.webkitBackdropFilter = 'blur(' + 2 * px + 'px)';
+        camada.style.backdropFilter = 'blur(' + 2 * px + 'px)';
+        tl.set(camada, { opacity: 1 }, 0);
+        tl.fromTo(camada, { opacity: 1 }, { opacity: 0, duration: limpa, ease: ePadrao, immediateRender: false }, Q);
+      }
 
       window.__timelines = window.__timelines || {};
       window.__timelines[ID] = tl;

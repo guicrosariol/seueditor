@@ -166,7 +166,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     const q = Math.round(t * fps);
     return frases.find((f) => q >= f.quadroInicio && q < f.quadroFim)?.id ?? null;
   };
-  itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm }));
+  itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm, entradaMs: estilo?.movimento.duracoes_ms.entrada }));
   itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
 
   // Contraste: fundo (vídeo base, B-roll em tela cheia, ou a imagem composta de um print ou

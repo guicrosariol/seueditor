@@ -188,6 +188,7 @@
       // t = 0: o "antes" aparece seco vindo da esquerda (pico: whoosh-curto).
       tl.set(antes, { opacity: 1 }, 0);
       tl.fromTo(antes, { x: -80 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, antes, 0, entrada, eEntrada); // V02: só com --desfoque-entrada > 0
       // t = 0,50: risco sobre o "antes", que apaga um pouco.
       tl.set(risco, { opacity: 1 }, T_RISCO);
       tl.fromTo(risco, { scaleX: 0 }, { scaleX: 1, duration: enfase, ease: eEntrada, immediateRender: false }, T_RISCO);
@@ -195,6 +196,7 @@
       // t = 0,80: o "depois" bate da direita com sobra, e a seta aparece (pico: pop-seco).
       tl.set(depois, { opacity: 1 }, T_DEPOIS);
       tl.fromTo(depois, { x: 50, scale: 1.14 }, { x: 0, scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_DEPOIS);
+      SE.entrarDesfocado(tl, depois, T_DEPOIS, enfase + 0.06, eEntrada);
       tl.set(seta, { opacity: 1 }, T_DEPOIS);
       tl.fromTo(seta, { scale: 0.3, rotation: -45 }, { scale: 1, rotation: 0, duration: enfase, ease: eEnfase, immediateRender: false }, T_DEPOIS);
       // Saída: desce e some, um quadro antes do fim.

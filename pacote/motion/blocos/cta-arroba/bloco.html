@@ -188,6 +188,7 @@
       // t = 0: o card aparece seco e assenta subindo (pico: whoosh-curto).
       tl.set(card, { opacity: 1 }, 0);
       tl.fromTo(card, { y: 80, scale: 0.94 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada); // V02: só com --desfoque-entrada > 0
       tl.set(logo, { scale: 0.55 }, 0);
       // t = 0,50: o logo bate com sobra (pico: pop-seco).
       tl.fromTo(logo, { scale: 1.3 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_LOGO);

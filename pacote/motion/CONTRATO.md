@@ -325,6 +325,8 @@ Um bloco de camada `camera` não desenha nada: transforma os vídeos da pessoa.
 
 - `SeuEditor.caber(el, largura, altura, min, aoAjustar)`: reduz a fonte de `el` de 2 em 2 px até o texto caber em largura × altura (altura 0 = sem limite), sem passar de `min`. Roda na montagem e de novo quando a fonte do elemento termina de carregar (a medida depende dela). `aoAjustar(el)` roda depois de cada ajuste (ex.: fixar a largura do número do contador no valor final).
 - Os blocos do T14 cabem com os textos **no limite** de `max_chars` em todas as zonas permitidas (conferido em `testes/blocos.test.ts`). Os do T15 também (conferido em `testes/blocos-rastreamento.test.ts`).
+- `SeuEditor.desfoque()` e `SeuEditor.entrarDesfocado(tl, alvos, t, duracao, ease)` (V02): o desfoque de entrada do estilo (`--desfoque-entrada`) e o tween `filter: blur(px) → blur(0px)` que o aplica junto da entrada. Com 0 px (Dinâmico/Creator) não acrescenta nada à timeline; use nas entradas de texto e cards para o bloco seguir o estilo sem saber qual é.
+- Destaque e legenda por estilo (V02): com `--destaque-estilo: italico` o destaque do `gancho-cinetico` e do `enfase-palavra` é a fonte display em itálico na cor de acento (caixa de `--destaque-caixa`), sem tarja; com `--legenda-mista: 1` a palavra ativa da legenda usa `--legenda-ativa-*`. Os blocos leem esses tokens; o padrão é o comportamento do Dinâmico/Creator.
 - `SeuEditor.pessoa(instancia)`: recortes da pessoa montados para a instância. `SeuEditor.avaliarRastreamento`, `SeuEditor.trajetoria` e `SeuEditor.suavizar`: seção 2.13.
 
 ### 2.11 Checklist de um bloco

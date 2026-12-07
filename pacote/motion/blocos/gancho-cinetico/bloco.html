@@ -5,6 +5,10 @@
   Picos (catálogo): t = 0 (primeira palavra, whoosh-curto) e t = 0,50 (tarja, impacto-grave).
   Reforço de legibilidade (`fundo: "tarja"`, decidido pelo compor quando `auto` e o fundo é claro):
   uma placa escura translúcida (--reforco-texto-cor/--reforco-texto-opacidade) abraça o título.
+  Destaque em itálico (V02, `--destaque-estilo: italico`, ex.: Editorial): sem tarja; o destaque é a
+  fonte display em itálico na cor de acento (caixa de --destaque-caixa). As outras palavras entram até
+  0,20 s e o destaque aparece sozinho em t = 0,50, com sobra (o pico do SFX). Com --desfoque-entrada > 0,
+  cada palavra entra desfocada e fica nítida.
 -->
 <template>
   <style>
@@ -65,6 +69,15 @@
     #__BLOCO__ .rotulo-palavra {
       position: relative;
     }
+    /* Destaque em itálico (V02): só com a classe .italico no título. */
+    #__BLOCO__ .titulo.italico .palavra.destaque {
+      font-style: italic;
+      text-transform: var(--destaque-caixa, uppercase);
+      padding: 0 0.04em;
+    }
+    #__BLOCO__ .titulo.italico .tarja {
+      display: none;
+    }
   </style>
 
   <div
@@ -124,6 +137,9 @@
       var iDestaque = unidades.findIndex(function (u) { return u.destaque; });
 
       var titulo = document.getElementById(ID + '-titulo');
+      // V02: destaque em itálico (Editorial) em vez da tarja de acento (Dinâmico/Creator).
+      var italico = SE.token('--destaque-estilo', 'tarja') === 'italico';
+      if (italico) titulo.classList.add('italico');
       var spans = [];
       var tarja = null;
       var textoDestaque = null;
@@ -213,13 +229,28 @@
         tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
       }
       // Palavras: cada uma aparece seca no seu quadro e assenta subindo (pico t = 0: whoosh-curto).
+      // Destaque em itálico (V02): as outras palavras entram até 0,20 s (o movimento delas já
+      // assentou quando o destaque bate) e o destaque aparece sozinho em t = 0,50.
+      var outras = italico && textoDestaque ? spans.length - 1 : 0;
+      if (outras > 1) passo = Math.min(passo, Math.max(Q, Math.floor(0.2 / (outras - 1) / Q) * Q));
+      var k = 0;
       spans.forEach(function (s, i) {
-        var t = Math.round((i * passo) / Q) * Q;
+        if (italico && textoDestaque && i === iDestaque) return;
+        var t = Math.round((k++ * passo) / Q) * Q;
         tl.set(s, { opacity: 1 }, t);
         tl.fromTo(s, { y: 70, scale: 1.18 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+        SE.entrarDesfocado(tl, s, t, entrada, eEntrada);
       });
-      // Tarja do destaque: bate em t = 0,50 com sobra (pico: impacto-grave).
-      if (tarja) {
+      if (italico && textoDestaque) {
+        // Destaque em itálico: aparece seco em t = 0,50, já na cor de acento, e assenta com sobra
+        // saindo do desfoque (pico: impacto-grave).
+        var sd = spans[iDestaque];
+        tl.set(textoDestaque, { color: SE.token('--cor-acento', '#FFE14D') }, 0);
+        tl.set(sd, { opacity: 1 }, T_DESTAQUE);
+        tl.fromTo(sd, { y: 40, scale: 1.25 }, { y: 0, scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+        SE.entrarDesfocado(tl, sd, T_DESTAQUE, enfase, eEntrada);
+      } else if (tarja) {
+        // Tarja do destaque: bate em t = 0,50 com sobra (pico: impacto-grave).
         tl.set(tarja, { opacity: 1 }, T_DESTAQUE);
         tl.set(textoDestaque, { color: SE.token('--cor-sobre-acento', '#0A0A0F'), textShadow: 'none' }, T_DESTAQUE);
         tl.fromTo(tarja, { scaleX: 1.35, scaleY: 1.6 }, { scaleX: 1, scaleY: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);

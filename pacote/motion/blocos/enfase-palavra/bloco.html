@@ -5,6 +5,10 @@
   Pico (catálogo): t = 0 (a palavra bate, pop-seco).
   Reforço de legibilidade (`fundo: "tarja"`, decidido pelo compor quando `auto` e o fundo é claro):
   uma placa escura translúcida (--reforco-texto-cor/--reforco-texto-opacidade) atrás da palavra e do apoio.
+  Destaque em itálico (V02, `--destaque-estilo: italico`, ex.: Editorial): o marca-texto vira um fio fino
+  na cor de acento sob a palavra e a frase de apoio vai para a fonte display em itálico, na cor de
+  acento (caixa de --destaque-caixa). O contorno da palavra é --contorno-titulo (0 = sem contorno).
+  Com --desfoque-entrada > 0, a palavra e o apoio entram desfocados.
 -->
 <template>
   <style>
@@ -69,10 +73,27 @@
       text-transform: uppercase;
       white-space: nowrap;
       color: var(--cor-texto, #FFFFFF);
-      -webkit-text-stroke: 6px var(--cor-contorno, #000000);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
       paint-order: stroke fill;
       text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
       opacity: 0;
+    }
+    /* Destaque em itálico (V02): só com a classe .italico na posição. */
+    #__BLOCO__ .posicao.italico .marca-texto {
+      top: auto;
+      bottom: -0.02em;
+      height: 0.045em;
+      min-height: 3px;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    #__BLOCO__ .posicao.italico .apoio {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-style: italic;
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.45);
+      text-transform: var(--destaque-caixa, uppercase);
+      color: var(--cor-acento, #FFE14D);
     }
   </style>
 
@@ -120,6 +141,8 @@
 
       var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
       var pos = document.getElementById(ID + '-posicao');
+      // V02: fio e apoio em itálico (Editorial) em vez do marca-texto (Dinâmico/Creator).
+      if (SE.token('--destaque-estilo', 'tarja') === 'italico') pos.classList.add('italico');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
       pos.style.width = z.w + 'px';
@@ -183,12 +206,14 @@
       // t = 0: a palavra bate grande e assenta com sobra (pico: pop-seco).
       tl.set(palavra, { opacity: 1 }, 0);
       tl.fromTo(palavra, { scale: 1.55 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, palavra, 0, enfase + 0.06, eEntrada);
       // t = 0,10: o marca-texto corre da esquerda para a direita, por trás da palavra.
       tl.set(marca, { opacity: 1 }, 0.1);
       tl.fromTo(marca, { scaleX: 0 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
       // t = 0,17: a frase de apoio entra descendo.
       tl.set(apoio, { opacity: 1 }, 0.17);
       tl.fromTo(apoio, { y: 18 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0.17);
+      SE.entrarDesfocado(tl, apoio, 0.17, entrada, eEntrada);
       // Saída: encolhe e some, um quadro antes do fim.
       tl.fromTo(grupo, { scale: 1, opacity: 1 }, { scale: 0.86, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
       tl.fromTo(apoio, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);

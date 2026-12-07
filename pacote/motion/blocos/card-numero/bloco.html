@@ -169,6 +169,8 @@
       // t = 0: o card aparece seco e assenta subindo (pico: whoosh-curto).
       tl.set(card, { opacity: 1 }, 0);
       tl.fromTo(card, { y: 90, scale: 0.92 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      // V02: com --desfoque-entrada > 0 (Editorial), o card entra desfocado.
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
       // Contagem quadro a quadro (texto definido em cada quadro: determinístico e reversível).
       tl.set(numero, { textContent: formatar(0) }, 0);
       for (var q = 1; T_CONTA + q * Q < T_CHEGA - 1e-6; q++) {

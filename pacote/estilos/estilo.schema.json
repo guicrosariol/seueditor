@@ -16,6 +16,7 @@
     },
     "nome": { "type": "string", "minLength": 1, "description": "Nome mostrado ao usuário." },
     "descricao": { "type": "string" },
+    "quando_usar": { "type": "string", "minLength": 1, "description": "Opcional. Quando o agente deve sugerir este estilo: assunto, tom e público (mostrado no `estilo listar`)." },
     "versao": { "type": "integer", "minimum": 1, "description": "Versão deste estilo (sobe a cada ajuste)." },
     "formato": { "enum": ["9:16"], "description": "Proporção de saída. Só 9:16 na v1 (D21)." },
 
@@ -115,6 +116,16 @@
           }
         },
         "textura": { "enum": ["nenhuma", "grao-sutil"] },
+        "tipografia": {
+          "type": "object",
+          "description": "Opcional. Tratamento dos títulos e do destaque nos blocos de texto. Padrão: o do Dinâmico/Creator (contorno de 6 px, destaque em tarja de acento, caixa alta).",
+          "additionalProperties": false,
+          "properties": {
+            "contorno_titulo_px": { "type": "number", "minimum": 0, "maximum": 20, "description": "Contorno (cor `contorno`) das palavras grandes da ênfase. 0 = sem contorno (serifas finas)." },
+            "destaque": { "enum": ["tarja", "italico"], "description": "Como a palavra de destaque do gancho e da ênfase aparece: `tarja` (caixa na cor de acento) ou `italico` (fonte display em itálico na cor de acento, com um fio embaixo na ênfase)." },
+            "caixa_destaque": { "enum": ["alta", "baixa", "original"], "description": "Caixa do texto de destaque em itálico. Padrão: alta." }
+          }
+        },
         "reforco_texto": {
           "type": "object",
           "description": "Reforço de legibilidade dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo do vídeo é claro demais: uma tarja translúcida atrás do texto. Opcional; padrão: cor fundo, opacidade 0.7.",
@@ -169,6 +180,7 @@
             "overshoot": { "type": "number", "minimum": 0, "maximum": 1 }
           }
         },
+        "desfoque_entrada_px": { "type": "number", "minimum": 0, "maximum": 60, "description": "Opcional. Desfoque (px) com que os elementos de texto entram, até ficarem nítidos ao fim da entrada. 0 ou ausente = entrada sem desfoque." },
         "punch_in": {
           "type": "object",
           "description": "Intensidade do punch-in (zoom na câmera).",
@@ -233,7 +245,12 @@
             "linha_base_pct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Altura do centro da legenda, em % do quadro a partir do topo." },
             "max_palavras_por_linha": { "type": "integer", "minimum": 1, "maximum": 8 },
             "max_linhas": { "type": "integer", "minimum": 1, "maximum": 3 },
-            "max_chars_por_linha": { "type": "integer", "minimum": 4, "maximum": 40 }
+            "max_chars_por_linha": { "type": "integer", "minimum": 4, "maximum": 40 },
+            "fonte_ativa": { "enum": ["display", "corpo", "legenda"], "description": "Opcional. Papel de fonte da palavra ativa (legenda em fonte mista). Padrão: o mesmo de `fonte`." },
+            "italico_ativa": { "type": "boolean", "description": "Opcional. A palavra ativa em itálico (a fonte de `fonte_ativa` precisa de `italico: true`). Padrão: false." },
+            "peso_ativa": { "$ref": "#/$defs/peso", "description": "Opcional. Peso da palavra ativa. Padrão: `peso` (ou o maior peso de `fonte_ativa`, se ela não tiver esse)." },
+            "caixa_ativa": { "enum": ["alta", "baixa", "original"], "description": "Opcional. Caixa da palavra ativa. Padrão: `caixa`." },
+            "tamanho_ativa_pct": { "type": "number", "minimum": 60, "maximum": 200, "description": "Opcional. Tamanho da palavra ativa em % do resto da linha (compensa o olho menor de uma serifa). Padrão: 100." }
           }
         },
         "punch_in": {
@@ -353,6 +370,7 @@
           "x-formato": "nome de família do Google Fonts, ex.: Montserrat"
         },
         "pesos": { "type": "array", "items": { "$ref": "#/$defs/peso" }, "minItems": 1, "uniqueItems": true },
+        "italico": { "type": "boolean", "description": "Opcional. Baixa também as faces itálicas destes pesos (para o destaque e a legenda em fonte mista)." },
         "fallback": { "type": "string", "minLength": 1, "description": "Pilha CSS de reserva, ex.: Impact, sans-serif." }
       }
     },
