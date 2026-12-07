@@ -1,7 +1,15 @@
 <!--
   Bloco 4 (D22): card de número com contador. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
-  O card entra seco subindo, o número conta de 0 até o valor (de 0,20 a 1,20 s) e, ao chegar, bate com sobra
+  O card entra seco subindo, o número conta até o valor (de 0,20 a 1,20 s) e, ao chegar, bate com sobra
   e um brilho na cor de acento. O rótulo fica embaixo. Sai descendo no fim.
+  V04: a contagem não começa mais do zero ("R$ 0,0mi" não diz nada): começa em ~20% do valor, arredondado
+  para baixo a 1 algarismo significativo (68 → 10, 2,5 → 0,5, 12.000 → 2.000), nunca menos que uma unidade
+  da última casa mostrada. Variantes (`variante`):
+    - contador (padrão): o número sobe quadro a quadro;
+    - flip: sem separador de milhar ("2026"), cada algarismo numa placa que vira como um calendário/placar de aeroporto (ideia do P4 da
+      inspiração e de `split-flap-board` do registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026
+      HeyGen, Inc.; código nosso). As placas param em escada, da esquerda para a direita, até 1,20 s;
+    - timecode: o valor é uma duração em segundos, mostrada como M:SS ou H:MM:SS (872 → 14:32).
   Picos (catálogo): t = 0 (card entra, whoosh-curto) e t = 1,20 (número chega, impacto-grave).
 -->
 <template>
@@ -49,6 +57,25 @@
       text-align: center;
       font-variant-numeric: tabular-nums;
     }
+    #__BLOCO__ .placa {
+      position: relative;
+      display: inline-block;
+      box-sizing: content-box;
+      margin: 0 0.025em;
+      padding: 0.04em 0.06em;
+      text-align: center;
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 9%, var(--cor-superficie, #1A1A24));
+    }
+    #__BLOCO__ .placa::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 0.025em;
+      background: var(--cor-superficie, #1A1A24);
+    }
     #__BLOCO__ .rotulo {
       position: relative;
       font-family: var(--fonte-corpo, "Inter", sans-serif);
@@ -75,7 +102,8 @@
       {"id":"casas_decimais","type":"number","label":"Casas decimais","default":0,"min":0,"max":2},
       {"id":"prefixo","type":"string","label":"Prefixo","default":"","maxLength":4},
       {"id":"sufixo","type":"string","label":"Sufixo","default":"","maxLength":5},
-      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":32}
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":32},
+      {"id":"variante","type":"enum","label":"Variante","default":"contador","options":[{"value":"contador","label":"Contador"},{"value":"flip","label":"Placas que viram (flip)"},{"value":"timecode","label":"Tempo (valor em segundos, M:SS)"}]}
     ]'
   >
     <div id="__BLOCO__-posicao" class="posicao">
@@ -100,12 +128,37 @@
       var prefixo = v.prefixo ? String(v.prefixo) + ' ' : '';
       var sufixo = v.sufixo ? String(v.sufixo) : '';
 
+      var variante = v.variante === 'flip' || v.variante === 'timecode' ? v.variante : 'contador';
+      if (variante === 'timecode') casas = 0;
+
       // Formato brasileiro: 12.000 · 2,5 · 1.234,56 (sem Intl, para não depender da localidade do Chrome).
-      function formatar(n) {
+      // Timecode: M:SS ou H:MM:SS.
+      function corpo(n) {
+        if (variante === 'timecode') {
+          var t = Math.round(n), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), seg = t % 60;
+          var ss = (seg < 10 ? '0' : '') + seg;
+          return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + ss : m + ':' + ss;
+        }
         var fixo = n.toFixed(casas);
         var partes = fixo.split('.');
-        var inteiro = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-        return prefixo + inteiro + (casas ? ',' + partes[1] : '') + sufixo;
+        // No flip, sem separador de milhar: é placar/calendário ("2026", não "2.026").
+        var inteiro = variante === 'flip' ? partes[0] : partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return inteiro + (casas ? ',' + partes[1] : '');
+      }
+      function formatar(n) {
+        return prefixo + corpo(n) + sufixo;
+      }
+      // Início da contagem (V04): ~20% do valor, arredondado para baixo a 1 algarismo significativo,
+      // no mínimo uma unidade da última casa mostrada (e nunca acima do valor).
+      var unidade = Math.pow(10, -casas);
+      var inicio = 0;
+      if (valor > 0) {
+        var alvo = valor * 0.2;
+        var ordem = Math.pow(10, Math.floor(Math.log10(Math.max(alvo, unidade))));
+        inicio = Math.min(valor, Math.max(unidade, Math.floor(alvo / ordem) * ordem));
+      }
+      function contagem(f) {
+        return inicio + (valor - inicio) * f;
       }
 
       var card = document.getElementById(ID + '-card');
@@ -134,9 +187,9 @@
       // Todos os textos da contagem, quadro a quadro. A fonte display não tem
       // algarismos de largura fixa ("1" é mais estreito que "0" ou "4"): um
       // valor intermediário pode ser mais largo que o final.
-      var textos = [formatar(0)];
-      for (var q0 = 1; T_CONTA + q0 * Q < T_CHEGA - 1e-6; q0++) {
-        textos.push(formatar(valor * ePadrao((q0 * Q) / (T_CHEGA - T_CONTA))));
+      var textos = [formatar(inicio)];
+      for (var q0 = 1; T_CONTA + q0 * Q < T_CHEGA - 2 * Q - 1e-6; q0++) {
+        textos.push(formatar(contagem(ePadrao((q0 * Q) / (T_CHEGA - T_CONTA)))));
       }
       textos.push(formatar(valor));
       // Texto mais largo da contagem na fonte atual (largura de conteúdo, sem largura fixa).
@@ -153,13 +206,46 @@
       }
       // Mede com o texto mais largo da contagem para o card não mudar de tamanho
       // nem encostar o número na borda enquanto conta.
-      maisLargo(numero);
       var folga = 2 * 56 + 24;
-      SE.caber(numero, z.w - folga, z.h * 0.62, 72, function (el) {
-        var largura = maisLargo(el);
-        el.style.width = Math.ceil(largura) + 'px';
-        el.textContent = formatar(valor);
-      });
+      // Flip: uma placa por algarismo (os outros caracteres ficam soltos). Cada placa tem a largura
+      // do algarismo mais largo da fonte, para o número não mudar de largura enquanto vira.
+      var placas = [];
+      if (variante === 'flip') {
+        var final = formatar(valor);
+        numero.textContent = '';
+        for (var c = 0; c < final.length; c++) {
+          var ch = final.charAt(c);
+          var e = document.createElement('span');
+          e.textContent = ch;
+          if (/[0-9]/.test(ch)) {
+            e.className = 'placa';
+            e.id = ID + '-placa-' + placas.length;
+            placas.push({ el: e, final: Number(ch) });
+          }
+          numero.appendChild(e);
+        }
+        var larguraDigito = function () {
+          if (!placas.length) return;
+          var p0 = placas[0].el, guardado = p0.textContent, maior = 0;
+          p0.style.width = '';
+          for (var d = 0; d < 10; d++) {
+            p0.textContent = String(d);
+            maior = Math.max(maior, p0.getBoundingClientRect().width);
+          }
+          p0.textContent = guardado;
+          var pad = parseFloat(getComputedStyle(p0).paddingLeft) * 2;
+          placas.forEach(function (p) { p.el.style.width = Math.ceil(maior - pad) + 'px'; });
+        };
+        larguraDigito();
+        SE.caber(numero, z.w - folga, z.h * 0.62, 72, larguraDigito);
+      } else {
+        maisLargo(numero);
+        SE.caber(numero, z.w - folga, z.h * 0.62, 72, function (el) {
+          var largura = maisLargo(el);
+          el.style.width = Math.ceil(largura) + 'px';
+          el.textContent = formatar(valor);
+        });
+      }
       SE.caber(rotulo, z.w - folga, 0, 24);
 
       var fimSaida = dur - Q;
@@ -171,14 +257,42 @@
       tl.fromTo(card, { y: 90, scale: 0.92 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
       // V02: com --desfoque-entrada > 0 (Editorial), o card entra desfocado.
       SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
-      // Contagem quadro a quadro (texto definido em cada quadro: determinístico e reversível).
-      tl.set(numero, { textContent: formatar(0) }, 0);
-      for (var q = 1; T_CONTA + q * Q < T_CHEGA - 1e-6; q++) {
-        var f = ePadrao((q * Q) / (T_CHEGA - T_CONTA));
-        tl.set(numero, { textContent: formatar(valor * f) }, T_CONTA + q * Q);
+      if (variante === 'flip') {
+        // Flip: cada placa vira de um algarismo de partida até o final, um passo por vez (3 quadros por
+        // virada: dobra, troca, abre). A placa k começa em 0,20 s + 2k quadros e para em
+        // 1,20 s − 3·(n−1−k) quadros: as placas param em escada e a última fecha no pico.
+        var n = placas.length;
+        placas.forEach(function (p, k) {
+          var t0 = T_CONTA + 2 * k * Q;
+          var t1 = T_CHEGA - 3 * (n - 1 - k) * Q;
+          var qa = Math.round(t0 * 30), qb = Math.round(t1 * 30);
+          // 3 + k viradas, no máximo uma a cada 3 quadros (números longos viram menos).
+          var cabem = Math.max(1, Math.floor((qb - qa) / 3));
+          var passos = Math.min(3 + k, cabem);
+          var d0 = (p.final - passos + 100) % 10;
+          if (k === 0 && d0 === 0 && n > 1 && passos < cabem) { passos += 1; d0 = (p.final - passos + 100) % 10; }
+          tl.set(p.el, { textContent: String(d0), rotationX: 0, transformPerspective: 500 }, 0);
+          for (var i = 1; i <= passos; i++) {
+            // A virada i termina no quadro qf; a última termina em qb.
+            var qf = Math.round(qa + ((qb - qa) * i) / passos);
+            var dig = String((d0 + i) % 10);
+            tl.set(p.el, { rotationX: -70 }, (qf - 2) / 30);
+            tl.set(p.el, { textContent: dig, rotationX: 55 }, (qf - 1) / 30);
+            tl.set(p.el, { rotationX: 0 }, qf / 30);
+          }
+        });
+      } else {
+        // Contagem quadro a quadro (texto definido em cada quadro: determinístico e reversível).
+        tl.set(numero, { textContent: formatar(inicio) }, 0);
+        // A contagem para 2 quadros antes do pico: o valor final entra seco no quadro do SFX.
+        for (var q = 1; T_CONTA + q * Q < T_CHEGA - 2 * Q - 1e-6; q++) {
+          var f = ePadrao((q * Q) / (T_CHEGA - T_CONTA));
+          tl.set(numero, { textContent: formatar(contagem(f)) }, T_CONTA + q * Q);
+        }
+        // t = 1,20: chega no valor (pico: impacto-grave).
+        tl.set(numero, { textContent: formatar(valor) }, T_CHEGA);
       }
-      // t = 1,20: chega no valor e bate com sobra, com brilho no contorno (pico: impacto-grave).
-      tl.set(numero, { textContent: formatar(valor) }, T_CHEGA);
+      // t = 1,20: bate com sobra, com brilho no contorno (pico: impacto-grave).
       tl.fromTo(numero, { scale: 1.22 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
       tl.fromTo(brilho, { opacity: 1 }, { opacity: 0, duration: 0.5, ease: eEntrada, immediateRender: false }, T_CHEGA);
       // Saída: desce e some, um quadro antes do fim.

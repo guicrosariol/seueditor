@@ -427,6 +427,14 @@ O vídeo da pessoa vira um elemento do quadro. O plano escolhe o layout por trec
 - **Legenda:** a troca de layout quebra a frase; a linha-base preferida vem do layout (a divisão na tela dividida e na grade), salvo `legenda.linha_base_pct` no plano. O fundo medido sob ela (e sob os blocos de texto) é a tela composta em cinza (`cinzaComLayout`).
 - **Sem layout** (só tela cheia), o `index.html` sai byte a byte igual ao da v1.
 
+### Efeitos sobre a imagem e traços à mão (V04)
+
+- **O efeito fica dentro do bloco.** O HyperFrames posiciona todas as timelines em t = 0 ao carregar: um `tl.set` em t = 0 sobre algo de fora do bloco (um `filter` nos vídeos) aparece antes de o bloco começar. Glitch, borrão e zoom agem sobre a imagem que está embaixo do bloco por uma camada com `backdrop-filter: url(#filtro)`.
+- **Um filtro por quadro.** O Chrome não refaz um `backdrop-filter` quando um atributo do filtro SVG muda. Cada quadro do efeito tem o seu filtro estático e a sua camada (criados por JS), e a timeline só troca a camada visível (opacidade 1 num quadro).
+- **Sem `mix-blend-mode` dentro do bloco.** O host do bloco tem `z-index` (é um contexto de empilhamento): um blend dentro dele mistura só com o próprio bloco e quebra o `backdrop-filter` dos irmãos. Use composição alfa comum.
+- **Namespace do SVG** em elementos criados por JS: leia de um `<svg>` do próprio bloco (`namespaceURI`); o teste recusa qualquer endereço `http(s)://` no bloco.
+- **Traço à mão:** curva amostrada com tremor sorteado por semente fixa, desenhada com `pathLength = 100` e `stroke-dashoffset` (o GSAP arredonda o dashoffset para px inteiros: com `pathLength = 1` o traço pularia de nada para inteiro). Com `--ornamento: rabisco` (Pop/Cor) o tremor é maior e o traço troca entre três variações a cada 3 quadros. Um tracejado que se desenha usa uma máscara com traço contínuo (o `dasharray` já está ocupado).
+
 ### Pendências conhecidas
 
 - **SFX de itens que faltam** (T17): a `lista-progressiva` declara um SFX por item (até 4). Com menos itens, os SFX dos itens que não existem não têm imagem. O contrato não tem SFX condicional; até lá, o mixer descarta os SFX de item além de `itens.length` (o 1º SFX é o do painel).

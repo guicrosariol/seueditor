@@ -451,6 +451,17 @@ export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
   'enfase-palavra': 'palavra',
   'gancho-cinetico': 'texto',
   'texto-atras-pessoa': 'texto',
+  // V04
+  'gancho-cartaz': 'texto',
+  'palavra-riscada': 'riscada',
+  'titulo-impacto': 'texto',
+  'texto-glitch': 'texto',
+  'texto-neon': 'texto',
+  'frase-desfoque': 'frase',
+  'circulo-desenhado': 'palavra',
+  'sublinhado-desenhado': 'frase',
+  'seta-desenhada': 'texto',
+  'texto-espalhado': 'palavra',
 };
 
 /**
@@ -462,6 +473,11 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'lista-progressiva': ['titulo', 'itens'],
   'card-numero': ['prefixo', 'valor', 'sufixo', 'rotulo'],
   'cta-arroba': ['chamada', 'botao'],
+  // V04
+  'rotulo-pilula': ['texto'],
+  'palavra-roleta': ['final'],
+  'numero-pontos': ['rotulo'],
+  'moldura-tracejada': ['rotulo'],
 };
 
 /** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */

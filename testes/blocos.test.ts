@@ -40,14 +40,37 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['texto-atras-pessoa', 'gancho', 'sobreposto', 'mascara'],
   ['callout-rosto', 'enfase_palavra', 'sobreposto', 'rosto'],
   ['spotlight-rosto', 'overlay_ambiente', 'sobreposto', 'rosto'],
+  // V04: efeitos de tela cheia e texturas (adaptados do registry do HyperFrames) e blocos de texto.
+  ['glitch-rgb', 'transicao', 'tela_cheia', null],
+  ['borrao-movimento', 'transicao', 'tela_cheia', null],
+  ['zoom-impacto', 'transicao', 'tela_cheia', null],
+  ['rasgo-papel', 'transicao', 'tela_cheia', null],
+  ['grao-filme', 'overlay_ambiente', 'sobreposto', null],
+  ['scanlines', 'overlay_ambiente', 'sobreposto', null],
+  ['vinheta', 'overlay_ambiente', 'sobreposto', null],
+  ['rotulo-pilula', 'enfase_palavra', 'sobreposto', null],
+  ['gancho-cartaz', 'gancho', 'sobreposto', null],
+  ['palavra-riscada', 'enfase_palavra', 'sobreposto', null],
+  ['titulo-impacto', 'enfase_palavra', 'sobreposto', null],
+  ['texto-glitch', 'enfase_palavra', 'sobreposto', null],
+  ['texto-neon', 'enfase_palavra', 'sobreposto', null],
+  ['frase-desfoque', 'gancho', 'sobreposto', null],
+  ['palavra-roleta', 'enfase_palavra', 'sobreposto', null],
+  ['numero-pontos', 'numero_dado', 'sobreposto', null],
+  ['seta-desenhada', 'enfase_palavra', 'sobreposto', null],
+  ['circulo-desenhado', 'enfase_palavra', 'sobreposto', null],
+  ['sublinhado-desenhado', 'enfase_palavra', 'sobreposto', null],
+  ['moldura-tracejada', 'enfase_palavra', 'sobreposto', null],
+  ['texto-espalhado', 'enfase_palavra', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 13 blocos com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 34 blocos (13 do T14/T15 e 21 do V04) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
-    assert.equal(cat.blocos.length, 13);
+    assert.equal(cat.blocos.length, ESPERADOS.length);
+    assert.equal(cat.blocos.length, 34);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -99,9 +122,10 @@ describe('blocos base (T14): catálogo', () => {
         anterior = x.t;
       }
     }
-    // Ambientes, câmera e legenda não têm picos; os demais declaram pelo menos um.
+    // Ambientes, câmera, legenda e texturas (V04) não têm picos; os demais declaram pelo menos um.
+    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta'];
     for (const b of cat.blocos) {
-      if (b.id === 'barra-progresso' || b.id === 'punch-in-olhos' || b.id === 'legenda-palavra-ativa') assert.equal(b.sfx.length, 0, b.id);
+      if (semPicos.includes(b.id)) assert.equal(b.sfx.length, 0, b.id);
       else assert.ok(b.sfx.length >= 1, b.id);
     }
   });
@@ -265,7 +289,8 @@ describe(`blocos base (T14) no Chrome do motor: ${marca.nome}`, { skip: PULAR },
   it('safe zones: com o exemplo e com os textos no limite, em toda zona permitida, as caixas ficam na área útil', async () => {
     // A legenda não tem parâmetros de texto (desenha o plano injetado): testada em legenda.test.ts.
     // Os blocos com rastreamento (T15) precisam de rosto: testados em blocos-rastreamento.test.ts.
-    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto' && x.funcao !== 'legenda' && x.usa_rastreamento === null)) {
+    // As texturas do V04 (grão, scanlines, vinheta) cobrem a tela inteira de propósito e não têm caixa de QA.
+    for (const b of cat.blocos.filter((x) => x.camada === 'sobreposto' && x.funcao !== 'legenda' && x.usa_rastreamento === null && x.zona_padrao !== 'tela-cheia')) {
       const zonas = variaveisHtml(b).find((v) => v.id === 'zona')!.options!.map((o) => o.value);
       const dur = Math.min(b.duracao_recomendada_s[1], 5);
       const ultimoPico = Math.max(0, ...b.sfx.map((x) => x.t));

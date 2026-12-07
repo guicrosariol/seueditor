@@ -1,0 +1,309 @@
+<!--
+  V04: palavra riscada e trocada (P9 da inspiração). Adaptado de `strikethrough-replace` e do traço de
+  `hw-underline` (registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). A palavra velha entra; um
+  risco à mão na cor de alerta a atravessa em 0,4 s e ela apaga para 55%; a palavra nova bate embaixo
+  em 0,8 s na cor de acento (ou em itálico, com `--destaque-estilo: italico`). Sem palavra nova, a
+  riscada dá um tranco em 0,8 s. Com `--ornamento: rabisco`, o risco tem duas passadas e ferve.
+  Picos (catálogo): t = 0 (a palavra entra, pop-seco), t = 0,40 (o risco, whoosh-curto) e
+  t = 0,80 (a palavra nova bate, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .grupo {
+      position: relative;
+      display: inline-block;
+      padding: 0 var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .velha {
+      position: relative;
+      display: block;
+      font-size: calc(var(--tamanho-destaque, 168px) * 0.72);
+      line-height: 1.05;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      opacity: 0;
+    }
+    #__BLOCO__ .nova {
+      position: relative;
+      display: block;
+      font-size: var(--tamanho-destaque, 168px);
+      line-height: 1.05;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      color: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .italico .nova {
+      font-style: italic;
+      font-weight: var(--peso-display-normal, 400);
+      text-transform: var(--destaque-caixa, uppercase);
+    }
+    #__BLOCO__ .risco {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #__BLOCO__ .risco path {
+      fill: none;
+      stroke: var(--cor-alerta, #FF4545);
+      stroke-linecap: round;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="palavra-riscada"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.2,"min":1.4,"max":3.5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"riscada","type":"string","label":"Palavra riscada","default":"REDIGITAR","maxLength":16},
+      {"id":"nova","type":"string","label":"Palavra nova","default":"COLAR","maxLength":16},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <span id="__BLOCO__-grupo" class="grupo">
+        <span id="__BLOCO__-velha" class="velha" data-qa-caixa="texto" data-qa-fundo="0"></span>
+        <svg id="__BLOCO__-risco" class="risco" aria-hidden="true">
+          <path id="__BLOCO__-risco-1" />
+          <path id="__BLOCO__-risco-2" />
+        </svg>
+      </span>
+      <span id="__BLOCO__-nova" class="nova" data-qa-caixa="texto" data-qa-fundo="0"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      // Traço à mão (V04; ideia dos hw-* do registry): a curva f(u), u de 0 a 1, amostrada em n pontos,
+      // cada um deslocado na normal por um tremor suave (duas senoides de fase sorteada) e ligado por
+      // Catmull-Rom. Sorteio com semente fixa: o mesmo traço em todo render. Com `--ornamento: rabisco`
+      // (Pop/Cor) o tremor é maior e o traço "ferve" (troca entre 3 variações a cada 3 quadros).
+      var rabisco = SE.token('--ornamento', 'nenhum') === 'rabisco';
+      function sorteio(semente) {
+        var s = semente >>> 0 || 1;
+        return function () {
+          s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+      function tracoMao(f, n, amp, rnd) {
+        var f1 = 1.3 + rnd() * 1.6, f2 = 3.5 + rnd() * 3, p1 = rnd() * 6.283, p2 = rnd() * 6.283;
+        var pts = [];
+        for (var i = 0; i <= n; i++) {
+          var u = i / n;
+          var a = f(u), b = f(Math.min(1, u + 0.002)), c = f(Math.max(0, u - 0.002));
+          var dx = b.x - c.x, dy = b.y - c.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+          var d = amp * (0.65 * Math.sin(f1 * u * 6.283 + p1) + 0.35 * Math.sin(f2 * u * 6.283 + p2));
+          pts.push({ x: a.x - (dy / l) * d, y: a.y + (dx / l) * d });
+        }
+        var s = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+        for (var k = 0; k < pts.length - 1; k++) {
+          var p0 = pts[k - 1] || pts[k], q1 = pts[k], q2 = pts[k + 1], p3 = pts[k + 2] || q2;
+          s += ' C' + (q1.x + (q2.x - p0.x) / 6).toFixed(1) + ' ' + (q1.y + (q2.y - p0.y) / 6).toFixed(1) + ' ' +
+            (q2.x - (p3.x - q1.x) / 6).toFixed(1) + ' ' + (q2.y - (p3.y - q1.y) / 6).toFixed(1) + ' ' + q2.x.toFixed(1) + ' ' + q2.y.toFixed(1);
+        }
+        return s;
+      }
+      // Três variações do mesmo traço (a 1ª é a usada sem rabisco).
+      // `alvo` (opcional): array reaproveitado, para a fervura ver o traço refeito depois da fonte carregar.
+      function variacoes(f, n, amp, semente, alvo) {
+        var a = rabisco ? amp * 1.8 : amp;
+        var vs = [0, 1, 2].map(function (k) { return tracoMao(f, n, a, sorteio(semente + 7919 * k)); });
+        if (!alvo) return vs;
+        alvo.length = 0;
+        vs.forEach(function (d) { alvo.push(d); });
+        return alvo;
+      }
+      // Desenho progressivo: o traço aparece seco em t já com `ini` do comprimento e termina em t + d.
+      // pathLength = 100: o GSAP arredonda o dashoffset em px inteiros (passos de 1%).
+      function desenhar(tl, path, t, d, ini) {
+        path.setAttribute('pathLength', '100');
+        path.style.strokeDasharray = '100 100';
+        tl.set(path, { opacity: 1, strokeDashoffset: Math.round(100 * (1 - ini)) }, t);
+        tl.fromTo(path, { strokeDashoffset: Math.round(100 * (1 - ini)) }, { strokeDashoffset: 0, duration: d, ease: 'none', immediateRender: false }, t);
+      }
+      // Fervura do rabisco: troca a forma a cada 3 quadros (múltiplos de 0,1 s, junto com os picos).
+      function ferver(tl, path, vs, de, ate) {
+        if (!rabisco) return;
+        for (var q = Math.round(de * 30), k = 0; q / 30 < ate; q += 3, k++) {
+          tl.set(path, { attr: { d: (function (i) { return function () { return vs[i % 3]; }; })(k) } }, q / 30);
+        }
+      }
+
+      var velha = document.getElementById(ID + '-velha');
+      var nova = document.getElementById(ID + '-nova');
+      var grupo = document.getElementById(ID + '-grupo');
+      var risco = document.getElementById(ID + '-risco');
+      var r1 = document.getElementById(ID + '-risco-1');
+      var r2 = document.getElementById(ID + '-risco-2');
+      velha.textContent = v.riscada;
+      nova.textContent = v.nova || '';
+      var temNova = !!String(v.nova || '').trim();
+      if (!temNova) nova.style.display = 'none';
+      if (SE.token('--destaque-estilo', 'tarja') === 'italico') pos.classList.add('italico');
+      var textos = [velha, nova];
+
+      // Reforço de legibilidade (`fundo: "tarja"`; o compor resolve `auto` em `tarja` ou `nenhum`):
+      // uma placa escura translúcida atrás dos textos, dentro da zona (mesma regra da enfase-palavra).
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      // Posição sem as transformações da animação (offsets), relativa à zona.
+      function relativo(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        textos.forEach(function (e) {
+          if (e.style.display === 'none') return;
+          var r = relativo(e);
+          x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+        });
+        if (!(x1 > x0)) return;
+        var px = 28, py = 14;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        // QA texto-na-borda (CONTRATO 2.7): a placa é o card dos textos, com a folga px × py.
+        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+        textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      }
+      function reforcoNaTimeline(tl, t0) {
+        if (!comTarja) return;
+        tl.set(reforco, { opacity: 1 }, t0);
+        tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+        tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      var vs1 = [], vs2 = [];
+      // O risco atravessa a palavra velha com uma leve subida, passando 4% de cada lado.
+      function tracar() {
+        var w = velha.offsetWidth, h = velha.offsetHeight, x0 = velha.offsetLeft;
+        var y = velha.offsetTop + h * 0.52;
+        risco.setAttribute('viewBox', '0 0 ' + grupo.offsetWidth + ' ' + grupo.offsetHeight);
+        var esp = Math.max(8, h * 0.11);
+        [r1, r2].forEach(function (p) { p.style.strokeWidth = esp; });
+        var f1 = function (u) { return { x: x0 - 0.04 * w + 1.08 * w * u, y: y + h * 0.08 - h * 0.16 * u }; };
+        var f2 = function (u) { return { x: x0 + 1.04 * w - 1.06 * w * u, y: y + h * 0.02 - h * 0.1 * u }; };
+        variacoes(f1, 14, h * 0.03, 11, vs1);
+        variacoes(f2, 14, h * 0.03, 23, vs2);
+        r1.setAttribute('d', vs1[0]);
+        r2.setAttribute('d', vs2[0]);
+      }
+      SE.caber(velha, z.w * 0.86 - 32, z.h * 0.4, 48, function () { tracar(); ajustarReforco(); });
+      SE.caber(nova, z.w * 0.84 - 32, z.h * 0.5, 56, function () { ajustarReforco(); });
+
+      var T_RISCO = 0.4, T_NOVA = 0.8;
+      var tl = gsap.timeline({ paused: true });
+      reforcoNaTimeline(tl, 0);
+      // t = 0: a palavra velha entra (pico: pop-seco).
+      tl.set(velha, { opacity: 1 }, 0);
+      // A batida termina 2 quadros antes do risco (o SFX do risco cai num quadro parado).
+      var pop = Math.min(enfase + 0.04, T_RISCO - 2 * Q);
+      tl.fromTo(velha, { scale: 1.2 }, { scale: 1, duration: pop, ease: eEnfase, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, velha, 0, pop, eEntrada);
+      // t = 0,40: o risco atravessa (pico: whoosh-curto); a palavra apaga para 55%.
+      desenhar(tl, r1, T_RISCO, 0.18, 0.25);
+      ferver(tl, r1, vs1, T_RISCO + 0.2, inicioSaida);
+      if (rabisco) {
+        desenhar(tl, r2, T_RISCO + 0.2, 0.14, 0.2);
+        ferver(tl, r2, vs2, T_RISCO + 0.4, inicioSaida);
+      }
+      // A palavra velha leva o tranco do risco (um quadro deslocada) e apaga para 55%.
+      tl.set(velha, { x: 14, rotation: -2 }, T_RISCO);
+      tl.fromTo(velha, { x: 14, rotation: -2 }, { x: 0, rotation: 0, duration: 0.16, ease: eEnfase, immediateRender: false }, T_RISCO + Q);
+      tl.fromTo(velha, { opacity: 1 }, { opacity: 0.55, duration: 0.2, ease: ePadrao, immediateRender: false }, T_RISCO + 0.1);
+      // t = 0,80: a palavra nova bate embaixo (pico: pop-seco); sem ela, a riscada dá um tranco.
+      if (temNova) {
+        tl.set(nova, { opacity: 1 }, T_NOVA);
+        tl.fromTo(nova, { scale: 1.45 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_NOVA);
+        SE.entrarDesfocado(tl, nova, T_NOVA, enfase + 0.06, eEntrada);
+      } else {
+        tl.fromTo(grupo, { x: -18 }, { x: 0, duration: 0.2, ease: eEnfase, immediateRender: false }, T_NOVA);
+      }
+      // Saída: tudo encolhe e some, um quadro antes do fim.
+      tl.fromTo([grupo, nova], { scale: 1, opacity: 1 }, { scale: 0.88, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

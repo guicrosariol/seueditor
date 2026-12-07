@@ -1,0 +1,92 @@
+<!--
+  V04: grão de filme (overlay ambiente, sobreposto em tela cheia). Adaptado de `grain-overlay`
+  (registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). O original anima uma
+  textura com @keyframes infinitos (proibido no render determinístico); aqui o ruído é um
+  feTurbulence em tons de cinza cuja semente troca a cada 2 quadros pela timeline (sorteio com
+  semente fixa): o ruído vira pontos claros e escuros cuja opacidade cresce com a distância do cinza
+  médio (composição alfa comum: o host do bloco é um contexto de empilhamento, onde um
+  `mix-blend-mode` não alcançaria o vídeo). Entra e sai em --duracao-entrada/--duracao-saida.
+  Sem SFX (ambiente) e sem caixa de QA (é textura: não ocupa área).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .grao {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="grao-filme"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":6,"min":1,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"intensidade","type":"enum","label":"Intensidade","default":"media","options":[{"value":"leve","label":"Leve"},{"value":"media","label":"Média"},{"value":"forte","label":"Forte"}]}
+    ]'
+  >
+    <svg id="__BLOCO__-grao" class="grao" width="1080" height="1920" viewBox="0 0 540 960" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <filter id="__BLOCO__-filtro" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feTurbulence id="__BLOCO__-ruido" type="fractalNoise" baseFrequency="0.82" numOctaves="2" seed="1" />
+          <feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  1 0 0 0 0" />
+          <feComponentTransfer>
+            <feFuncR type="discrete" tableValues="0 1" />
+            <feFuncG type="discrete" tableValues="0 1" />
+            <feFuncB type="discrete" tableValues="0 1" />
+            <feFuncA type="table" tableValues="1 0.35 0 0.35 1" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+      <rect width="540" height="960" filter="url(#__BLOCO__-filtro)" />
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      var grao = document.getElementById(ID + '-grao');
+      var ruido = document.getElementById(ID + '-ruido');
+      var forca = { leve: 0.12, media: 0.2, forte: 0.32 }[v.intensidade] || 0.2;
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var s = 0x6a1e5;
+      function rnd() {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 4294967296;
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada, fimSaida - saida);
+      tl.fromTo(grao, { opacity: 0 }, { opacity: forca, duration: entrada, ease: 'none', immediateRender: false }, 0);
+      tl.fromTo(grao, { opacity: forca }, { opacity: 0, duration: fimSaida - inicioSaida, ease: 'none', immediateRender: false }, inicioSaida);
+      // Semente nova a cada 2 quadros (grão de 15 quadros/s, como película).
+      for (var q = 0; q * Q < dur; q += 2) tl.set(ruido, { attr: { seed: 1 + Math.floor(rnd() * 9973) } }, q * Q);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

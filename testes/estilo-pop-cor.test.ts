@@ -64,19 +64,22 @@ describe('estilo Pop/Cor (V15): JSON e tokens', () => {
     assert.equal(p.tokens.reforco_texto?.modo, 'sempre', 'placa preta sempre atrás dos títulos sem fundo próprio');
   });
 
-  it('os campos novos (ornamento, janela, placa sempre) são opcionais e não entram no CSS; Creator, Editorial e Tech/Mono continuam sem eles', () => {
+  it('os campos novos (ornamento, janela, placa sempre) são opcionais; só o ornamento entra no CSS (V04); Creator, Editorial e Tech/Mono continuam sem eles', () => {
     for (const id of ['dinamico-creator', 'editorial', 'tech-mono']) {
       const e = ler(id);
       assert.deepEqual(validarEstilo(e), [], id);
       assert.equal(e.tokens.ornamento, undefined, id);
       assert.notEqual(e.camera_e_legenda.layout_padrao, 'janela-fundo-claro', id);
     }
-    // Sem o ornamento e com outro layout, o CSS do Pop/Cor é o mesmo: nenhum dos dois sai em variável.
+    // V04 (decisão provisória): o ornamento sai em `--ornamento` (padrão `nenhum`), lido pelos blocos de
+    // traço à mão. O layout padrão continua fora do CSS.
+    assert.match(gerarCss(pop()), /--ornamento: rabisco;/);
+    for (const id of ['dinamico-creator', 'editorial', 'tech-mono']) assert.match(gerarCss(ler(id)), /--ornamento: nenhum;/, id);
     const sem = pop();
     delete sem.tokens.ornamento;
     delete sem.camera_e_legenda.layout_padrao;
     assert.deepEqual(validarEstilo(sem), []);
-    assert.equal(gerarCss(sem), gerarCss(pop()));
+    assert.equal(gerarCss(sem), gerarCss(pop()).replace('--ornamento: rabisco;', '--ornamento: nenhum;'));
     // A placa sempre ligada (`reforco_texto.modo`) também não muda o CSS.
     const auto = pop();
     auto.tokens.reforco_texto!.modo = 'auto';

@@ -17,6 +17,8 @@
 //   --reaproveitar      Não renderiza de novo os MP4 que já existem (só refaz folhas e provas)
 //   --legenda           Monta também a legenda palavra-ativa com a fala do clipe-01 (V02)
 //   --sem-provas        Não renderiza a versão sobre fundo liso nem as provas de SFX
+//   --roteiro v04       Roteiro com os blocos do V04 (curadoria do registry) no lugar do T14/T15
+//   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //
 // Saídas em <saida>/: comp-<marca>/ (composição), vitrine-<marca>.mp4,
 // vitrine.mp4 (as duas lado a lado, com os marcadores de SFX no áudio),
@@ -60,6 +62,39 @@ const ROTEIRO: Cena[] = [
   { bloco: 'callout-rosto', duracao: 2.8 },
   { bloco: 'spotlight-rosto', duracao: 2.4, nota: 'na virada' },
 ];
+/**
+ * Roteiro do V04 (curadoria do registry): os blocos novos e as variantes do card de número. O
+ * corte do vídeo base cai na 1ª transição (o glitch), como o flash no roteiro do T14.
+ */
+const ROTEIRO_V04: Cena[] = [
+  { bloco: 'gancho-cartaz', duracao: 2.4 },
+  { bloco: 'rotulo-pilula', duracao: 2.0 },
+  { bloco: 'rotulo-pilula', duracao: 2.0, extra: { forma: 'etiqueta', cor: 'superficie', texto: 'Mais pedido da semana' }, nota: 'etiqueta' },
+  { bloco: 'palavra-riscada', duracao: 2.2 },
+  { bloco: 'glitch-rgb', duracao: 0.5, nota: 'no corte' },
+  { bloco: 'titulo-impacto', duracao: 1.8 },
+  { bloco: 'texto-glitch', duracao: 1.8 },
+  { bloco: 'texto-neon', duracao: 2.0 },
+  { bloco: 'frase-desfoque', duracao: 2.4 },
+  { bloco: 'palavra-roleta', duracao: 2.2 },
+  { bloco: 'card-numero', duracao: 2.8, extra: { valor: 68, prefixo: 'R$', sufixo: 'mil', rotulo: 'de faturamento no mês' }, nota: 'contador, começa de 20%' },
+  { bloco: 'card-numero', duracao: 2.8, extra: { variante: 'flip', valor: 2026, prefixo: '', rotulo: 'o ano da virada' }, nota: 'flip' },
+  { bloco: 'card-numero', duracao: 2.8, extra: { variante: 'timecode', valor: 872, prefixo: '', rotulo: 'de vídeo bruto' }, nota: 'timecode' },
+  { bloco: 'numero-pontos', duracao: 2.8 },
+  { bloco: 'seta-desenhada', duracao: 2.2 },
+  { bloco: 'circulo-desenhado', duracao: 2.2 },
+  { bloco: 'sublinhado-desenhado', duracao: 2.4 },
+  { bloco: 'sublinhado-desenhado', duracao: 2.4, extra: { traco: 'marca-texto' }, nota: 'marca-texto' },
+  { bloco: 'moldura-tracejada', duracao: 2.4 },
+  { bloco: 'texto-espalhado', duracao: 2.4 },
+  { bloco: 'texto-espalhado', duracao: 2.4, extra: { variante: 'eco' }, nota: 'eco' },
+  { bloco: 'borrao-movimento', duracao: 0.6 },
+  { bloco: 'zoom-impacto', duracao: 0.6 },
+  { bloco: 'rasgo-papel', duracao: 0.9 },
+  { bloco: 'grao-filme', duracao: 2.4 },
+  { bloco: 'scanlines', duracao: 2.4 },
+  { bloco: 'vinheta', duracao: 2.4 },
+];
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
 const MIDIA_1 = 8.0;
@@ -85,13 +120,13 @@ type Instancia = {
   sfx: { j: number; t: number; tComp: number; quadro: number; familia: string; ganho_db: number }[];
 };
 
-function planejar(): { instancias: Instancia[]; total: number; corte: number } {
+function planejar(roteiro: Cena[] = ROTEIRO): { instancias: Instancia[]; total: number; corte: number } {
   const cat = catalogo();
   const porId = new Map(cat.blocos.map((b) => [b.id, b]));
   const instancias: Instancia[] = [];
   let t = INTERVALO;
   let corte = 0;
-  ROTEIRO.forEach((cena, i) => {
+  roteiro.forEach((cena, i) => {
     const bloco = porId.get(cena.bloco);
     if (!bloco) throw new Error(`Bloco "${cena.bloco}" não está no catálogo.`);
     const inicio = arred(t);
@@ -103,7 +138,7 @@ function planejar(): { instancias: Instancia[]; total: number; corte: number } {
       const tComp = arred(inicio + tLocal);
       return { j, t: tLocal, tComp, quadro: Math.round(tComp * FPS), familia: x.familia, ganho_db: x.ganho_db };
     });
-    if (bloco.id === 'flash-transicao') corte = inicio;
+    if (!corte && bloco.funcao === 'transicao') corte = inicio;
     instancias.push({ id, cena, bloco, inicio, duracao, valores, sfx });
     t = inicio + duracao + INTERVALO;
   });
@@ -412,13 +447,18 @@ async function principal(): Promise<void> {
       reaproveitar: { type: 'boolean', default: false },
       legenda: { type: 'boolean', default: false },
       'sem-provas': { type: 'boolean', default: false },
+      roteiro: { type: 'string', default: 'padrao' },
+      blocos: { type: 'string', default: '' },
     },
   });
   const semProvas = values['sem-provas']!;
   const saida = values.saida!;
   const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
   mkdirSync(saida, { recursive: true });
-  const plano = planejar();
+  // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : ROTEIRO;
+  if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
+  const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
 
   const videos: Record<string, string> = {};
@@ -533,6 +573,7 @@ async function principal(): Promise<void> {
 type Relatorio = { instancia: string; sfx: number; familia: string; t_bloco: number; quadro: number; picoNoQuadro: boolean };
 
 function paginaVitrine(plano: ReturnType<typeof planejar>, rel: Relatorio[], marcas: readonly Marca[]): string {
+  const v04 = plano.instancias.some((i) => i.bloco.id === 'gancho-cartaz');
   const linhas = plano.instancias
     .map((inst) => {
       const sfx = inst.sfx.length
@@ -564,7 +605,7 @@ section { border-top: 1px solid #333; padding: 12px 0; }
 code { color: #ffe14d; } small { color: #999; font-weight: 400; } a { color: #8ab4ff; }
 </style></head><body>
 <h1>Vitrine dos blocos (T14: blocos 2 a 10 · T15: blocos 11 a 13, com rastreamento)</h1>
-<p>${marcas.map((m, i) => `${(marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto; o Pop/Cor (V15) troca para grotesca extra pesada, cards pretos com sombra dura verde-limão, destaque em tarja verde-limão, legenda em etiqueta preta com texto verde-limão e entradas rápidas que crescem e assentam. Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima. O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
+<p>${marcas.map((m, i) => `${(marcas.length === 3 ? ['Esquerda', 'Centro', 'Direita'] : ['Esquerda', 'Direita'])[i] ?? 'Depois'}: ${html(m.nome)}`).join('. ')}. A marca de teste (<code>ferramentas/vitrine/marca-teste/perfil.md</code>) troca só cores, fonte de display e logo; o Editorial (V02) troca também o movimento (mais lento, entradas com desfoque) e o destaque (serifa itálica); o Tech/Mono (V03) troca para texto grafite em placas brancas, acento laranja, legenda em etiqueta mono e movimento curto; o Pop/Cor (V15) troca para grotesca extra pesada, cards pretos com sombra dura verde-limão, destaque em tarja verde-limão, legenda em etiqueta preta com texto verde-limão e entradas rápidas que crescem e assentam.${v04 ? ' Roteiro do V04: os blocos novos (curadoria do registry do HyperFrames e blocos escritos do zero), um por cena; as transições começam num corte do vídeo base e as texturas (grão, scanlines, vinheta) cobrem a tela inteira.' : ' Os 3 últimos blocos (T15) usam o rosto e a máscara do clipe-01: o texto atrás da pessoa tem o recorte da pessoa (<code>assets/pessoa.webm</code>) montado por cima.'} O áudio tem <b>marcadores sintéticos</b> (não são os SFX do acervo, que ainda não existe) nos instantes declarados no catálogo; o selo vermelho no topo mostra o SFX no quadro declarado.</p>
 <video src="vitrine.mp4" controls playsinline></video>
 <p>Vídeos separados em 1080×1920: ${marcas.map((m) => `<a href="vitrine-${m.id}.mp4">${html(m.nome)}</a>`).join(' · ')}. Folhas: uma linha por marca. Prova do SFX: quadro anterior e quadro do pico (código de tempo no topo de cada quadro), Creator em cima e marca de teste embaixo. As medidas em <a href="provas/sfx.json">provas/sfx.json</a> vêm de um render igual sobre fundo liso (sem o vídeo, que também se mexe): diferença média entre quadros vizinhos; ✓ = o movimento bate no quadro declarado (a mudança nele é ≥ 2× a do quadro anterior e ≥ 25% da maior da janela).</p>
 ${linhas}

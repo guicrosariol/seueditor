@@ -41,7 +41,7 @@ Quatro camadas, da mais fraca para a mais forte:
   - O verde-limão nunca fica direto sobre parede clara: na legenda ele vai na etiqueta preta, e o destaque é tarja com texto preto. O `compor` liga sempre a placa preta atrás do gancho, da ênfase e do texto atrás da pessoa (`fundo: "auto"`, com `reforco_texto.modo: "sempre"` no estilo); não force `"nenhum"` nesses blocos.
   - O ritmo é o do Creator (`intervalo_corte_s` 1,5–3,5), com entradas de 220 ms que passam um pouco do tamanho e assentam. A fonte é larga: gancho com até 5 ou 6 palavras curtas. No `flash-transicao`, prefira `"tom": "acento"` (banho verde-limão, como na referência).
   - O layout padrão do estilo é o vídeo em janela sobre o fundo claro (`layout_padrao: "janela-fundo-claro"`): enquanto um bloco ocupa a área livre, o `compor` põe a pessoa num cartão com cantos e sombra (`janela`) e o bloco no fundo acima dele; sem bloco, o vídeo fica em tela cheia. Looks de cor por cópia existem na `grade` (`references/direcao-editorial.md`, seção 9).
-  - Os rabiscos à mão (`ornamento: "rabisco"`) e o glitch da referência chegam com o V04 e o V06. Até lá o vídeo sai sem rabiscos; não prometa esses efeitos ao usuário.
+  - Os rabiscos à mão (`ornamento: "rabisco"`, variável `--ornamento`) chegaram no V04: `circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada` e `moldura-tracejada` saem com traço solto que "ferve", e a `rotulo-pilula` ganha riscos no canto. O glitch da referência também: `glitch-rgb` (transição) e `texto-glitch` (palavra). Veja `references/direcao-editorial.md`, seção 5.1.
 
 ### Tipos de legenda
 

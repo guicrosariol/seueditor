@@ -1,0 +1,185 @@
+<!--
+  V04: transição de rasgo de papel (camada "tela_cheia"). Adaptado de `torn-paper-rip` (registry do
+  HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). Sem slots de cena: no
+  quadro do corte, uma folha de papel cobre a tela (a cor mais clara entre --cor-texto e --cor-fundo,
+  com textura leve) e, 0,2 s depois, rasga numa linha irregular quase horizontal; as duas metades
+  voam para fora (arranque seco e aceleração) e revelam a cena nova. A borda do rasgo tem a fibra
+  clara do miolo do papel. A linha do rasgo vem de uma tabela sorteada uma vez com semente fixa
+  (determinística). Texto opcional impresso no papel, na cor mais escura, partido pelo rasgo.
+  Picos (catálogo): t = 0 (a folha cobre a tela no corte, pop-seco) e t = 0,20 (rasga, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .metade {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+      filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.35));
+    }
+    #__BLOCO__ .fibra,
+    #__BLOCO__ .folha {
+      position: absolute;
+      inset: 0;
+    }
+    #__BLOCO__ .folha {
+      overflow: hidden;
+    }
+    #__BLOCO__ .textura {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0.16;
+      mix-blend-mode: multiply;
+    }
+    #__BLOCO__ .impresso {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      margin-top: -0.55em;
+      text-align: center;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-titulo, 96px);
+      line-height: 1.1;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="rasgo-papel"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":0.9,"min":0.6,"max":1.4},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"texto","type":"string","label":"Texto no papel","default":"","maxLength":16}
+    ]'
+  >
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <filter id="__BLOCO__-grao" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+      </defs>
+    </svg>
+    <div id="__BLOCO__-cima" class="metade">
+      <div id="__BLOCO__-cima-fibra" class="fibra"></div>
+      <div id="__BLOCO__-cima-folha" class="folha">
+        <svg class="textura" width="1080" height="1920" aria-hidden="true"><rect width="1080" height="1920" filter="url(#__BLOCO__-grao)" /></svg>
+        <div id="__BLOCO__-cima-texto" class="impresso"></div>
+      </div>
+    </div>
+    <div id="__BLOCO__-baixo" class="metade">
+      <div id="__BLOCO__-baixo-fibra" class="fibra"></div>
+      <div id="__BLOCO__-baixo-folha" class="folha">
+        <svg class="textura" width="1080" height="1920" aria-hidden="true"><rect width="1080" height="1920" filter="url(#__BLOCO__-grao)" /></svg>
+        <div id="__BLOCO__-baixo-texto" class="impresso"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var W = 1080, H = 1920;
+
+      // Papel = a cor mais clara entre texto e fundo do estilo; tinta = a mais escura.
+      function lum(hex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+        if (!m) return 0.5;
+        var n = parseInt(m[1], 16);
+        return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+      }
+      var cTexto = SE.token('--cor-texto', '#FFFFFF');
+      var cFundo = SE.token('--cor-fundo', '#0A0A0F');
+      var papel = lum(cTexto) >= lum(cFundo) ? cTexto : cFundo;
+      var tinta = papel === cTexto ? cFundo : cTexto;
+
+      // Linha do rasgo: deriva lenta + fibras curtas, sorteadas uma vez com semente fixa.
+      var s = 0x7a9e11cf;
+      function rnd() {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 4294967296;
+      }
+      var fa = rnd() * 6.283, fb = rnd() * 6.283;
+      var pontos = [];
+      var N = 54;
+      for (var i = 0; i <= N; i++) {
+        var u = i / N;
+        var y = H * (0.47 + 0.07 * u) + 46 * Math.sin(u * 7.1 + fa) + 18 * Math.sin(u * 19.3 + fb) + (rnd() - 0.5) * 22;
+        pontos.push([u * W, y]);
+      }
+      function poligono(lista) {
+        return 'polygon(' + lista.map(function (p) { return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px'; }).join(', ') + ')';
+      }
+      // Fibra: a mesma linha, avançada uns pixels para dentro da outra metade, com fiapos.
+      function deslocada(d) {
+        return pontos.map(function (p, k) { return [p[0], p[1] + d * (0.6 + 0.8 * ((k * 7919) % 13) / 13)]; });
+      }
+      var esquerdaDireita = pontos.slice();
+      function cima(linha) { return [[0, 0], [W, 0]].concat(linha.slice().reverse()); }
+      function baixo(linha) { return linha.concat([[W, H], [0, H]]); }
+      var folhaCima = document.getElementById(ID + '-cima-folha');
+      var folhaBaixo = document.getElementById(ID + '-baixo-folha');
+      var fibraCima = document.getElementById(ID + '-cima-fibra');
+      var fibraBaixo = document.getElementById(ID + '-baixo-fibra');
+      folhaCima.style.clipPath = poligono(cima(esquerdaDireita));
+      folhaBaixo.style.clipPath = poligono(baixo(esquerdaDireita));
+      fibraCima.style.clipPath = poligono(cima(deslocada(9)));
+      fibraBaixo.style.clipPath = poligono(baixo(deslocada(-9)));
+      [folhaCima, folhaBaixo].forEach(function (f) { f.style.background = papel; });
+      [fibraCima, fibraBaixo].forEach(function (f) { f.style.background = 'color-mix(in srgb, ' + papel + ' 45%, #FFFFFF)'; });
+
+      var texto = String(v.texto || '').trim();
+      ['cima', 'baixo'].forEach(function (lado) {
+        var el = document.getElementById(ID + '-' + lado + '-texto');
+        el.textContent = texto;
+        el.style.color = tinta;
+        if (texto) SE.caber(el, W - 160, 0, 48);
+      });
+
+      // Voo: arranque seco (o papel cede) e aceleração (o puxão), em ~0,4 s.
+      function eVoo(p) { return 0.3 * p + 0.7 * p * p; }
+      var metadeCima = document.getElementById(ID + '-cima');
+      var metadeBaixo = document.getElementById(ID + '-baixo');
+      var T_RASGA = 0.2;
+      var voo = Math.max(0.2, Math.min(0.42, dur - T_RASGA - 2 * Q));
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a folha cobre a tela no corte (pico: pop-seco).
+      tl.set([metadeCima, metadeBaixo], { opacity: 1, x: 0, y: 0, rotation: 0 }, 0);
+      // t = 0,20: rasga; as metades se separam secas e voam para fora (pico: whoosh-curto).
+      tl.set(metadeCima, { y: -44, rotation: -1.4, transformOrigin: '0% 50%' }, T_RASGA);
+      tl.set(metadeBaixo, { y: 44, rotation: 1.4, transformOrigin: '100% 50%' }, T_RASGA);
+      tl.fromTo(metadeCima, { x: 0, y: -44, rotation: -1.4 }, { x: -90, y: -1250, rotation: -8, duration: voo, ease: eVoo, immediateRender: false }, T_RASGA + Q);
+      tl.fromTo(metadeBaixo, { x: 0, y: 44, rotation: 1.4 }, { x: 110, y: 1350, rotation: 7, duration: voo, ease: eVoo, immediateRender: false }, T_RASGA + Q);
+      tl.set([metadeCima, metadeBaixo], { opacity: 0 }, Math.min(dur - Q, T_RASGA + Q + voo));
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -571,6 +571,8 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   for (const [nome, n] of Object.entries(t.espacamentos)) v('espacamentos', `espaco-${kebab(nome)}`, px(n));
   for (const [nome, n] of Object.entries(t.safe_area)) v('safe-area', `safe-${kebab(nome)}`, px(n));
   v('safe-area', 'textura', t.textura ?? 'nenhuma');
+  // V04 (decisão provisória): o ornamento sai em variável para os blocos de traço à mão (`rabisco` no Pop/Cor).
+  v('safe-area', 'ornamento', t.ornamento ?? 'nenhum');
   v('reforco', 'reforco-texto-cor', refCor(t.reforco_texto?.cor ?? 'fundo'));
   v('reforco', 'reforco-texto-opacidade', t.reforco_texto?.opacidade ?? REFORCO_TEXTO_OPACIDADE);
   v('tipografia', 'contorno-titulo', px(t.tipografia?.contorno_titulo_px ?? CONTORNO_TITULO_PX));

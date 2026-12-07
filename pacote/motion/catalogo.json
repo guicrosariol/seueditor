@@ -291,8 +291,8 @@
         5.0
       ],
       "zona_padrao": "terco-superior",
-      "descricao": "Card na cor de superfície que entra seco subindo; o número, em display na cor de acento, conta de 0 até o valor em 1,0 s (de 0,20 a 1,20 s, --easing-padrao, formato brasileiro 12.000 / 2,5) e, ao chegar, bate com sobra e acende um brilho de acento no contorno do card. Rótulo opcional embaixo. Sai descendo.",
-      "quando_usar": "Quando a fala traz um número, valor, porcentagem ou prazo que precisa ficar na cabeça.",
+      "descricao": "Card na cor de superfície que entra seco subindo; o número, em display na cor de acento, conta até o valor em 1,0 s (de 0,20 a 1,20 s, --easing-padrao, formato brasileiro 12.000 / 2,5) e, ao chegar, bate com sobra e acende um brilho de acento no contorno do card. A contagem começa em ~20% do valor arredondado a 1 algarismo significativo (68 → 10, 2,5 → 0,5), nunca do zero. Variantes: contador (padrão); flip, sem separador de milhar (\"2026\") e com cada algarismo numa placa que vira como um calendário, parando em escada até 1,20 s; timecode, com o valor em segundos mostrado como M:SS ou H:MM:SS. Rótulo opcional embaixo. Sai descendo.",
+      "quando_usar": "Quando a fala traz um número, valor, porcentagem ou prazo que precisa ficar na cabeça. flip para anos, datas e placares (\"2026\"); timecode para durações e marcas de tempo (\"14:32\"); proporções de 0 a 100% ficam melhores na grade de pontos (numero-pontos).",
       "parametros": {
         "valor": {
           "tipo": "number",
@@ -339,6 +339,19 @@
           "max_chars": 32,
           "padrao": "",
           "exemplo": "por mês com uma ideia simples"
+        },
+        "variante": {
+          "tipo": "enum",
+          "rotulo": "Variante",
+          "descricao": "contador: o número sobe. flip: placas que viram (bom para anos e placares). timecode: o valor é uma duração em segundos, mostrada como M:SS ou H:MM:SS (casas decimais ignoradas).",
+          "obrigatorio": false,
+          "opcoes": [
+            "contador",
+            "flip",
+            "timecode"
+          ],
+          "padrao": "contador",
+          "exemplo": "contador"
         }
       },
       "sfx": [
@@ -355,6 +368,7 @@
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
+        "--cor-texto",
         "--cor-superficie",
         "--cor-texto-suave",
         "--cor-acento",
@@ -384,14 +398,15 @@
         "--legenda-tamanho",
         "--legenda-linha-base",
         "--legenda-max-linhas",
-        "--desfoque-entrada"
+        "--desfoque-entrada",
+        "--raio-pequeno"
       ],
       "caminho": "blocos/card-numero",
       "origem": {
         "tipo": "proprio",
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
-        "adaptacoes": "Escrito do zero (nível 3): o registry do HyperFrames 0.10.15 não vem no pacote npm (hyperframes add/catalog baixam de raw.githubusercontent.com), e a regra do T14 é não baixar de outra origem."
+        "adaptacoes": "Escrito do zero (nível 3) no T14. No V04, a variante flip ganhou a ideia das placas de `split-flap-board` (registry do HyperFrames 0.10.15, Apache-2.0; nenhum código dele) e o início da contagem deixou de ser zero."
       }
     },
     {
@@ -1139,6 +1154,1775 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (nível 3), como os blocos do T14: o registry do HyperFrames 0.10.15 não vem no pacote npm e a regra é não baixar de outra origem."
+      }
+    },
+    {
+      "id": "glitch-rgb",
+      "nome": "Transição com glitch RGB",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.3,
+        1.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "No quadro do corte, o próprio vídeo se parte: os canais vermelho e azul se separam para os lados e faixas horizontais deslizam (uma camada com backdrop-filter dentro do bloco, sobre a imagem que está embaixo dele), com barras finas nas cores de acento piscando por cima e uma lavagem de acento-2 nos 2 primeiros quadros. A intensidade é sorteada por quadro com semente fixa (determinística) e decai até zero em ~0,4 s; depois o vídeo fica limpo.",
+      "quando_usar": "No corte de uma virada brusca, de um erro (\"deu tudo errado\"), de tecnologia ou de algo estranho. Combina com Pop/Cor e Tech/Mono; no Editorial, prefira o borrão de movimento. No máximo 1 ou 2 por vídeo.",
+      "parametros": {
+        "intensidade": {
+          "tipo": "enum",
+          "rotulo": "Intensidade",
+          "descricao": "Quanto o vídeo se parte: leve, média ou forte.",
+          "obrigatorio": false,
+          "opcoes": [
+            "leve",
+            "media",
+            "forte"
+          ],
+          "padrao": "media",
+          "exemplo": "media"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-acento-2",
+        "--duracao-transicao"
+      ],
+      "caminho": "blocos/glitch-rgb",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "chromatic-aberration-wipe",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/chromatic-aberration-wipe/chromatic-aberration-wipe.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): a separação de canais sai do wipe entre duas cenas e vai para uma camada com backdrop-filter dentro do bloco (um filtro SVG estático por quadro), sem mexer nos vídeos, somada às faixas deslocadas de rgb-glitch-text; sorteio por quadro com semente fixa; cores de acento do estilo; SFX no quadro do corte."
+      }
+    },
+    {
+      "id": "borrao-movimento",
+      "nome": "Transição com borrão de movimento",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.4,
+        1.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "No quadro do corte, a imagem chega borrada na direção do movimento, levemente ampliada e deslocada, e desliza até parar nítida em ~0,4 s (como um chicote de câmera). Riscos de velocidade na cor do texto correm por cima e somem junto. Age sobre a imagem embaixo do bloco (backdrop-filter com filtro SVG); nada fora do bloco muda.",
+      "quando_usar": "No corte entre dois trechos ou locações, para dar velocidade sem flash: \"e aí…\", troca de assunto, antes de um número. É a transição mais elegante; combina com todos os estilos, sobretudo o Editorial.",
+      "parametros": {
+        "direcao": {
+          "tipo": "enum",
+          "rotulo": "Direção do movimento",
+          "descricao": "Para onde a imagem corre: esquerda, direita, cima ou baixo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "esquerda",
+            "direita",
+            "cima",
+            "baixo"
+          ],
+          "padrao": "esquerda",
+          "exemplo": "esquerda"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--duracao-transicao"
+      ],
+      "caminho": "blocos/borrao-movimento",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "whip-pan",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/blocks/whip-pan/whip-pan.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): sem shader e sem slots de cena; o borrão direcional, o deslocamento e uma leve ampliação (para a borda não ficar vazia) são um filtro SVG aplicado por backdrop-filter à imagem embaixo do bloco, quadro a quadro; riscos de velocidade com a cor do texto; ideia do whip-pan-cut (borrão limitado e chegada que assenta)."
+      }
+    },
+    {
+      "id": "zoom-impacto",
+      "nome": "Transição com zoom de impacto",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.4,
+        1.2
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "No quadro da batida, a imagem entra ampliada (1,15×, 1,3× ou 1,5×) em volta dos olhos, desfocada, e volta ao tamanho normal com o easing de entrada do estilo; um anel de luz se abre e raios na cor de acento estouram e somem. Age sobre a imagem embaixo do bloco (backdrop-filter com mapa de deslocamento); não mexe na câmera da edição.",
+      "quando_usar": "Na batida de uma revelação ou de um número forte, no corte para uma frase de impacto. Mais teatral que o punch-in seco: use no máximo 1 ou 2 por vídeo. Sem os raios (raios: false) fica mais sóbrio, bom para o Editorial.",
+      "parametros": {
+        "forca": {
+          "tipo": "enum",
+          "rotulo": "Força",
+          "descricao": "Ampliação no 1º quadro: leve (1,15×), média (1,3×) ou forte (1,5×).",
+          "obrigatorio": false,
+          "opcoes": [
+            "leve",
+            "media",
+            "forte"
+          ],
+          "padrao": "media",
+          "exemplo": "media"
+        },
+        "raios": {
+          "tipo": "boolean",
+          "rotulo": "Raios de acento",
+          "descricao": "Mostra os raios na cor de acento em volta do centro.",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--easing-entrada"
+      ],
+      "caminho": "blocos/zoom-impacto",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "cinematic-zoom",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/blocks/cinematic-zoom/cinematic-zoom.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): o zoom com borrão sai do shader entre duas cenas e vira um mapa de deslocamento (backdrop-filter) centrado nos olhos do rosto da edição; volta com o easing de entrada do estilo; anel de luz e raios de acento acrescentados; SFX na batida."
+      }
+    },
+    {
+      "id": "rasgo-papel",
+      "nome": "Transição de rasgo de papel",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.6,
+        1.4
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "No quadro do corte, uma folha de papel (a cor mais clara do estilo, com textura) cobre a tela; 0,2 s depois ela rasga numa linha irregular, com a fibra clara na borda, e as duas metades voam para cima e para baixo, revelando a cena nova. Texto opcional impresso no papel (fonte display, cor mais escura do estilo), partido pelo rasgo.",
+      "quando_usar": "Para abrir um capítulo ou uma virada (\"parte 2\", \"o segredo\"), ou num tom artesanal/colagem. Combina com Pop/Cor e Editorial. É vistosa: no máximo uma por vídeo.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto no papel",
+          "descricao": "Curto, em caixa alta (ex.: \"PARTE 2\"). Vazio: papel liso.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "",
+          "exemplo": "PARTE 2"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.2,
+          "familia": "whoosh-curto",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--cor-fundo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo"
+      ],
+      "caminho": "blocos/rasgo-papel",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "torn-paper-rip",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/torn-paper-rip/torn-paper-rip.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): sem slots de cena (a folha cobre o corte e rasga revelando o vídeo); cores do papel e da tinta pelos tokens; linha do rasgo sorteada uma vez com semente fixa (a ideia de deriva lenta + fibras do original); as metades voam com --easing-saida; texto opcional impresso; dois SFX (a folha e o rasgo)."
+      }
+    },
+    {
+      "id": "grao-filme",
+      "nome": "Grão de filme",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        60.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Textura de grão de película em tons de cinza sobre o vídeo inteiro (modo overlay), com o grão trocando a cada 2 quadros. Entra e sai suave. Não ocupa área nem tem caixa de QA.",
+      "quando_usar": "Por trechos longos (ou o vídeo todo) para um acabamento analógico, de cinema: Editorial, Recorte cinemático, memórias, bastidores. Leve na maior parte dos casos.",
+      "parametros": {
+        "intensidade": {
+          "tipo": "enum",
+          "rotulo": "Intensidade",
+          "descricao": "Leve, média ou forte.",
+          "obrigatorio": false,
+          "opcoes": [
+            "leve",
+            "media",
+            "forte"
+          ],
+          "padrao": "media",
+          "exemplo": "media"
+        }
+      },
+      "sfx": [],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--duracao-entrada",
+        "--duracao-saida"
+      ],
+      "caminho": "blocos/grao-filme",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "grain-overlay",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/grain-overlay/grain-overlay.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): sem @keyframes infinitos (o render é quadro a quadro); o ruído é um feTurbulence cuja semente a timeline troca a cada 2 quadros (sorteio com semente fixa); intensidade como parâmetro; entra e sai com o movimento do estilo."
+      }
+    },
+    {
+      "id": "scanlines",
+      "nome": "Linhas de monitor (scanlines)",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        60.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Linhas horizontais finas sobre o vídeo inteiro, uma faixa clara que desce devagar (rolo de monitor de tubo), cantos um pouco mais escuros e uma tremulação leve do brilho. Entra e sai suave. Não ocupa área nem tem caixa de QA.",
+      "quando_usar": "Em trechos de tecnologia, jogo, \"gravação antiga\", tela de computador ou junto do glitch. Tech/Mono e Pop/Cor. Por poucos segundos; não no vídeo todo.",
+      "parametros": {
+        "intensidade": {
+          "tipo": "enum",
+          "rotulo": "Intensidade",
+          "descricao": "Leve, média ou forte.",
+          "obrigatorio": false,
+          "opcoes": [
+            "leve",
+            "media",
+            "forte"
+          ],
+          "padrao": "media",
+          "exemplo": "media"
+        }
+      },
+      "sfx": [],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida"
+      ],
+      "caminho": "blocos/scanlines",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (nível 3): o registry do HyperFrames v0.10.15 só tem scanlines dentro de uma legenda (caption-glitch-rgb), não como textura avulsa."
+      }
+    },
+    {
+      "id": "vinheta",
+      "nome": "Vinheta fixa",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        60.0
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Escurece as bordas do quadro com a cor mais escura do estilo, deixando claro um oval centrado no terço de cima. Entra e sai suave. Não ocupa área nem tem caixa de QA.",
+      "quando_usar": "Para concentrar o olhar num trecho sério ou dramático, ou dar acabamento de cinema. Para uma vinheta que acompanha o rosto, use o spotlight-rosto.",
+      "parametros": {
+        "intensidade": {
+          "tipo": "enum",
+          "rotulo": "Intensidade",
+          "descricao": "Leve, média ou forte.",
+          "obrigatorio": false,
+          "opcoes": [
+            "leve",
+            "media",
+            "forte"
+          ],
+          "padrao": "media",
+          "exemplo": "media"
+        }
+      },
+      "sfx": [],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-contorno",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-padrao"
+      ],
+      "caminho": "blocos/vinheta",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "vignette",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/vignette/vignette.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): a cor da vinheta é a mais escura do estilo; centro no terço de cima; intensidade como parâmetro; entra e sai com a timeline e o movimento do estilo."
+      }
+    },
+    {
+      "id": "rotulo-pilula",
+      "nome": "Rótulo em pílula",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        5.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma pílula (ou etiqueta retangular levemente inclinada, em caixa alta) com um texto curto entra com a mola do estilo e fica parada; um ponto marcador pulsa a cada 0,8 s. Cor de acento com texto em --cor-sobre-acento, ou cor de superfície com texto claro e ponto de acento. Alinhada à esquerda, ao centro ou à direita da zona. Com --ornamento: rabisco (Pop/Cor), três riscos à mão saem do canto.",
+      "quando_usar": "Para dar nome ao assunto ou ao trecho (\"Novidade\", \"Dica 2\", \"Erro comum\", \"Ao vivo\"). Texto de 1 a 3 palavras; não é para frases. Combina com qualquer estilo.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "O rótulo (uma linha; a fonte encolhe para caber).",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "Dica 2"
+        },
+        "forma": {
+          "tipo": "enum",
+          "rotulo": "Forma",
+          "descricao": "pilula: cantos redondos. etiqueta: cantos retos, caixa alta e inclinada 3°.",
+          "obrigatorio": false,
+          "opcoes": [
+            "pilula",
+            "etiqueta"
+          ],
+          "padrao": "pilula",
+          "exemplo": "pilula"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "acento: fundo de acento. superficie: fundo de superfície (mais discreto).",
+          "obrigatorio": false,
+          "opcoes": [
+            "acento",
+            "superficie"
+          ],
+          "padrao": "acento",
+          "exemplo": "acento"
+        },
+        "alinhamento": {
+          "tipo": "enum",
+          "rotulo": "Alinhamento",
+          "descricao": "Onde a pílula fica na largura da zona.",
+          "obrigatorio": false,
+          "opcoes": [
+            "esquerda",
+            "centro",
+            "direita"
+          ],
+          "padrao": "centro",
+          "exemplo": "centro"
+        },
+        "marcador": {
+          "tipo": "boolean",
+          "rotulo": "Ponto marcador",
+          "descricao": "Ponto que pulsa à esquerda do texto.",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-pilula",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--sombra-card",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--cor-superficie",
+        "--cor-texto",
+        "--raio-pequeno",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--ornamento",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/rotulo-pilula",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "lt-soft-pill",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/blocks/lt-soft-pill/lt-soft-pill.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): sem lower third com slots; uma pílula só, com a mola do estilo de `spring-pop` (escala com sobra) no lugar da física própria, cores e raios dos tokens, ponto marcador que pulsa em tempo fixo, variante etiqueta, riscos do --ornamento, QA de card. Código nosso."
+      }
+    },
+    {
+      "id": "gancho-cartaz",
+      "nome": "Gancho em cartaz",
+      "funcao": "gancho",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A frase vira um cartaz: uma a três palavras por linha (até 4 linhas), cada linha esticada para encher a largura da zona, em caixa alta na fonte display. As linhas entram secas de cima para baixo até 0,4 s; o destaque (a última linha, ou a palavra de `destaque`) bate em 0,6 s com sobra e uma tarja de acento corre por trás (ou em itálico de acento, com --destaque-estilo: italico).",
+      "quando_usar": "Nos 3 primeiros segundos, quando a frase do gancho é curta e forte (até ~6 palavras) e cabe ser lida como um cartaz. Alternativa ao gancho cinético quando a frase tem palavras de tamanhos muito diferentes.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "A frase do gancho (até 40 caracteres; as linhas são montadas sozinhas).",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "exemplo": "PARE DE POSTAR SEM ROTEIRO"
+        },
+        "destaque": {
+          "tipo": "string",
+          "rotulo": "Destaque",
+          "descricao": "Palavra(s) da frase que batem em 0,6 s (comparação sem acento e caixa). Vazio: a última palavra.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "",
+          "exemplo": "ROTEIRO"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.6,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--cor-sobre-acento",
+        "--cor-acento",
+        "--raio-pequeno",
+        "--sombra-brilho",
+        "--peso-display-normal",
+        "--destaque-caixa",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--destaque-estilo",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/gancho-cartaz",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "headline-slam",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/headline-slam/headline-slam.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): a batida de headline-slam vira um cartaz de linhas justificadas (cada linha com o seu tamanho), entrada em escada até 0,4 s e destaque com tarja ou itálico do estilo em 0,6 s; reforço de legibilidade e QA como no gancho cinético. Código nosso."
+      }
+    },
+    {
+      "id": "palavra-riscada",
+      "nome": "Palavra riscada e trocada",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        3.5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A palavra velha entra seca; em 0,4 s um risco à mão na cor de alerta a atravessa e ela apaga para 55%; em 0,8 s a palavra nova bate embaixo, maior, na cor de acento (em itálico, no Editorial). Sem palavra nova, a riscada dá um tranco. Com --ornamento: rabisco, o risco tem duas passadas e ferve.",
+      "quando_usar": "Quando a fala corrige uma ideia ou troca uma palavra por outra (\"não é sorte, é método\"; \"pare de REDIGITAR, comece a COLAR\"). Também para negar um mito: só a palavra riscada, sem a nova.",
+      "parametros": {
+        "riscada": {
+          "tipo": "string",
+          "rotulo": "Palavra riscada",
+          "descricao": "A palavra que é riscada.",
+          "obrigatorio": true,
+          "max_chars": 16,
+          "exemplo": "SORTE"
+        },
+        "nova": {
+          "tipo": "string",
+          "rotulo": "Palavra nova",
+          "descricao": "A palavra que entra no lugar. Vazio: só risca.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "COLAR",
+          "exemplo": "MÉTODO"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.4,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.8,
+          "familia": "pop-seco",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-sm",
+        "--tamanho-destaque",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--cor-acento",
+        "--peso-display-normal",
+        "--destaque-caixa",
+        "--cor-alerta",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--ornamento",
+        "--destaque-estilo",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/palavra-riscada",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "strikethrough-replace",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/strikethrough-replace/strikethrough-replace.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): o risco é um traço à mão nosso (curva com tremor sorteado com semente fixa, ideia de `hw-underline`), na --cor-alerta; a palavra nova vem embaixo, com a mola do estilo; reforço de legibilidade e QA de texto. Código nosso."
+      }
+    },
+    {
+      "id": "titulo-impacto",
+      "nome": "Título de impacto",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        3.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma palavra enorme bate seca já no 1º quadro (1,5× → 1× em 0,16 s), treme 4 quadros ao assentar e solta oito riscos de impacto na cor de acento em volta. Frase de apoio opcional sobe embaixo em 0,3 s. Sai encolhendo.",
+      "quando_usar": "Na batida mais forte da fala, para uma palavra que fecha uma ideia (\"ACABOU\", \"NUNCA\", \"GRÁTIS\"). Mais agressivo que a ênfase: no máximo 1 ou 2 por vídeo, melhor no Creator e no Pop/Cor.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "A palavra (caixa alta, uma linha).",
+          "obrigatorio": true,
+          "max_chars": 16,
+          "exemplo": "ACABOU"
+        },
+        "apoio": {
+          "tipo": "string",
+          "rotulo": "Frase de apoio",
+          "descricao": "Frase curta embaixo. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 26,
+          "padrao": "",
+          "exemplo": "e ninguém percebeu"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-sm",
+        "--tamanho-destaque",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/titulo-impacto",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "headline-slam",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/headline-slam/headline-slam.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): uma palavra só, batida no 1º quadro (sem pré-animação, para o SFX cair no quadro certo), tremor determinístico, riscos de impacto na cor de acento, apoio opcional, reforço de legibilidade e QA. Código nosso."
+      }
+    },
+    {
+      "id": "texto-glitch",
+      "nome": "Texto com glitch RGB",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        3.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma palavra em display com duas cópias fantasmas nas cores de acento e acento-2 e duas fatias da principal que escorregam: rajada de glitch na entrada (0 a 0,3 s) e outra mais curta em 0,9 s, com deslocamentos sorteados por quadro com semente fixa. Entre as rajadas fica uma franja fixa de 3 px.",
+      "quando_usar": "Para uma palavra de erro, falha, tecnologia ou virada estranha (\"BUGOU\", \"HACK\", \"ERRO\"). Combina com Tech/Mono e Pop/Cor; evite no Editorial.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "A palavra (caixa alta, uma linha).",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "BUGOU"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.9,
+          "familia": "tick-sutil",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-md",
+        "--tamanho-destaque",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-acento",
+        "--cor-acento-2",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/texto-glitch",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "rgb-glitch-text",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/rgb-glitch-text/rgb-glitch-text.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): cópias nas cores de acento do estilo, fatias por clip-path como as faixas de `scan-band`, sorteio por quadro com semente fixa em duas rajadas com SFX, reforço de legibilidade e QA. Código nosso."
+      }
+    },
+    {
+      "id": "texto-neon",
+      "nome": "Texto neon",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma palavra em tubo de neon na cor de acento (ou acento-2): o tubo apagado aparece em t = 0 e pisca numa sequência fixa de quadros até acender de vez em 0,3 s, com o brilho feito de sombras na cor do tubo; depois só tremula duas vezes. Pede fundo escuro: a placa de reforço ajuda em vídeo claro.",
+      "quando_usar": "Para um nome, um lugar ou um clima noturno (\"AO VIVO\", \"ABERTO\", \"FESTA\"). Fica melhor sobre cena escura; combina com Pop/Cor e Creator.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "A palavra (caixa alta, uma linha).",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "AO VIVO"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor do neon",
+          "descricao": "Cor do tubo: acento ou segundo acento do estilo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "acento",
+            "acento-2"
+          ],
+          "padrao": "acento",
+          "exemplo": "acento"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "tick-sutil",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.3,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-md",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-destaque",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--cor-acento-2",
+        "--cor-acento",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/texto-neon",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "caption-neon-glow",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/caption-neon-glow/caption-neon-glow.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): de estilo de legenda para uma palavra só; tubo apagado + luz por cima com sombras na cor de acento do estilo, sequência de piscadas fixa por quadro, SFX no acender, reforço e QA. Código nosso."
+      }
+    },
+    {
+      "id": "frase-desfoque",
+      "nome": "Frase que se forma do desfoque",
+      "funcao": "gancho",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A frase (até 2 linhas, display) entra palavra a palavra: cada uma surge desfocada e um pouco maior e fica nítida em ~0,3 s, com 2× --stagger entre elas. Na saída, as palavras sobem e se desfazem no desfoque, na mesma ordem.",
+      "quando_usar": "Para uma frase de suspense ou revelação (\"Ninguém te conta isso\"), no gancho ou antes de uma virada. Ritmo mais calmo: combina com Editorial e Creator.",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "A frase (até 2 linhas; a fonte encolhe para caber).",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "exemplo": "Ninguém te conta isso"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-sm",
+        "--tamanho-titulo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--stagger",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/frase-desfoque",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "focus-blur-resolve",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/focus-blur-resolve/focus-blur-resolve.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): entrada por palavra que resolve do desfoque (focus-blur-resolve) e saída subindo com desfoque (ideia de `blur-out-up`), com o --stagger e os easings do estilo, reforço e QA. Código nosso."
+      }
+    },
+    {
+      "id": "palavra-roleta",
+      "nome": "Roleta de palavras",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma janela (card na cor de superfície) mostra as opções rolando de baixo para cima, cada vez mais devagar, até parar seca na palavra final em 1,0 s; a final acende na cor de acento, a borda da janela também, e a janela dá um tranco. A rolagem é função do tempo, sem sorteio.",
+      "quando_usar": "Quando a fala descarta opções até chegar na certa (\"não é caro, não é difícil... é SIMPLES\") ou num \"qual é o segredo?\". 3 a 5 opções curtas.",
+      "parametros": {
+        "opcoes": {
+          "tipo": "string_list",
+          "rotulo": "Opções que rolam (uma por linha)",
+          "descricao": "As opções que passam rolando, na ordem (uma por linha). A sequência roda duas vezes antes da final.",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "max_itens": 5,
+          "exemplo": [
+            "Caro",
+            "Difícil",
+            "Demorado",
+            "Chato"
+          ]
+        },
+        "final": {
+          "tipo": "string",
+          "rotulo": "Palavra final",
+          "descricao": "A palavra em que a roleta para. Vazio: a última opção.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "SIMPLES",
+          "exemplo": "SIMPLES"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "tick-sutil",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.0,
+          "familia": "pop-seco",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--cor-superficie",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--cor-texto",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/palavra-roleta",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "slot-machine-roll",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/slot-machine-roll/slot-machine-roll.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): a bobina de slot-machine-roll com palavras inteiras em vez de caracteres, a parada com destaque de acento de `ticker-takeover`, janela em card do estilo e SFX no início e na parada. Código nosso."
+      }
+    },
+    {
+      "id": "numero-pontos",
+      "nome": "Porcentagem em grade de pontos",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.0,
+        5.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card na cor de superfície com uma grade de 10 × 10 pontos apagados e, ao lado, a porcentagem e o rótulo. Os pontos acendem na cor de acento em ordem de leitura junto com o número (de 0,20 a 1,20 s, começando em ~20% do valor, nunca do zero); em 1,20 s o número bate com sobra e os pontos acesos pulsam.",
+      "quando_usar": "Quando a fala traz uma proporção (\"37% das pessoas\", \"1 em cada 4\" = 25). Mostra a fração de um jeito que se entende sem ler. Para valores e prazos, use o card de número.",
+      "parametros": {
+        "percentual": {
+          "tipo": "number",
+          "rotulo": "Porcentagem (0 a 100)",
+          "descricao": "A porcentagem final (0 a 100, inteiro).",
+          "obrigatorio": true,
+          "min": 0,
+          "max": 100,
+          "exemplo": 37
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Texto curto ao lado do número (até 2 linhas). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "dos vídeos passam de 3 s",
+          "exemplo": "dos vídeos passam de 3 s"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.2,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-texto",
+        "--cor-acento",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-numero",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/numero-pontos",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (P5/P6 da inspiração, com palavras nossas): o registry do HyperFrames 0.10.15 não tem grade de pontos para porcentagem."
+      }
+    },
+    {
+      "id": "seta-desenhada",
+      "nome": "Texto com seta desenhada",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Um texto curto entra seco; em 0,2 s uma seta curva à mão na cor de acento é desenhada a partir dele na direção escolhida e a ponta fecha logo depois; a seta dá dois empurrões leves na direção dela. Com --ornamento: rabisco, o traço é mais solto e ferve.",
+      "quando_usar": "Para apontar algo na tela que a pessoa mostra ou cita (\"olha isso\", \"o link tá aqui\"). Escolha a direção do objeto e a zona do lado oposto.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "O texto ao lado da seta (uma linha).",
+          "obrigatorio": true,
+          "max_chars": 22,
+          "exemplo": "Olha isso"
+        },
+        "direcao": {
+          "tipo": "enum",
+          "rotulo": "Direção da seta",
+          "descricao": "Para onde a seta aponta.",
+          "obrigatorio": false,
+          "opcoes": [
+            "baixo",
+            "cima",
+            "esquerda",
+            "direita"
+          ],
+          "padrao": "baixo",
+          "exemplo": "baixo"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.2,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-acento",
+        "--tamanho-titulo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--ornamento",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/seta-desenhada",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "hw-arrow",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/hw-arrow/hw-arrow.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): a seta é um traço nosso (curva de Bézier com tremor sorteado com semente fixa, desenho progressivo por pathLength), girada para 4 direções, com texto, reforço, fervura do --ornamento e QA. Código nosso."
+      }
+    },
+    {
+      "id": "circulo-desenhado",
+      "nome": "Palavra circulada à mão",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A palavra entra seca; em 0,3 s um círculo à mão (1,1 volta, tremor sorteado com semente fixa) é desenhado em volta dela na cor de acento. Frase de apoio opcional embaixo. Com --ornamento: rabisco (Pop/Cor), o traço é mais solto e ferve.",
+      "quando_usar": "Para marcar a palavra que importa como num caderno (\"GRÁTIS\", \"HOJE\"). Mais leve que a ênfase; combina muito com Pop/Cor.",
+      "parametros": {
+        "palavra": {
+          "tipo": "string",
+          "rotulo": "Palavra",
+          "descricao": "A palavra circulada (caixa alta, uma linha).",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "GRÁTIS"
+        },
+        "apoio": {
+          "tipo": "string",
+          "rotulo": "Frase de apoio",
+          "descricao": "Frase curta embaixo. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 26,
+          "padrao": "",
+          "exemplo": "e quase ninguém usa"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.3,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-acento",
+        "--espaco-sm",
+        "--espaco-lg",
+        "--tamanho-destaque",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--ornamento",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/circulo-desenhado",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "hw-callout-circle",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/hw-callout-circle/hw-callout-circle.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): sem conector nem rótulo manuscrito; uma elipse à mão nossa em volta da palavra (tremor sorteado com semente fixa, desenho por pathLength), fervura do --ornamento, reforço e QA. Código nosso."
+      }
+    },
+    {
+      "id": "sublinhado-desenhado",
+      "nome": "Frase com sublinhado à mão",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A frase (até 2 linhas) entra seca; em 0,4 s um traço à mão na cor de acento marca o destaque: sublinhado, marca-texto (faixa larga translúcida atrás das letras) ou zigue-zague. Com --ornamento: rabisco, o traço é mais solto e ferve.",
+      "quando_usar": "Para uma frase curta em que uma palavra pesa mais (\"Isso muda TUDO\"). O marca-texto fica melhor no Editorial e no Tech/Mono; o zigue-zague, no Pop/Cor.",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "A frase (até 2 linhas).",
+          "obrigatorio": true,
+          "max_chars": 28,
+          "exemplo": "Isso muda tudo"
+        },
+        "destaque": {
+          "tipo": "string",
+          "rotulo": "Destaque",
+          "descricao": "Palavra(s) da frase que recebem o traço. Vazio: a última palavra.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "",
+          "exemplo": "tudo"
+        },
+        "traco": {
+          "tipo": "enum",
+          "rotulo": "Traço",
+          "descricao": "Tipo de traço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "sublinhado",
+            "marca-texto",
+            "zigue"
+          ],
+          "padrao": "sublinhado",
+          "exemplo": "sublinhado"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.4,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-acento",
+        "--espaco-sm",
+        "--tamanho-titulo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--ornamento",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/sublinhado-desenhado",
+      "origem": {
+        "tipo": "hyperframes-registry",
+        "item": "marker-highlight",
+        "versao": "0.10.15",
+        "url": "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.15/registry/components/marker-highlight/marker-highlight.html",
+        "licenca": "Apache-2.0",
+        "adaptacoes": "Reescrito para o contrato (CONTRATO.md): sublinhado (ideia de `hw-underline`), marca-texto e zigue-zague como traços nossos sob as palavras do destaque (até 2 trechos se ele quebrar de linha), fervura do --ornamento, reforço e QA. Código nosso."
+      }
+    },
+    {
+      "id": "moldura-tracejada",
+      "nome": "Moldura tracejada com rótulo",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        6.0
+      ],
+      "zona_padrao": "centro",
+      "descricao": "Uma moldura tracejada de cantos arredondados, na cor de acento, se desenha em volta da zona em 0,5 s e o tracejado segue andando devagar; em 0,4 s um rótulo em pílula bate no canto de cima. Com --ornamento: rabisco, a moldura sai à mão e ferve.",
+      "quando_usar": "Para chamar atenção para uma região do vídeo (um produto na mão, uma parte da tela, um detalhe). Escolha a zona onde está o objeto.",
+      "parametros": {
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Texto da pílula no canto da moldura. Vazio: só a moldura.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "Repara aqui",
+          "exemplo": "Repara aqui"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.4,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--cor-acento",
+        "--espaco-md",
+        "--raio-pilula",
+        "--cor-sobre-acento",
+        "--sombra-card",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--ornamento",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/moldura-tracejada",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero; a ideia da moldura que se desenha vem da descrição de `hw-box-label` no catálogo do registry do HyperFrames 0.10.15 (nenhum código dele)."
+      }
+    },
+    {
+      "id": "texto-espalhado",
+      "nome": "Palavra espalhada (faixas ou eco)",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4.0
+      ],
+      "zona_padrao": "centro",
+      "descricao": "Variante faixas: cinco faixas com a palavra repetida (as de fora só com contorno, as vizinhas cheias na cor de acento) entram varrendo dos lados e seguem deslizando em sentidos alternados, com a palavra nítida na faixa do meio. Variante eco: a palavra no centro e dois ecos vazados para cima e dois para baixo, que saem de trás dela e se abrem devagar. As faixas e os ecos são decorativos: ocupam a largura do quadro e passam um quarto da altura da zona em cima e embaixo.",
+      "quando_usar": "Para uma palavra-tema que merece ocupar a tela (\"FOCO\", \"VENDA\", \"CALMA\"), em transições de assunto ou no fim de uma ideia. Ocupa a zona inteira: use no centro, com pouca coisa ao redor.",
+      "parametros": {
+        "palavra": {
+          "tipo": "string",
+          "rotulo": "Palavra",
+          "descricao": "A palavra (caixa alta).",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "exemplo": "FOCO"
+        },
+        "variante": {
+          "tipo": "enum",
+          "rotulo": "Variante",
+          "descricao": "faixas: faixas repetidas que deslizam. eco: ecos vazados acima e abaixo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "faixas",
+            "eco"
+          ],
+          "padrao": "faixas",
+          "exemplo": "faixas"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--cor-acento",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--tamanho-destaque",
+        "--sombra-texto",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/texto-espalhado",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero; o eco lembra a ideia de `echo-trail` do registry do HyperFrames 0.10.15 (só pela descrição; nenhum código dele)."
       }
     }
   ]

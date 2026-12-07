@@ -1,0 +1,210 @@
+<!--
+  V04: fração em grade de pontos (P5/P6 da inspiração, descrito com palavras nossas). Escrito do zero:
+  o registry do HyperFrames não tem uma grade de pontos para porcentagem.
+  Um card na cor de superfície traz uma grade de 10 × 10 pontos apagados e, ao lado, a porcentagem e
+  o rótulo. Os pontos acendem na cor de acento, em ordem de leitura, junto com o número (de 0,20 a
+  1,20 s, --easing-padrao); como no card de número, a contagem começa em ~20% do valor arredondado a 1
+  algarismo (37 → 7), nunca do zero. Em 1,20 s chega no valor: o número bate com sobra e os pontos
+  acesos pulsam uma vez.
+  Picos (catálogo): t = 0 (o card entra, whoosh-curto) e t = 1,20 (chega no valor, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: var(--espaco-md, 32px);
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px) var(--espaco-md, 32px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .grade {
+      position: relative;
+      flex: none;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+    }
+    #__BLOCO__ .ponto {
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 16%, transparent);
+    }
+    #__BLOCO__ .ponto .luz {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .lado {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--espaco-xs, 8px);
+      min-width: 0;
+    }
+    #__BLOCO__ .numero {
+      position: relative;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-numero, 240px);
+      line-height: 1;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      transform-origin: 0% 50%;
+    }
+    #__BLOCO__ .rotulo {
+      position: relative;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 36px);
+      line-height: 1.15;
+      color: var(--cor-texto-suave, #C9CCD6);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="numero-pontos"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.8,"min":2.0,"max":5.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"percentual","type":"number","label":"Porcentagem (0 a 100)","default":37,"min":0,"max":100},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"dos vídeos passam de 3 s","maxLength":32}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <div id="__BLOCO__-grade" class="grade" aria-hidden="true"></div>
+        <div id="__BLOCO__-lado" class="lado">
+          <div id="__BLOCO__-numero" class="numero"></div>
+          <div id="__BLOCO__-rotulo" class="rotulo"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      var card = document.getElementById(ID + '-card');
+      var grade = document.getElementById(ID + '-grade');
+      var numero = document.getElementById(ID + '-numero');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var valor = Math.max(0, Math.min(100, Math.round(Number(v.percentual) || 0)));
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) rotulo.style.display = 'none';
+      // Início: ~20% do valor, arredondado para baixo a 1 algarismo significativo (37 → 7, 80 → 10).
+      var inicio = 0;
+      if (valor > 0) {
+        var alvo = valor * 0.2;
+        var ordem = Math.pow(10, Math.floor(Math.log10(Math.max(alvo, 1))));
+        inicio = Math.min(valor, Math.max(1, Math.floor(alvo / ordem) * ordem));
+      }
+      // Grade: um quadrado que cabe na altura da zona (descontado o padding do card).
+      var cs = getComputedStyle(card);
+      var padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      var lado = Math.floor(Math.max(160, Math.min(z.h - padV - 8, z.w * 0.4)));
+      var vao = Math.max(3, Math.round(lado * 0.028));
+      var diam = (lado - 9 * vao) / 10;
+      grade.style.width = lado + 'px';
+      grade.style.height = lado + 'px';
+      grade.style.gap = vao + 'px';
+      var pontos = [];
+      for (var i = 0; i < 100; i++) {
+        var p = document.createElement('span');
+        p.id = ID + '-ponto-' + i;
+        p.className = 'ponto';
+        p.style.width = diam + 'px';
+        p.style.height = diam + 'px';
+        var luz = document.createElement('span');
+        luz.id = ID + '-luz-' + i;
+        luz.className = 'luz';
+        p.appendChild(luz);
+        grade.appendChild(p);
+        pontos.push(luz);
+      }
+      // Texto ao lado: o número cabe com o texto mais largo da contagem ("100%" se chegar a 100).
+      var larguraLado = z.w - lado - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.columnGap || '32') - 4;
+      numero.textContent = (valor >= 100 ? '100' : valor >= 10 ? '88' : '8') + '%';
+      SE.caber(numero, larguraLado, lado * 0.62, 64, function (el) { el.style.minWidth = el.scrollWidth + 'px'; el.textContent = valor + '%'; });
+      rotulo.style.maxWidth = larguraLado + 'px';
+      SE.caber(rotulo, larguraLado, lado * 0.36, 22);
+
+      var T_CONTA = 0.2, T_CHEGA = 1.2;
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o card aparece seco e assenta (pico: whoosh-curto), já com os pontos do início acesos.
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 90, scale: 0.92 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
+      var acesos = 0;
+      function acender(n, t) {
+        if (n > acesos) tl.set(pontos.slice(acesos, n), { opacity: 1 }, t);
+        if (n < acesos) tl.set(pontos.slice(n, acesos), { opacity: 0 }, t);
+        acesos = n;
+        tl.set(numero, { textContent: n + '%' }, t);
+      }
+      acender(inicio, 0);
+      // Contagem quadro a quadro de 0,20 a 1,20 s; os pontos acompanham o número.
+      for (var q = 1; T_CONTA + q * Q < T_CHEGA - 1e-6; q++) {
+        var f = ePadrao((q * Q) / (T_CHEGA - T_CONTA));
+        var n = Math.round(inicio + (valor - inicio) * f);
+        if (n !== acesos) acender(n, T_CONTA + q * Q);
+      }
+      // t = 1,20: chega no valor (pico: impacto-grave): o número bate e os pontos acesos pulsam.
+      acender(valor, T_CHEGA);
+      tl.fromTo(numero, { scale: 1.25 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
+      if (valor > 0) tl.fromTo(pontos.slice(0, valor), { scale: 1.35 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
+      var ini = Math.max(T_CHEGA + enfase + 0.1, inicioSaida);
+      tl.fromTo(card, { y: 0, opacity: 1 }, { y: 70, opacity: 0, duration: Math.max(Q, fimSaida - ini), ease: eSaida, immediateRender: false }, ini);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

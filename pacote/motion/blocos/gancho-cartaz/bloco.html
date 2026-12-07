@@ -1,0 +1,305 @@
+<!--
+  V04: gancho de cartaz (P3 da inspiração). Adaptado de `headline-slam` (registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). A frase vira um cartaz: uma
+  a três palavras por linha (até 4 linhas), cada linha esticada para ocupar a largura da zona, em
+  caixa alta na fonte display. As linhas entram secas, de cima para baixo, até 0,4 s; o destaque
+  (a última linha, ou a linha com `destaque`) bate em 0,6 s com sobra e tarja de acento (ou, com
+  `--destaque-estilo: italico`, em itálico na cor de acento). Placa de reforço como na ênfase.
+  Picos (catálogo): t = 0 (1ª linha, pop-seco) e t = 0,60 (o destaque bate, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .cartaz {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #__BLOCO__ .linha {
+      position: relative;
+      display: block;
+      line-height: 0.98;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      opacity: 0;
+    }
+    #__BLOCO__ .linha.destaque {
+      z-index: 0;
+      padding: 0 0.12em;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      -webkit-text-stroke: 0 transparent;
+      text-shadow: none;
+    }
+    #__BLOCO__ .tarja {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0.04em;
+      bottom: 0.02em;
+      background: var(--cor-acento, #FFE14D);
+      border-radius: var(--raio-pequeno, 12px);
+      box-shadow: var(--sombra-brilho, 0 0 36px rgba(255, 225, 77, 0.45));
+      transform-origin: 0% 50%;
+      z-index: -1;
+      opacity: 0;
+    }
+    #__BLOCO__ .italico .linha.destaque {
+      font-style: italic;
+      font-weight: var(--peso-display-normal, 400);
+      text-transform: var(--destaque-caixa, uppercase);
+      color: var(--cor-acento, #FFE14D);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+    }
+    #__BLOCO__ .italico .tarja {
+      display: none;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="gancho-cartaz"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.4,"max":4.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto","default":"PARE DE POSTAR SEM ROTEIRO","maxLength":40},
+      {"id":"destaque","type":"string","label":"Destaque","default":"","maxLength":16},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <div id="__BLOCO__-cartaz" class="cartaz" data-qa-caixa="texto" data-qa-fundo="0"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      var cartaz = document.getElementById(ID + '-cartaz');
+      var textos = [cartaz];
+      var italico = SE.token('--destaque-estilo', 'tarja') === 'italico';
+      if (italico) pos.classList.add('italico');
+
+      // Palavras e destaque (comparação sem acento, caixa e pontuação, como no gancho-cinetico).
+      function norm(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); }
+      var palavras = String(v.texto || '').trim().split(/\s+/).filter(Boolean);
+      var alvo = String(v.destaque || '').trim().split(/\s+/).filter(Boolean).map(norm);
+      var d0 = -1;
+      if (alvo.length) {
+        for (var i = 0; i + alvo.length <= palavras.length && d0 < 0; i++) {
+          var ok = true;
+          for (var j = 0; j < alvo.length; j++) if (norm(palavras[i + j]) !== alvo[j]) ok = false;
+          if (ok) d0 = i;
+        }
+      }
+      var d1;
+      if (d0 < 0) { d0 = palavras.length - 1; d1 = palavras.length; } else d1 = d0 + alvo.length;
+      // Linhas: o destaque é uma linha só; o resto é partido em linhas de até 3 palavras,
+      // equilibrando os caracteres, com no máximo 4 linhas no total.
+      function partir(ws, n) {
+        if (!ws.length) return [];
+        n = Math.max(1, Math.min(n, ws.length));
+        var melhor = null;
+        (function busca(ini, resto, atual) {
+          if (resto === 1) {
+            var ultima = ws.slice(ini);
+            if (ultima.length > 3) return;
+            var linhas = atual.concat([ultima]);
+            var pior = Math.max.apply(null, linhas.map(function (l) { return l.join(' ').length; }));
+            if (!melhor || pior < melhor.pior) melhor = { pior: pior, linhas: linhas };
+            return;
+          }
+          for (var k = 1; k <= 3 && ini + k <= ws.length - (resto - 1); k++) busca(ini + k, resto - 1, atual.concat([ws.slice(ini, ini + k)]));
+        })(0, n, []);
+        return melhor ? melhor.linhas : [ws];
+      }
+      var antes = palavras.slice(0, d0), dest = palavras.slice(d0, d1), depois = palavras.slice(d1);
+      // Quantas linhas antes do destaque: a divisão que deixa o texto maior (área) na zona.
+      var largura = z.w * 0.86 - 24;
+      var els = [];
+      function criar(nAntes) {
+        cartaz.textContent = '';
+        var linhas = partir(antes, nAntes).map(function (l) { return { texto: l.join(' '), destaque: false }; });
+        linhas.push({ texto: dest.join(' '), destaque: true });
+        partir(depois, 1).forEach(function (l) { linhas.push({ texto: l.join(' '), destaque: false }); });
+        return linhas.map(function (l, k) {
+          var e = document.createElement('span');
+          e.id = ID + '-linha-' + k;
+          e.className = 'linha' + (l.destaque ? ' destaque' : '');
+          e.textContent = l.texto;
+          if (l.destaque) {
+            var t = document.createElement('span');
+            t.id = ID + '-tarja';
+            t.className = 'tarja';
+            e.appendChild(t);
+          }
+          cartaz.appendChild(e);
+          return e;
+        });
+      }
+      // Cada linha estica até a largura útil (cartaz justificado); se a pilha passar da altura da
+      // zona, tudo encolhe junto e o espaço entre as letras completa a largura (até 0,08 em).
+      function medir(lista) {
+        var tamanhos = lista.map(function (e) {
+          e.style.letterSpacing = '0px';
+          e.style.fontSize = '100px';
+          return Math.min(300, (100 * largura) / (e.scrollWidth || 1));
+        });
+        var altura = tamanhos.reduce(function (a, b) { return a + b * 0.98; }, 0);
+        var f = Math.min(1, (z.h * 0.94) / altura);
+        return { tamanhos: tamanhos, f: f, area: f * f * tamanhos.reduce(function (a, b) { return a + b; }, 0) };
+      }
+      var maxAntes = Math.min(antes.length, 3 - (depois.length ? 1 : 0));
+      var escolha = antes.length ? 1 : 0, melhor = -1;
+      for (var nA = escolha; nA <= maxAntes; nA++) {
+        var m = medir(criar(nA));
+        if (m.area > melhor * 1.04) { melhor = m.area; escolha = nA; }
+      }
+      els = criar(escolha);
+      var destaqueEl = els.filter(function (e) { return e.classList.contains('destaque'); })[0];
+      var tarja = document.getElementById(ID + '-tarja');
+      function diagramar() {
+        var m = medir(els);
+        els.forEach(function (e, k) {
+          var tam = Math.max(36, Math.floor(m.tamanhos[k] * m.f));
+          e.style.fontSize = tam + 'px';
+          var n = Math.max(1, e.textContent.length - 1);
+          var sobra = largura - e.scrollWidth;
+          if (sobra > 0) e.style.letterSpacing = Math.min(0.08 * tam, sobra / n).toFixed(2) + 'px';
+        });
+        ajustarReforco();
+      }
+
+      // Reforço de legibilidade (`fundo: "tarja"`; o compor resolve `auto` em `tarja` ou `nenhum`):
+      // uma placa escura translúcida atrás dos textos, dentro da zona (mesma regra da enfase-palavra).
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      // Posição sem as transformações da animação (offsets), relativa à zona.
+      function relativo(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        textos.forEach(function (e) {
+          if (e.style.display === 'none') return;
+          var r = relativo(e);
+          x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+        });
+        if (!(x1 > x0)) return;
+        var px = 28, py = 14;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        // QA texto-na-borda (CONTRATO 2.7): a placa é o card dos textos, com a folga px × py.
+        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+        textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      }
+      function reforcoNaTimeline(tl, t0) {
+        if (!comTarja) return;
+        tl.set(reforco, { opacity: 1 }, t0);
+        tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+        tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      diagramar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(diagramar, function () {});
+
+      var T_DESTAQUE = 0.6;
+      var tl = gsap.timeline({ paused: true });
+      reforcoNaTimeline(tl, 0);
+      // As linhas de antes do destaque entram secas até 0,4 s (a 1ª em t = 0: pop-seco); as de depois
+      // do destaque entram com ele.
+      var iDest = els.indexOf(destaqueEl);
+      els.forEach(function (e, i) {
+        if (e === destaqueEl) return;
+        var t = i > iDest ? T_DESTAQUE + 3 * Q : iDest > 1 ? Math.round((i * 12) / (iDest - 1)) * Q : 0;
+        tl.set(e, { opacity: 1 }, t);
+        tl.fromTo(e, { y: 36, scale: 1.06 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+        SE.entrarDesfocado(tl, e, t, entrada, eEntrada);
+      });
+      // Destaque: se é a 1ª linha (frase de uma linha só), ele aparece em t = 0 e só a tarja bate em 0,6 s.
+      var tDest = iDest === 0 ? 0 : T_DESTAQUE;
+      tl.set(destaqueEl, { opacity: 1 }, tDest);
+      tl.fromTo(destaqueEl, { scale: iDest === 0 ? 1.06 : 1.4 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, tDest);
+      SE.entrarDesfocado(tl, destaqueEl, tDest, enfase + 0.08, eEntrada);
+      // t = 0,60: a tarja de acento corre por trás do destaque (pico: impacto-grave).
+      if (!italico) {
+        tl.set(tarja, { opacity: 1 }, T_DESTAQUE);
+        tl.fromTo(tarja, { scaleX: 0.08 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, T_DESTAQUE);
+      } else if (iDest === 0) {
+        tl.fromTo(destaqueEl, { scale: 1.16 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
+      }
+      // Saída: o cartaz encolhe e some, um quadro antes do fim.
+      tl.fromTo(cartaz, { scale: 1, opacity: 1 }, { scale: 0.9, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

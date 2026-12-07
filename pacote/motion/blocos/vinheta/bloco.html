@@ -1,0 +1,83 @@
+<!--
+  V04: vinheta fixa (overlay ambiente, sobreposto em tela cheia). Adaptado de `vignette` (registry do
+  HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md): a cor é a mais escura do
+  estilo (entre --cor-fundo, --cor-superficie, --cor-texto e --cor-contorno; no Editorial, verde
+  muito escuro), o centro fica no terço de cima (onde costuma estar o rosto), a intensidade é um
+  parâmetro e ela entra e sai com o movimento do estilo. Para uma vinheta que segue o rosto, use o
+  `spotlight-rosto`.
+  Sem SFX (ambiente) e sem caixa de QA (não ocupa área).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .vinheta {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="vinheta"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":6,"min":1,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"intensidade","type":"enum","label":"Intensidade","default":"media","options":[{"value":"leve","label":"Leve"},{"value":"media","label":"Média"},{"value":"forte","label":"Forte"}]}
+    ]'
+  >
+    <div id="__BLOCO__-vinheta" class="vinheta"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      function lum(hex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+        if (!m) return 1;
+        var n = parseInt(m[1], 16);
+        return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+      }
+      var cores = [
+        SE.token('--cor-fundo', '#0A0A0F'),
+        SE.token('--cor-superficie', '#1A1A24'),
+        SE.token('--cor-texto', '#FFFFFF'),
+        SE.token('--cor-contorno', '#000000'),
+      ];
+      var escura = cores.reduce(function (a, b) { return lum(b) < lum(a) ? b : a; });
+      var forca = { leve: 55, media: 75, forte: 92 }[v.intensidade] || 75;
+      var vinheta = document.getElementById(ID + '-vinheta');
+      vinheta.style.background =
+        'radial-gradient(ellipse 78% 62% at 50% 40%, transparent 42%, color-mix(in srgb, ' + escura + ' ' + Math.round(forca * 0.55) + '%, transparent) 74%, color-mix(in srgb, ' + escura + ' ' + forca + '%, transparent) 100%)';
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(2 * entrada, fimSaida - 2 * saida);
+
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(vinheta, { opacity: 0 }, { opacity: 1, duration: 2 * entrada, ease: ePadrao, immediateRender: false }, 0);
+      tl.fromTo(vinheta, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: ePadrao, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

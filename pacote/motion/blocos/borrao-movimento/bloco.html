@@ -1,0 +1,161 @@
+<!--
+  V04: transição com borrão de movimento (camada "tela_cheia"). Adaptado de `whip-pan` e
+  `whip-pan-cut` (registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). O original desliza duas
+  cenas (slots) com shader; aqui o efeito age sobre a imagem embaixo do bloco, por uma camada com
+  `backdrop-filter` que aponta para um filtro SVG: uma leve ampliação (mapa de deslocamento, para a
+  borda nunca ficar vazia), um deslocamento na direção do movimento e um desfoque só nessa direção,
+  os três caindo a zero quadro a quadro. Riscos de velocidade na cor do texto correm por cima.
+  Monte o bloco começando no quadro do corte: o 1º quadro é o borrão mais forte, e a cena nova
+  chega deslizando até parar.
+  Pico (catálogo): t = 0 (corte com o borrão cheio, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+    #__BLOCO__ .efeito {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .riscos {
+      position: absolute;
+      inset: -10%;
+      opacity: 0;
+      background: repeating-linear-gradient(
+        var(--_angulo, 0deg),
+        transparent 0px,
+        transparent 46px,
+        color-mix(in srgb, var(--cor-texto, #FFFFFF) 55%, transparent) 46px,
+        color-mix(in srgb, var(--cor-texto, #FFFFFF) 55%, transparent) 49px,
+        transparent 49px,
+        transparent 131px,
+        color-mix(in srgb, var(--cor-texto, #FFFFFF) 30%, transparent) 131px,
+        color-mix(in srgb, var(--cor-texto, #FFFFFF) 30%, transparent) 139px
+      );
+      filter: blur(3px);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="borrao-movimento"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":0.6,"min":0.4,"max":1},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"direcao","type":"enum","label":"Direção do movimento","default":"esquerda","options":[{"value":"esquerda","label":"Para a esquerda"},{"value":"direita","label":"Para a direita"},{"value":"cima","label":"Para cima"},{"value":"baixo","label":"Para baixo"}]}
+    ]'
+  >
+    <svg class="defs" width="0" height="0" aria-hidden="true"><defs id="__BLOCO__-defs"></defs></svg>
+    <div id="__BLOCO__-efeitos"></div>
+    <div id="__BLOCO__-riscos" class="riscos"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var W = 1080, H = 1920;
+
+      // Mapa de ampliação do feDisplacementMap (sRGB): R e G crescem com x e y em torno do centro,
+      // na mesma escala nos dois eixos (N px por unidade). Deslocamento = escala × (canal − 0,5).
+      var N = 2 * H;
+      function mapa() {
+        var w = 270, h = 480;
+        var c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        var ctx = c.getContext('2d');
+        var img = ctx.createImageData(w, h);
+        for (var j = 0; j < h; j++) {
+          for (var i = 0; i < w; i++) {
+            var k = (j * w + i) * 4;
+            img.data[k] = Math.round(255 * (0.5 + (((i + 0.5) / w) * W - W / 2) / N));
+            img.data[k + 1] = Math.round(255 * (0.5 + (((j + 0.5) / h) * H - H / 2) / N));
+            img.data[k + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL('image/png');
+      }
+      // O Chrome não refaz um backdrop-filter quando um atributo do filtro SVG muda: cada quadro do
+      // efeito tem o seu filtro (estático) e a sua camada, e a timeline só troca a camada visível.
+      // Namespace do SVG lido do próprio bloco (sem URL no código: o teste recusa qualquer endereço).
+      var NS = document.getElementById(ID + '-defs').namespaceURI;
+      function no(pai, tag, attrs) {
+        var e = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+        pai.appendChild(e);
+        return e;
+      }
+      var defs = document.getElementById(ID + '-defs');
+      var pilha = document.getElementById(ID + '-efeitos');
+      var href = mapa();
+      function camada(k, prims) {
+        var f = no(defs, 'filter', { id: ID + '-f' + k, x: '0', y: '0', width: '100%', height: '100%', 'color-interpolation-filters': 'sRGB' });
+        no(f, 'feImage', { href: href, x: '0', y: '0', width: '1080', height: '1920', preserveAspectRatio: 'none', result: 'mapa' });
+        prims(f);
+        var div = document.createElement('div');
+        div.id = ID + '-efeito-' + k;
+        div.className = 'efeito';
+        div.style.webkitBackdropFilter = 'url(#' + ID + '-f' + k + ')';
+        div.style.backdropFilter = 'url(#' + ID + '-f' + k + ')';
+        pilha.appendChild(div);
+        return div;
+      }
+      var riscos = document.getElementById(ID + '-riscos');
+      // Direção: a cena nova chega vindo do lado oposto ao movimento e para no lugar.
+      var dir = { esquerda: [-1, 0], direita: [1, 0], cima: [0, -1], baixo: [0, 1] }[v.direcao] || [-1, 0];
+      var horizontal = dir[0] !== 0;
+      riscos.style.setProperty('--_angulo', horizontal ? '0deg' : '90deg');
+
+      var transicao = SE.segundos('--duracao-transicao', 0.12);
+      var quadros = Math.max(6, Math.min(Math.round(Math.max(0.4, 3 * transicao) * 30), Math.round(dur * 30) - 1));
+      var AMPLIA = 1.1; // ampliação no 1º quadro (cobre o deslocamento)
+      var DESLOCA = 48; // px, menor que a sobra da ampliação na borda
+      var BORRAO = 70; // px de desvio padrão na direção do movimento
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: borrão cheio no corte (pico: whoosh-curto); cai a zero quadro a quadro.
+      tl.set(riscos, { opacity: 1 }, 0);
+      for (var q = 0; q < quadros; q++) {
+        var p = q / quadros;
+        var cai = Math.pow(1 - p, 2.2);
+        var m = 1 + (AMPLIA - 1) * Math.pow(1 - p, 1.6);
+        var d = -DESLOCA * Math.pow(1 - p, 3);
+        var b = Math.round(BORRAO * cai);
+        var efeito = camada(q, function (f) {
+          no(f, 'feDisplacementMap', { in: 'SourceGraphic', in2: 'mapa', scale: String(Math.round(-N * (1 - 1 / m))), xChannelSelector: 'R', yChannelSelector: 'G', result: 'ampliado' });
+          no(f, 'feOffset', { in: 'ampliado', dx: String(Math.round(d * dir[0])), dy: String(Math.round(d * dir[1])), result: 'deslocado' });
+          no(f, 'feGaussianBlur', { in: 'deslocado', stdDeviation: horizontal ? b + ' ' + Math.round(b * 0.04) : Math.round(b * 0.04) + ' ' + b, edgeMode: 'duplicate' });
+        });
+        tl.set(efeito, { opacity: 1 }, q * Q);
+        tl.set(efeito, { opacity: 0 }, (q + 1) * Q);
+        tl.set(riscos, { opacity: 0.8 * cai, x: horizontal ? dir[0] * 140 * p : 0, y: horizontal ? 0 : dir[1] * 140 * p }, q * Q);
+      }
+      tl.set(riscos, { opacity: 0 }, quadros * Q);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

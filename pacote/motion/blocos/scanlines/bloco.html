@@ -1,0 +1,105 @@
+<!--
+  V04: linhas de varredura de monitor (overlay ambiente, sobreposto em tela cheia). Escrito do zero
+  (nível 3) segundo motion/CONTRATO.md: o registry do HyperFrames v0.10.15 só traz scanlines
+  embutidas numa legenda (`caption-glitch-rgb`), não como textura avulsa.
+  Linhas horizontais finas escurecem o vídeo de 5 em 5 px; uma faixa clara e larga desce devagar
+  (como o rolo de um monitor de tubo) e o brilho tremula um pouco a cada 2 quadros, com sorteio de
+  semente fixa. Entra e sai em --duracao-entrada/--duracao-saida.
+  Sem SFX (ambiente) e sem caixa de QA (é textura: não ocupa área).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .camada {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .linhas {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0px, rgba(0, 0, 0, 0.42) 2px, transparent 2px, transparent 5px);
+    }
+    #__BLOCO__ .faixa {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 340px;
+      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--cor-texto, #FFFFFF) 10%, transparent) 50%, transparent);
+    }
+    #__BLOCO__ .tom {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.35) 100%);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="scanlines"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":6,"min":1,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"intensidade","type":"enum","label":"Intensidade","default":"media","options":[{"value":"leve","label":"Leve"},{"value":"media","label":"Média"},{"value":"forte","label":"Forte"}]}
+    ]'
+  >
+    <div id="__BLOCO__-camada" class="camada">
+      <div class="linhas"></div>
+      <div id="__BLOCO__-faixa" class="faixa"></div>
+      <div class="tom"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      var camada = document.getElementById(ID + '-camada');
+      var faixa = document.getElementById(ID + '-faixa');
+      var forca = { leve: 0.35, media: 0.55, forte: 0.8 }[v.intensidade] || 0.55;
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var s = 0x5ca9;
+      function rnd() {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 4294967296;
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada, fimSaida - saida);
+      // Opacidade por quadro: rampa de entrada e de saída e tremulação leve a cada 2 quadros.
+      var treme = 1;
+      for (var q = 0; q * Q < dur; q++) {
+        var t = q * Q;
+        if (q % 2 === 0) treme = 0.9 + 0.1 * rnd();
+        var rampa = Math.min(1, t / entrada, Math.max(0, (fimSaida - t) / Math.max(Q, fimSaida - inicioSaida)));
+        tl.set(camada, { opacity: forca * treme * rampa }, t);
+      }
+      // A faixa clara desce a tela inteira a cada 2,4 s.
+      var volta = 2.4;
+      for (var k = 0; k * volta < dur; k++) {
+        var d = Math.min(volta, dur - k * volta);
+        tl.fromTo(faixa, { y: -340 }, { y: -340 + (2260 * d) / volta, duration: d, ease: 'none', immediateRender: false }, k * volta);
+      }
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

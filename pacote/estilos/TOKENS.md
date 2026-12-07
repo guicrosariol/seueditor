@@ -72,6 +72,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--safe-esquerda` | `tokens.safe_area.esquerda` | |
 | `--safe-direita` | `tokens.safe_area.direita` | Coluna de botões (curtir, comentar...). |
 | `--textura` | `tokens.textura` | `nenhuma`, `grao-sutil` ou `grade-sutil` (identificador). `grade-sutil` (Tech/Mono): grade fina sobre o fundo claro, para as cenas de tela cheia e o fundo dos layouts do V05 (`#layout-fundo`, V10); nenhum bloco da v1 lê esta variável. |
+| `--ornamento` | `tokens.ornamento` (padrão `nenhum`) | `nenhum` ou `rabisco` (identificador; V04). Com `rabisco` (Pop/Cor), os blocos de traço à mão (`circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada`, `moldura-tracejada`) desenham o traço mais solto e o fazem "ferver" (troca entre três variações a cada 3 quadros), e a `rotulo-pilula` ganha três riscos no canto. Decisão provisória do V04: até o V15 a variável não saía no CSS. |
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 

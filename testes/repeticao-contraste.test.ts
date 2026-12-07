@@ -125,8 +125,22 @@ describe('legenda: bloco de texto que repete a fala', () => {
       ['x1', 'Orçamento: total R$ 68.000', 'auto'],
       ['x3', null, 'ocultar'],
     ]);
-    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO).sort(), ['enfase-palavra', 'gancho-cinetico', 'texto-atras-pessoa']);
-    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), ['card-numero', 'cta-arroba', 'lista-progressiva']);
+    // V04: os blocos de texto novos entram nas duas listas.
+    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO).sort(), [
+      'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'gancho-cartaz', 'gancho-cinetico', 'palavra-riscada',
+      'seta-desenhada', 'sublinhado-desenhado', 'texto-atras-pessoa', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
+    ]);
+    assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), ['card-numero', 'cta-arroba', 'lista-progressiva', 'moldura-tracejada', 'numero-pontos', 'palavra-roleta', 'rotulo-pilula']);
+    // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.
+    const cat = lerCatalogoMotion();
+    for (const [id, par] of Object.entries(TEXTO_DO_BLOCO)) {
+      const def = cat.blocos.find((x) => x.id === id);
+      assert.ok(def?.parametros[par] && def.parametros.fundo, id);
+    }
+    for (const [id, pars] of Object.entries(TEXTO_DO_BLOCO_COM_FUNDO)) {
+      const def = cat.blocos.find((x) => x.id === id);
+      for (const par of pars) assert.ok(def?.parametros[par], `${id}.${par}`);
+    }
     assert.equal(textoQueRepete('card-numero', { valor: 12000, casas_decimais: 0, prefixo: '', sufixo: '', rotulo: 'por mês' }), '12.000 por mês');
     assert.equal(textoQueRepete('card-numero', { valor: 2.5, casas_decimais: 1, prefixo: '', sufixo: 'x', rotulo: '' }), '2,5 x');
     // A lista no HyperFrames chega como texto, um item por linha.

@@ -1,0 +1,234 @@
+<!--
+  V04: moldura tracejada com rótulo. Escrito do zero (a ideia da moldura que se desenha vem da descrição
+  de `hw-box-label` no catálogo do registry do HyperFrames; nenhum código dele). Uma moldura tracejada de
+  cantos arredondados, na cor de acento, se desenha em volta da zona (o tracejado é revelado por uma
+  máscara com traço contínuo, porque o tracejado já usa o dasharray); em 0,4 s um rótulo em pílula
+  bate no canto de cima, à esquerda. Serve para apontar uma região do vídeo (um produto, uma tela).
+  Com `--ornamento: rabisco` (Pop/Cor), a moldura sai à mão e "ferve".
+  Picos (catálogo): t = 0 (a moldura começa, whoosh-curto) e t = 0,40 (o rótulo, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .moldura {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .moldura .tracejado {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 26 18;
+    }
+    #__BLOCO__ .moldura .sombra {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 15;
+      stroke-dasharray: 26 18;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .moldura .revela {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 40;
+    }
+    #__BLOCO__ .rotulo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      box-sizing: border-box;
+      padding: var(--espaco-xs, 8px) var(--espaco-md, 32px);
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.15;
+      white-space: nowrap;
+      transform-origin: 0% 100%;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="moldura-tracejada"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.2,"max":6.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"centro","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"Repara aqui","maxLength":20}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <svg id="__BLOCO__-moldura" class="moldura" aria-hidden="true">
+        <defs>
+          <mask id="__BLOCO__-mascara" maskUnits="userSpaceOnUse"><path id="__BLOCO__-revela" class="revela" /></mask>
+        </defs>
+        <g mask="url(#__BLOCO__-mascara)">
+          <path id="__BLOCO__-sombra" class="sombra" />
+          <path id="__BLOCO__-tracejado" class="tracejado" />
+        </g>
+      </svg>
+      <div id="__BLOCO__-rotulo" class="rotulo" data-qa-caixa="card" data-qa-card></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      // Traço à mão (V04; ideia dos hw-* do registry): a curva f(u), u de 0 a 1, amostrada em n pontos,
+      // cada um deslocado na normal por um tremor suave (duas senoides de fase sorteada) e ligado por
+      // Catmull-Rom. Sorteio com semente fixa: o mesmo traço em todo render. Com `--ornamento: rabisco`
+      // (Pop/Cor) o tremor é maior e o traço "ferve" (troca entre 3 variações a cada 3 quadros).
+      var rabisco = SE.token('--ornamento', 'nenhum') === 'rabisco';
+      function sorteio(semente) {
+        var s = semente >>> 0 || 1;
+        return function () {
+          s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+      function tracoMao(f, n, amp, rnd) {
+        var f1 = 1.3 + rnd() * 1.6, f2 = 3.5 + rnd() * 3, p1 = rnd() * 6.283, p2 = rnd() * 6.283;
+        var pts = [];
+        for (var i = 0; i <= n; i++) {
+          var u = i / n;
+          var a = f(u), b = f(Math.min(1, u + 0.002)), c = f(Math.max(0, u - 0.002));
+          var dx = b.x - c.x, dy = b.y - c.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+          var d = amp * (0.65 * Math.sin(f1 * u * 6.283 + p1) + 0.35 * Math.sin(f2 * u * 6.283 + p2));
+          pts.push({ x: a.x - (dy / l) * d, y: a.y + (dx / l) * d });
+        }
+        var s = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+        for (var k = 0; k < pts.length - 1; k++) {
+          var p0 = pts[k - 1] || pts[k], q1 = pts[k], q2 = pts[k + 1], p3 = pts[k + 2] || q2;
+          s += ' C' + (q1.x + (q2.x - p0.x) / 6).toFixed(1) + ' ' + (q1.y + (q2.y - p0.y) / 6).toFixed(1) + ' ' +
+            (q2.x - (p3.x - q1.x) / 6).toFixed(1) + ' ' + (q2.y - (p3.y - q1.y) / 6).toFixed(1) + ' ' + q2.x.toFixed(1) + ' ' + q2.y.toFixed(1);
+        }
+        return s;
+      }
+      // Três variações do mesmo traço (a 1ª é a usada sem rabisco).
+      // `alvo` (opcional): array reaproveitado, para a fervura ver o traço refeito depois da fonte carregar.
+      function variacoes(f, n, amp, semente, alvo) {
+        var a = rabisco ? amp * 1.8 : amp;
+        var vs = [0, 1, 2].map(function (k) { return tracoMao(f, n, a, sorteio(semente + 7919 * k)); });
+        if (!alvo) return vs;
+        alvo.length = 0;
+        vs.forEach(function (d) { alvo.push(d); });
+        return alvo;
+      }
+      // Desenho progressivo: o traço aparece seco em t já com `ini` do comprimento e termina em t + d.
+      // pathLength = 100: o GSAP arredonda o dashoffset em px inteiros (passos de 1%).
+      function desenhar(tl, path, t, d, ini) {
+        path.setAttribute('pathLength', '100');
+        path.style.strokeDasharray = '100 100';
+        tl.set(path, { opacity: 1, strokeDashoffset: Math.round(100 * (1 - ini)) }, t);
+        tl.fromTo(path, { strokeDashoffset: Math.round(100 * (1 - ini)) }, { strokeDashoffset: 0, duration: d, ease: 'none', immediateRender: false }, t);
+      }
+      // Fervura do rabisco: troca a forma a cada 3 quadros (múltiplos de 0,1 s, junto com os picos).
+      function ferver(tl, path, vs, de, ate) {
+        if (!rabisco) return;
+        for (var q = Math.round(de * 30), k = 0; q / 30 < ate; q += 3, k++) {
+          tl.set(path, { attr: { d: (function (i) { return function () { return vs[i % 3]; }; })(k) } }, q / 30);
+        }
+      }
+
+      var svg = document.getElementById(ID + '-moldura');
+      var revela = document.getElementById(ID + '-revela');
+      var sombra = document.getElementById(ID + '-sombra');
+      var tracejado = document.getElementById(ID + '-tracejado');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      rotulo.textContent = v.rotulo || '';
+      var temRotulo = !!String(v.rotulo || '').trim();
+      if (!temRotulo) rotulo.style.display = 'none';
+      // Moldura: a zona com 24 px de margem; o rótulo fica em cima à esquerda, metade para fora.
+      var m = 24, x0 = m, y0 = m + 40, x1 = z.w - m, y1 = z.h - m, r = 36;
+      svg.setAttribute('width', z.w);
+      svg.setAttribute('height', z.h);
+      var lados = [[x0 + r, y0, x1 - r, y0], [x1, y0 + r, x1, y1 - r], [x1 - r, y1, x0 + r, y1], [x0, y1 - r, x0, y0 + r]];
+      var cantos = [[x1, y0, x1, y0 + r], [x1, y1, x1 - r, y1], [x0, y1, x0, y1 - r], [x0, y0, x0 + r, y0]];
+      function caminho(tremor, semente) {
+        var rnd = sorteio(semente);
+        var d = 'M' + (x0 + r) + ' ' + y0;
+        lados.forEach(function (l, k) {
+          if (tremor) {
+            var t = tracoMao(function (u) { return { x: l[0] + (l[2] - l[0]) * u, y: l[1] + (l[3] - l[1]) * u }; }, 6, tremor, rnd);
+            d += ' ' + t.replace(/^M[^C]*/, 'L' + l[0] + ' ' + l[1] + ' ');
+          } else d += ' L' + l[2] + ' ' + l[3];
+          var c = cantos[k];
+          d += ' Q' + c[0] + ' ' + c[1] + ' ' + c[2] + ' ' + c[3];
+        });
+        return d;
+      }
+      var vs = rabisco ? [0, 1, 2].map(function (k) { return caminho(5, 401 + 7919 * k); }) : [caminho(0, 1)];
+      [sombra, tracejado, revela].forEach(function (p) { p.setAttribute('d', vs[0]); });
+      SE.caber(rotulo, z.w - 2 * (x0 + r), 0, 28);
+      rotulo.style.left = x0 + r + 'px';
+      rotulo.style.top = Math.max(0, y0 - rotulo.offsetHeight / 2) + 'px';
+
+      var T_ROTULO = 0.4;
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a moldura começa a se desenhar (pico: whoosh-curto), em 0,5 s.
+      desenhar(tl, revela, 0, 0.45, 0.25);
+      tl.set(svg, { opacity: 1 }, 0);
+      if (rabisco) {
+        for (var q = 18, k = 0; q / 30 < inicioSaida; q += 3, k++) {
+          tl.set([sombra, tracejado, revela], { attr: { d: vs[k % 3] } }, q / 30);
+        }
+      }
+      // t = 0,40: o rótulo bate (pico: pop-seco).
+      if (temRotulo) {
+        tl.set(rotulo, { opacity: 1 }, T_ROTULO);
+        tl.fromTo(rotulo, { scale: 0.8 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_ROTULO);
+      }
+      // A moldura "anda": o tracejado corre devagar enquanto fica na tela.
+      tl.fromTo([sombra, tracejado], { strokeDashoffset: 0 }, { strokeDashoffset: -44 * Math.max(1, Math.round(dur)), duration: Math.max(0.1, inicioSaida), ease: 'none', immediateRender: false }, 0);
+      tl.fromTo([svg, rotulo], { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

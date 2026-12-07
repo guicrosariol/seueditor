@@ -116,7 +116,7 @@
           }
         },
         "textura": { "enum": ["nenhuma", "grao-sutil", "grade-sutil"], "description": "Identificador da textura do fundo das cenas gráficas (sai em --textura). `grade-sutil` (V03, Tech/Mono): grade fina sobre o fundo claro, desenhada pelas cenas de tela cheia e pela tela dividida (V05, V10). Nenhum bloco da v1 lê este valor." },
-        "ornamento": { "enum": ["nenhum", "rabisco"], "description": "Opcional (V15). Ornamento gráfico do estilo: `rabisco` (traços à mão, setas e círculos no acento, do Pop/Cor), desenhado pelos blocos de rabiscos e pílulas do V04. Lido do JSON; nenhum bloco da v1 desenha ornamentos e não sai variável CSS. Padrão: nenhum." },
+        "ornamento": { "enum": ["nenhum", "rabisco"], "description": "Opcional (V15). Ornamento gráfico do estilo: `rabisco` (traços à mão, setas e círculos no acento, do Pop/Cor), desenhado pelos blocos de traço à mão e pela rotulo-pilula do V04, que leem a variável CSS `--ornamento`. Padrão: nenhum." },
         "icones": { "enum": ["linha", "pixel"], "description": "Opcional (V03). Traço dos ícones das interfaces recriadas e cenas gráficas (V08, V10): `linha` (contorno fino) ou `pixel` (grade de pixels). Lido do JSON; nenhum bloco da v1 desenha ícones. Padrão: linha." },
         "tipografia": {
           "type": "object",

@@ -1,0 +1,221 @@
+<!--
+  V04: texto com glitch RGB. Adaptado de `rgb-glitch-text` e `scan-band` (registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
+  Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). Três cópias da palavra
+  empilhadas: duas fantasmas nas cores de acento e acento-2 que tremem para os lados e a principal na
+  cor do texto, mais duas fatias da principal (recorte horizontal) que escorregam. Duas rajadas de
+  glitch (0 a 0,3 s e 0,9 a 1,1 s), com deslocamentos sorteados por quadro com semente fixa; fora
+  delas, as fantasmas ficam com uma franja fixa de 3 px. Placa de reforço como na ênfase.
+  Picos (catálogo): t = 0 (a palavra entra em glitch, pop-seco) e t = 0,90 (2ª rajada, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .grupo {
+      position: relative;
+      display: inline-block;
+      padding: 0 var(--espaco-md, 32px);
+      opacity: 0;
+    }
+    #__BLOCO__ .copia {
+      display: block;
+      font-size: var(--tamanho-destaque, 168px);
+      line-height: 1.04;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .fantasma,
+    #__BLOCO__ .fatia {
+      position: absolute;
+      left: var(--espaco-md, 32px);
+      top: 0;
+    }
+    #__BLOCO__ .fantasma.a {
+      color: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .fantasma.b {
+      color: var(--cor-acento-2, #FF3D7F);
+    }
+    #__BLOCO__ .principal,
+    #__BLOCO__ .fatia {
+      position: relative;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+    }
+    #__BLOCO__ .fatia {
+      position: absolute;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="texto-glitch"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":1.8,"min":1.2,"max":3.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto","default":"BUGOU","maxLength":14},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <span id="__BLOCO__-grupo" class="grupo" data-qa-caixa="texto" data-qa-fundo="0">
+        <span id="__BLOCO__-fa" class="copia fantasma a" aria-hidden="true"></span>
+        <span id="__BLOCO__-fb" class="copia fantasma b" aria-hidden="true"></span>
+        <span id="__BLOCO__-principal" class="copia principal"></span>
+        <span id="__BLOCO__-fatia-1" class="copia fatia" aria-hidden="true"></span>
+        <span id="__BLOCO__-fatia-2" class="copia fatia" aria-hidden="true"></span>
+      </span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      var grupo = document.getElementById(ID + '-grupo');
+      var principal = document.getElementById(ID + '-principal');
+      var fa = document.getElementById(ID + '-fa');
+      var fb = document.getElementById(ID + '-fb');
+      var fatias = [document.getElementById(ID + '-fatia-1'), document.getElementById(ID + '-fatia-2')];
+      var copias = [fa, fb, principal].concat(fatias);
+      copias.forEach(function (c) { c.textContent = v.texto; });
+      var textos = [grupo];
+
+      // Reforço de legibilidade (`fundo: "tarja"`; o compor resolve `auto` em `tarja` ou `nenhum`):
+      // uma placa escura translúcida atrás dos textos, dentro da zona (mesma regra da enfase-palavra).
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      // Posição sem as transformações da animação (offsets), relativa à zona.
+      function relativo(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        textos.forEach(function (e) {
+          if (e.style.display === 'none') return;
+          var r = relativo(e);
+          x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+        });
+        if (!(x1 > x0)) return;
+        var px = 28, py = 14;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        // QA texto-na-borda (CONTRATO 2.7): a placa é o card dos textos, com a folga px × py.
+        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+        textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      }
+      function reforcoNaTimeline(tl, t0) {
+        if (!comTarja) return;
+        tl.set(reforco, { opacity: 1 }, t0);
+        tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+        tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      SE.caber(principal, z.w * 0.84 - 64, z.h * 0.6, 56, function (el) {
+        copias.forEach(function (c) { c.style.fontSize = el.style.fontSize; });
+        ajustarReforco();
+      });
+
+      var s = 0x61e7c4;
+      function rnd() {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 4294967296;
+      }
+      var tl = gsap.timeline({ paused: true });
+      reforcoNaTimeline(tl, 0);
+      // t = 0: a palavra entra já em glitch (pico: pop-seco).
+      tl.set(grupo, { opacity: 1 }, 0);
+      SE.entrarDesfocado(tl, grupo, 0, entrada, eEntrada);
+      function rajada(de, quadros) {
+        for (var q = 0; q < quadros; q++) {
+          var t = de + q * Q;
+          var i = 1 - q / quadros;
+          var amp = 6 + 22 * i;
+          tl.set(fa, { x: Math.round((rnd() - 0.5) * 2 * amp), y: Math.round((rnd() - 0.5) * 6) }, t);
+          tl.set(fb, { x: Math.round((rnd() - 0.5) * 2 * amp), y: Math.round((rnd() - 0.5) * 6) }, t);
+          fatias.forEach(function (f) {
+            var topo = Math.round(rnd() * 70), alt = Math.round(8 + rnd() * 22);
+            var vis = rnd() < 0.75;
+            tl.set(f, { opacity: vis ? 1 : 0, x: Math.round((rnd() - 0.5) * 2 * (10 + 40 * i)), clipPath: 'inset(' + topo + '% 0 ' + Math.max(0, 100 - topo - alt) + '% 0)' }, t);
+          });
+          tl.set(principal, { x: q % 3 === 0 ? Math.round((rnd() - 0.5) * 10 * i) : 0 }, t);
+        }
+        // Fim da rajada: franja fixa e fatias escondidas.
+        var fim = de + quadros * Q;
+        tl.set(fa, { x: -3, y: 0 }, fim);
+        tl.set(fb, { x: 3, y: 0 }, fim);
+        tl.set(fatias, { opacity: 0, x: 0 }, fim);
+        tl.set(principal, { x: 0 }, fim);
+      }
+      rajada(0, 9);
+      // t = 0,90: segunda rajada, mais curta (pico: tick-sutil).
+      rajada(0.9, 6);
+      tl.fromTo(grupo, { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.92, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

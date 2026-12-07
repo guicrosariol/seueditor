@@ -1,0 +1,239 @@
+<!--
+  V04: palavra espalhada (repetida em faixas ou em eco). Escrito do zero (o eco lembra a ideia de
+  `echo-trail` do registry do HyperFrames, só pela descrição; nenhum código dele). Variante `faixas`: cinco
+  faixas com a palavra repetida (as de fora só com contorno, as de dentro cheias), que entram varrendo
+  dos lados em t = 0 e seguem deslizando devagar, em sentidos alternados; a faixa do meio tem a palavra
+  uma vez, nítida. Variante `eco`: a palavra no centro e dois ecos com contorno para cima e dois para baixo,
+  que saem de trás dela em t = 0 e se abrem. As faixas e os ecos (decorativos) ocupam a largura do quadro
+  e passam um quarto da altura da zona em cima e embaixo. Placa de reforço atrás da palavra do meio.
+  Pico (catálogo): t = 0 (as faixas ou os ecos varrem, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .palco {
+      position: absolute;
+      overflow: hidden;
+    }
+    #__BLOCO__ .linha {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max-content;
+      line-height: 1;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .linha.vazada {
+      color: transparent;
+      -webkit-text-stroke: 3px var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .linha.cheia {
+      color: var(--cor-acento, #FFE14D);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+    }
+    #__BLOCO__ .principal {
+      position: relative;
+      font-size: var(--tamanho-destaque, 168px);
+      line-height: 1;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="texto-espalhado"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.0,"min":1.2,"max":4.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"centro","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"palavra","type":"string","label":"Palavra","default":"FOCO","maxLength":12},
+      {"id":"variante","type":"enum","label":"Variante","default":"faixas","options":[{"value":"faixas","label":"Faixas"},{"value":"eco","label":"Eco"}]},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-palco" class="palco"></div>
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <span id="__BLOCO__-principal" class="principal" data-qa-caixa="texto" data-qa-fundo="0"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+
+      var palco = document.getElementById(ID + '-palco');
+      var principal = document.getElementById(ID + '-principal');
+      var palavra = String(v.palavra || '').trim();
+      principal.textContent = palavra;
+      var eco = v.variante === 'eco';
+      // As faixas e os ecos são decorativos: o palco ocupa a largura do quadro e passa 25% da altura da
+      // zona em cima e embaixo (a palavra do meio, com caixa de QA, fica dentro da zona).
+      var ext = Math.round(z.h * 0.25);
+      palco.style.left = -z.x + 'px';
+      palco.style.width = '1080px';
+      palco.style.top = -ext + 'px';
+      palco.style.height = z.h + 2 * ext + 'px';
+      var textos = [principal];
+
+      // Reforço de legibilidade (`fundo: "tarja"`; o compor resolve `auto` em `tarja` ou `nenhum`):
+      // uma placa escura translúcida atrás dos textos, dentro da zona (mesma regra da enfase-palavra).
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      // Posição sem as transformações da animação (offsets), relativa à zona.
+      function relativo(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        textos.forEach(function (e) {
+          if (e.style.display === 'none') return;
+          var r = relativo(e);
+          x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+        });
+        if (!(x1 > x0)) return;
+        var px = 28, py = 14;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        // QA texto-na-borda (CONTRATO 2.7): a placa é o card dos textos, com a folga px × py.
+        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+        textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      }
+      function reforcoNaTimeline(tl, t0) {
+        if (!comTarja) return;
+        tl.set(reforco, { opacity: 1 }, t0);
+        tl.fromTo(reforco, { scale: 0.92 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t0);
+        tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      // Tamanho: a palavra do meio cabe em 84% da largura e as cinco faixas (ou os cinco níveis do eco)
+      // cabem na altura do palco.
+      var niveis = 5;
+      var meio = (niveis - 1) / 2;
+      var linhas = [];
+      for (var k = 0; k < niveis; k++) {
+        if (k === meio) continue;
+        var e = document.createElement('span');
+        e.id = ID + '-linha-' + k;
+        var dist = Math.abs(k - meio);
+        if (eco) {
+          e.className = 'linha vazada';
+          e.textContent = palavra;
+        } else {
+          e.className = 'linha ' + (dist === 1 ? 'cheia' : 'vazada');
+          e.textContent = (palavra + ' · ').repeat(6);
+        }
+        palco.appendChild(e);
+        linhas.push({ el: e, k: k - meio, dist: dist });
+      }
+      function montar() {
+        var tam = parseFloat(principal.style.fontSize || getComputedStyle(principal).fontSize);
+        tam = Math.min(tam, ((z.h + 2 * ext) * 0.98) / (niveis * (eco ? 0.96 : 1.02)));
+        principal.style.fontSize = Math.floor(tam) + 'px';
+        linhas.forEach(function (l) { l.el.style.fontSize = Math.floor(tam) + 'px'; });
+        ajustarReforco();
+      }
+      SE.caber(principal, z.w * 0.84 - 32, 0, 48, montar);
+
+      var tl = gsap.timeline({ paused: true });
+      reforcoNaTimeline(tl, 0);
+      // t = 0: a palavra do meio entra seca e as faixas / ecos varrem (pico: whoosh-curto).
+      tl.set(principal, { opacity: 1 }, 0);
+      tl.fromTo(principal, { scale: 1.18 }, { scale: 1, duration: enfase + 0.04, ease: eEnfase, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, principal, 0, enfase + 0.04, eEntrada);
+      var anda = Math.max(0.1, inicioSaida);
+      // Posições em % da altura da linha (line-height 1): valem com qualquer tamanho de fonte.
+      linhas.forEach(function (l) {
+        var e = l.el;
+        if (eco) {
+          var y = -50 + l.k * 96;
+          var op = [0, 0.7, 0.38][l.dist];
+          tl.set(e, { opacity: op, xPercent: -50, x: 0 }, 0);
+          tl.fromTo(e, { yPercent: -50, scale: 0.9 }, { yPercent: y, scale: 1 + 0.04 * l.dist, duration: entrada + 0.08 * l.dist, ease: eEntrada, immediateRender: false }, 0);
+          // Respira: os ecos se abrem mais 6% devagar.
+          tl.fromTo(e, { yPercent: y }, { yPercent: -50 + l.k * 96 * 1.06, duration: anda, ease: 'none', immediateRender: false }, entrada + 0.08 * l.dist);
+        } else {
+          var lado = l.k % 2 === 0 ? 1 : -1;
+          var op2 = l.dist === 1 ? 1 : 0.6;
+          tl.set(e, { opacity: op2, xPercent: -50, yPercent: -50 + l.k * 102 }, 0);
+          tl.fromTo(e, { x: lado * 900 }, { x: lado * 60, duration: entrada + 0.06 * l.dist, ease: eEntrada, immediateRender: false }, 0);
+          tl.fromTo(e, { x: lado * 60 }, { x: lado * -60, duration: anda, ease: 'none', immediateRender: false }, entrada + 0.06 * l.dist);
+        }
+      });
+      tl.fromTo([principal, palco], { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
