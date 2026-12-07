@@ -39,7 +39,7 @@ Os vídeos, as folhas de quadros (1 quadro por segundo) e os espectrogramas est�
 
 ## 4. Decisões (aprovadas pelo dono em 2026-12-06)
 - **DV1. Escopo:** os itens 1 a 6 da seção 3 entram na v2. O item 7 entra só como guia de gravação.
-- **DV2. Estilos:** a v2 traz mais dois estilos-base, **Editorial** (R2, R4) e **Tech/Mono** (R1), além do Dinâmico/Creator. Os outros estilos da D24 continuam fora.
+- **DV2. Estilos:** a v2 traz mais dois estilos-base, **Editorial** (R2, R4) e **Tech/Mono** (R1), além do Dinâmico/Creator. Os outros estilos da D24 continuam fora. **Ampliada em 2026-12-06:** entra também o **Pop/Cor** (R3, ticket V15); o Recorte cinemático (R4) fica para depois e a Vitrine de efeitos (R5) é só repertório.
 - **DV3. Registry do HyperFrames:** é fonte de nível 1 e 2. Cada bloco trazido passa por auditoria de licença e é adaptado ao contrato do T03. Download autorizado pelo dono em 2026-12-05 (raw.githubusercontent.com).
 - **DV4. Nível 3 de primeira classe:** o agente pode criar cenas sob medida em qualquer evento, com os mesmos tokens, o mesmo contrato e o mesmo QA dos blocos. Há um limite de custo de render por vídeo.
 - **DV5. Densidade de ritmo configurável no estilo:** `calmo`, `padrao` ou `intenso`. Nas referências, `intenso` é um evento visual a cada 1 a 2 s.

@@ -6,8 +6,8 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 | Ticket | Estado | Depende de | Ponto que precisa de você | Notas |
 | --- | --- | --- | --- | --- |
-| [V01](V01-banco-de-referencias.md) Banco de referências | aguardando você | T24 (v1 pronta) | **aprovar** o índice de técnicas e as 3 famílias novas | Banco por estilo em `docs/v2/referencias/` (README com índice por estilo, assinaturas, índice de técnicas e prioridade; fichas R1–R5; `_modelo.md`). Ferramenta `ferramentas/referencia.ts` (folhas, cortes, loudness, espectrograma, transientes; subcomando `indice`). 175 eventos, 173 classificados (99%). Famílias: R1 Tech/Mono, R2 Editorial, R3 Pop/Cor, R4 Recorte cinemático, R5 Vitrine de efeitos (as 3 últimas são proposta). Distância medida: referências ~51 eventos/min contra ~17 da v1; loudness igual. |
-| [V02](V02-estilo-editorial.md) Estilo-base Editorial | pendente | V01 | **aprovar** a vitrine | |
+| [V01](V01-banco-de-referencias.md) Banco de referências | feito | T24 (v1 pronta) | — | Banco por estilo em `docs/v2/referencias/` (fichas R1–R5, `_modelo.md`, README com índice de técnicas e prioridade). Ferramenta `ferramentas/referencia.ts`. 173 de 175 eventos classificados (99%). **Aprovado pelo dono (2026-12-06):** a prioridade das 10 técnicas transversais e a inclusão do estilo Pop/Cor (V15). Recorte cinemático fica para depois; Vitrine de efeitos é só repertório. Distância medida: referências ~51 eventos/min contra ~17 da v1. |
+| [V02](V02-estilo-editorial.md) Estilo-base Editorial | em andamento | V01 | **aprovar** a vitrine | |
 | [V03](V03-estilo-tech-mono.md) Estilo-base Tech/Mono | pendente | V01 | **aprovar** a vitrine | |
 | [V04](V04-curadoria-registry.md) Curadoria do registry do HyperFrames | pendente | V01, V02 | **aprovar** a vitrine | |
 | [V05](V05-layouts-de-video.md) Layouts de vídeo | pendente | V01 | — | |
@@ -20,9 +20,11 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 | [V12](V12-sound-design-denso.md) Sound design denso | pendente | T17, V11 | **aprovar** a lista de SFX antes de baixar e o som final | |
 | [V13](V13-bateria-nivel-referencia.md) Bateria "nível referência" | pendente | V02–V12, V14 | **gravar** os vídeos e **aprovar** | |
 | [V14](V14-guia-de-gravacao.md) Guia de gravação | pendente | V01 | — | |
+| [V15](V15-estilo-pop-cor.md) Estilo-base Pop/Cor | pendente | V01 | **aprovar** a vitrine | Criado em 2026-12-06 com a aprovação do dono. |
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-06 — V01 — feito: o dono aprovou a prioridade e a inclusão do estilo Pop/Cor (novo ticket V15). V02 começou.
 - 2026-12-06 — V01 — aguardando você: banco de referências por estilo pronto; aprovar a prioridade das técnicas e as famílias Pop/Cor, Recorte cinemático e Vitrine de efeitos.
 - 2026-12-06 — v2 — o dono aprovou DV1–DV6 (DV4 com limite de render; DV5 começa em `padrao`); T23 e T25 da v1 ficam para depois. V01 começou.
 - 2026-12-06 — V01 — o dono esclareceu: os 5 Reels são estilos de edição diferentes e o produto terá vários estilos; mais referências virão. O banco passa a ser organizado por estilo (um arquivo por referência em `docs/v2/referencias/`) e o índice separa técnicas transversais das específicas de um estilo.
