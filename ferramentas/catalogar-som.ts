@@ -28,6 +28,7 @@
 // Uso (na raiz):
 //   SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/catalogar-som.ts \
 //     [--curadoria ferramentas/som/curadoria.json] [--pacote pacote/som] [--relatorio testes/saidas/t12/catalogacao.json] [--sem-whisper]
+//     [--so-sfx testes/saidas/t12/catalogacao.json]   (V12: refaz só os SFX; as faixas ficam)
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -59,7 +60,16 @@ export type ItemCuradoria = {
   notas?: string;
 };
 export type FaixaCuradoria = ItemCuradoria & { clima: Clima[]; energia: 1 | 2 | 3 | 4 | 5 };
-export type SfxCuradoria = ItemCuradoria & { familia: FamiliaSfx; pico?: ModoPico };
+export type SfxCuradoria = ItemCuradoria & {
+  familia: FamiliaSfx;
+  pico?: ModoPico;
+  /** V12: trecho [início, fim] (s) do original que vira o SFX (arquivo com vários sons, ou cauda longa). */
+  trecho?: [number, number];
+  /** V12: fades [entrada, saída] (s, cosseno) aplicados ao trecho, antes do recorte automático. */
+  fade?: [number, number];
+  /** V12: data do download deste item (padrão: `baixado_em` da curadoria). */
+  baixado_em?: string;
+};
 export type Curadoria = {
   versao: 1;
   baixados: string;
@@ -198,6 +208,29 @@ export function aplicarRecorte(pcm: Float32Array, canais: number, r: Recorte, ta
   for (let i = 0; i < rf; i++) {
     const g = 0.5 - 0.5 * Math.cos((Math.PI * i) / rf);
     for (let c = 0; c < canais; c++) out[(n - 1 - i) * canais + c]! *= g;
+  }
+  return out;
+}
+
+/**
+ * V12: o trecho [inicioS, fimS] de um PCM intercalado, com fades de cosseno (s) na entrada e
+ * na saída. Sem trecho, devolve o PCM inteiro (só com os fades, se houver).
+ */
+export function aplicarTrecho(pcm: Float32Array, canais: number, taxa: number, trecho?: readonly [number, number], fade: readonly [number, number] = [0, 0]): Float32Array {
+  const n = pcm.length / canais;
+  const i0 = trecho ? Math.max(0, Math.min(n, Math.round(trecho[0] * taxa))) : 0;
+  const i1 = trecho ? Math.max(i0, Math.min(n, Math.round(trecho[1] * taxa))) : n;
+  const out = pcm.slice(i0 * canais, i1 * canais);
+  const m = i1 - i0;
+  const fi = Math.min(m, Math.round(fade[0] * taxa));
+  const fo = Math.min(m, Math.round(fade[1] * taxa));
+  for (let i = 0; i < fi; i++) {
+    const g = 0.5 - 0.5 * Math.cos((Math.PI * i) / fi);
+    for (let c = 0; c < canais; c++) out[i * canais + c]! *= g;
+  }
+  for (let i = 0; i < fo; i++) {
+    const g = 0.5 - 0.5 * Math.cos((Math.PI * i) / fo);
+    for (let c = 0; c < canais; c++) out[(m - 1 - i) * canais + c]! *= g;
   }
   return out;
 }
@@ -600,7 +633,7 @@ async function catalogarSfx(c: Curadoria, base: string, s: SfxCuradoria, pastaSo
   const origem = infoOrigem(arquivo, zip, formato);
   const taxa = c.referencias.taxa_hz;
   const canais = formato.canais === 1 ? 1 : 2;
-  const bruto = await decodificar(arquivo, join(temp, `${s.id}.f32`), taxa, canais);
+  const bruto = aplicarTrecho(await decodificar(arquivo, join(temp, `${s.id}.f32`), taxa, canais), canais, taxa, s.trecho, s.fade);
   const monoBruto = paraMono(bruto, canais);
   const recorte = recorteSfx(monoBruto, taxa);
   const cortado = aplicarRecorte(bruto, canais, recorte, taxa);
@@ -641,7 +674,8 @@ async function catalogarSfx(c: Curadoria, base: string, s: SfxCuradoria, pastaSo
     fonte: s.fonte,
     analise: { analisador: CATALOGADOR, versao: VERSAO_CATALOGADOR, gerado_em: agora, revisado_a_mao: false },
   };
-  const notas = [`"${s.titulo}" por ${s.artista}.`, s.notas, `Pico pelo ${modo === 'ataque' ? 'ataque' : 'máximo do envelope'}.`].filter(Boolean).join(' ');
+  const corte = s.trecho ? `Trecho ${s.trecho[0]}–${s.trecho[1]} s do original.` : null;
+  const notas = [`"${s.titulo}" por ${s.artista}.`, s.notas, corte, `Pico pelo ${modo === 'ataque' ? 'ataque' : 'máximo do envelope'}.`].filter(Boolean).join(' ');
   sfx.notas = notas;
   return {
     sfx,
@@ -711,7 +745,7 @@ export function gerarLicencas(c: Curadoria, faixas: RelatorioFaixa[], sfx: Relat
   linhas.push('Todos os arquivos desta pasta estão sob **CC0 1.0 Universal** (domínio público): podem ser usados, modificados e redistribuídos, inclusive em produto pago e em vídeos comerciais, **sem obrigação de crédito**. Os autores estão citados abaixo por cortesia e para facilitar uma contestação de Content ID: no YouTube, material em domínio público não pode servir de referência do Content ID.');
   linhas.push('');
   linhas.push('- Licença: https://creativecommons.org/publicdomain/zero/1.0/');
-  linhas.push(`- Data do download: ${c.baixado_em}.`);
+  linhas.push(`- Data do download: ${c.baixado_em} (T12); a de cada item está na tabela (V12: 2026-12-07).`);
   linhas.push('- O SHA-256 é o do arquivo **original** baixado (antes da normalização). Nos pacotes da Kenney, vale o do arquivo extraído e o do ZIP oficial (tabela no fim).');
   linhas.push(`- Normalização: trilhas em MP3 ${c.referencias.faixa_mp3_kbps} kb/s, ${c.referencias.taxa_hz / 1000} kHz, ${c.referencias.faixa_lufs} LUFS; SFX em WAV 16 bit, ${c.referencias.taxa_hz / 1000} kHz, pico em ${c.referencias.sfx_pico_dbtp} dBTP, com o silêncio do começo cortado.`);
   linhas.push(`- Tamanho: trilhas ${mb(tamanhos.faixas.bytes)} (${tamanhos.faixas.arquivos} arquivos), SFX ${mb(tamanhos.sfx.bytes)} (${tamanhos.sfx.arquivos} arquivos).`);
@@ -738,7 +772,7 @@ export function gerarLicencas(c: Curadoria, faixas: RelatorioFaixa[], sfx: Relat
     const i = porId.get(r.id)!;
     const l = c.licencas[i.licenca]!;
     const titulo = typeof i.origem === 'string' ? i.titulo : `${i.titulo} (\`${basename(i.origem.arquivo)}\`, pacote ${c.pacotes[i.origem.pacote]!.titulo})`;
-    linhas.push(`| \`sfx/${r.id}.wav\` | ${titulo} | ${i.artista} | ${l.id} | ${i.fonte} | ${l.atribuicao ?? 'não exigida'} | ${c.baixado_em} | \`${r.origem.sha256}\` |`);
+    linhas.push(`| \`sfx/${r.id}.wav\` | ${titulo} | ${i.artista} | ${l.id} | ${i.fonte} | ${l.atribuicao ?? 'não exigida'} | ${(i as SfxCuradoria).baixado_em ?? c.baixado_em} | \`${r.origem.sha256}\` |`);
   }
   linhas.push('');
   linhas.push('## Pacotes da Kenney (ZIP oficial)');
@@ -747,9 +781,13 @@ export function gerarLicencas(c: Curadoria, faixas: RelatorioFaixa[], sfx: Relat
   linhas.push('| --- | --- | --- | --- |');
   const zips = new Map<string, { sha256: string; bytes: number }>();
   for (const r of sfx) if (r.origem.zip) zips.set(r.origem.zip.arquivo, r.origem.zip);
+  const vistos = new Set<string>();
   for (const p of Object.values(c.pacotes)) {
     const z = zips.get(relative(RAIZ, join(RAIZ, c.baixados, p.zip)));
-    if (z) linhas.push(`| ${p.titulo} | ${p.url} | \`${z.sha256}\` | ${z.bytes} |`);
+    if (z && !vistos.has(`${p.url}|${z.sha256}`)) {
+      vistos.add(`${p.url}|${z.sha256}`);
+      linhas.push(`| ${p.titulo} | ${p.url} | \`${z.sha256}\` | ${z.bytes} |`);
+    }
   }
   linhas.push('');
   linhas.push('O `License.txt` de cada pacote diz: "License: (Creative Commons Zero, CC0)" e "free to use in personal, educational and commercial projects".');
@@ -759,12 +797,19 @@ export function gerarLicencas(c: Curadoria, faixas: RelatorioFaixa[], sfx: Relat
 
 // ---------------------------------------------------------------- principal
 
-export async function catalogar(opcoes: { curadoria: string; pastaSom: string; relatorio: string; whisper?: boolean }): Promise<{ catalogo: CatalogoSom; problemas: unknown[] }> {
+export async function catalogar(opcoes: {
+  curadoria: string;
+  pastaSom: string;
+  relatorio: string;
+  whisper?: boolean;
+  /** V12: refaz só os SFX; as faixas ficam como estão no catálogo, e os dados delas para o LICENCAS.md vêm deste relatório anterior. */
+  soSfx?: string | null;
+}): Promise<{ catalogo: CatalogoSom; problemas: unknown[] }> {
   const c = JSON.parse(readFileSync(opcoes.curadoria, 'utf8')) as Curadoria;
   const base = resolve(RAIZ, c.baixados);
   const agora = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const temp = mkdtempSync(join(tmpdir(), 'seueditor-catalogar-'));
-  for (const sub of ['faixas', 'sfx']) {
+  for (const sub of opcoes.soSfx ? ['sfx'] : ['faixas', 'sfx']) {
     const p = join(opcoes.pastaSom, sub);
     rmSync(p, { recursive: true, force: true });
     mkdirSync(p, { recursive: true });
@@ -774,7 +819,16 @@ export async function catalogar(opcoes: { curadoria: string; pastaSom: string; r
   const relFaixas: RelatorioFaixa[] = [];
   const relSfx: RelatorioSfx[] = [];
   try {
-    for (const f of c.faixas) {
+    if (opcoes.soSfx) {
+      const atual = JSON.parse(readFileSync(join(opcoes.pastaSom, 'catalogo.json'), 'utf8')) as CatalogoSom;
+      const anterior = JSON.parse(readFileSync(opcoes.soSfx, 'utf8')) as { faixas: RelatorioFaixa[] };
+      faixas.push(...atual.faixas);
+      relFaixas.push(...anterior.faixas);
+      if (faixas.map((f) => f.id).join() !== c.faixas.map((f) => f.id).join() || relFaixas.map((f) => f.id).join() !== c.faixas.map((f) => f.id).join()) {
+        throw new Error('--so-sfx: as faixas do catálogo atual, do relatório anterior e da curadoria não batem.');
+      }
+    }
+    for (const f of opcoes.soSfx ? [] : c.faixas) {
       process.stderr.write(`faixa ${f.id}...\n`);
       const r = await catalogarFaixa(c, base, f, opcoes.pastaSom, temp, agora, opcoes.whisper ?? true);
       faixas.push(r.faixa);
@@ -815,9 +869,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       pacote: { type: 'string', default: join(RAIZ, 'pacote', 'som') },
       relatorio: { type: 'string', default: join(RAIZ, 'testes', 'saidas', 't12', 'catalogacao.json') },
       'sem-whisper': { type: 'boolean', default: false },
+      'so-sfx': { type: 'string' },
     },
   });
-  const { catalogo, problemas } = await catalogar({ curadoria: resolve(values.curadoria), pastaSom: resolve(values.pacote), relatorio: resolve(values.relatorio), whisper: !values['sem-whisper'] });
+  const { catalogo, problemas } = await catalogar({ curadoria: resolve(values.curadoria), pastaSom: resolve(values.pacote), relatorio: resolve(values.relatorio), whisper: !values['sem-whisper'], soSfx: values['so-sfx'] ? resolve(values['so-sfx']) : null });
   console.log(`${catalogo.faixas.length} faixas, ${catalogo.sfx.length} SFX; problemas: ${problemas.length}`);
   if (problemas.length) {
     console.log(JSON.stringify(problemas, null, 2));

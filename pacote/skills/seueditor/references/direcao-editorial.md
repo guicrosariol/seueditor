@@ -203,7 +203,7 @@ São telas genéricas desenhadas com o estilo (cores, fontes, raios e sombra del
 
 - **Zona:** as interfaces usam o terço superior por padrão e cabem também no centro, no terço inferior, acima da legenda e na área livre dos layouts (`metade-inferior`, `metade-superior`, `janela`, seção 9). Se não couberem no tamanho natural, elas encolhem inteiras (o texto não quebra diferente). Com o rosto baixo, prefira o terço superior.
 - **Legenda:** o pedido, a palavra do comentário, a notificação, o nome do app, o botão e os itens do menu escondem a legenda quando repetem a fala (seção 4). A linha do tempo não esconde.
-- **SFX:** tecla usa `tecla-ui`; clique, `click-ui`; envio, `envio-ui`; notificação, `notificacao`; entrada, `whoosh-curto`; curtida e marcação, `pop-seco`. Família que o estilo não usa, ou que o acervo ainda não tem, toca a mais próxima (V12: no Editorial, o `pop-seco` vira `tick-sutil`).
+- **SFX:** tecla usa `tecla-ui`; clique, `click-ui`; envio, `envio-ui`; notificação, `notificacao`; entrada, `whoosh-curto`; curtida e marcação, `pop-seco`. Família que o estilo não usa toca a mais próxima que ele usa (V12: no Editorial, o `pop-seco` vira `tick-sutil`).
 - **Ritmo:** cada interface conta como motion pesado. Depois dela, um respiro com só a pessoa e a legenda.
 
 O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está em `$MOTOR/motion/catalogo.json`.

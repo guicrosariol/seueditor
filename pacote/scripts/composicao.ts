@@ -124,6 +124,9 @@ export const PASTA_COMPOSICAO = 'composicao';
 export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
 /** Mixagem final do T17 (voz + música + SFX, já normalizada), na raiz do projeto. */
 export const ARQUIVO_AUDIO_FINAL = 'audio-final.wav';
+/** V12: eventos do plano que a composição tira por cair fora da tela cheia (o `mixar` não toca os SFX deles). */
+export const ARQUIVO_EVENTOS_FORA = 'trabalho/eventos-fora-da-tela-cheia.json';
+export type EventosForaDaTela = { versao: 1; eventos: { id: string; bloco: string | null; quadros: [number, number] }[] };
 /** Muda quando a codificação dos arquivos caros muda (invalida o cache). */
 const VERSAO_CACHE = 1;
 /** Codificação do vídeo base (entra na chave do cache). Keyframe a cada 0,5 s: o preview busca rápido. */
@@ -1108,10 +1111,17 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const easeLayout = easingLayout(tk);
   // Ritmo (V11): densidade do plano contra a meta do nível (o QA repete a conta com as mesmas regras).
   // Os punch-ins que a composição tira (fora da tela cheia) não contam.
+  const foraDaTela = planoLayout.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : new Set<string>();
+  // V12: o `mixar` não toca os SFX dos eventos que a composição tira (punch-in, efeito V07 e
+  // transição na imagem fora da tela cheia). Vai para um arquivo, com os quadros de cada um.
+  gravarJson(join(pasta, ARQUIVO_EVENTOS_FORA), {
+    versao: 1,
+    eventos: plano.eventos.filter((e) => foraDaTela.has(e.id)).map((e) => ({ id: e.id, bloco: e.bloco ?? null, quadros: e.quadros })),
+  } satisfies EventosForaDaTela);
   const densidade = analisarDensidade(
     eventosDensidade(plano, catalogo, {
       layoutEstilo: layoutDoEstilo,
-      descartados: planoLayout.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : undefined,
+      descartados: planoLayout.ativo ? foraDaTela : undefined,
     }),
     tl.duracaoS,
     metaDensidade(estilo.estilo.movimento.ritmo.densidade, plano.ritmo),

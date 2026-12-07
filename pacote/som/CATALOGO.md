@@ -6,7 +6,7 @@ Arquivos desta pasta (no ZIP: `.motor/som/`):
 
 | Arquivo | O que é |
 | --- | --- |
-| `catalogo.json` | Acervo de verdade (T12): 15 trilhas e 48 SFX, todos em CC0. Gerado por `ferramentas/catalogar-som.ts`; não edite à mão. |
+| `catalogo.json` | Acervo de verdade (T12 e V12): 15 trilhas e 104 SFX, todos em CC0. Gerado por `ferramentas/catalogar-som.ts`; não edite à mão. |
 | `catalogo.exemplo.json` | **Exemplo** (`exemplo: true`): 1 faixa e 2 SFX fictícios, sem áudio. |
 | `catalogo.schema.json` | JSON Schema, lido por `scripts/esquema.ts`. |
 | `faixas/`, `sfx/` | Os arquivos de áudio do acervo (caminhos relativos ao catálogo). |
@@ -14,11 +14,11 @@ Arquivos desta pasta (no ZIP: `.motor/som/`):
 
 ## Acervo (T12)
 
-- **Origem:** Kenney.nl, Freesound (só itens CC0) e Free Music Archive (só faixas CC0); lista aprovada em `docs/tickets/T12-proposta-acervo.md`, curadoria em `ferramentas/som/curadoria.json`.
+- **Origem:** Kenney.nl, Freesound (só itens CC0) e Free Music Archive (só faixas CC0); listas aprovadas em `docs/tickets/T12-proposta-acervo.md` e `docs/v2/tickets/V12-proposta-acervo.md` (V12: +56 SFX, baixados em 2026-12-07; do Freesound, a prévia pública HQ, como no T12), curadoria em `ferramentas/som/curadoria.json`.
 - **Trilhas:** 15 (47 min), MP3 192 kb/s CBR, 48 kHz, estéreo, em −14 LUFS integrado e true peak ≤ −1 dBTP (limitador 4× só quando o ganho passaria disso). `analise.revisado_a_mao: false` até a curadoria ouvir.
-- **SFX:** 48 em 12 famílias (pop-seco 5, whoosh-curto 4, whoosh-longo 5, swoosh-texto 3, impacto-grave 4, tick-sutil 5, click-ui 5, riser 4, flash-estalo 1, glitch 4, ding-positivo 4, erro-seco 4). WAV PCM 16 bit, 48 kHz (mono quando a fonte é mono), silêncio do começo cortado com 5 ms de folga antes do ataque, cauda abaixo de −60 dB do pico aparada, pico verdadeiro em −3 dBTP (um ganho só: a dinâmica fica). `pico_s`: ataque mais forte (blocos de 1 ms da primeira diferença) nas famílias de batida; máximo do envelope de 20 ms em `whoosh-*`, `swoosh-texto` e `riser`. `loudness.integrado_lufs`: o maior LUFS momentâneo abaixo de 0,4 s, o integrado acima.
-- **Tamanho:** trilhas 67,9 MB + SFX 5,5 MB = **73,4 MB** no disco; ~71,8 MB dentro do ZIP (MP3 não comprime; os WAV caem ~23%). É quase todo o peso do ZIP fora do runtime. Teto conferido nos testes: 100 MB.
-- **Refazer:** `SEUEDITOR_MOTOR=… node ferramentas/catalogar-som.ts` (precisa dos originais em `testes/saidas/t12/baixados/`, fora do git).
+- **SFX:** 104 em 17 famílias (pop-seco 7, whoosh-curto 10, whoosh-longo 8, swoosh-texto 6, impacto-grave 8, tick-sutil 5, click-ui 8, riser 7, flash-estalo 4, glitch 8, ding-positivo 4, erro-seco 4, tecla-ui 6, envio-ui 4, notificacao 5, papel 5, camera 5). Itens com vários sons ou cauda longa usam um `trecho` do original, com fades, antes do recorte automático (V12). WAV PCM 16 bit, 48 kHz (mono quando a fonte é mono), silêncio do começo cortado com 5 ms de folga antes do ataque, cauda abaixo de −60 dB do pico aparada, pico verdadeiro em −3 dBTP (um ganho só: a dinâmica fica). `pico_s`: ataque mais forte (blocos de 1 ms da primeira diferença) nas famílias de batida; máximo do envelope de 20 ms em `whoosh-*`, `swoosh-texto` e `riser`. `loudness.integrado_lufs`: o maior LUFS momentâneo abaixo de 0,4 s, o integrado acima.
+- **Tamanho:** trilhas 67,9 MB + SFX 12,2 MB = **80,1 MB** no disco; ~77,0 MB dentro do ZIP (MP3 não comprime; os WAV caem ~23%). É quase todo o peso do ZIP fora do runtime. Teto conferido nos testes: 100 MB.
+- **Refazer:** `SEUEDITOR_MOTOR=… node ferramentas/catalogar-som.ts` (precisa dos originais em `testes/saidas/t12/baixados/` e `testes/saidas/v12/baixados/`, fora do git). Só os SFX, sem mexer nas trilhas: `--so-sfx testes/saidas/t12/catalogacao.json`.
 
 Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, valida o `catalogo.json` do pacote. Erro `catalogo-invalido` (saída 1) com `dados.problemas[] = { caminho, codigo, mensagem }`.
 
@@ -103,7 +103,7 @@ Validação: `seueditor catalogo validar som [arquivo] [--json]`. Sem arquivo, v
 | `papel` | Folha, página, rasgo (V12). | Rasgo de papel, colagem, citação. |
 | `camera` | Obturador de câmera (V12). | Print, foto, congelar o quadro. |
 
-As cinco famílias do V12 ainda não têm som no acervo (lista para aprovação em `docs/v2/tickets/V12-proposta-acervo.md`). Enquanto isso, o `mixar` toca a família mais próxima que tem som e que o estilo usa (`FAMILIAS_PROXIMAS` em `scripts/sfx-denso.ts`) e avisa (`sfx-familia-substituida`).
+Família que o estilo não usa toca a mais próxima que ele usa (`FAMILIAS_PROXIMAS` em `scripts/sfx-denso.ts`); família sem som no acervo também, com o aviso `sfx-familia-substituida`.
 
 ## Regras conferidas em código (`scripts/catalogo.ts`)
 

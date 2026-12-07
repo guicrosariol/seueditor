@@ -125,7 +125,7 @@
     "sfx": {
       "volume_db": -16,
       "intensidade": "moderada",
-      "familias": ["pop-seco", "swoosh-texto", "whoosh-curto", "impacto-grave", "ding-positivo", "click-ui"],
+      "familias": ["pop-seco", "swoosh-texto", "whoosh-curto", "impacto-grave", "ding-positivo", "click-ui", "tecla-ui", "envio-ui", "notificacao", "papel", "camera"],
       "intervalo_min_ms": 400
     }
   },

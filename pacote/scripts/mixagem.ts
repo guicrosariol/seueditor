@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { isAbsolute, join, resolve } from 'node:path';
 import type { Mensagem } from './cli.ts';
 import { arquivoCatalogo, lerCatalogoMotion, lerCatalogoSom, validarFaixa, type CatalogoSom, type Faixa, type FamiliaSfx, type Sfx, type SfxBloco } from './catalogo.ts';
-import { ARQUIVO_AUDIO_FINAL, grafoAudioTimeline, lerTimeline, trechosMidia } from './composicao.ts';
+import { ARQUIVO_AUDIO_FINAL, ARQUIVO_EVENTOS_FORA, grafoAudioTimeline, lerTimeline, trechosMidia, type EventosForaDaTela } from './composicao.ts';
 import type { Timeline } from './cortes.ts';
 import { ARQUIVO_DECUPAGEM, erroDecupagemInvalida, lerJsonDecupagem, validarDecupagem, type ExtraResolvido, type PlanoResolvido } from './decupagem.ts';
 import { ehModoColagem, sfxDaColagem } from './colagem.ts';
@@ -858,6 +858,19 @@ export function eventosSomColagem(extras: readonly Pick<ExtraResolvido, 'id' | '
     .map((x) => ({ id: x.id, quadros: x.quadros, sfx: sfxDaColagem({ modo: x.modo, quadros: x.quadros, itens: 1 + (x.mais_arquivos?.length ?? 0), regiao: x.regiao ?? null }, familias) }));
 }
 
+/** Ids dos eventos que o último `compor` tirou (V12), só os que ainda estão no plano com os mesmos quadros. */
+export function eventosForaDaTela(pasta: string, plano: Pick<PlanoResolvido, 'eventos'> | null): Set<string> {
+  const arq = join(pasta, ARQUIVO_EVENTOS_FORA);
+  if (!plano || !existsSync(arq)) return new Set();
+  try {
+    const j = JSON.parse(readFileSync(arq, 'utf8')) as EventosForaDaTela;
+    const porId = new Map(plano.eventos.map((e) => [e.id, e]));
+    return new Set(j.eventos.filter((x) => porId.get(x.id)?.quadros.join() === x.quadros.join()).map((x) => x.id));
+  } catch {
+    return new Set();
+  }
+}
+
 /** SFX de cada padrão de cena (V12, campo `sfx` de `motion/cenas/padroes.json`). */
 function sfxDosPadroes(): Record<string, SfxPadraoCena> {
   return Object.fromEntries(lerPadroes().filter((p) => p.sfx).map((p) => [p.id, p.sfx!]));
@@ -1016,11 +1029,14 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     // Plano de som (V12): sai do plano editorial; as regras vêm do nível de densidade.
     const nivelDensidade = metaDensidade(estilo.movimento.ritmo.densidade, plano?.ritmo).nivel;
     const regrasSom = REGRAS_SOM[nivelDensidade];
-    const eventosSom: EventoSom[] = plano
+    // V12: sem os eventos que a composição tirou (fora da tela cheia), se o `compor` já rodou.
+    const fora = eventosForaDaTela(pasta, plano);
+    const planoSom = plano && fora.size ? { ...plano, eventos: plano.eventos.filter((e) => !fora.has(e.id)) } : plano;
+    const eventosSom: EventoSom[] = planoSom
       ? [
-          ...eventosSomDoPlano(plano, sfxDosPadroes()),
+          ...eventosSomDoPlano(planoSom, sfxDosPadroes()),
           // Colagem (V09): whoosh na entrada, pop em cada cartão da pilha, no zoom e no destaque (mesmo cronograma da animação).
-          ...eventosSomColagem(plano.extras, som.sfx.familias),
+          ...eventosSomColagem(planoSom.extras, som.sfx.familias),
         ]
       : [];
     const planoSfx = planejarSfx({ eventos: eventosSom, transicoes: transicoesDoProjeto(tl, plano), catalogo: catalogo.sfx, estilo: som.sfx, semente, duracaoS: D, regras: regrasSom, regioesFala: regioes });
@@ -1157,7 +1173,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     }
     // Cobertura (V12): fração dos eventos visuais (os do ritmo, sem looks) com pelo menos um SFX.
     const cobertura = plano
-      ? coberturaSfx(eventosDensidade(plano, lerCatalogoMotion()).filter((e) => e.origem !== 'look'), planoSfx.disparos)
+      ? coberturaSfx(eventosDensidade(plano, lerCatalogoMotion(), { descartados: fora }).filter((e) => e.origem !== 'look'), planoSfx.disparos)
       : null;
     marcar('sfxS', t);
 

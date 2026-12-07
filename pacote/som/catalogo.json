@@ -6509,7 +6509,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Pop 4\" por quatricise. Pico pelo ataque."
@@ -6535,7 +6535,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Pop 9\" por D.S.G.. Item sem descrição na página (proposta: manter só se passar na audição). Pico pelo ataque."
@@ -6561,7 +6561,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"A Very Clear Pop Sound\" por 9voltfan. Pico pelo ataque."
@@ -6587,7 +6587,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"UI Pop-up Open\" por Qvantor. Síntese (preset do autor). Pico pelo ataque."
@@ -6613,10 +6613,62 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"drop_002\" por Kenney. Reserva da proposta: ouvir se soa como pop. Pico pelo ataque."
+    },
+    {
+      "id": "pop-seco-06",
+      "familia": "pop-seco",
+      "arquivo": "sfx/pop-seco-06.wav",
+      "duracao_s": 0.1868,
+      "pico_s": 0.005,
+      "loudness": {
+        "integrado_lufs": -25.3,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/hollandm/sounds/691907/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Mouth pop\" por hollandm. Pico pelo ataque."
+    },
+    {
+      "id": "pop-seco-07",
+      "familia": "pop-seco",
+      "arquivo": "sfx/pop-seco-07.wav",
+      "duracao_s": 0.0995,
+      "pico_s": 0,
+      "loudness": {
+        "integrado_lufs": -24.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/interface-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"pluck_001\" por Kenney. Pico pelo ataque."
     },
     {
       "id": "whoosh-curto-01",
@@ -6639,7 +6691,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Whoosh / Dash\" por Kastenfrosch. Pico pelo máximo do envelope."
@@ -6665,7 +6717,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Swish wipe HZA 16-05-2022.wav\" por hz37. Pico pelo máximo do envelope."
@@ -6691,7 +6743,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"FastWhoosh.wav\" por Psykoosiossi. Pico pelo máximo do envelope."
@@ -6717,10 +6769,166 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
-      "notas": "\"whoosh.wav\" por lartti. Original de 0,62 s; a proposta sugere aparar. Pico pelo máximo do envelope."
+      "notas": "\"whoosh.wav\" por lartti. Original de 0, 62 s; a proposta sugere aparar. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-curto-05",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/whoosh-curto-05.wav",
+      "duracao_s": 0.2798,
+      "pico_s": 0.058,
+      "loudness": {
+        "integrado_lufs": -20,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Kinoton/sounds/427979/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Bamboo stick whooshes (1º)\" por Kinoton. Trecho 0.25–0.55 s do original. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-curto-06",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/whoosh-curto-06.wav",
+      "duracao_s": 0.2922,
+      "pico_s": 0.052,
+      "loudness": {
+        "integrado_lufs": -20,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Kinoton/sounds/427979/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Bamboo stick whooshes (4º)\" por Kinoton. Trecho 3.42–3.75 s do original. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-curto-07",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/whoosh-curto-07.wav",
+      "duracao_s": 0.4034,
+      "pico_s": 0.122,
+      "loudness": {
+        "integrado_lufs": -19.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/susssounds/sounds/752068/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Whooshes (curto)\" por susssounds. Trecho 0.78–1.2 s do original. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-curto-08",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/whoosh-curto-08.wav",
+      "duracao_s": 0.471,
+      "pico_s": 0.07,
+      "loudness": {
+        "integrado_lufs": -25.9,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/ironcross32/sounds/582896/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Descending whoosh\" por ironcross32. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-curto-09",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/whoosh-curto-09.wav",
+      "duracao_s": 0.2044,
+      "pico_s": 0.037,
+      "loudness": {
+        "integrado_lufs": -21.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/878248/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Micro swish\" por Qvantor. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-curto-10",
+      "familia": "whoosh-curto",
+      "arquivo": "sfx/whoosh-curto-10.wav",
+      "duracao_s": 0.5678,
+      "pico_s": 0.181,
+      "loudness": {
+        "integrado_lufs": -21.4,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/DJT4NN3R/sounds/449996/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Whoosh\" por DJT4NN3R. Trecho 0–0.6 s do original. Pico pelo máximo do envelope."
     },
     {
       "id": "whoosh-longo-01",
@@ -6743,7 +6951,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"whoosh.wav\" por anagar. Pico pelo máximo do envelope."
@@ -6769,7 +6977,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Whoosh_1.wav\" por lzmraul. Pico pelo máximo do envelope."
@@ -6795,7 +7003,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Whoosh Fast Pass-By\" por Qvantor. Síntese (preset do autor). Pico pelo máximo do envelope."
@@ -6821,7 +7029,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Double Whoosh\" por qubodup. Dois sopros: o pico é o mais forte. Pico pelo máximo do envelope."
@@ -6847,10 +7055,88 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Whoosh2.wav\" por huw2k8. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-longo-06",
+      "familia": "whoosh-longo",
+      "arquivo": "sfx/whoosh-longo-06.wav",
+      "duracao_s": 1.7638,
+      "pico_s": 0.224,
+      "loudness": {
+        "integrado_lufs": -14.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/xkeril/sounds/701104/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Air whoosh L-R\" por xkeril. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-longo-07",
+      "familia": "whoosh-longo",
+      "arquivo": "sfx/whoosh-longo-07.wav",
+      "duracao_s": 1.6472,
+      "pico_s": 0.579,
+      "loudness": {
+        "integrado_lufs": -20,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Kinoton/sounds/558826/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Deep Whoosh #6\" por Kinoton. Trecho 0.3–2 s do original. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "whoosh-longo-08",
+      "familia": "whoosh-longo",
+      "arquivo": "sfx/whoosh-longo-08.wav",
+      "duracao_s": 1.3838,
+      "pico_s": 0.875,
+      "loudness": {
+        "integrado_lufs": -16.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/susssounds/sounds/752068/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Whooshes (longo)\" por susssounds. Trecho 20.35–21.75 s do original. Pico pelo máximo do envelope."
     },
     {
       "id": "swoosh-texto-01",
@@ -6873,7 +7159,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"UI Panel Slide Out\" por Qvantor. Síntese (preset do autor). Pico pelo máximo do envelope."
@@ -6899,7 +7185,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"BB_1 quick metallic swipe.wav\" por Yarmonics. Pico pelo máximo do envelope."
@@ -6925,10 +7211,88 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"maximize_001\" por Kenney. A proposta pede para ouvir se serve como swoosh. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "swoosh-texto-04",
+      "familia": "swoosh-texto",
+      "arquivo": "sfx/swoosh-texto-04.wav",
+      "duracao_s": 0.2926,
+      "pico_s": 0.111,
+      "loudness": {
+        "integrado_lufs": -18,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/878250/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"UI Panel Slide In\" por Qvantor. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "swoosh-texto-05",
+      "familia": "swoosh-texto",
+      "arquivo": "sfx/swoosh-texto-05.wav",
+      "duracao_s": 1.3085,
+      "pico_s": 0.332,
+      "loudness": {
+        "integrado_lufs": -24.8,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/videofueralle/sounds/614163/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Hose swish L-R\" por videofueralle. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "swoosh-texto-06",
+      "familia": "swoosh-texto",
+      "arquivo": "sfx/swoosh-texto-06.wav",
+      "duracao_s": 0.2583,
+      "pico_s": 0.009,
+      "loudness": {
+        "integrado_lufs": -11.1,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/interface-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"minimize_002\" por Kenney. Pico pelo máximo do envelope."
     },
     {
       "id": "impacto-grave-01",
@@ -6951,7 +7315,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"boom.wav\" por Snapper4298. Pico pelo ataque."
@@ -6977,7 +7341,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"super low bass hit kick drum wAv\" por phluidbox. Item sem descrição na página (proposta: manter só se passar na audição). Pico pelo ataque."
@@ -7003,7 +7367,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"impactPunch_heavy_000\" por Kenney. Pico pelo ataque."
@@ -7029,10 +7393,114 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"lowFrequency_explosion_000\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "impacto-grave-05",
+      "familia": "impacto-grave",
+      "arquivo": "sfx/impacto-grave-05.wav",
+      "duracao_s": 0.5217,
+      "pico_s": 0.019,
+      "loudness": {
+        "integrado_lufs": -19.8,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/impact-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"impactPunch_heavy_001\" por Kenney. Reserva R4 no lugar do 808 do Simonaudiosuite (449696), reprovado na escuta: nível constante por 5, 5 s, sem decaimento. Pico pelo ataque."
+    },
+    {
+      "id": "impacto-grave-06",
+      "familia": "impacto-grave",
+      "arquivo": "sfx/impacto-grave-06.wav",
+      "duracao_s": 0.3972,
+      "pico_s": 0.364,
+      "loudness": {
+        "integrado_lufs": -13.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/uzerx/sounds/59537/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Sub hit\" por uzerx. Sub de 0, 4 s que cresce até o fim: sincronia pelo máximo. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "impacto-grave-07",
+      "familia": "impacto-grave",
+      "arquivo": "sfx/impacto-grave-07.wav",
+      "duracao_s": 1.8315,
+      "pico_s": 0.107,
+      "loudness": {
+        "integrado_lufs": -12.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/breo2012/sounds/268608/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Juno-106 sub\" por breo2012. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "impacto-grave-08",
+      "familia": "impacto-grave",
+      "arquivo": "sfx/impacto-grave-08.wav",
+      "duracao_s": 0.9976,
+      "pico_s": 0.263,
+      "loudness": {
+        "integrado_lufs": -15.1,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/sci-fi-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"lowFrequency_explosion_001\" por Kenney. Pico pelo ataque."
     },
     {
       "id": "tick-sutil-01",
@@ -7055,7 +7523,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"tick_001\" por Kenney. Pico pelo ataque."
@@ -7081,7 +7549,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"tick_002\" por Kenney. Pico pelo ataque."
@@ -7107,7 +7575,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"tick_004\" por Kenney. Pico pelo ataque."
@@ -7133,7 +7601,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"rollover1\" por Kenney. Pico pelo ataque."
@@ -7159,7 +7627,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"rollover2\" por Kenney. Pico pelo ataque."
@@ -7185,7 +7653,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"click1\" por Kenney. Pico pelo ataque."
@@ -7211,7 +7679,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"click2\" por Kenney. Pico pelo ataque."
@@ -7237,7 +7705,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"click3\" por Kenney. Pico pelo ataque."
@@ -7263,7 +7731,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"mouseclick1\" por Kenney. Pico pelo ataque."
@@ -7289,10 +7757,88 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"click_001\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "click-ui-06",
+      "familia": "click-ui",
+      "arquivo": "sfx/click-ui-06.wav",
+      "duracao_s": 0.0378,
+      "pico_s": 0.006,
+      "loudness": {
+        "integrado_lufs": -26.1,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/ui-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"click4\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "click-ui-07",
+      "familia": "click-ui",
+      "arquivo": "sfx/click-ui-07.wav",
+      "duracao_s": 0.0348,
+      "pico_s": 0.007,
+      "loudness": {
+        "integrado_lufs": -25.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/ui-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"click5\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "click-ui-08",
+      "familia": "click-ui",
+      "arquivo": "sfx/click-ui-08.wav",
+      "duracao_s": 0.0116,
+      "pico_s": 0,
+      "loudness": {
+        "integrado_lufs": -31.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/interface-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"click_002\" por Kenney. Pico pelo ataque."
     },
     {
       "id": "riser-01",
@@ -7315,7 +7861,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Riser sound effect short.wav\" por syntheffects. Pico pelo máximo do envelope."
@@ -7341,10 +7887,10 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
-      "notas": "\"Riser Hit sfx 050\" por AudioPapkin. Subida até um patamar em ~1,9 s, sem batida nítida no envelope: pico pelo máximo (ouvir). Pico pelo máximo do envelope."
+      "notas": "\"Riser Hit sfx 050\" por AudioPapkin. Subida até um patamar em ~1, 9 s, sem batida nítida no envelope: pico pelo máximo (ouvir). Pico pelo máximo do envelope."
     },
     {
       "id": "riser-03",
@@ -7367,7 +7913,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Riser Hit sfx 080\" por AudioPapkin. Riser com batida no fim: o pico é a batida. Pico pelo ataque."
@@ -7393,10 +7939,88 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"BASIC RISER GLITCH\" por johnjohnfm. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "riser-05",
+      "familia": "riser",
+      "arquivo": "sfx/riser-05.wav",
+      "duracao_s": 2.631,
+      "pico_s": 2.438,
+      "loudness": {
+        "integrado_lufs": -13.2,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/johnjohnfm/sounds/832275/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"EDM riser\" por johnjohnfm. Trecho 0.3–3.05 s do original. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "riser-06",
+      "familia": "riser",
+      "arquivo": "sfx/riser-06.wav",
+      "duracao_s": 3.1505,
+      "pico_s": 3.015,
+      "loudness": {
+        "integrado_lufs": -17.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/reathance/sounds/503818/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Rising sweep\" por reathance. Trecho 3–6.2 s do original. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "riser-07",
+      "familia": "riser",
+      "arquivo": "sfx/riser-07.wav",
+      "duracao_s": 3.7355,
+      "pico_s": 2.91,
+      "loudness": {
+        "integrado_lufs": -18.2,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/AudioPapkin/sounds/760187/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Riser Hit sfx 115\" por AudioPapkin. Trecho 3.6–7.4 s do original. Pico pelo máximo do envelope."
     },
     {
       "id": "flash-estalo-01",
@@ -7419,10 +8043,88 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"Camera Flash_Crackle_Near_Mono.wav\" por _stubb. Pico pelo ataque."
+    },
+    {
+      "id": "flash-estalo-02",
+      "familia": "flash-estalo",
+      "arquivo": "sfx/flash-estalo-02.wav",
+      "duracao_s": 0.32,
+      "pico_s": 0.055,
+      "loudness": {
+        "integrado_lufs": -26.1,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Vrymaa/sounds/734667/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Leather whip crack\" por Vrymaa. Trecho 0.4–0.72 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "flash-estalo-03",
+      "familia": "flash-estalo",
+      "arquivo": "sfx/flash-estalo-03.wav",
+      "duracao_s": 0.3683,
+      "pico_s": 0.082,
+      "loudness": {
+        "integrado_lufs": -21.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/dylanperitz/sounds/452363/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Disposable camera flash\" por dylanperitz. Trecho 7.3–7.72 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "flash-estalo-04",
+      "familia": "flash-estalo",
+      "arquivo": "sfx/flash-estalo-04.wav",
+      "duracao_s": 0.2303,
+      "pico_s": 0,
+      "loudness": {
+        "integrado_lufs": -21.3,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/impact-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"impactGlass_light_000\" por Kenney. Pico pelo ataque."
     },
     {
       "id": "glitch-01",
@@ -7445,7 +8147,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"glitch_001\" por Kenney. Pico pelo ataque."
@@ -7471,7 +8173,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"glitch_002\" por Kenney. Pico pelo ataque."
@@ -7497,7 +8199,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"glitch_003\" por Kenney. Pico pelo ataque."
@@ -7523,10 +8225,114 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"glitch_004\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "glitch-05",
+      "familia": "glitch",
+      "arquivo": "sfx/glitch-05.wav",
+      "duracao_s": 0.6535,
+      "pico_s": 0.001,
+      "loudness": {
+        "integrado_lufs": -13.4,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/881737/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Glitch UI Blip\" por Qvantor. Pico pelo ataque."
+    },
+    {
+      "id": "glitch-06",
+      "familia": "glitch",
+      "arquivo": "sfx/glitch-06.wav",
+      "duracao_s": 0.8823,
+      "pico_s": 0.001,
+      "loudness": {
+        "integrado_lufs": -12.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/881756/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"TV Static Burst\" por Qvantor. Pico pelo ataque."
+    },
+    {
+      "id": "glitch-07",
+      "familia": "glitch",
+      "arquivo": "sfx/glitch-07.wav",
+      "duracao_s": 0.2095,
+      "pico_s": 0,
+      "loudness": {
+        "integrado_lufs": -25.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/The-Sacha-Rush/sounds/657824/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Tech Glitch 12 Short Hit\" por The-Sacha-Rush. Pico pelo ataque."
+    },
+    {
+      "id": "glitch-08",
+      "familia": "glitch",
+      "arquivo": "sfx/glitch-08.wav",
+      "duracao_s": 0.45,
+      "pico_s": 0,
+      "loudness": {
+        "integrado_lufs": -8.3,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/sci-fi-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"computerNoise_000\" por Kenney. Trecho 0–0.45 s do original. Pico pelo ataque."
     },
     {
       "id": "ding-positivo-01",
@@ -7549,7 +8355,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"confirmation_001\" por Kenney. Pico pelo ataque."
@@ -7575,7 +8381,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"confirmation_002\" por Kenney. Pico pelo ataque."
@@ -7601,7 +8407,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"confirmation_003\" por Kenney. Pico pelo ataque."
@@ -7627,7 +8433,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"confirmation_004\" por Kenney. Pico pelo ataque."
@@ -7653,7 +8459,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"error_001\" por Kenney. Pico pelo ataque."
@@ -7679,7 +8485,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"error_002\" por Kenney. Pico pelo ataque."
@@ -7705,7 +8511,7 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"error_003\" por Kenney. Pico pelo ataque."
@@ -7731,10 +8537,660 @@
       "analise": {
         "analisador": "ferramentas/catalogar-som.ts",
         "versao": "0.1.0",
-        "gerado_em": "2026-12-06T03:24:56Z",
+        "gerado_em": "2026-12-07T17:41:49Z",
         "revisado_a_mao": false
       },
       "notas": "\"error_004\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "tecla-ui-01",
+      "familia": "tecla-ui",
+      "arquivo": "sfx/tecla-ui-01.wav",
+      "duracao_s": 0.216,
+      "pico_s": 0.012,
+      "loudness": {
+        "integrado_lufs": -28.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/bigmonmulgrew/sounds/378085/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Keyboard key (forte)\" por bigmonmulgrew. Pico pelo ataque."
+    },
+    {
+      "id": "tecla-ui-02",
+      "familia": "tecla-ui",
+      "arquivo": "sfx/tecla-ui-02.wav",
+      "duracao_s": 0.3715,
+      "pico_s": 0.106,
+      "loudness": {
+        "integrado_lufs": -27.2,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/bigmonmulgrew/sounds/378084/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Keyboard key (média)\" por bigmonmulgrew. Pico pelo ataque."
+    },
+    {
+      "id": "tecla-ui-03",
+      "familia": "tecla-ui",
+      "arquivo": "sfx/tecla-ui-03.wav",
+      "duracao_s": 0.5921,
+      "pico_s": 0.166,
+      "loudness": {
+        "integrado_lufs": -29.4,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/bigmonmulgrew/sounds/378083/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Keyboard key (suave)\" por bigmonmulgrew. Pico pelo ataque."
+    },
+    {
+      "id": "tecla-ui-04",
+      "familia": "tecla-ui",
+      "arquivo": "sfx/tecla-ui-04.wav",
+      "duracao_s": 0.2713,
+      "pico_s": 0.006,
+      "loudness": {
+        "integrado_lufs": -26.9,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/yottasounds/sounds/380143/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Spacebar\" por yottasounds. Pico pelo ataque."
+    },
+    {
+      "id": "tecla-ui-05",
+      "familia": "tecla-ui",
+      "arquivo": "sfx/tecla-ui-05.wav",
+      "duracao_s": 0.3178,
+      "pico_s": 0.006,
+      "loudness": {
+        "integrado_lufs": -28.9,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Capt.Jack/sounds/813210/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Big key\" por Capt.Jack. Pico pelo ataque."
+    },
+    {
+      "id": "tecla-ui-06",
+      "familia": "tecla-ui",
+      "arquivo": "sfx/tecla-ui-06.wav",
+      "duracao_s": 0.19,
+      "pico_s": 0.036,
+      "loudness": {
+        "integrado_lufs": -28.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Silvacine/sounds/243630/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Mac keyboard typing\" por Silvacine. Trecho 0.76–0.95 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "envio-ui-01",
+      "familia": "envio-ui",
+      "arquivo": "sfx/envio-ui-01.wav",
+      "duracao_s": 0.5943,
+      "pico_s": 0.086,
+      "loudness": {
+        "integrado_lufs": -15.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/879792/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Message Sent Swoosh\" por Qvantor. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "envio-ui-02",
+      "familia": "envio-ui",
+      "arquivo": "sfx/envio-ui-02.wav",
+      "duracao_s": 0.5434,
+      "pico_s": 0.046,
+      "loudness": {
+        "integrado_lufs": -26,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Froey_/sounds/760370/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Mouth pop\" por Froey_. Pico pelo ataque."
+    },
+    {
+      "id": "envio-ui-03",
+      "familia": "envio-ui",
+      "arquivo": "sfx/envio-ui-03.wav",
+      "duracao_s": 0.2103,
+      "pico_s": 0.001,
+      "loudness": {
+        "integrado_lufs": -19.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/878245/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"UI Bubble Pop\" por Qvantor. Pico pelo ataque."
+    },
+    {
+      "id": "envio-ui-04",
+      "familia": "envio-ui",
+      "arquivo": "sfx/envio-ui-04.wav",
+      "duracao_s": 0.2583,
+      "pico_s": 0.244,
+      "loudness": {
+        "integrado_lufs": -10.9,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/interface-sounds",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"maximize_002\" por Kenney. Pico pelo máximo do envelope."
+    },
+    {
+      "id": "notificacao-01",
+      "familia": "notificacao",
+      "arquivo": "sfx/notificacao-01.wav",
+      "duracao_s": 0.4229,
+      "pico_s": 0.002,
+      "loudness": {
+        "integrado_lufs": -19,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/GabrielAraujo/sounds/242502/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Notification\" por GabrielAraujo. Pico pelo ataque."
+    },
+    {
+      "id": "notificacao-02",
+      "familia": "notificacao",
+      "arquivo": "sfx/notificacao-02.wav",
+      "duracao_s": 0.5979,
+      "pico_s": 0.001,
+      "loudness": {
+        "integrado_lufs": -21.3,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/878254/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"UI Toast Notification\" por Qvantor. Pico pelo ataque."
+    },
+    {
+      "id": "notificacao-03",
+      "familia": "notificacao",
+      "arquivo": "sfx/notificacao-03.wav",
+      "duracao_s": 1.0508,
+      "pico_s": 0.001,
+      "loudness": {
+        "integrado_lufs": -16.3,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/Qvantor/sounds/879789/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Kalimba Notification\" por Qvantor. Pico pelo ataque."
+    },
+    {
+      "id": "notificacao-04",
+      "familia": "notificacao",
+      "arquivo": "sfx/notificacao-04.wav",
+      "duracao_s": 0.615,
+      "pico_s": 0.005,
+      "loudness": {
+        "integrado_lufs": -16.9,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/digital-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"twoTone1\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "notificacao-05",
+      "familia": "notificacao",
+      "arquivo": "sfx/notificacao-05.wav",
+      "duracao_s": 0.6338,
+      "pico_s": 0.008,
+      "loudness": {
+        "integrado_lufs": -16.3,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/digital-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"twoTone2\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "papel-01",
+      "familia": "papel",
+      "arquivo": "sfx/papel-01.wav",
+      "duracao_s": 0.4017,
+      "pico_s": 0.312,
+      "loudness": {
+        "integrado_lufs": -27.1,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/SpaceJoe/sounds/484968/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Page turn (soft)\" por SpaceJoe. Pico pelo ataque."
+    },
+    {
+      "id": "papel-02",
+      "familia": "papel",
+      "arquivo": "sfx/papel-02.wav",
+      "duracao_s": 0.6763,
+      "pico_s": 0.132,
+      "loudness": {
+        "integrado_lufs": -19.1,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/WasabiWielder/sounds/334201/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Paper crumple\" por WasabiWielder. Pico pelo ataque."
+    },
+    {
+      "id": "papel-03",
+      "familia": "papel",
+      "arquivo": "sfx/papel-03.wav",
+      "duracao_s": 0.4749,
+      "pico_s": 0.304,
+      "loudness": {
+        "integrado_lufs": -24.8,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/rpg-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"bookFlip1\" por Kenney. Trecho 0.25–0.77 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "papel-04",
+      "familia": "papel",
+      "arquivo": "sfx/papel-04.wav",
+      "duracao_s": 0.5097,
+      "pico_s": 0.062,
+      "loudness": {
+        "integrado_lufs": -24.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/casino-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"card-slide-1\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "papel-05",
+      "familia": "papel",
+      "arquivo": "sfx/papel-05.wav",
+      "duracao_s": 0.7659,
+      "pico_s": 0.12,
+      "loudness": {
+        "integrado_lufs": -26.5,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://kenney.nl/assets/casino-audio",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"card-shove-1\" por Kenney. Pico pelo ataque."
+    },
+    {
+      "id": "camera-01",
+      "familia": "camera",
+      "arquivo": "sfx/camera-01.wav",
+      "duracao_s": 0.4183,
+      "pico_s": 0.082,
+      "loudness": {
+        "integrado_lufs": -21.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/tnk/sounds/538142/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Pentax K20D shutter\" por tnk. Pico pelo ataque."
+    },
+    {
+      "id": "camera-02",
+      "familia": "camera",
+      "arquivo": "sfx/camera-02.wav",
+      "duracao_s": 0.3,
+      "pico_s": 0.048,
+      "loudness": {
+        "integrado_lufs": -26.4,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/lamendoz57/sounds/877266/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Minolta shutter\" por lamendoz57. Trecho 2.4–2.7 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "camera-03",
+      "familia": "camera",
+      "arquivo": "sfx/camera-03.wav",
+      "duracao_s": 0.2924,
+      "pico_s": 0.012,
+      "loudness": {
+        "integrado_lufs": -28.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/jeiteerei/sounds/790442/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Sony A7IV shutter\" por jeiteerei. Trecho 6.4–6.75 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "camera-04",
+      "familia": "camera",
+      "arquivo": "sfx/camera-04.wav",
+      "duracao_s": 0.35,
+      "pico_s": 0.073,
+      "loudness": {
+        "integrado_lufs": -30.7,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/paytonfrost/sounds/719672/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Sony A7III shutter\" por paytonfrost. Trecho 7.2–7.55 s do original. Pico pelo ataque."
+    },
+    {
+      "id": "camera-05",
+      "familia": "camera",
+      "arquivo": "sfx/camera-05.wav",
+      "duracao_s": 0.3,
+      "pico_s": 0.057,
+      "loudness": {
+        "integrado_lufs": -25.6,
+        "pico_dbtp": -3
+      },
+      "licenca": {
+        "id": "CC0-1.0",
+        "nome": "Creative Commons Zero v1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "redistribuicao_permitida": true,
+        "atribuicao": null
+      },
+      "fonte": "https://freesound.org/people/semccab/sounds/154374/",
+      "analise": {
+        "analisador": "ferramentas/catalogar-som.ts",
+        "versao": "0.1.0",
+        "gerado_em": "2026-12-07T17:41:49Z",
+        "revisado_a_mao": false
+      },
+      "notas": "\"Fast shutter\" por semccab. Trecho 2–2.3 s do original. Pico pelo ataque."
     }
   ]
 }

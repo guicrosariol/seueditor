@@ -8,7 +8,7 @@ import { describe, it } from 'node:test';
 import { arquivoCatalogo, lerCatalogoMotion, lerCatalogoSom, PASTA_SOM, validarCatalogoSom } from '../pacote/scripts/catalogo.ts';
 import { PASTA_ESTILOS_BASE, type Estilo } from '../pacote/scripts/estilo.ts';
 import { resolverFamilia } from '../pacote/scripts/sfx-denso.ts';
-import { aplicarRecorte, avaliarTranscricao, detectarPico, modoPico, recorteSfx, wavS16 } from '../ferramentas/catalogar-som.ts';
+import { aplicarRecorte, aplicarTrecho, avaliarTranscricao, detectarPico, modoPico, recorteSfx, wavS16 } from '../ferramentas/catalogar-som.ts';
 import { bpmPorOnsets } from '../ferramentas/t12/onsets.ts';
 
 /** Teto do acervo dentro do ZIP (trilhas + SFX). */
@@ -25,7 +25,7 @@ describe('acervo de som (catálogo real)', () => {
     assert.deepEqual(validarCatalogoSom(bruto, { pasta: PASTA_SOM }), []);
     assert.equal(catalogo.exemplo, undefined);
     assert.ok(catalogo.faixas.length >= 10, `${catalogo.faixas.length} faixas`);
-    assert.ok(catalogo.sfx.length >= 30, `${catalogo.sfx.length} SFX`);
+    assert.ok(catalogo.sfx.length >= 100, `${catalogo.sfx.length} SFX`); // V12: ~100
     for (const x of [...catalogo.faixas, ...catalogo.sfx]) assert.equal(x.exemplo, undefined, x.id);
   });
 
@@ -117,6 +117,16 @@ describe('acervo de som (catálogo real)', () => {
 
 describe('catalogar-som (funções puras)', () => {
   const taxa = 48000;
+
+  it('aplicarTrecho (V12): recorta [início, fim] e aplica os fades sem mexer no meio', () => {
+    const pcm = new Float32Array(2 * taxa).fill(0.5); // 1 s estéreo
+    const t = aplicarTrecho(pcm, 2, taxa, [0.25, 0.75], [0.1, 0.05]);
+    assert.equal(t.length, taxa); // 0,5 s × 2 canais
+    assert.equal(t[0], 0);
+    assert.equal(t[taxa / 2], 0.5); // meio intacto
+    assert.ok(t[t.length - 1]! < 0.01);
+    assert.equal(aplicarTrecho(pcm, 2, taxa).length, pcm.length);
+  });
 
   it('detectarPico: ataque de um clique depois de ruído baixo, e máximo de um sopro', () => {
     const n = taxa / 2;

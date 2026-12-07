@@ -1,6 +1,6 @@
 # V12 — Proposta de ampliação do acervo de SFX (para aprovação)
 
-**Status:** proposta, nada foi baixado. **Base:** V12, T12 (`docs/tickets/T12-proposta-acervo.md`), `pacote/som/CATALOGO.md`.
+**Status:** aprovada pelo dono ("Aprovo os dois") e baixada em 2026-12-07: os 56 itens principais, com uma troca (o 808 do Simonaudiosuite, 449696, reprovado na escuta, deu lugar à reserva R4). Catalogação em `ferramentas/som/curadoria.json` e `pacote/som/LICENCAS.md`. **Base:** V12, T12 (`docs/tickets/T12-proposta-acervo.md`), `pacote/som/CATALOGO.md`.
 **Pesquisa feita em:** 2026-12-07, só com leitura de páginas web (kenney.nl, freesound.org e, para nomes de arquivos da Kenney, um espelho de texto no GitHub).
 
 ## Resumo para decidir

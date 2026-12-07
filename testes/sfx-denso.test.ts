@@ -8,7 +8,11 @@ import { FAMILIAS_SFX, type FamiliaSfx, type Sfx, type SfxBloco } from '../pacot
 import { lerPadroes } from '../pacote/scripts/cenas.ts';
 import type { PlanoResolvido } from '../pacote/scripts/decupagem.ts';
 import type { Estilo } from '../pacote/scripts/estilo.ts';
-import { ducksDosSfx, nivelTrilhaDb, ordemRodizio, planejarSfx, type ParametrosSfx } from '../pacote/scripts/mixagem.ts';
+import { ducksDosSfx, eventosForaDaTela, nivelTrilhaDb, ordemRodizio, planejarSfx, type ParametrosSfx } from '../pacote/scripts/mixagem.ts';
+import { ARQUIVO_EVENTOS_FORA } from '../pacote/scripts/composicao.ts';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import {
   coberturaSfx,
   eventosSomDoPlano,
@@ -197,6 +201,20 @@ describe('V12: plano de som a partir do plano editorial', () => {
     assert.equal(por.p1!.sfx[0]!.familia, 'whoosh-curto');
     assert.equal(por.x1!.sfx[0]!.familia, 'camera');
     assert.equal(por['layout-1-metade-inferior']!.origem, 'layout');
+  });
+  it('punch-in (e efeito) que a composição tirou não toca SFX: o mixar lê a lista do compor, se os quadros batem', () => {
+    const pasta = mkdtempSync(join(tmpdir(), 'seueditor-v12-fora-'));
+    try {
+      const eventos = [evento({ id: 'p1', quadros: [0, 60] }), evento({ id: 'p2', quadros: [90, 150] }), evento({ id: 'b1', quadros: [200, 260] })];
+      assert.deepEqual([...eventosForaDaTela(pasta, { eventos })], []); // sem compor: nada sai
+      const arq = join(pasta, ARQUIVO_EVENTOS_FORA);
+      mkdirSync(dirname(arq), { recursive: true });
+      writeFileSync(arq, JSON.stringify({ versao: 1, eventos: [{ id: 'p1', bloco: 'punch-in-olhos', quadros: [0, 60] }, { id: 'p2', bloco: 'punch-in-olhos', quadros: [95, 150] }] }));
+      // p2 mudou de lugar depois do compor: continua (a lista está velha para ele).
+      assert.deepEqual([...eventosForaDaTela(pasta, { eventos })], ['p1']);
+    } finally {
+      rmSync(pasta, { recursive: true, force: true });
+    }
   });
   it('cobertura: fração dos eventos com algum disparo', () => {
     const c = coberturaSfx([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }], [{ evento: 'a' }, { evento: 'a' }, { evento: 'c' }, { evento: 'd' }, { evento: 'e' }, { evento: 'juncao-1' }]);
