@@ -6,6 +6,39 @@ Todas as mudanças do pacote ficam registradas aqui. A versão segue o [versiona
 - **MENOR:** recurso novo (bloco, estilo, comando) sem quebrar o que existe.
 - **CORREÇÃO:** conserto sem mudar o comportamento esperado.
 
+## [Não lançado] - v2
+
+Os 14 estilos (V20–V30). A versão e a data entram quando o dono aprovar a v2.
+
+### Adicionado
+- 10 estilos de nicho, além dos 4 de base (Dinâmico/Creator, Editorial, Tech/Mono e Pop/Cor):
+  - **Estúdio Noir:** história pessoal com virada.
+  - **Diário de Cinema:** mini-documentário com B-roll.
+  - **Prontuário:** saúde.
+  - **Autos:** direito.
+  - **Pregão:** finanças.
+  - **Caderno de Receita:** culinária.
+  - **Placar:** treino.
+  - **Planta Baixa:** imóveis e arquitetura.
+  - **Lousa:** aulas e concursos.
+  - **Sessão:** psicologia e bem-estar.
+
+  Cada um traz a sua paleta, as suas fontes livres (OFL), a sua legenda, os seus blocos exclusivos e o seu traço nas ilustrações.
+- `estilo sugerir` e `estilo regras`: o agente sugere o estilo pelo roteiro e pelo perfil e confere as regras do nicho (CFM, OAB, CVM, CRP…). As regras só avisam.
+- Credencial no perfil (`perfil salvar --conselho --uf --registro --especialidade --rqe`) e o bloco `assinatura-profissional`.
+- Fundação dos estilos (V20):
+  - texturas de fundo;
+  - traços à mão;
+  - legenda em escada, pilha e `composicao`, com âncoras no peito, no arco sobre a cabeça, no topo e no cenário;
+  - texto preso ao cenário;
+  - deriva lenta da câmera;
+  - arco emocional de looks e trilha;
+  - som original do B-roll.
+- Ilustrações novas: coração, dente, coluna, balança, documento, termômetro do mercado, globo, célula, eixo de gráfico, ingredientes, utensílios e roda de emoções.
+
+### Corrigido
+- O QA de texto encostado na borda olha só a parte visível do texto (o número gigante com tarja não reprova mais).
+
 ## [0.1.1] - 2026-12-06
 
 Correções da bateria de testes com vídeos reais (T24).

@@ -29,7 +29,16 @@ Unidades: tamanhos em `px` num quadro de 1080×1920; durações em `ms` ou `s`. 
 | `--cor-sucesso` | `tokens.cores.sucesso` | "Certo", "depois", setas positivas. |
 | `--cor-alerta` | `tokens.cores.alerta` | "Errado", "antes", erros. |
 
-Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nome>`, mas nenhum bloco depende delas.
+Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nome>`. Os blocos da base não dependem delas; os blocos exclusivos dos estilos de nicho (V21–V30) usam as do seu estilo, sempre com um valor de reserva no código:
+
+| Variável | Estilo | Uso |
+| --- | --- | --- |
+| `--cor-grade-ecg`, `--cor-grade-ecg-fina`, `--cor-monitor`, `--cor-monitor-fundo` | Prontuário | Grade do papel de ECG e o monitor da `linha-ecg`. |
+| `--cor-led-apagado` | Pregão | Palavras futuras da legenda (LED apagado, `progressiva.cor_futura`) e pontos apagados dos blocos de LED. |
+| `--cor-manteiga`, `--cor-pauta`, `--cor-margem` | Caderno de Receita | Ilustrações de ingredientes, pauta e margem vermelha do caderno. |
+| `--cor-giz-azul`, `--cor-madeira` | Lousa | Terceiro giz e a moldura de madeira. |
+| `--cor-azul-blueprint` | Planta Baixa | Variante blueprint (`estilos/variantes/`). |
+| `--cor-lavanda`, `--cor-legenda` | Sessão | Formas que respiram e o texto da legenda sobre a caixa translúcida. |
 
 ### Fontes (`tokens.fontes.<papel>`)
 
@@ -213,6 +222,12 @@ Os scripts leem estes campos com `carregarEstilo()` / `aplicarMarca()` de `scrip
 | `camera_e_legenda.looks` (opcional, V06) | Agente e `compor`: `sugeridos` (looks que combinam com o estilo; o agente prefere estes) e `cor_tinta`/`cor_flash` (nome em `tokens.cores` ou hex) para os looks `tinta` e `flash-cor`. Sem o objeto: tinta #C8372D e flash #FF7A59. Não sai variável CSS. |
 | `tokens.reforco_texto.modo` (opcional, V15; padrão `auto`) | `compor` (e a vitrine): `auto` liga a tarja de reforço só quando mede pouco contraste no fundo; `sempre` liga em todo bloco de texto com `fundo: "auto"` (Pop/Cor: placa preta atrás dos títulos brancos, também sobre parede clara). Um `fundo` explícito no plano vence. Não sai variável CSS. |
 | `tokens.ornamento` (opcional, V15; padrão `nenhum`) | Blocos de rabiscos e pílulas (V04): `rabisco` liga os traços à mão (setas, círculos, sublinhados) no acento como ornamento. Não sai variável CSS; nenhum bloco da v1 desenha ornamentos. |
+| `tokens.fontes.<papel>.min_px` (opcional, V25) | QA (`fonte-minima-familia`): o menor tamanho na tela (px em 1080×1920) em que a família fica legível (Doto pede 64). |
+| `camera_e_legenda.legenda.saida_ms` (opcional, V22) | Plano da legenda (`saidaMs`): a frase inteira sai num fade desta duração. Ausente ou 0: some seca. |
+| `camera_e_legenda.legenda.numeros_destaque`, `setas_mercado`, `progressiva.cor_futura` (opcionais, V25) | Plano da legenda (`mercado`): números na fonte `numeros` na cor de acento, setas ▲/▼ nas palavras de alta e queda (`scripts/mercado.ts`) e a cor das palavras ainda não ditas. |
+| `camera_e_legenda.legenda.composicao.emocao.linha_propria` (opcional, V21) | Legenda `composicao`: a palavra de emoção fica sozinha na linha dela. |
+| `camera_e_legenda.moldura_janela` (opcional, V24) | `compor` e colagem: `cartao` (padrão) ou `grampo` (foto presa por grampo no layout `janela`). |
+| `gravacao.broll_por_frase` (opcional, V22) | `tomadas --estilo` e densidade: um plano de B-roll de história por frase do roteiro. |
 | `tokens.fontes.<papel>.italico` (opcional) | `estilo fontes`: baixa também as faces itálicas dos pesos (eixo `ital` do Google Fonts). Se a família não tiver itálico (ex.: a display da marca), fica só a normal e o manifesto registra `semItalico`. |
 
 ## Fontes em cache

@@ -120,7 +120,7 @@ Legenda das colunas: **Fala** é o que você diz. **Tela** é o que o Seu Editor
 | "Um tutorial…" | [ANTES/DEPOIS 1: `testes/saidas/v13/4-tutorial…`, estilo Editorial] |
 | "…uma dica rápida…" | [ANTES/DEPOIS 2: `1-tres-coisas-celular`, Tech/Mono] |
 | "…um vídeo de oferta." | [ANTES/DEPOIS 3: `3-errado-certo-marca`, Pop/Cor] |
-| "Quatro estilos prontos, com as suas cores, a sua fonte e o seu @." | Troca de estilo no mesmo trecho: Creator, Editorial, Tech/Mono, Pop/Cor |
+| "Catorze estilos prontos, do creator ao médico, ao advogado e à cozinha, com as suas cores, a sua fonte e o seu @." | Troca de estilo no mesmo trecho: Creator, Editorial, Pop/Cor, Prontuário, Caderno de Receita, Lousa (folha de contato em `testes/saidas/integracao/vitrine/estilos.png`) |
 
 > Melhoria: a referência mostra efeitos soltos. Aqui é sempre **antes e depois do mesmo vídeo**, com cliente e nicho diferentes. Use só vídeos reais (seus ou de quem testou, com autorização).
 
