@@ -22,6 +22,7 @@
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
+//   --roteiro v21       Blocos do Estúdio Noir (V21) e os que entram no estilo
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -30,7 +31,7 @@
 // vitrine.mp4 (as duas lado a lado, com os marcadores de SFX no áudio),
 // folhas/<bloco>.png, provas/<bloco>-sfxN.png, provas/sfx.json e vitrine.html.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
@@ -155,6 +156,31 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+
+/**
+ * V21 (Estúdio Noir): os 4 blocos exclusivos (prancheta, com a variante troca e com um extra do usuário;
+ * arco desenhado; valor com brilho; quadro emoldurado) e os blocos que entram no estilo.
+ */
+// A imagem do usuário vai para a pasta da composição (o `compor` faz o mesmo: assets/imagens/).
+const FOTO_V21_ORIGEM = join(RAIZ, 'testes', 'corpus', 'v13', '1-tres-coisas', 'print-insights-publico.webp');
+const FOTO_V21 = 'assets/imagens/v21-foto.webp';
+const ROTEIRO_V21: Cena[] = [
+  { bloco: 'gancho-cinetico', duracao: 2.2, extra: { texto: 'Eu larguei tudo', destaque: 'tudo' }, nota: 'gancho' },
+  { bloco: 'valor-brilho', duracao: 2.2 },
+  { bloco: 'prancheta', duracao: 3.0, extra: { titulo: 'Vendendo produto', complemento: '*digital*', troca: '' }, nota: '3 ícones' },
+  { bloco: 'enfase-palavra', duracao: 1.6 },
+  { bloco: 'prancheta', duracao: 3.4, extra: { titulo: 'Eu trabalhava', objetos: 'maleta', troca: 'relogio', troca_s: 1.6, complemento: 'no escritório', complemento_troca: '12 horas *por dia*' }, nota: 'troca' },
+  { bloco: 'frase-desfoque', duracao: 2.2 },
+  { bloco: 'quadro-emoldurado', duracao: 3.0, extra: { imagem: FOTO_V21, titulo: 'O meu primeiro', legenda: '*relatório*' }, nota: 'extra do usuário' },
+  { bloco: 'numero-gigante', duracao: 2.6 },
+  { bloco: 'prancheta', duracao: 2.6, extra: { titulo: 'O print', imagem: FOTO_V21, arco: false, troca: '', complemento: 'que mudou *tudo*' }, nota: 'imagem' },
+  { bloco: 'arco-desenhado', duracao: 1.4, nota: 'fora da prancheta' },
+  { bloco: 'texto-atras-pessoa', duracao: 2.2 },
+  { bloco: 'sublinhado-desenhado', duracao: 2.0 },
+  { bloco: 'card-numero', duracao: 2.6 },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
+  { bloco: 'cta-arroba', duracao: 2.4 },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -560,7 +586,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v21' ? ROTEIRO_V21 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
@@ -578,6 +604,10 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   for (const marca of marcas) {
     const comp = join(saida, `comp-${marca.id}`);
     montar(marca, comp, plano, 'video', values.legenda);
+    if (values.roteiro === 'v21' && existsSync(FOTO_V21_ORIGEM)) {
+      mkdirSync(join(comp, 'assets', 'imagens'), { recursive: true });
+      copyFileSync(FOTO_V21_ORIGEM, join(comp, FOTO_V21));
+    }
     if (plano.instancias.some((i) => i.bloco.usa_rastreamento === 'mascara')) {
       await gerarPessoa(VIDEO, MASCARA, MIDIA_2, plano.total - plano.corte, join(comp, 'assets', 'pessoa.webm'));
     }

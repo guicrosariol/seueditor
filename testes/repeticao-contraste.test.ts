@@ -141,7 +141,7 @@ describe('legenda: bloco de texto que repete a fala', () => {
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), [
       'card-app', 'card-numero', 'card-vidro', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'fitas-cruzadas', 'lista-progressiva',
       'menu-lateral', 'moldura-tracejada', 'notificacao', 'numero-gigante', 'numero-pontos', 'palavra-roleta', 'pilula-morph',
-      'prompt-digitando', 'rotulo-pilula',
+      'prancheta', 'prompt-digitando', 'quadro-emoldurado', 'rotulo-pilula', 'valor-brilho',
     ]);
     // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.
     // Exceção: o `texto-contorno` (V07), com contorno no próprio texto, não tem `fundo`.

@@ -1,0 +1,173 @@
+<!--
+  V21 (Estúdio Noir): valor com brilho. Escrito do zero a partir da referência R6 ("$30,000" vermelho
+  com brilho + "Business" em manuscrita branca colada embaixo; só a ideia). O valor ("R$ 30 mil", "10x",
+  "55%") em `--fonte-numeros` no peso forte, na cor de acento, com o brilho do destaque do estilo
+  (`--brilho-destaque`: núcleo fino + halos), entra desfocado e um pouco maior e assenta; o complemento
+  ("de faturamento") em `--fonte-manuscrita`, branco com o brilho fraco do texto, cola embaixo, um
+  `--stagger` depois. Sem card: o reforço `fundo` põe uma tarja escura translúcida atrás quando o vídeo
+  é claro demais (a mesma regra da ênfase). Sai desfocando.
+  É a versão do estilo para o `card-numero` (sem contador: o valor aparece pronto, como na referência).
+  Pico (catálogo): t = 0 (o valor entra e assenta, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 22px);
+      opacity: 0;
+    }
+    #__BLOCO__ .valor {
+      position: relative;
+      white-space: nowrap;
+      font-family: var(--fonte-numeros, var(--fonte-display, "Urbanist", sans-serif));
+      font-weight: var(--peso-numeros-forte, 800);
+      font-size: calc(var(--tamanho-numero, 210px) * 0.82);
+      line-height: 1;
+      letter-spacing: -0.01em;
+      color: var(--cor-acento, #FF2A2A);
+      text-shadow: var(--brilho-destaque, 0 0 2px #FF2A2A, 0 0 28px rgba(255, 42, 42, 0.85));
+      opacity: 0;
+    }
+    #__BLOCO__ .complemento {
+      position: relative;
+      margin-top: -0.12em;
+      white-space: nowrap;
+      font-family: var(--fonte-manuscrita, var(--fonte-display, cursive));
+      font-weight: var(--peso-manuscrita-normal, 400);
+      font-size: calc(var(--tamanho-titulo, 92px) * 0.86);
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: var(--sombra-texto, 0 0 18px rgba(255, 255, 255, 0.18));
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="valor-brilho"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.2,"min":1.4,"max":3.5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"valor","type":"string","label":"Valor","default":"R$ 30 mil","maxLength":14},
+      {"id":"complemento","type":"string","label":"Complemento (manuscrita)","default":"","maxLength":24},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <div id="__BLOCO__-valor" class="valor" data-qa-caixa="texto" data-qa-fundo="0"></div>
+      <div id="__BLOCO__-complemento" class="complemento" data-qa-caixa="texto" data-qa-fundo="0"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.6, Number(v.duracao_s) || 2.2);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var valor = document.getElementById(ID + '-valor');
+      var comp = document.getElementById(ID + '-complemento');
+      valor.textContent = String(v.valor || '').trim();
+      var temComp = String(v.complemento || '').trim() !== '';
+      comp.textContent = String(v.complemento || '').trim();
+      if (!temComp) {
+        comp.style.display = 'none';
+        comp.removeAttribute('data-qa-caixa');
+      }
+      var textos = temComp ? [valor, comp] : [valor];
+
+      // Reforço (`fundo: "tarja"`; o compor resolve `auto`): placa escura translúcida atrás dos textos.
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0B0B0C')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+      function relativo(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        textos.forEach(function (e) {
+          var r = relativo(e);
+          x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+        });
+        if (!(x1 > x0)) return;
+        var px = 32, py = 16;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+        textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      }
+      // Cabe na zona: o valor em uma linha (a fonte encolhe), o complemento também.
+      SE.caber(valor, z.w - 40, z.h * 0.7, 72, ajustarReforco);
+      if (temComp) SE.caber(comp, z.w - 40, z.h * 0.35, 44, ajustarReforco);
+      ajustarReforco();
+
+      var entrada = Math.max(0.28, SE.segundos('--duracao-entrada', 0.2) * 1.6);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var stagger = SE.segundos('--stagger', 0.09);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.2, 0.8, 0.2, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.5, 0, 0.75, 0)');
+      var desf = Math.max(12, SE.numero('--desfoque-entrada', 10) * 1.8);
+      var fim = dur - Q;
+      var tSaida = Math.max(entrada + 0.3, fim - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      if (comTarja) {
+        tl.set(reforco, { opacity: 1 }, 0);
+        tl.fromTo(reforco, { opacity: 0 }, { opacity: 1, duration: entrada * 0.6, ease: eEntrada, immediateRender: false }, 0);
+        tl.to(reforco, { opacity: 0, duration: saida, ease: eSaida }, tSaida);
+      }
+      // O valor sai do desfoque, um pouco maior, e assenta (pico ~0,10 s: impacto-grave).
+      tl.set(valor, { opacity: 0.35 }, 0);
+      tl.fromTo(valor, { opacity: 0.35, scale: 1.08, filter: 'blur(' + desf + 'px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      if (temComp) {
+        var tc = Math.round((stagger + 0.08) * 30) / 30;
+        tl.set(comp, { opacity: 0.4 }, tc);
+        tl.fromTo(comp, { opacity: 0.4, y: 14, filter: 'blur(' + Math.round(desf * 0.6) + 'px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: entrada, ease: eEntrada, immediateRender: false }, tc);
+      }
+      tl.to(textos, { opacity: 0, filter: 'blur(' + Math.round(desf * 0.8) + 'px)', duration: saida, ease: eSaida }, tSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

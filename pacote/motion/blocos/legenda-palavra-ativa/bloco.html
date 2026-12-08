@@ -416,6 +416,8 @@
               s.style.textTransform = c.caixa === 'alta' ? 'uppercase' : c.caixa === 'baixa' ? 'lowercase' : 'none';
               s.style.fontStyle = c.italico ? 'italic' : 'normal';
               if (c.cor) s.style.color = c.cor;
+              // V21: brilho do destaque na palavra (Estúdio Noir: a manuscrita vermelha).
+              if (c.brilho) s.style.textShadow = c.brilho;
             }
             linha.appendChild(s);
             spans.push(s);

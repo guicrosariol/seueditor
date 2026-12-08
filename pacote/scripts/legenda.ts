@@ -93,7 +93,18 @@ export type ConfigLegenda = {
 };
 
 /** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
-export type PapelComposicao = { fonte: string; peso: number; tamanhoPct: number; caixa: 'alta' | 'baixa' | 'original'; italico: boolean; cor: string | null };
+export type PapelComposicao = {
+  fonte: string;
+  peso: number;
+  tamanhoPct: number;
+  caixa: 'alta' | 'baixa' | 'original';
+  italico: boolean;
+  cor: string | null;
+  /** V21: `text-shadow` do brilho (`var(--brilho-destaque)`); só sai quando o estilo pede (`brilho: true`). */
+  brilho?: string;
+  /** V21: a palavra fica sozinha na linha dela (`linha_propria: true`). */
+  linhaPropria?: true;
+};
 
 /** Padrões dos papéis da `composicao` (R7): ligação pequena, chave grande e pesada, emoção manuscrita, virada condensada. */
 const PADRAO_COMPOSICAO: Record<PapelPalavra, { fonte: 'display' | 'corpo' | 'manuscrita'; peso: number; tamanho_pct: number; caixa: 'alta' | 'baixa' | 'original'; italico: boolean }> = {
@@ -126,7 +137,31 @@ export function papeisComposicao(estilo: Estilo): Record<PapelPalavra, PapelComp
       caixa: (e.caixa as PapelComposicao['caixa'] | undefined) ?? d.caixa,
       italico: typeof e.italico === 'boolean' ? e.italico : d.italico && !!f.italico,
       cor: corCss(e.cor as string | undefined),
+      // V21: os dois só entram no plano quando o estilo liga (os estilos de antes ficam iguais).
+      ...(e.brilho === true ? { brilho: 'var(--brilho-destaque, none)' } : {}),
+      ...(e.linha_propria === true ? { linhaPropria: true as const } : {}),
     };
+  }
+  return out;
+}
+
+/**
+ * V21: com um papel de `linhaPropria` (Estúdio Noir: a palavra de emoção), a palavra desse papel sai
+ * sozinha na linha dela, partindo a linha em antes / ela / depois. As linhas dos outros papéis ficam.
+ */
+export function separarLinhasProprias(linhas: readonly (readonly number[])[], papelDe: (k: number) => PapelPalavra | undefined, papeis: Record<PapelPalavra, PapelComposicao>): number[][] {
+  const out: number[][] = [];
+  for (const l of linhas) {
+    let atual: number[] = [];
+    for (const k of l) {
+      const p = papelDe(k);
+      if (p && papeis[p]?.linhaPropria) {
+        if (atual.length) out.push(atual);
+        out.push([k]);
+        atual = [];
+      } else atual.push(k);
+    }
+    if (atual.length) out.push(atual);
   }
   return out;
 }
@@ -1079,7 +1114,14 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   // 1ª passada: tempos e candidatas de cada frase.
   type Prep = { b: FraseBruta; q0: number; q1: number; h: number; linhas: string[]; cands: Candidato[] };
   const preps: Prep[] = [];
+  // V21: papel com linha própria (a palavra de emoção do Estúdio Noir) quebra a linha antes da altura da frase.
+  const comLinhaPropria = cfg.composicao && Object.values(cfg.composicao.papeis).some((p) => p.linhaPropria);
   visiveis.forEach((b, i) => {
+    if (comLinhaPropria && b.indices.length > 1) {
+      const ps = papeisDaFrase(b.indices.map((k) => palavras[k]!.texto), b.indices.map((k) => marcados.get(k)));
+      const de = new Map(b.indices.map((k, n) => [k, ps[n]!]));
+      b.linhas = separarLinhasProprias(b.linhas, (k) => de.get(k), cfg.composicao!.papeis);
+    }
     const primeira = b.indices[0]!;
     const ultima = b.indices[b.indices.length - 1]!;
     const q0 = quadroPalavra[primeira]!;

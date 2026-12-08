@@ -29,6 +29,9 @@
  *                                    { largura, otico }: limita a largura e centra pela massa visual (V11)
  *   cenaCheia(raiz, inicio)          prepara a cena sob medida em tela cheia e devolve a área dela (V10);
  *                                    com uma textura do V20 no estilo, pinta-a no fundo da cena
+ *   textoSobreSuperficie(raiz)       texto (e acento) legíveis sobre a superfície dentro de raiz, se o
+ *                                    texto do estilo não contrasta com ela (V21; cenaCheia e variaveis
+ *                                    dos blocos de card já chamam)
  *   traco()                          perfil do traço à mão do estilo (--ornamento, V04/V20):
  *                                    { nome, tremor, ferve, espessura, opacidade, ponta, filtro }
  *   aplicarTraco(svg, opcoes)        aplica o perfil num <svg> de traço (filtro, opacidade, ponta; V20)
@@ -113,7 +116,15 @@
   // 0.10.15). O atributo de declaração das variáveis some da raiz montada e não é lido
   // aqui: um script de fora da cena que seleciona esse atributo faz o
   // HyperFrames desligar a troca de cenas (data-hf-scene-no-swap).
+  // V21: blocos cujo texto fica todo sobre um card na cor da superfície. Num estilo de superfície clara
+  // e texto branco (Estúdio Noir), o texto do card vira escuro (textoSobreSuperficie); nos outros
+  // estilos o contraste já passa de 3:1 e nada muda.
+  var CARDS_DE_SUPERFICIE = ['card-numero', 'lista-progressiva', 'cta-arroba', 'card-app', 'notificacao', 'comentario-cta', 'card-vidro', 'antes-depois', 'assinatura-profissional', 'prompt-digitando', 'menu-lateral', 'timeline-editor'];
+
   function variaveis(raiz, instancia) {
+    // O id do bloco também está no host da montagem: o nome pode estar na raiz ou logo dentro dela.
+    var marcado = raiz && raiz.getAttribute ? (raiz.hasAttribute('data-seueditor-bloco') ? raiz : raiz.querySelector('[data-seueditor-bloco]')) : null;
+    if (marcado && CARDS_DE_SUPERFICIE.indexOf(marcado.getAttribute('data-seueditor-bloco')) >= 0) textoSobreSuperficie(raiz);
     var hf = instancia;
     if (!hf || typeof hf !== 'object') {
       // Reserva: o mapa interno do HyperFrames por id de composição (API não documentada).
@@ -363,6 +374,9 @@
         'px;top:' + Math.round(z.y + z.h + esp / 2 - 3) + 'px;background:' + token('--cor-acento', '#FFE14D') + ';';
       fundo.appendChild(fio);
     }
+    // V21: superfície clara com texto claro (Estúdio Noir: a prancheta clara e a legenda branca do
+    // estúdio). Nos estilos em que o texto já contrasta com a superfície, nada muda.
+    textoSobreSuperficie(raiz);
     // Textura do estilo (V20): só as novas pintam aqui (grade-sutil e grao-sutil já ficam como eram).
     if (fundo && TEXTURAS_V20.indexOf(token('--textura', 'nenhuma')) >= 0) {
       fundo.style.backgroundImage = 'var(--textura-fundo, none)';
@@ -370,6 +384,44 @@
       fundo.style.backgroundPosition = 'var(--textura-posicao, 0 0)';
     }
     return z;
+  }
+
+  // Luminância relativa de uma cor CSS em hex (#rgb/#rrggbb) ou rgb(); null se não der para ler.
+  function luzCor(c) {
+    c = String(c || '').trim();
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c), v;
+    if (m) {
+      var h = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1];
+      v = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    } else {
+      m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i.exec(c);
+      if (!m) return null;
+      v = [+m[1], +m[2], +m[3]];
+    }
+    v = v.map(function (x) {
+      x /= 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contrasteCores(a, b) {
+    var la = luzCor(a), lb = luzCor(b);
+    if (la === null || lb === null) return 21;
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  // V21: dentro de `raiz` (cena em tela cheia sobre a superfície), se o texto do estilo não contrasta
+  // com a superfície (< 3:1), o texto vira a cor mais legível entre texto-suave, contorno e fundo, e o
+  // acento também, se ele não contrastar (a cena clara fica em P&B). Devolve true se trocou.
+  function textoSobreSuperficie(raiz) {
+    if (!raiz) return false;
+    var sup = token('--cor-superficie', '#1A1A24');
+    if (contrasteCores(token('--cor-texto', '#FFFFFF'), sup) >= 3) return false;
+    var melhor = ['--cor-texto-suave', '--cor-contorno', '--cor-fundo']
+      .map(function (n) { return token(n, ''); })
+      .filter(function (c) { return contrasteCores(c, sup) >= 4.5; })[0] || '#1E1E1E';
+    raiz.style.setProperty('--cor-texto', melhor);
+    if (contrasteCores(token('--cor-acento', '#FFE14D'), sup) < 3) raiz.style.setProperty('--cor-acento', melhor);
+    return true;
   }
 
   var TEXTURAS_V20 = ['prancheta', 'papel-ecg', 'papel-oficio', 'led-escuro', 'papel-pautado', 'piso-emborrachado', 'papel-manteiga', 'quadro-giz', 'linho'];
@@ -1032,6 +1084,7 @@
     camera: camera,
     encaixar: encaixar,
     cenaCheia: cenaCheia,
+    textoSobreSuperficie: textoSobreSuperficie,
     traco: traco,
     aplicarTraco: aplicarTraco,
     cantosCenario: cantosCenario,

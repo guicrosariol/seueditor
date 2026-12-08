@@ -57,6 +57,10 @@ export type PapelComposicaoEstilo = {
   caixa?: 'alta' | 'baixa' | 'original';
   italico?: boolean;
   cor?: RefCor;
+  /** V21 (só no papel `emocao`): a palavra ganha o brilho de `tokens.tipografia.brilho_destaque`. */
+  brilho?: boolean;
+  /** V21 (só no papel `emocao`): a palavra fica sozinha na linha dela. */
+  linha_propria?: boolean;
 };
 
 export type Estilo = {

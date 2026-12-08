@@ -11,7 +11,7 @@
       "opcoes": { "andares": "quantos andares (na rotulada; no contador vale o `ate`), padrão 12", "janelas": "janelas por andar (3 a 7), padrão 5", "semente": "muda o desenho das janelas e da cidade, padrão 7" },
       "ilustrativo": false,
       "contador": "andares: cada passo do contador sobe um andar",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "18 andares subindo em Pinheiros.", "parametros": { "ilustracao": "predio", "de": 11, "ate": 18, "rotulo": "andares", "detalhe": "em Pinheiros", "ancoras": ["18", "Pinheiros"] } }
     },
     {
@@ -71,7 +71,7 @@
       "opcoes": { "tipo": "frasco, pote ou caixa, padrão frasco", "texto": "texto no rótulo do produto (opcional; tem de estar na fala)", "nivel": "quanto do frasco está cheio (0 a 1), padrão 0.75" },
       "ilustrativo": false,
       "contador": "o nível do conteúdo sobe junto com o número (ml, %)",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Esse sérum tem vitamina C e vem com conta-gotas.", "parametros": { "ilustracao": "produto", "partes": ["conteudo", "tampa"], "rotulos": ["Vitamina C", "Conta-gotas"], "ancoras": ["vitamina", "conta-gotas"] } }
     },
     {
@@ -83,7 +83,7 @@
       "opcoes": { "objetos": "o que aparece: moedas;notas;cofre (lista com ;), padrão os três", "semente": "padrão 5" },
       "ilustrativo": false,
       "contador": "valor: as pilhas de moedas e de notas crescem com o número",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
     }
   ]
