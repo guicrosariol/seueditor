@@ -1,0 +1,220 @@
+<!--
+  V25 (Pregão): placa de letras que viram, como um quadro de partidas. Escrito do zero; generaliza a
+  variante flip do card-numero (placas por algarismo) para palavras.
+  Uma fileira de placas escuras (cor de superfície, vinco no meio) do tamanho do texto mais longo.
+  Cada placa gira pelas letras do alfabeto, uma por quadro (~33 ms), do espaço até a letra dela,
+  começando em escada da esquerda para a direita (2 quadros entre placas), e cada troca dobra a
+  metade de cima. Com `texto_final` (o veredito: "VALE A PENA?" → "DEPENDE"), na metade da duração
+  as placas giram de novo até o veredito, que fica na cor de acento.
+  Pico (catálogo): t = 0 (as placas começam a girar, tecla-ui).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .painel {
+      position: relative;
+      display: flex;
+      gap: 6px;
+      padding: var(--espaco-sm, 16px);
+      background: var(--cor-fundo, #0A0A0A);
+      border-radius: var(--raio-medio, 6px);
+      box-shadow: var(--sombra-card, inset 0 0 0 1px #262626);
+      opacity: 0;
+    }
+    #__BLOCO__ .placa {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: var(--cor-superficie, #151515);
+      border-radius: var(--raio-pequeno, 2px);
+      font-family: var(--fonte-display, sans-serif);
+      font-weight: var(--peso-display-forte, 900);
+      line-height: 1;
+      color: var(--cor-texto, #F2F2F2);
+    }
+    #__BLOCO__ .placa[data-final="1"] {
+      color: var(--cor-acento, #FFB000);
+    }
+    #__BLOCO__ .placa::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 3px;
+      margin-top: -1px;
+      background: var(--cor-fundo, #0A0A0A);
+    }
+    #__BLOCO__ .dobra {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 50%;
+      background: color-mix(in srgb, var(--cor-superficie, #151515) 80%, var(--cor-texto, #F2F2F2));
+      transform-origin: 50% 100%;
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-forte, 500);
+      font-size: max(30px, var(--tamanho-rotulo, 34px));
+      color: var(--cor-texto-suave, #7A7A7A);
+      text-transform: uppercase;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="placa-partida"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":1.5,"max":6.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto","default":"VALE A PENA?","maxLength":14},
+      {"id":"texto_final","type":"string","label":"Veredito (vazio: sem segunda virada)","default":"","maxLength":14},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":28}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-painel" class="painel" data-qa-caixa="card"></div>
+      <div id="__BLOCO__-rotulo" class="rotulo" data-qa-caixa="texto"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.16);
+      var saida = SE.segundos('--duracao-saida', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.2, 0.9, 0.25, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.6, 0, 0.9, 0.4)');
+      var fimSaida = dur - Q;
+
+      // A ordem das letras na placa (o giro passa por elas até a certa).
+      var ROLO = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!.,:%$-+';
+      function maiusculas(s) { return String(s || '').toUpperCase(); }
+      function semAcento(c) { return c.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+      // Passos do giro até a letra: as letras do rolo antes dela (acentuada: as da letra-base, e por fim ela).
+      function passos(de, ate) {
+        var base = semAcento(ate);
+        var i0 = Math.max(0, ROLO.indexOf(de === undefined ? ' ' : semAcento(de)));
+        var i1 = ROLO.indexOf(base);
+        if (i1 < 0) return [ate];
+        var out = [];
+        for (var k = i0 + 1; ; k++) {
+          var idx = k % ROLO.length;
+          out.push(ROLO[idx]);
+          if (idx === i1) break;
+          if (out.length > ROLO.length) break;
+        }
+        if (base !== ate) out[out.length - 1] = ate;
+        // Placa que não muda: nenhum passo. Giro muito longo: no máximo 14 passos (fica com as últimas).
+        if (semAcento(de || ' ') === base && de === ate) return [];
+        return out.length > 14 ? out.slice(out.length - 14) : out;
+      }
+
+      var t1 = maiusculas(v.texto).slice(0, 14);
+      var t2 = maiusculas(v.texto_final).slice(0, 14);
+      var n = Math.max(1, t1.length, t2.length);
+      var painel = document.getElementById(ID + '-painel');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) rotulo.style.display = 'none';
+      // Placas: largura pela zona (no máximo 96 px de largura), altura 1,4 × a largura.
+      var gap = 6;
+      var pad = 32;
+      var largura = Math.floor(Math.min(96, (z.w - 2 * pad - gap * (n - 1)) / n));
+      var altura = Math.min(Math.round(largura * 1.4), Math.floor(z.h - 2 * pad - (v.rotulo ? 60 : 0)));
+      var placas = [];
+      for (var k = 0; k < n; k++) {
+        var p = document.createElement('div');
+        p.id = ID + '-placa-' + k;
+        p.className = 'placa';
+        p.style.width = largura + 'px';
+        p.style.height = altura + 'px';
+        p.style.fontSize = Math.round(altura * 0.72) + 'px';
+        var letra = document.createElement('span');
+        letra.id = ID + '-letra-' + k;
+        letra.textContent = ' ';
+        var dobra = document.createElement('div');
+        dobra.id = ID + '-dobra-' + k;
+        dobra.className = 'dobra';
+        p.appendChild(letra);
+        p.appendChild(dobra);
+        painel.appendChild(p);
+        placas.push({ el: p, letra: letra, dobra: dobra });
+      }
+      function centrar(s) {
+        var pad0 = Math.floor((n - s.length) / 2);
+        var out = [];
+        for (var k = 0; k < n; k++) out.push(s[k - pad0] === undefined ? ' ' : s[k - pad0]);
+        return out;
+      }
+      var alvo1 = centrar(t1);
+      var alvo2 = t2 ? centrar(t2) : null;
+
+      var tl = gsap.timeline({ paused: true });
+      tl.set(painel, { opacity: 1 }, 0);
+      tl.fromTo(painel, { scaleY: 0.2 }, { scaleY: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      if (v.rotulo) tl.fromTo(rotulo, { opacity: 0 }, { opacity: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
+      // Um giro: cada placa troca de letra uma vez por quadro, começando 2 quadros depois da vizinha.
+      function girar(de, ate, t0, final) {
+        var fim = t0;
+        for (var k = 0; k < n; k++) {
+          var ps = passos(de[k], ate[k]);
+          var tk = t0 + 2 * Q * k;
+          ps.forEach(function (c, j) {
+            var t = tk + j * Q;
+            tl.set(placas[k].letra, { textContent: c }, t);
+            tl.fromTo(placas[k].dobra, { opacity: 0.9, scaleY: 1 }, { opacity: 0, scaleY: 0, duration: Q * 0.9, ease: 'none', immediateRender: false }, t);
+            fim = Math.max(fim, t);
+          });
+          if (final) tl.set(placas[k].el, { attr: { 'data-final': '1' } }, tk + Math.max(0, ps.length - 1) * Q);
+        }
+        return fim;
+      }
+      var vazio = centrar('');
+      var chega1 = girar(vazio, alvo1, 0, false);
+      var fimTudo = chega1;
+      if (alvo2) {
+        var t2ini = Math.max(chega1 + 0.5, dur * 0.5);
+        fimTudo = girar(alvo1, alvo2, t2ini, true);
+      }
+      var inicioSaida = Math.max(fimTudo + 0.4, fimSaida - saida - Q);
+      tl.fromTo([painel, rotulo], { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

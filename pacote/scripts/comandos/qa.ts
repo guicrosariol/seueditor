@@ -5,6 +5,8 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { analisarCotacoes, cotacoesDoIndex } from '../mercado.ts';
+import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -172,7 +174,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
 
   // ---------------------------------------------------------------- visual
   progresso(`QA: medindo a composição no Chrome (${quadros} quadros)...`);
-  const medicao: MedicaoVisual = await medirComposicao(comp, join(pasta, 'trabalho', 'qa', 'pagina'), { quadros });
+  const minimos = familiasMinimas(estilo);
+  const medicao: MedicaoVisual = await medirComposicao(comp, join(pasta, 'trabalho', 'qa', 'pagina'), { quadros, fontesMinimas: minimos });
   const zonasEm = (t: number) => {
     if (!rosto) return null;
     const a = amostraEm(rosto, t);
@@ -185,6 +188,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   };
   itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm, entradaMs: estilo?.movimento.duracoes_ms.entrada }));
   itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
+  // V25: família com tamanho mínimo (a Doto do Pregão) nunca abaixo dele.
+  itens.push(...analisarFonteMinima(medicao.fontes ?? [], fps, minimos));
   // V10: a legenda não atravessa a entrada nem a saída de uma tela cheia (cena de nível 3 ou colagem que cobre).
   itens.push(...analisarLegendaNasTrocas(frases, [
     ...plano.eventos.filter((e) => e.nivel === 3 && e.camadaFinal === 'tela_cheia').flatMap((e) => [{ q: e.quadros[0], instancia: e.id, lado: 'entrada' as const }, { q: e.quadros[1], instancia: e.id, lado: 'saida' as const }]),
@@ -505,6 +510,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     }
     itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
   }
+  // Faixa de cotações (V25): o que foi montado no index não tem número fora da fala e do plano.
+  itens.push(...analisarCotacoes(cotacoesDoIndex(index, plano.eventos), tl.transcricao.palavras));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

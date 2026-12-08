@@ -74,6 +74,8 @@ export type MedicaoVisual = {
   erros: string[];
   /** V11: conteúdo de cada bloco no quadro a 60% dele. */
   conteudos?: ConteudoMedido[];
+  /** V25: menor tamanho efetivo (px) de cada família vigiada (`min_px`), a cada 3 quadros. */
+  fontes?: { q: number; familia: string; px: number; instancia: string | null }[];
   tempoS: number;
 };
 

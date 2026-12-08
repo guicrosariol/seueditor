@@ -1,0 +1,271 @@
+<!--
+  V25 (Pregão): gráfico de velas que se desenha. Escrito do zero.
+  Card na cor de superfície com uma grade tracejada e as velas (corpo e pavio; alta na cor de
+  sucesso, queda na de alerta) entrando da esquerda para a direita, cada uma crescendo da abertura
+  até o fechamento, de 0,20 a 1,40 s. Sem `dados`, a série sai da `tendencia` (alta, queda, lateral
+  ou v de recuperação) com ruído de semente fixa e o card leva o selo "ilustrativo" do V18; com
+  `dados` (fechamentos separados por ";"), as velas seguem os números e o selo some. A `marca` ("AQUI
+  EU COMPREI") aparece em 1,50 s: uma linha tracejada na cor de acento sobre a vela de `marca_posicao`
+  (0 a 1 da largura) e o rótulo numa pílula. Título opcional em mono no alto, à esquerda.
+  Picos (catálogo): t = 0 (o card entra, tick-sutil) e t = 1,50 (a marca, click-ui).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-xs, 8px);
+      width: 100%;
+      height: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #151515);
+      border-radius: var(--raio-medio, 6px);
+      box-shadow: var(--sombra-card, inset 0 0 0 1px #262626);
+      opacity: 0;
+      overflow: hidden;
+    }
+    #__BLOCO__ .cabeca {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+      min-height: 40px;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-forte, 500);
+      font-size: max(30px, var(--tamanho-rotulo, 34px));
+      line-height: 1.1;
+      color: var(--cor-texto, #F2F2F2);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .selo {
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-normal, 500);
+      font-size: 30px;
+      line-height: 1;
+      padding: 6px 12px;
+      color: var(--cor-texto-suave, #7A7A7A);
+      border: 2px solid color-mix(in srgb, var(--cor-texto-suave, #7A7A7A) 60%, transparent);
+      border-radius: var(--raio-pequeno, 2px);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .area {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 120px;
+    }
+    #__BLOCO__ .area svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #__BLOCO__ .marca {
+      position: absolute;
+      transform: translateX(-50%);
+      font-family: var(--fonte-corpo, sans-serif);
+      font-weight: var(--peso-corpo-forte, 700);
+      font-size: max(30px, var(--tamanho-rotulo, 34px));
+      line-height: 1;
+      padding: 8px 14px;
+      color: var(--cor-sobre-acento, #0A0A0A);
+      background: var(--cor-acento, #FFB000);
+      border-radius: var(--raio-pequeno, 2px);
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="candle-grafico"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.5,"min":2.5,"max":8.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"tendencia","type":"enum","label":"Tendência","default":"alta","options":[{"value":"alta","label":"Alta"},{"value":"queda","label":"Queda"},{"value":"lateral","label":"Lateral"},{"value":"v","label":"V (recuperação)"}]},
+      {"id":"velas","type":"number","label":"Velas","default":22,"min":8,"max":40},
+      {"id":"dados","type":"string","label":"Fechamentos reais (separados por ;)","default":"","maxLength":240},
+      {"id":"titulo","type":"string","label":"Título","default":"","maxLength":20},
+      {"id":"marca","type":"string","label":"Marca","default":"","maxLength":22},
+      {"id":"marca_posicao","type":"number","label":"Posição da marca (0 a 1)","default":0.35,"min":0,"max":1}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card">
+        <div id="__BLOCO__-cabeca" class="cabeca">
+          <div id="__BLOCO__-titulo" class="titulo"></div>
+          <div id="__BLOCO__-selo" class="selo">ilustrativo</div>
+        </div>
+        <div id="__BLOCO__-area" class="area">
+          <svg id="__BLOCO__-svg" preserveAspectRatio="none"></svg>
+          <div id="__BLOCO__-marca" class="marca"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.16);
+      var saida = SE.segundos('--duracao-saida', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.2, 0.9, 0.25, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.25, 1.25, 0.5, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.6, 0, 0.9, 0.4)');
+      var fimSaida = dur - Q;
+
+      // Série: fechamentos reais ("10; 12,5; 11") ou gerados pela tendência com semente fixa.
+      function semente(s) {
+        var h = 2166136261;
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return h >>> 0;
+      }
+      function acaso(seed) {
+        var a = seed || 1;
+        return function () {
+          a = (a + 0x6d2b79f5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      var reais = String(v.dados || '').split(';').map(function (x) { return parseFloat(String(x).trim().replace(/\./g, '').replace(',', '.')); }).filter(function (x) { return isFinite(x); });
+      var temDados = reais.length >= 3;
+      var n = temDados ? Math.min(40, reais.length) : Math.max(8, Math.min(40, Math.round(Number(v.velas) || 22)));
+      var rnd = acaso(semente(String(v.tendencia) + '|' + n + '|' + (v.marca || '')));
+      var fech = [];
+      if (temDados) fech = reais.slice(0, n);
+      else {
+        for (var i = 0; i < n; i++) {
+          var x = i / (n - 1);
+          var base = v.tendencia === 'queda' ? 100 - 40 * x : v.tendencia === 'lateral' ? 80 + 6 * Math.sin(x * Math.PI * 3) : v.tendencia === 'v' ? 60 + 40 * Math.abs(x - 0.45) / 0.55 : 60 + 40 * x;
+          fech.push(base + (rnd() - 0.5) * 9);
+        }
+      }
+      var velas = fech.map(function (c, i) {
+        var o = i === 0 ? c - (fech[1] - c) * 0.5 : fech[i - 1];
+        var amp = Math.abs(c - o) + 1.5;
+        return { o: o, c: c, h: Math.max(o, c) + amp * (0.2 + rnd() * 0.5), l: Math.min(o, c) - amp * (0.2 + rnd() * 0.5) };
+      });
+      var mn = Math.min.apply(null, velas.map(function (k) { return k.l; }));
+      var mx = Math.max.apply(null, velas.map(function (k) { return k.h; }));
+
+      var card = document.getElementById(ID + '-card');
+      var titulo = document.getElementById(ID + '-titulo');
+      var selo = document.getElementById(ID + '-selo');
+      var area = document.getElementById(ID + '-area');
+      var svg = document.getElementById(ID + '-svg');
+      var marca = document.getElementById(ID + '-marca');
+      titulo.textContent = v.titulo || '';
+      if (temDados) selo.style.display = 'none';
+      if (!v.titulo && temDados) document.getElementById(ID + '-cabeca').style.display = 'none';
+      marca.textContent = v.marca || '';
+      var sucesso = SE.token('--cor-sucesso', '#22C55E');
+      var alerta = SE.token('--cor-alerta', '#EF4444');
+      var acento = SE.token('--cor-acento', '#FFB000');
+      var suave = SE.token('--cor-texto-suave', '#7A7A7A');
+      var NS = svg.namespaceURI;
+      var corpos = [], pavios = [], guia = null;
+      var iMarca = Math.max(0, Math.min(n - 1, Math.round((Number(v.marca_posicao) || 0) * (n - 1))));
+      function el(tag, at) {
+        var e = document.createElementNS(NS, tag);
+        for (var k in at) e.setAttribute(k, at[k]);
+        svg.appendChild(e);
+        return e;
+      }
+      var W = 600, H = 240;
+      function desenhar() {
+        W = Math.max(100, area.clientWidth);
+        H = Math.max(60, area.clientHeight - (v.marca ? 56 : 0));
+        var topo = v.marca ? 56 : 0;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + topo));
+        svg.innerHTML = '';
+        corpos = [];
+        pavios = [];
+        for (var g = 1; g <= 3; g++) el('line', { x1: 0, x2: W, y1: topo + (H * g) / 4, y2: topo + (H * g) / 4, stroke: suave, 'stroke-opacity': 0.25, 'stroke-width': 2, 'stroke-dasharray': '2 10' });
+        var passo = W / n;
+        var larg = Math.max(4, passo * 0.62);
+        var py = function (val) { return topo + H - ((val - mn) / (mx - mn || 1)) * H; };
+        velas.forEach(function (k, i) {
+          var cx = passo * (i + 0.5);
+          var cor = k.c >= k.o ? sucesso : alerta;
+          pavios.push(el('line', { x1: cx, x2: cx, y1: py(k.h), y2: py(k.l), stroke: cor, 'stroke-width': Math.max(2, larg * 0.16) }));
+          var y0 = py(Math.max(k.o, k.c)), y1 = py(Math.min(k.o, k.c));
+          var r = el('rect', { x: cx - larg / 2, y: y0, width: larg, height: Math.max(3, y1 - y0), fill: cor, rx: 1 });
+          r.style.transformBox = 'fill-box';
+          r.style.transformOrigin = k.c >= k.o ? '50% 100%' : '50% 0%';
+          corpos.push(r);
+        });
+        if (v.marca) {
+          var mxp = passo * (iMarca + 0.5);
+          guia = el('line', { x1: mxp, x2: mxp, y1: topo - 4, y2: topo + H, stroke: acento, 'stroke-width': 3, 'stroke-dasharray': '10 8', opacity: 0 });
+          marca.style.left = Math.max(marca.offsetWidth / 2, Math.min(W - marca.offsetWidth / 2, mxp)) + 'px';
+          marca.style.top = '0px';
+        }
+        montarTl();
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      var T0 = 0.2, T1 = 1.4, TM = 1.5;
+      function montarTl() {
+        tl.clear();
+        tl.set(card, { opacity: 1 }, 0);
+        tl.fromTo(card, { y: 50 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+        // Uma vela por vez, da esquerda para a direita (o pavio acende junto com o corpo).
+        var passoT = (T1 - T0) / n;
+        corpos.forEach(function (c, i) {
+          gsap.set([c, pavios[i]], { opacity: 0 });
+          var t = T0 + passoT * i;
+          tl.set([c, pavios[i]], { opacity: 1 }, t);
+          tl.fromTo(c, { scaleY: 0.05 }, { scaleY: 1, duration: Math.max(Q, passoT * 2), ease: 'none', immediateRender: false }, t);
+        });
+        if (v.marca && guia) {
+          tl.set(guia, { opacity: 1 }, TM);
+          tl.fromTo(guia, { attr: { y2: Number(guia.getAttribute('y1')) } }, { attr: { y2: Number(guia.getAttribute('y2')) }, duration: 0.2, ease: eEntrada, immediateRender: false }, TM);
+          tl.set(marca, { opacity: 1 }, TM);
+          tl.fromTo(marca, { scale: 0.6 }, { scale: 1, duration: 0.2, ease: eEnfase, immediateRender: false }, TM);
+        }
+        var ini = Math.max(TM + 0.4, fimSaida - saida - Q);
+        tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - ini), ease: eSaida, immediateRender: false }, ini);
+      }
+      desenhar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { var t = tl.time(); desenhar(); tl.seek(t, false); }, function () {});
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

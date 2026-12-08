@@ -1,0 +1,197 @@
+<!--
+  V25 (Pregão): faixa de cotações. Escrito do zero.
+  Uma fita na cor de superfície, da largura da faixa útil (fora da coluna de botões), com 4 a 6 itens
+  tirados da fala ("JUROS ▲ 13,75%", "DÓLAR ▼", "IPCA 4,2%") correndo da direita para a esquerda numa
+  velocidade constante (150 px/s), com as pontas esmaecidas. Cada item: o rótulo em mono, a seta
+  (triângulo verde de alta, `--cor-sucesso`, ou vermelho de queda, `--cor-alerta`) e o valor em
+  matriz de pontos (fonte `numeros`, 64 px, na cor da seta; sem seta, a de acento). Os números só
+  aparecem se estiverem na fala ou no plano: o `compor` tira os outros (scripts/mercado.ts) e o QA
+  confere de novo (`faixa-cotacoes-numero`). A leitura do item fica entre os marcadores @calculo (a
+  mesma de scripts/mercado.ts, conferida no teste).
+  Na zona `acima-da-legenda` a fita fica no pé da zona; nas outras, no alto.
+  Picos (catálogo): t = 0 (a fita abre da esquerda, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .fita {
+      position: absolute;
+      overflow: hidden;
+      background: var(--cor-superficie, #151515);
+      border-top: 2px solid color-mix(in srgb, var(--cor-acento, #FFB000) 55%, transparent);
+      border-bottom: 2px solid color-mix(in srgb, var(--cor-acento, #FFB000) 55%, transparent);
+      box-shadow: var(--sombra-card, inset 0 0 0 1px #262626);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+      opacity: 0;
+    }
+    #__BLOCO__ .trilho {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .item {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 34px;
+      border-right: 2px dashed color-mix(in srgb, var(--cor-texto-suave, #7A7A7A) 40%, transparent);
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-forte, 500);
+      font-size: 44px;
+      line-height: 1;
+      color: var(--cor-texto, #F2F2F2);
+      text-transform: uppercase;
+    }
+    #__BLOCO__ .seta {
+      display: inline-block;
+      width: 30px;
+      height: 26px;
+    }
+    #__BLOCO__ .alta .seta {
+      background: var(--cor-sucesso, #22C55E);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    #__BLOCO__ .queda .seta {
+      background: var(--cor-alerta, #EF4444);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+    #__BLOCO__ .valor {
+      font-family: var(--fonte-numeros, var(--fonte-display, sans-serif));
+      font-weight: var(--peso-numeros-forte, 900);
+      font-size: 64px;
+      line-height: 1;
+      color: var(--cor-acento, #FFB000);
+      text-shadow: 0 0 14px color-mix(in srgb, currentColor 55%, transparent);
+    }
+    #__BLOCO__ .alta .valor {
+      color: var(--cor-sucesso, #22C55E);
+    }
+    #__BLOCO__ .queda .valor {
+      color: var(--cor-alerta, #EF4444);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="faixa-cotacoes"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":5.0,"min":2.0,"max":20.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior (fita no alto)"},{"value":"centro","label":"Centro"},{"value":"acima-da-legenda","label":"Acima da legenda (fita no pé)"}]},
+      {"id":"itens","type":"string","label":"Itens (um por linha: RÓTULO ▲/▼ valor)","default":"SELIC ▲ 13,75%\nDÓLAR ▼\nIPCA 4,2%\nPOUPANÇA ▼","maxLength":149}
+    ]'
+  >
+    <div id="__BLOCO__-fita" class="fita" data-qa-caixa="faixa">
+      <div id="__BLOCO__-trilho" class="trilho"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var entrada = SE.segundos('--duracao-entrada', 0.16);
+      var saida = SE.segundos('--duracao-saida', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.2, 0.9, 0.25, 1)');
+
+      // @calculo-inicio (V25: a mesma leitura de scripts/mercado.ts; o teste roda este trecho)
+      function temNumero(p) {
+        var t = String(p).replace(/R\$/gi, '').replace(/[%+\-−–()]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+        return /^\d+(?:[.,]\d+)*$/.test(t) || /^\d+(?:[.,]\d+)*(mil|k|mi|bi)$/i.test(t);
+      }
+      function lerItemCotacao(s) {
+        var txt = String(s).trim();
+        var seta = /[▲△↑]/.test(txt) ? 'alta' : /[▼▽↓]/.test(txt) ? 'queda' : null;
+        var sem = txt.replace(/[▲△↑▼▽↓]/g, ' ').replace(/\s+/g, ' ').trim();
+        var palavras = sem.split(' ');
+        var k = -1;
+        for (var i = 1; i < palavras.length; i++) {
+          if (temNumero(palavras[i]) || (/^R\$$/i.test(palavras[i]) && palavras[i + 1] !== undefined && temNumero(palavras[i + 1]))) { k = i; break; }
+        }
+        if (k < 0) k = palavras.length;
+        return { rotulo: palavras.slice(0, k).join(' '), seta: seta, valor: palavras.slice(k).join(' ') };
+      }
+      // @calculo-fim
+
+      var itens = SE.lista(v.itens).slice(0, 6).map(lerItemCotacao);
+      var fita = document.getElementById(ID + '-fita');
+      var trilho = document.getElementById(ID + '-trilho');
+      var ALT = 104;
+      var y = v.zona === 'acima-da-legenda' ? z.y + z.h - ALT : z.y;
+      fita.style.left = z.x + 'px';
+      fita.style.width = z.w + 'px';
+      fita.style.top = Math.round(y) + 'px';
+      fita.style.height = ALT + 'px';
+
+      function itemEl(it, n) {
+        var el = document.createElement('span');
+        el.className = 'item' + (it.seta ? ' ' + it.seta : '');
+        el.id = ID + '-item-' + n;
+        var r = document.createElement('span');
+        r.className = 'rotulo';
+        r.textContent = it.rotulo;
+        el.appendChild(r);
+        if (it.seta) {
+          var s = document.createElement('span');
+          s.className = 'seta';
+          el.appendChild(s);
+        }
+        if (it.valor) {
+          var val = document.createElement('span');
+          val.className = 'valor';
+          val.textContent = it.valor;
+          el.appendChild(val);
+        }
+        return el;
+      }
+      var VEL = 150;
+      var unidade = 600;
+      function montar() {
+        trilho.innerHTML = '';
+        var n = 0;
+        itens.forEach(function (it) { trilho.appendChild(itemEl(it, n++)); });
+        unidade = Math.max(200, trilho.scrollWidth);
+        // Cópias suficientes para cobrir a largura mais o caminho percorrido.
+        var vezes = Math.ceil((z.w + VEL * dur) / unidade) + 1;
+        for (var r = 1; r < vezes; r++) itens.forEach(function (it) { trilho.appendChild(itemEl(it, n++)); });
+        andar();
+      }
+      var estado = { t: 0 };
+      // Velocidade constante: x em função do tempo (a fita já começa cheia).
+      function andar() {
+        gsap.set(trilho, { x: Math.round(-VEL * estado.t) });
+      }
+      montar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(montar, function () {});
+
+      var tl = gsap.timeline({ paused: true });
+      tl.set(fita, { opacity: 1 }, 0);
+      tl.fromTo(fita, { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: Math.max(entrada, 0.2), ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(estado, { t: 0 }, { t: dur, duration: dur, ease: 'none', immediateRender: false, onUpdate: andar }, 0);
+      var ini = Math.max(0.5, dur - Q - saida - Q);
+      tl.fromTo(fita, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, dur - Q - ini), ease: 'none', immediateRender: false }, ini);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

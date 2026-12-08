@@ -7,7 +7,7 @@
 // - `htmlComIlustracao(html, id)`: troca o marcador `/*@ilustracao*/` do padrão pelo código.
 // - `conferirRotulosNaFala(...)`: a regra do V18: todo texto que a cena escreve na tela sai da fala.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PASTA_MOTION } from './catalogo.ts';
 import { normalizarPalavra } from './legenda.ts';
@@ -41,15 +41,27 @@ export function ilustracaoPorId(id: string): Ilustracao | null {
   return lerIlustracoes().find((i) => i.id === id) ?? null;
 }
 
-/** O código que vai dentro da cena: define `SEUEDITOR_ILUSTRACAO` = { id, def, cena(cfg) }. */
-export function codigoIlustracao(id: string): string {
+/** Arquivo do render de ilustração do estilo (`tokens.ilustracoes.render`), ou null (chapado ou ainda sem arquivo). */
+export function arquivoRender(render: string | null | undefined): string | null {
+  if (!render || render === 'chapado' || !/^[a-z0-9-]+$/.test(render)) return null;
+  const f = `render-${render}.js`;
+  return existsSync(join(PASTA_ILUSTRACOES, f)) ? f : null;
+}
+
+/**
+ * O código que vai dentro da cena: define `SEUEDITOR_ILUSTRACAO` = { id, def, cena(cfg) }. Com um
+ * `render` que tem arquivo (V25: `led`), cola `render-<modo>.js` depois do base.js e liga `B.render`.
+ */
+export function codigoIlustracao(id: string, render?: string | null): string {
   const il = ilustracaoPorId(id);
   if (!il) throw new Error(`Ilustração desconhecida: ${id}`);
   const ler = (f: string) => readFileSync(join(PASTA_ILUSTRACOES, f), 'utf8');
+  const arqRender = arquivoRender(render);
   return [
     `/* ilustracao: ${id} (V18; motion/ilustracoes/${il.arquivo}, colado pelo seueditor cena criar) */`,
     'var SEUEDITOR_ILUSTRACAO = (function () {',
     ler('base.js'),
+    ...(arqRender ? [ler(arqRender), `B.render = ${JSON.stringify(render)};`] : []),
     ler('cena.js'),
     ler(il.arquivo),
     `var def = B.obter(${JSON.stringify(id)});`,
@@ -59,8 +71,8 @@ export function codigoIlustracao(id: string): string {
 }
 
 /** O padrão com a ilustração colada no marcador (ou, se a cena já tem uma, trocada). */
-export function htmlComIlustracao(html: string, id: string): string {
-  const codigo = codigoIlustracao(id);
+export function htmlComIlustracao(html: string, id: string, render?: string | null): string {
+  const codigo = codigoIlustracao(id, render);
   if (html.includes(MARCADOR_ILUSTRACAO)) return html.replace(MARCADOR_ILUSTRACAO, () => codigo);
   const re = /\/\* ilustracao: [\w-]+ [\s\S]*?\nvar SEUEDITOR_ILUSTRACAO = \(function \(\) \{[\s\S]*?\n\}\)\(\);/;
   if (re.test(html)) return html.replace(re, () => codigo);

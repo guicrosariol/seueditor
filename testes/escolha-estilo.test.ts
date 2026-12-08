@@ -43,8 +43,9 @@ const CASOS: [string, string][] = [
 ];
 
 describe('escolha do estilo entre 14 (V20)', () => {
-  it('os 4 estilos do pacote têm nichos', () => {
-    assert.equal(BASE.length, 4);
+  it('os estilos do pacote (4 do V20 e os de nicho, V25 em diante) têm nichos', () => {
+    assert.ok(BASE.length >= 4);
+    for (const id of ['dinamico-creator', 'editorial', 'tech-mono', 'pop-cor']) assert.ok(BASE.some((e) => e.id === id), id);
     for (const e of BASE) assert.ok(e.nichos.length >= 3, e.id);
   });
 

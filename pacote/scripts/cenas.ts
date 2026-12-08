@@ -348,17 +348,26 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
     throw new ErroUso('ilustracao-sem-padrao', `--ilustracao só vale nos padrões ${PADROES_COM_ILUSTRACAO.join(' e ')}.`);
   }
 
+  // V25: o render das ilustrações do estilo do plano (`tokens.ilustracoes.render`, ex.: `led`).
+  let render: string | null = null;
+  if (idIlustracao) {
+    try {
+      render = carregarEstiloEfetivo(String((dec as { estilo?: unknown }).estilo || ESTILO_PADRAO)).estilo.tokens.ilustracoes?.render ?? null;
+    } catch {
+      render = null;
+    }
+  }
   const relCena = ev.cena ?? `${PASTA_CENAS_PROJETO}/${ev.id}.html`;
   const arqCena = isAbsolute(relCena) ? relCena : resolve(pasta, relCena);
   let escrito = false;
   const trocouIlustracao = !!(idIlustracao && existsSync(arqCena) && ilustracaoDaCena(readFileSync(arqCena, 'utf8')) !== idIlustracao);
   if (trocouIlustracao && !opcoes.forcar) {
     // Outra ilustração: troca só o código colado, mantém o resto da cena.
-    writeFileSync(arqCena, htmlComIlustracao(readFileSync(arqCena, 'utf8'), idIlustracao!));
+    writeFileSync(arqCena, htmlComIlustracao(readFileSync(arqCena, 'utf8'), idIlustracao!, render));
     escrito = true;
   } else if (!existsSync(arqCena) || opcoes.forcar) {
     let origem = readFileSync(join(PASTA_PADROES_CENA, padrao.arquivo), 'utf8');
-    if (idIlustracao) origem = htmlComIlustracao(origem, idIlustracao);
+    if (idIlustracao) origem = htmlComIlustracao(origem, idIlustracao, render);
     const cab = `<!--\n  Cena sob medida de ${ev.id} (V10), do padrão ${padrao.id}.\n  Fala: "${String(ev.fala).replace(/--/g, '-')}"\n  Motivo: ${String(ev.nota).replace(/--/g, '-')}\n  Os textos e as marcas vêm de "parametros" no decupagem.json; mexa aqui só no desenho.\n-->\n`;
     mkdirSync(dirname(arqCena), { recursive: true });
     writeFileSync(arqCena, cab + origem);

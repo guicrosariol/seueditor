@@ -68,7 +68,12 @@
         "--legenda-caixa-filete-lado",
         "--legenda-entrada",
         "--legenda-disposicao",
-        "--legenda-ancora"
+        "--legenda-ancora",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--cor-acento",
+        "--cor-sucesso",
+        "--cor-alerta"
       ],
       "caminho": "blocos/legenda-palavra-ativa",
       "origem": {
@@ -403,7 +408,9 @@
         "--legenda-linha-base",
         "--legenda-max-linhas",
         "--desfoque-entrada",
-        "--raio-pequeno"
+        "--raio-pequeno",
+        "--fonte-numeros",
+        "--peso-numeros-forte"
       ],
       "caminho": "blocos/card-numero",
       "origem": {
@@ -2478,7 +2485,9 @@
         "--legenda-tamanho",
         "--legenda-linha-base",
         "--legenda-max-linhas",
-        "--desfoque-entrada"
+        "--desfoque-entrada",
+        "--fonte-numeros",
+        "--peso-numeros-forte"
       ],
       "caminho": "blocos/numero-pontos",
       "origem": {
@@ -5478,7 +5487,9 @@
         "--legenda-tamanho",
         "--legenda-linha-base",
         "--legenda-max-linhas",
-        "--espaco-md"
+        "--espaco-md",
+        "--fonte-numeros",
+        "--peso-numeros-forte"
       ],
       "caminho": "blocos/numero-gigante",
       "origem": {
@@ -5486,6 +5497,587 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
+      }
+    },
+    {
+      "id": "letreiro-led",
+      "nome": "Letreiro de LED",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        6.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Painel de LED: a frase curta ou o número numa matriz de pontos (fonte 5 × 7 própria, com acentos), os pontos acesos na cor de acento com brilho e os apagados visíveis atrás. Até 12 letras por linha (mais que isso quebra em duas). Entrada varredura (o painel acende linha a linha em 6 quadros; também a transição de seção do Pregão) ou letreiro (o texto entra pela direita, uma coluna de pontos por quadro). Pisca uma vez ao chegar e apaga de baixo para cima na saída.",
+      "quando_usar": "Gancho, título de seção ou um número-chave dito na fala (\"R$ 500 POR MÊS\", \"CRASH\") no Pregão. Para números que precisam contar, use o card-numero.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "Frase curta ou número (vira caixa alta). Até 24 caracteres, em uma ou duas linhas.",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "R$ 500 POR MÊS"
+        },
+        "entrada": {
+          "tipo": "enum",
+          "rotulo": "Entrada",
+          "descricao": "varredura: acende linha a linha em 6 quadros (transição de seção). letreiro: entra pela direita andando uma coluna por quadro.",
+          "obrigatorio": false,
+          "opcoes": [
+            "varredura",
+            "letreiro"
+          ],
+          "padrao": "varredura",
+          "exemplo": "varredura"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "pregao"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-fundo",
+        "--raio-medio",
+        "--sombra-card",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/letreiro-led",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V25, estilo Pregão)."
+      }
+    },
+    {
+      "id": "faixa-cotacoes",
+      "nome": "Faixa de cotações",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.0,
+        20.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Fita de cotações na largura da faixa útil, correndo da direita para a esquerda em velocidade constante (150 px/s), com 4 a 6 itens tirados da fala: rótulo em mono, seta de alta (verde) ou queda (vermelha) e valor em matriz de pontos (fonte numeros, 64 px). Os números só aparecem se estiverem na fala ou no plano: o compor tira os outros (aviso cotacao-sem-fonte) e o QA confere (faixa-cotacoes-numero). No alto da zona (no pé, em acima-da-legenda).",
+      "quando_usar": "Quando a fala cita indicadores, ativos ou movimentos de mercado (juros, dólar, inflação, bolsa). Escreva só o que foi dito: \"SELIC ▲ 13,75%\" se o 13,75 foi falado; senão \"SELIC ▲\".",
+      "parametros": {
+        "itens": {
+          "tipo": "string_list",
+          "rotulo": "Itens",
+          "descricao": "Um por item: RÓTULO, seta (▲ alta, ▼ queda, opcional) e valor (opcional, só se estiver na fala ou no plano).",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "max_itens": 6,
+          "exemplo": [
+            "SELIC ▲ 13,75%",
+            "DÓLAR ▼",
+            "IPCA 4,2%",
+            "POUPANÇA ▼"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -20
+        }
+      ],
+      "estilos": [
+        "pregao"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-extra",
+        "--fonte-numeros",
+        "--peso-extra-forte",
+        "--peso-numeros-forte",
+        "--sombra-card",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/faixa-cotacoes",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V25, estilo Pregão)."
+      }
+    },
+    {
+      "id": "candle-grafico",
+      "nome": "Gráfico de velas",
+      "funcao": "broll_grafico",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.5,
+        8.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card com um gráfico de velas que se desenha da esquerda para a direita (0,20 a 1,40 s), alta em verde e queda em vermelho. Sem dados, a série sai da tendência (alta, queda, lateral ou v de recuperação) com semente fixa e o card leva o selo \"ilustrativo\"; com dados (fechamentos reais), segue os números e o selo some. A marca opcional (\"AQUI EU COMPREI\") aparece em 1,50 s: linha tracejada em acento sobre a vela escolhida e o rótulo numa pílula.",
+      "quando_usar": "Quando a fala descreve o movimento de um preço (\"subiu, caiu, voltou\") ou um ponto no tempo (\"aqui eu comprei\"). Sem dados reais, é só ilustração (o selo avisa).",
+      "parametros": {
+        "tendencia": {
+          "tipo": "enum",
+          "rotulo": "Tendência",
+          "descricao": "Forma da série sem dados reais.",
+          "obrigatorio": false,
+          "opcoes": [
+            "alta",
+            "queda",
+            "lateral",
+            "v"
+          ],
+          "padrao": "alta",
+          "exemplo": "v"
+        },
+        "velas": {
+          "tipo": "number",
+          "rotulo": "Velas",
+          "descricao": "Quantas velas (8 a 40) sem dados reais.",
+          "obrigatorio": false,
+          "min": 8,
+          "max": 40,
+          "padrao": 22,
+          "exemplo": 22
+        },
+        "dados": {
+          "tipo": "string",
+          "rotulo": "Fechamentos reais",
+          "descricao": "Fechamentos separados por \";\" (3 ou mais). Vazio: série ilustrativa pela tendência, com o selo.",
+          "obrigatorio": false,
+          "max_chars": 240,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Ativo ou índice, em mono (\"IBOV\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "",
+          "exemplo": "IBOV"
+        },
+        "marca": {
+          "tipo": "string",
+          "rotulo": "Marca",
+          "descricao": "Rótulo do ponto citado na fala. Vazio: sem marca.",
+          "obrigatorio": false,
+          "max_chars": 22,
+          "padrao": "",
+          "exemplo": "aqui eu comprei"
+        },
+        "marca_posicao": {
+          "tipo": "number",
+          "rotulo": "Posição da marca",
+          "descricao": "0 (primeira vela) a 1 (última).",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 1,
+          "padrao": 0.35,
+          "exemplo": 0.4
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -16
+        },
+        {
+          "t": 1.5,
+          "familia": "click-ui",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "pregao"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-alerta",
+        "--cor-sobre-acento",
+        "--cor-sucesso",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-enfase",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-extra",
+        "--peso-corpo-forte",
+        "--peso-extra-forte",
+        "--peso-extra-normal",
+        "--raio-medio",
+        "--raio-pequeno",
+        "--sombra-card",
+        "--tamanho-rotulo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/candle-grafico",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V25, estilo Pregão)."
+      }
+    },
+    {
+      "id": "juros-compostos",
+      "nome": "Juros compostos",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        3.0,
+        8.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A curva de um investimento ano a ano, calculada de verdade (taxa mensal equivalente, aportes no fim do mês, =VF da planilha) a partir do aporte inicial, do aporte mensal, da taxa ao ano e do prazo. A curva do saldo se desenha de 0,20 a 1,60 s sobre a área do total investido, com o saldo final contando junto em matriz de pontos (fonte numeros, nunca abaixo de 64 px); em 1,60 s a faixa dos juros sobre juros acende com o valor. A fórmula fica em mono no pé do card.",
+      "quando_usar": "Quando a fala faz a conta de quanto um aporte rende (\"R$ 500 por mês em 10 anos a 10% ao ano\"). Ponha no plano só valores ditos (ou explique a premissa na fala); o saldo e os juros são calculados.",
+      "parametros": {
+        "aporte_inicial": {
+          "tipo": "number",
+          "rotulo": "Aporte inicial (R$)",
+          "descricao": "Valor aplicado no começo.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100000000,
+          "padrao": 0,
+          "exemplo": 0
+        },
+        "aporte_mensal": {
+          "tipo": "number",
+          "rotulo": "Aporte mensal (R$)",
+          "descricao": "Valor aplicado no fim de cada mês.",
+          "obrigatorio": true,
+          "min": 0,
+          "max": 10000000,
+          "exemplo": 500
+        },
+        "taxa_anual": {
+          "tipo": "number",
+          "rotulo": "Taxa ao ano (%)",
+          "descricao": "Rentabilidade ao ano, em %, convertida para a mensal equivalente.",
+          "obrigatorio": true,
+          "min": 0,
+          "max": 100,
+          "exemplo": 10
+        },
+        "anos": {
+          "tipo": "number",
+          "rotulo": "Anos",
+          "descricao": "Prazo em anos (1 a 50).",
+          "obrigatorio": true,
+          "min": 1,
+          "max": 50,
+          "exemplo": 10
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Texto curto ao lado do saldo. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "em 10 anos"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.6,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "estilos": [
+        "pregao"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-superficie",
+        "--cor-texto-suave",
+        "--duracao-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-enfase",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-extra",
+        "--fonte-numeros",
+        "--peso-extra-forte",
+        "--peso-extra-normal",
+        "--peso-numeros-forte",
+        "--raio-medio",
+        "--sombra-brilho",
+        "--sombra-card",
+        "--tamanho-numero",
+        "--tamanho-rotulo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/juros-compostos",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V25, estilo Pregão)."
+      }
+    },
+    {
+      "id": "placa-partida",
+      "nome": "Placa de partidas",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.5,
+        6.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Fileira de placas escuras que viram letra a letra como um quadro de partidas: cada placa gira pelo alfabeto, uma letra por quadro, em escada da esquerda para a direita. Com texto_final (o veredito), na metade da duração as placas giram de novo até ele, na cor de acento. Generaliza a variante flip do card-numero para palavras.",
+      "quando_usar": "Título de seção e pergunta com veredito (\"VALE A PENA?\" → \"DEPENDE\").",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "Até 14 caracteres (caixa alta).",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "VALE A PENA?"
+        },
+        "texto_final": {
+          "tipo": "string",
+          "rotulo": "Veredito",
+          "descricao": "Segunda virada, na metade da duração. Vazio: sem segunda virada.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "",
+          "exemplo": "DEPENDE"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Linha curta em mono embaixo. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": ""
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tecla-ui",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "pregao"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-fundo",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-sm",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-extra",
+        "--peso-display-forte",
+        "--peso-extra-forte",
+        "--raio-medio",
+        "--raio-pequeno",
+        "--sombra-card",
+        "--tamanho-rotulo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/placa-partida",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V25, estilo Pregão)."
+      }
+    },
+    {
+      "id": "extrato",
+      "nome": "Extrato",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.5,
+        8.0
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Extrato bancário em mono: as linhas (data, descrição, valor) entram uma a uma a cada 0,30 s, débitos em vermelho e créditos em verde, e o saldo (saldo inicial mais os lançamentos, somado em centavos) conta em matriz de pontos (fonte numeros, nunca abaixo de 64 px) até o valor; negativo em vermelho.",
+      "quando_usar": "\"Para onde vai o seu dinheiro\": gastos do mês, salário e contas, antes e depois de um ajuste. Valores tirados da fala.",
+      "parametros": {
+        "linhas": {
+          "tipo": "string_list",
+          "rotulo": "Lançamentos",
+          "descricao": "Um por linha: \"data | descrição | valor\" (valor com sinal, ex.: -89,90 ou +3.500,00).",
+          "obrigatorio": true,
+          "max_chars": 44,
+          "max_itens": 6,
+          "exemplo": [
+            "05/03 | Salário | +3.500,00",
+            "06/03 | Aluguel | -1.400,00",
+            "08/03 | Mercado | -612,40",
+            "10/03 | Investimento | -500,00"
+          ]
+        },
+        "saldo_inicial": {
+          "tipo": "number",
+          "rotulo": "Saldo inicial (R$)",
+          "descricao": "Saldo antes dos lançamentos.",
+          "obrigatorio": false,
+          "min": -10000000,
+          "max": 100000000,
+          "padrao": 0,
+          "exemplo": 0
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Cabeçalho em mono. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "Extrato",
+          "exemplo": "Extrato · março"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tecla-ui",
+          "ganho_db": -16
+        },
+        {
+          "t": 2.0,
+          "familia": "impacto-grave",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "pregao"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-enfase",
+        "--easing-entrada",
+        "--easing-padrao",
+        "--easing-saida",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-extra",
+        "--fonte-numeros",
+        "--peso-extra-forte",
+        "--peso-numeros-forte",
+        "--raio-medio",
+        "--sombra-brilho",
+        "--sombra-card",
+        "--tamanho-numero",
+        "--tamanho-rotulo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/extrato",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V25, estilo Pregão)."
       }
     }
   ]

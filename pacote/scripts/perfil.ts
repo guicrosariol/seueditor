@@ -53,7 +53,7 @@ export type Marca = {
 export type Credencial = { conselho?: string; uf?: string; registro?: string; especialidade?: string; rqe?: string };
 
 /** Conselhos conhecidos (outros valem, com aviso de conferência). */
-export const CONSELHOS = ['CRM', 'CRO', 'OAB', 'CRP', 'CRN', 'CREF', 'CRECI', 'CAU', 'CREA', 'CRC', 'CRF', 'COREN', 'CRMV', 'CREFITO', 'CRFa', 'CVM', 'CORECON', 'CRA'] as const;
+export const CONSELHOS = ['CRM', 'CRO', 'OAB', 'CRP', 'CRN', 'CREF', 'CRECI', 'CAU', 'CREA', 'CRC', 'CRF', 'COREN', 'CRMV', 'CREFITO', 'CRFa', 'CVM', 'CORECON', 'CRA', 'CNPI', 'CFP', 'CEA', 'ANCORD'] as const;
 const UFS = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
 
 /** "CRM-SP 123456 · RQE 7890" (o que a assinatura mostra); vazio sem conselho e registro. */

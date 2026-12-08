@@ -92,15 +92,22 @@ const ESPERADOS: [string, string, string, string | null][] = [
   // V20: texto preso ao cenário (testado em plano-cenario.test.ts).
   ['texto-no-cenario', 'enfase_palavra', 'sobreposto', null],
   ['assinatura-profissional', 'cta', 'sobreposto', null],
+  // V25 (Pregão): exclusivos do estilo (testados em estilo-pregao.test.ts).
+  ['letreiro-led', 'enfase_palavra', 'sobreposto', null],
+  ['faixa-cotacoes', 'overlay_ambiente', 'sobreposto', null],
+  ['candle-grafico', 'broll_grafico', 'sobreposto', null],
+  ['juros-compostos', 'numero_dado', 'sobreposto', null],
+  ['placa-partida', 'enfase_palavra', 'sobreposto', null],
+  ['extrato', 'lista_passos', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 59 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16 e 2 do V20) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 65 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20 e 6 do V25) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 59);
+    assert.equal(cat.blocos.length, 65);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);

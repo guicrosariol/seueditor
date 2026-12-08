@@ -29,6 +29,9 @@ B.cena = function (def, cfg) {
   var inicio = Number(v.inicio_s) || 0;
   var cheia = v.zona === 'tela-cheia';
   var P = B.paleta(SE);
+  // Render do estilo (V20/V25): `B.render` e `B.renders[...]` vêm de render-<modo>.js, colado só quando o estilo pede.
+  var R = B.render && B.renders ? B.renders[B.render] || null : null;
+  if (R && R.paleta) P = R.paleta(P);
   var op = B.opcoes(v.opcoes, def.opcoes || {});
   var num = function (x, padrao) {
     var n = Number(String(x === undefined || x === null || x === '' ? padrao : x).replace(',', '.'));
@@ -166,6 +169,7 @@ B.cena = function (def, cfg) {
   }
   var partesCena = SE.lista(v.partes);
   var api = def.criar({ g: g, defs: defs, cor: P, op: op, contador: contador, de: de, ate: ate, SE: SE, escala: s, partes: partesCena, texto: texto });
+  if (R && R.aplicar) R.aplicar({ desenho: desenho, g: g, defs: defs, vb: vb, escala: s, P: P, SE: SE });
   posicionarTextos();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionarTextos, function () {});
 

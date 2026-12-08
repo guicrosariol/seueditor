@@ -254,10 +254,40 @@ const SCRIPT_PAGINA = `
       var bd = (window.SeuEditor.qa.bordas ? window.SeuEditor.qa.bordas(t) : []).map(function (b) {
         return [b.instancia, b.bloco, b.papel, [r1(b.card.x), r1(b.card.y), r1(b.card.w), r1(b.card.h)], [r1(b.texto.x), r1(b.texto.y), r1(b.texto.w), r1(b.texto.h)], [b.padding.esq, b.padding.dir, b.padding.topo, b.padding.base]];
       });
-      out.push([q, cx, cam, bd]);
+      // V25: o menor tamanho efetivo (fonte × escala na tela) de cada família vigiada, a cada 3 quadros.
+      out.push([q, cx, cam, bd, window.__qaFamiliasMin && q % 3 === 0 ? medirFontes(raizRect) : null]);
     }
     return out;
   };
+  function medirFontes(raizRect) {
+    var alvo = window.__qaFamiliasMin, menor = {};
+    var todos = document.getElementById('main').querySelectorAll('*');
+    for (var i = 0; i < todos.length; i++) {
+      var el = todos[i];
+      var temTexto = false;
+      for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /\\S/.test(n.nodeValue)) { temTexto = true; break; }
+      if (!temTexto) continue;
+      var cs = getComputedStyle(el);
+      var fam = cs.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
+      if (!(fam in alvo)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.right < raizRect.left || r.left > raizRect.right || r.bottom < raizRect.top || r.top > raizRect.bottom) continue;
+      var o = 1;
+      for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+        var c2 = getComputedStyle(e);
+        if (c2.display === 'none' || c2.visibility === 'hidden') { o = 0; break; }
+        o *= parseFloat(c2.opacity);
+      }
+      if (o < 0.3) continue;
+      var escala = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
+      var px = Math.round(parseFloat(cs.fontSize) * escala * 10) / 10;
+      if (!(fam in menor) || px < menor[fam][1]) {
+        var inst = el.closest('[data-composition-id]');
+        menor[fam] = [fam, px, inst ? inst.getAttribute('data-composition-id') : null];
+      }
+    }
+    return Object.keys(menor).map(function (k) { return menor[k]; });
+  }
 })();
 `;
 
@@ -287,7 +317,8 @@ export function montarPaginaQa(comp: string, pastaQa: string, htmlIndex?: string
   // Vídeo e áudio sem src: a página não decodifica mídia (só a câmera importa).
   let html = index.replace(/<(video|audio)([^>]*?)\ssrc="[^"]*"/g, '<$1$2 data-qa-src=""');
   const json = JSON.stringify(blocos).replace(/</g, '\\u003c');
-  html = html.replace('</body>', `<script type="application/json" id="qa-blocos">${json}</script>\n<script>${SCRIPT_PAGINA}</script>\n</body>`);
+  // Substituição por função: um "$'" ou "$$" no código de um bloco não vira padrão do replace (V25).
+  html = html.replace('</body>', () => `<script type="application/json" id="qa-blocos">${json}</script>\n<script>${SCRIPT_PAGINA}</script>\n</body>`);
   const arquivo = join(pastaQa, 'qa.html');
   writeFileSync(arquivo, html);
   return arquivo;
@@ -309,6 +340,8 @@ export async function medirComposicao(
     aoAbrir?: (p: PaginaChrome) => void | Promise<void>;
     /** V10: roda no fim, com a página medida (ex.: fontes e tempo por quadro). */
     depois?: (p: PaginaChrome) => Promise<void>;
+    /** V25: famílias com tamanho mínimo (`min_px` no estilo) → mede o menor tamanho efetivo de cada uma. */
+    fontesMinimas?: Record<string, number>;
   },
 ): Promise<MedicaoVisual> {
   const t0 = performance.now();
@@ -324,15 +357,19 @@ export async function medirComposicao(
     const instancias = await p.evaluate<InstanciaMedida[]>('window.__qaInstancias()');
     const tokens = await p.evaluate<Record<string, string>>('window.__qaTokens()');
     const avisosBlocos = await p.evaluate<MedicaoVisual['avisosBlocos']>('window.SeuEditor.qa.avisos()');
+    const vigiar = opcoes.fontesMinimas && Object.keys(opcoes.fontesMinimas).length ? opcoes.fontesMinimas : null;
+    if (vigiar) await p.evaluate(`window.__qaFamiliasMin = ${JSON.stringify(vigiar)}`);
+    const fontes: NonNullable<MedicaoVisual['fontes']> = [];
     const quadros: QuadroMedido[] = [];
     const lote = 240;
     for (let q0 = Math.max(0, Math.round(opcoes.inicioQuadro ?? 0)); q0 < opcoes.quadros; q0 += lote) {
       const q1 = Math.min(opcoes.quadros, q0 + lote);
       type Q4 = [number, number, number, number];
-      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number, number?, (string | null)?][], [number, number, number] | null, [string | null, string | null, string, Q4, Q4, Q4][]][]>(
+      const bruto = await p.evaluate<[number, [string, string | null, string, number, number, number, number, number, number?, (string | null)?][], [number, number, number] | null, [string | null, string | null, string, Q4, Q4, Q4][], [string, number, string | null][] | null][]>(
         `window.__qaMedir(${q0}, ${q1}, ${FPS_QA})`,
       );
-      for (const [q, cx, cam, bd] of bruto) {
+      for (const [q, cx, cam, bd, fm] of bruto) {
+        if (fm) for (const [familia, px, instancia] of fm) fontes.push({ q, familia, px, instancia });
         if ((q - 0) % passo !== 0) continue;
         const caixas: CaixaMedida[] = cx.map(([instancia, bloco, papel, x, y, w, h, opacidade, fundo, cor]) => ({
           instancia, bloco, papel, x, y, w, h, opacidade,
@@ -354,7 +391,7 @@ export async function medirComposicao(
     }
     const erros = await p.evaluate<string[]>('window.__qaErros()');
     await opcoes.depois?.(p);
-    return { quadros, passo, instancias, avisosBlocos, tokens, erros, conteudos, tempoS: (performance.now() - t0) / 1000 };
+    return { quadros, passo, instancias, avisosBlocos, tokens, erros, conteudos, ...(vigiar ? { fontes } : {}), tempoS: (performance.now() - t0) / 1000 };
   } catch (erro) {
     if (erro instanceof ErroSeuEditor) throw erro;
     throw new ErroSeuEditor('falha-medicao-visual', `Não consegui medir a composição no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {

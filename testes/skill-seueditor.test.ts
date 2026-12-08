@@ -14,7 +14,8 @@ const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const SKILL = join(RAIZ, 'pacote', 'skills', 'seueditor');
 const REFERENCIAS = ['direcao-editorial.md', 'sistema-de-estilos.md', 'composicao-hibrida.md', 'checklist-qa.md', 'extras.md', 'ajustes-e-memoria.md', 'gravacao.md'];
 const texto = readFileSync(join(SKILL, 'SKILL.md'), 'utf8');
-const arquivos = [join(SKILL, 'SKILL.md'), ...readdirSync(join(SKILL, 'references')).map((f) => join(SKILL, 'references', f))];
+// V25: as regras de direção de cada estilo ficam em references/estilos/<id>.md (lidas também).
+const arquivos = [join(SKILL, 'SKILL.md'), ...readdirSync(join(SKILL, 'references'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.md')).map((f) => join(SKILL, 'references', f))];
 
 /** Trechos de código de um Markdown: blocos cercados e `código` em linha. */
 export function trechosDeCodigo(md: string): string[] {
