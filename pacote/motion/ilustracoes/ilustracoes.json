@@ -47,7 +47,7 @@
       "opcoes": {},
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Na testa, o frontal faz a linha horizontal. O corrugador faz o famoso 11.", "parametros": { "ilustracao": "rosto-anatomia", "partes": ["musculo[frontal]", "linhas[testa]", "musculo[corrugador]", "linhas[11]"], "rotulos": ["Frontal", "Linha horizontal", "Corrugador", "O famoso 11"], "ancoras": ["frontal", "horizontal", "corrugador", "11"] } }
     },
     {
@@ -59,7 +59,7 @@
       "opcoes": {},
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Quem sente dor no joelho quase sempre tem a lombar fraca.", "parametros": { "ilustracao": "corpo", "partes": ["regiao[joelho]", "regiao[lombar]"], "rotulos": ["Joelho", "Lombar"], "ancoras": ["joelho", "lombar"] } }
     },
     {
@@ -71,7 +71,7 @@
       "opcoes": { "tipo": "frasco, pote ou caixa, padrão frasco", "texto": "texto no rótulo do produto (opcional; tem de estar na fala)", "nivel": "quanto do frasco está cheio (0 a 1), padrão 0.75" },
       "ilustrativo": false,
       "contador": "o nível do conteúdo sobe junto com o número (ml, %)",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Esse sérum tem vitamina C e vem com conta-gotas.", "parametros": { "ilustracao": "produto", "partes": ["conteudo", "tampa"], "rotulos": ["Vitamina C", "Conta-gotas"], "ancoras": ["vitamina", "conta-gotas"] } }
     },
     {
@@ -85,6 +85,9 @@
       "contador": "valor: as pilhas de moedas e de notas crescem com o número",
       "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
-    }
+    },
+    {"id": "coracao", "arquivo": "coracao.js", "nome": "Coração", "quando": "A frase fala do coração, de uma câmara ou de um vaso (\"o ventrículo esquerdo bombeia para a aorta\", \"a coronária entupida\"). Cardiologia, check-up, pressão, infarto. O coração bate devagar enquanto está na tela.", "partes": ["coracao", "camara[atrio-direito]", "camara[atrio-esquerdo]", "camara[ventriculo-direito]", "camara[ventriculo-esquerdo]", "vaso[aorta]", "vaso[pulmonar]", "vaso[cava-superior]", "vaso[cava-inferior]", "vaso[coronaria]"], "opcoes": {}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "O ventrículo esquerdo bombeia o sangue para a aorta.", "parametros": {"ilustracao": "coracao", "partes": ["camara[ventriculo-esquerdo]", "vaso[aorta]"], "rotulos": ["Ventrículo esquerdo", "Aorta"], "ancoras": ["ventrículo", "aorta"]}}},
+    {"id": "dente", "arquivo": "dente.js", "nome": "Dente (molar em corte)", "quando": "A frase fala de uma camada do dente ou do que fica em volta (\"a cárie passa do esmalte e chega na dentina\", \"o canal\", \"a gengiva\"). Odontologia: cárie, canal, gengivite, implante.", "partes": ["dente", "coroa", "esmalte", "dentina", "polpa", "canal", "raiz", "gengiva", "osso"], "opcoes": {"semente": "muda os poros do osso, padrão 5"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A cárie passa do esmalte, chega na dentina e inflama a polpa.", "parametros": {"ilustracao": "dente", "partes": ["esmalte", "dentina", "polpa"], "rotulos": ["Esmalte", "Dentina", "Polpa"], "ancoras": ["esmalte", "dentina", "polpa"]}}},
+    {"id": "coluna", "arquivo": "coluna.js", "nome": "Coluna vertebral (de lado)", "quando": "A frase fala da coluna, de uma região ou de uma vértebra ou disco (\"a hérnia entre a L4 e a L5\", \"a cervical\", \"a cifose\"). Fisioterapia, ortopedia, postura, dor nas costas. As vértebras de referência saem numeradas.", "partes": ["coluna", "regiao[cervical]", "regiao[toracica]", "regiao[lombar]", "regiao[sacral]", "vertebra[c1..c7|t1..t12|l1..l5]", "disco[c2-c3..l5-s1]"], "opcoes": {"numeros": "regioes (C1, C7, T1, T12, L1, L5 e o sacro), todas ou nenhum; padrão regioes"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A hérnia de disco mais comum fica entre a L4 e a L5, na lombar.", "parametros": {"ilustracao": "coluna", "partes": ["regiao[lombar]", "disco[l4-l5]"], "rotulos": ["Lombar", "Disco L4-L5"], "ancoras": ["lombar", "L4"]}}}
   ]
 }

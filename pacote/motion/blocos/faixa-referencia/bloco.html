@@ -1,0 +1,272 @@
+<!--
+  V23 (Prontuário): faixa de referência de um exame. Escrito do zero segundo motion/CONTRATO.md.
+  Uma barra horizontal com a faixa normal (na cor de sucesso, rotulada com os limites em mono) e
+  um marcador que desliza do começo da escala até o valor citado; o valor aparece no fim do
+  deslize, em sucesso dentro da faixa e em alerta (com ↑/↓) fora dela. Variante `duas`: a barra
+  dividida em duas faixas (ex.: insuficiente / suficiente), com o limite entre elas no `ref_min`.
+  Os números vêm da fala (o QA do estilo confere).
+  Picos (catálogo): t = 0 (o card entra) e 0,40 s (o marcador aparece e começa a deslizar).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
+      padding: calc(var(--espaco-sm, 16px) + 8px) var(--espaco-md, 32px) var(--espaco-md, 32px);
+      border-radius: var(--raio-medio, 24px);
+      background: var(--cor-superficie, #1A1A24);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+    #__BLOCO__ .topo {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: var(--tamanho-rotulo, 34px);
+      letter-spacing: 0.06em;
+      color: var(--cor-texto-suave, #B8B8C8);
+      overflow: hidden;
+    }
+    #__BLOCO__ .valor {
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.25);
+      line-height: 1.1;
+      opacity: 0;
+    }
+    #__BLOCO__ .valor .un {
+      font-size: 0.62em;
+      margin-left: 0.2em;
+      color: var(--cor-texto-suave, #B8B8C8);
+    }
+    #__BLOCO__ .trilho {
+      position: relative;
+      height: 26px;
+      margin: var(--espaco-md, 32px) 0 var(--espaco-xs, 8px);
+      border-radius: var(--raio-pilula, 999px);
+      background: color-mix(in srgb, var(--cor-texto-suave, #B8B8C8) 28%, transparent);
+    }
+    #__BLOCO__ .zona-ref {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: var(--raio-pilula, 999px);
+      background: color-mix(in srgb, var(--cor-sucesso, #2BE38B) 70%, transparent);
+    }
+    #__BLOCO__ .zona-baixa {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: var(--raio-pilula, 999px) 0 0 var(--raio-pilula, 999px);
+      background: color-mix(in srgb, var(--cor-alerta, #FF4545) 45%, transparent);
+      display: none;
+    }
+    #__BLOCO__ .marcador {
+      position: absolute;
+      top: -22px;
+      width: 0;
+      height: 70px;
+    }
+    #__BLOCO__ .marcador .haste {
+      position: absolute;
+      left: -3px;
+      top: 0;
+      width: 6px;
+      height: 70px;
+      border-radius: 3px;
+      background: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .marcador .cabeca {
+      position: absolute;
+      left: -14px;
+      top: -16px;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 18px solid var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .escala {
+      position: relative;
+      height: 40px;
+      margin-top: var(--espaco-xs, 8px);
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-normal, 400);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 0.78);
+      color: var(--cor-texto-suave, #B8B8C8);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .escala span {
+      position: absolute;
+      top: 0;
+    }
+    #__BLOCO__ .escala .ref {
+      color: var(--cor-sucesso, #2BE38B);
+      font-weight: var(--peso-numeros-forte, 400);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="faixa-referencia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.2,"min":2,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"acima-da-legenda","label":"Acima da legenda"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"rotulo","type":"string","label":"Exame","default":"","maxLength":18},
+      {"id":"valor","type":"number","label":"Valor citado","default":0},
+      {"id":"unidade","type":"string","label":"Unidade","default":"","maxLength":8},
+      {"id":"ref_min","type":"number","label":"Referência: mínimo","default":0},
+      {"id":"ref_max","type":"number","label":"Referência: máximo","default":0},
+      {"id":"escala_max","type":"number","label":"Fim da escala (0 = automático)","default":0},
+      {"id":"faixas","type":"enum","label":"Faixas","default":"uma","options":[{"value":"uma","label":"Uma faixa (referência)"},{"value":"duas","label":"Duas faixas (abaixo / dentro)"}]},
+      {"id":"rotulo_baixo","type":"string","label":"Rótulo da faixa de baixo (duas)","default":"","maxLength":14},
+      {"id":"rotulo_alto","type":"string","label":"Rótulo da faixa de cima (duas)","default":"","maxLength":14}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <div class="topo">
+          <span id="__BLOCO__-rotulo" class="rotulo"></span>
+          <span id="__BLOCO__-valor" class="valor"></span>
+        </div>
+        <div id="__BLOCO__-trilho" class="trilho">
+          <div id="__BLOCO__-baixa" class="zona-baixa"></div>
+          <div id="__BLOCO__-ref" class="zona-ref"></div>
+          <div id="__BLOCO__-marcador" class="marcador"><span class="cabeca"></span><span class="haste"></span></div>
+        </div>
+        <div id="__BLOCO__-escala" class="escala"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var card = document.getElementById(ID + '-card');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var num = function (x) { var n = Number(String(x).replace(',', '.')); return isFinite(n) ? n : 0; };
+      var valor = num(v.valor), rmin = num(v.ref_min), rmax = num(v.ref_max);
+      if (rmax < rmin) { var tr = rmin; rmin = rmax; rmax = tr; }
+      var duas = v.faixas === 'duas';
+      // Escala: de 0 (ou do menor valor negativo) até o fim pedido ou até ~1,25× o maior número.
+      var maior = Math.max(valor, rmax, rmin);
+      var eMax = num(v.escala_max) > maior ? num(v.escala_max) : maior * 1.25 || 1;
+      var eMin = Math.min(0, valor, rmin);
+      var fr = function (x) { return Math.max(0, Math.min(1, (x - eMin) / (eMax - eMin || 1))); };
+      var fmt = function (x) {
+        var s = String(Math.round(x * 100) / 100).replace('.', ',');
+        return s;
+      };
+      var unidade = String(v.unidade || '').trim();
+      var dentro = valor >= rmin && valor <= rmax;
+      var corEstado = SE.token(dentro ? '--cor-sucesso' : '--cor-alerta', dentro ? '#2BE38B' : '#FF4545');
+
+      document.getElementById(ID + '-rotulo').textContent = String(v.rotulo || '').trim().toUpperCase();
+      var valorEl = document.getElementById(ID + '-valor');
+      valorEl.textContent = fmt(valor) + (dentro ? '' : valor < rmin ? ' ↓' : ' ↑');
+      valorEl.style.color = corEstado;
+      if (unidade) {
+        var un = document.createElement('span');
+        un.className = 'un';
+        un.textContent = unidade;
+        valorEl.appendChild(un);
+      }
+      var refEl = document.getElementById(ID + '-ref');
+      var baixa = document.getElementById(ID + '-baixa');
+      var escala = document.getElementById(ID + '-escala');
+      var marcador = document.getElementById(ID + '-marcador');
+      var trilho = document.getElementById(ID + '-trilho');
+      SE.caber(document.getElementById(ID + '-rotulo'), z.w - 64 - valorEl.offsetWidth - 16, 0, 20);
+
+      var W;
+      function rotulo(texto, x, classe, alinhar) {
+        var s = document.createElement('span');
+        s.textContent = texto;
+        if (classe) s.className = classe;
+        escala.appendChild(s);
+        var w = s.offsetWidth;
+        var left = alinhar === 'esq' ? x : alinhar === 'dir' ? x - w : x - w / 2;
+        s.style.left = Math.max(0, Math.min(W - w, left)) + 'px';
+        return s;
+      }
+      function diagramar() {
+        W = trilho.offsetWidth;
+        escala.textContent = '';
+        refEl.style.left = fr(rmin) * W + 'px';
+        refEl.style.width = Math.max(8, (fr(rmax) - fr(rmin)) * W) + 'px';
+        if (duas) {
+          baixa.style.display = 'block';
+          baixa.style.left = '0px';
+          baixa.style.width = fr(rmin) * W + 'px';
+          refEl.style.borderRadius = '0 999px 999px 0';
+          refEl.style.width = (1 - fr(rmin)) * W + 'px';
+          var b = String(v.rotulo_baixo || '').trim() || '< ' + fmt(rmin);
+          var a = String(v.rotulo_alto || '').trim() || '≥ ' + fmt(rmin);
+          rotulo(b, (fr(rmin) * W) / 2, '', 'meio');
+          rotulo(a, fr(rmin) * W + ((1 - fr(rmin)) * W) / 2, 'ref', 'meio');
+        } else {
+          rotulo('ref. ' + fmt(rmin) + '–' + fmt(rmax), ((fr(rmin) + fr(rmax)) / 2) * W, 'ref', 'meio');
+        }
+      }
+      diagramar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(diagramar, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      // t = 0: o card entra (o marcador parado no começo da escala).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 40 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
+      // O marcador cai no começo da escala em 0,40 s (o pico do tick) e desliza dali.
+      tl.set(marcador, { left: '0%', opacity: 0 }, 0);
+      tl.set(marcador, { opacity: 1 }, 0.4);
+      // t = 0,40: o marcador desliza até o valor (0,8 s, desacelerando) e o valor aparece quando ele assenta.
+      var tFim = 1.2;
+      tl.fromTo(marcador, { left: '0%' }, { left: fr(valor) * 100 + '%', duration: tFim - 0.4, ease: 'power3.out', immediateRender: false }, 0.4);
+      tl.set(valorEl, { opacity: 1 }, tFim);
+      tl.fromTo(valorEl, { scale: 1.12 }, { scale: 1, duration: 0.2, ease: 'power2.out', immediateRender: false }, tFim);
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(tFim + 0.4, fimSaida - saida - Q);
+      tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

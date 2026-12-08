@@ -29,6 +29,9 @@ B.cena = function (def, cfg) {
   var inicio = Number(v.inicio_s) || 0;
   var cheia = v.zona === 'tela-cheia';
   var P = B.paleta(SE);
+  // V23: o render do estilo (`--ilustracao-render`; render-<modo>.js). Sem ele, `chapado`, como sempre.
+  var render = (B.renders && B.renders[String(SE.token('--ilustracao-render', 'chapado')).trim()]) || null;
+  if (render && render.paleta) P = render.paleta(P, SE) || P;
   var op = B.opcoes(v.opcoes, def.opcoes || {});
   var num = function (x, padrao) {
     var n = Number(String(x === undefined || x === null || x === '' ? padrao : x).replace(',', '.'));
@@ -166,11 +169,12 @@ B.cena = function (def, cfg) {
   }
   var partesCena = SE.lista(v.partes);
   var api = def.criar({ g: g, defs: defs, cor: P, op: op, contador: contador, de: de, ate: ate, SE: SE, escala: s, partes: partesCena, texto: texto });
+  if (render && render.desenho) render.desenho({ g: g, defs: defs, cor: P, ID: ID, raiz: raiz, svg: desenho });
   posicionarTextos();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionarTextos, function () {});
 
   // Arte de fundo da tela cheia (de ponta a ponta, sem texto).
-  if (cheia && api.fundo) {
+  if (cheia && api.fundo && !(render && render.semFundo)) {
     var svgFundo = B.el('svg', { width: 1080, height: 1920, viewBox: '0 0 1080 1920', class: 'arte' });
     fundo.appendChild(svgFundo);
     api.fundo(svgFundo, P);

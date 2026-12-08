@@ -35,12 +35,13 @@ const htmlPadrao = (id: string) => readFileSync(join(PASTA_PADROES_CENA, padroes
 const lista = (x: unknown) => (Array.isArray(x) ? x.join('\n') : x);
 
 describe('biblioteca de ilustrações (V18)', () => {
-  it('tem as 7 ilustrações pedidas, cada uma com arquivo, partes, exemplo e afinidade com os 4 estilos', () => {
-    assert.deepEqual(ilustracoes.map((i) => i.id).sort(), ['corpo', 'grafico-objeto', 'mapa', 'planta', 'predio', 'produto', 'rosto-anatomia']);
+  it('tem as 10 ilustrações pedidas (7 do V18 e 3 do V23), cada uma com arquivo, partes, exemplo e afinidade com os 4 estilos', () => {
+    assert.deepEqual(ilustracoes.map((i) => i.id).sort(), ['coluna', 'coracao', 'corpo', 'dente', 'grafico-objeto', 'mapa', 'planta', 'predio', 'produto', 'rosto-anatomia']);
     for (const i of ilustracoes) {
       assert.ok(existsSync(join(PASTA_ILUSTRACOES, i.arquivo)), i.arquivo);
       assert.ok(i.partes.length > 0, i.id);
-      assert.deepEqual([...i.estilos].sort(), ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono'], i.id);
+      // V23: o Prontuário entra nas anatômicas e no produto; os 4 estilos continuam em todas.
+      assert.deepEqual([...i.estilos].filter((e) => e !== 'prontuario').sort(), ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono'], i.id);
       assert.ok(['ilustracao-rotulada', 'ilustracao-contador'].includes(i.exemplo.padrao), i.id);
       // O exemplo do catálogo respeita a própria regra: os rótulos saem da fala.
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, i.id);

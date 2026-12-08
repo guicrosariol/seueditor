@@ -7,7 +7,7 @@
 // - `htmlComIlustracao(html, id)`: troca o marcador `/*@ilustracao*/` do padrão pelo código.
 // - `conferirRotulosNaFala(...)`: a regra do V18: todo texto que a cena escreve na tela sai da fala.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PASTA_MOTION } from './catalogo.ts';
 import { normalizarPalavra } from './legenda.ts';
@@ -41,6 +41,14 @@ export function ilustracaoPorId(id: string): Ilustracao | null {
   return lerIlustracoes().find((i) => i.id === id) ?? null;
 }
 
+/**
+ * Os renders de estilo das ilustrações (V23: `render-<modo>.js`, um por `tokens.ilustracoes.render`).
+ * Vão todos colados na cena: cada um só age quando o `--ilustracao-render` do estilo pede o seu.
+ */
+export function rendersIlustracao(): string[] {
+  return readdirSync(PASTA_ILUSTRACOES).filter((f) => /^render-[a-z0-9-]+\.js$/.test(f)).sort();
+}
+
 /** O código que vai dentro da cena: define `SEUEDITOR_ILUSTRACAO` = { id, def, cena(cfg) }. */
 export function codigoIlustracao(id: string): string {
   const il = ilustracaoPorId(id);
@@ -51,6 +59,7 @@ export function codigoIlustracao(id: string): string {
     'var SEUEDITOR_ILUSTRACAO = (function () {',
     ler('base.js'),
     ler('cena.js'),
+    ...rendersIlustracao().map(ler),
     ler(il.arquivo),
     `var def = B.obter(${JSON.stringify(id)});`,
     'return { id: def.id, def: def, cena: function (cfg) { return B.cena(def, cfg); } };',
@@ -62,7 +71,8 @@ export function codigoIlustracao(id: string): string {
 export function htmlComIlustracao(html: string, id: string): string {
   const codigo = codigoIlustracao(id);
   if (html.includes(MARCADOR_ILUSTRACAO)) return html.replace(MARCADOR_ILUSTRACAO, () => codigo);
-  const re = /\/\* ilustracao: [\w-]+ [\s\S]*?\nvar SEUEDITOR_ILUSTRACAO = \(function \(\) \{[\s\S]*?\n\}\)\(\);/;
+  // Até o `return` do embrulho (o base.js e os renders também terminam em `})();`): V23.
+  const re = /\/\* ilustracao: [\w-]+ [\s\S]*?\nvar SEUEDITOR_ILUSTRACAO = \(function \(\) \{[\s\S]*?\nreturn \{ id: def\.id, def: def, cena: function \(cfg\) \{ return B\.cena\(def, cfg\); \} \};\n\}\)\(\);/;
   if (re.test(html)) return html.replace(re, () => codigo);
   throw new Error('A cena não tem o marcador da ilustração (/*@ilustracao*/).');
 }

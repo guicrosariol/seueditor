@@ -5,6 +5,7 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { analisarProntuario } from '../qa-prontuario.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -504,6 +505,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       credencial = undefined;
     }
     itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
+    // V23: as regras do estilo Prontuário (qa-prontuario.ts).
+    if (estilo.id === 'prontuario') itens.push(...analisarProntuario({ eventos: plano.eventos, looks: plano.looks, juncoes: tl.juncoes.map((j) => j.t), palavras: palavrasDaTimeline(tl), fps, credencial }));
   }
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)

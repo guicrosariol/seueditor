@@ -5487,6 +5487,727 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
+    },
+    {
+      "id": "linha-ecg",
+      "nome": "Linha de ECG (batimento)",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.8,
+        3
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "A transição do estilo Prontuário: a tela vira um monitor escuro e a linha do eletrocardiograma (P, QRS, T) atravessa o quadro; a cabeça da linha chega ao pico do QRS em 0,40 s, com brilho no ponto. `modo: plana`: uma batida e depois a linha segue reta (parou, zerou), com um texto curto em alerta. `modo: sublinhado`: num card, a linha bate embaixo de um número (\"72 bpm\"), uma batida por ciclo do `bpm`. Cores do monitor: as extras `monitor` e `monitor_fundo` do estilo, se houver; sem elas, derivadas do contrato.",
+      "quando_usar": "No Prontuário, no lugar do flash entre seções: comece o evento 0,40 s antes do corte, para o corte cair no pico do QRS (o QA do estilo confere, erro de até 1 quadro). `plana` para \"parou\", \"zerou\", \"sem resposta\". `sublinhado` para um número de frequência ou pressão dito na fala.",
+      "parametros": {
+        "modo": {
+          "tipo": "enum",
+          "rotulo": "Modo",
+          "descricao": "transicao (padrão): monitor em tela cheia, corte no pico. plana: uma batida e a linha reta. sublinhado: card com o número e a linha batendo embaixo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "transicao",
+            "plana",
+            "sublinhado"
+          ],
+          "padrao": "transicao",
+          "exemplo": "transicao"
+        },
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "plana: o texto em alerta depois da linha reta (\"parou\"). sublinhado: o número (\"72 bpm\"). Vazio: só a linha.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "",
+          "exemplo": "72 bpm"
+        },
+        "posicao": {
+          "tipo": "enum",
+          "rotulo": "Posição (sublinhado)",
+          "descricao": "Só no sublinhado: onde fica o card.",
+          "obrigatorio": false,
+          "opcoes": [
+            "terco-superior",
+            "centro",
+            "acima-da-legenda"
+          ],
+          "padrao": "terco-superior",
+          "exemplo": "terco-superior"
+        },
+        "bpm": {
+          "tipo": "number",
+          "rotulo": "Batimentos por minuto",
+          "descricao": "Ritmo das batidas no sublinhado (40 a 180).",
+          "obrigatorio": false,
+          "min": 40,
+          "max": 180,
+          "padrao": 72,
+          "exemplo": 72
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.4,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--tamanho-titulo",
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-medio",
+        "--cor-superficie",
+        "--sombra-card",
+        "--tamanho-numero",
+        "--cor-texto",
+        "--cor-sucesso",
+        "--cor-fundo",
+        "--cor-alerta",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/linha-ecg",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V23): a forma P-QRS-T em SVG com o traço revelado por dasharray, a cabeça cravada no pico em 0,40 s."
+      },
+      "estilos": [
+        "prontuario"
+      ]
+    },
+    {
+      "id": "laudo",
+      "nome": "Card de laudo",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card de laudo com cabeçalho em mono (\"LAUDO · HEMOGRAMA\") e um filete de acento à esquerda. Três campos se preenchem um a um, como uma linha digitada: ACHADO em 0,40 s (com a seta ↑/↓ em alerta quando está fora da faixa), REFERÊNCIA em 1,20 s e CONCLUSÃO em 2,00 s. Números em mono. Campo vazio fica de fora; sem nenhum campo, o bloco avisa `laudo-vazio` e não desenha.",
+      "quando_usar": "Quando o criador lê ou explica um exame (\"a sua glicemia deu 126\"): cada campo entra quando é dito. Os valores vêm da fala, nunca inventados (o QA do estilo confere que cada número do card foi falado).",
+      "parametros": {
+        "exame": {
+          "tipo": "string",
+          "rotulo": "Exame",
+          "descricao": "O nome do exame no cabeçalho (vai em caixa alta).",
+          "obrigatorio": false,
+          "max_chars": 22,
+          "padrao": "",
+          "exemplo": "hemograma"
+        },
+        "achado": {
+          "tipo": "string",
+          "rotulo": "Achado",
+          "descricao": "O valor citado (\"glicemia 126 mg/dL\").",
+          "obrigatorio": false,
+          "max_chars": 26,
+          "padrao": "",
+          "exemplo": "glicemia 126 mg/dL"
+        },
+        "seta": {
+          "tipo": "enum",
+          "rotulo": "Fora da faixa",
+          "descricao": "nenhuma (padrão): dentro da faixa. sobe/desce: o achado vai em alerta com ↑ ou ↓.",
+          "obrigatorio": false,
+          "opcoes": [
+            "nenhuma",
+            "sobe",
+            "desce"
+          ],
+          "padrao": "nenhuma",
+          "exemplo": "sobe"
+        },
+        "referencia": {
+          "tipo": "string",
+          "rotulo": "Referência",
+          "descricao": "A faixa de referência dita (\"até 99 mg/dL\").",
+          "obrigatorio": false,
+          "max_chars": 26,
+          "padrao": "",
+          "exemplo": "até 99 mg/dL"
+        },
+        "conclusao": {
+          "tipo": "string",
+          "rotulo": "Conclusão",
+          "descricao": "A conclusão dita (\"pede nova dosagem\").",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "pede nova dosagem"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -22
+        },
+        {
+          "t": 0.4,
+          "familia": "click-ui",
+          "ganho_db": -20
+        },
+        {
+          "t": 1.2,
+          "familia": "click-ui",
+          "ganho_db": -20
+        },
+        {
+          "t": 2.0,
+          "familia": "click-ui",
+          "ganho_db": -20
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-medio",
+        "--cor-superficie",
+        "--sombra-card",
+        "--cor-texto",
+        "--cor-acento",
+        "--espaco-xs",
+        "--cor-texto-suave",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--tamanho-rotulo",
+        "--peso-numeros-normal",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--cor-alerta",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/laudo",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V23)."
+      },
+      "estilos": [
+        "prontuario"
+      ]
+    },
+    {
+      "id": "faixa-referencia",
+      "nome": "Faixa de referência",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma régua horizontal com a faixa de referência em verde (e, com `faixas: duas`, a zona de atenção) e um marcador que desliza de 0,40 s a 1,20 s até o valor do paciente; em 1,20 s o valor aparece em mono, em verde se está dentro e em alerta com ↑/↓ se está fora. Embaixo, \"ref. 70–99\".",
+      "quando_usar": "Quando um valor de exame é comparado com o normal (\"o normal é até 99, o seu deu 126\"). Valor e faixa vêm da fala; o QA do estilo confere.",
+      "parametros": {
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "O que é medido (\"glicemia em jejum\").",
+          "obrigatorio": false,
+          "max_chars": 18,
+          "padrao": "",
+          "exemplo": "glicemia"
+        },
+        "valor": {
+          "tipo": "number",
+          "rotulo": "Valor",
+          "descricao": "O valor do paciente.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 99999,
+          "padrao": 0,
+          "exemplo": 126
+        },
+        "unidade": {
+          "tipo": "string",
+          "rotulo": "Unidade",
+          "descricao": "Unidade curta (\"mg/dL\").",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "",
+          "exemplo": "mg/dL"
+        },
+        "ref_min": {
+          "tipo": "number",
+          "rotulo": "Referência mínima",
+          "descricao": "Início da faixa normal.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 99999,
+          "padrao": 0,
+          "exemplo": 70
+        },
+        "ref_max": {
+          "tipo": "number",
+          "rotulo": "Referência máxima",
+          "descricao": "Fim da faixa normal.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 99999,
+          "padrao": 0,
+          "exemplo": 99
+        },
+        "escala_max": {
+          "tipo": "number",
+          "rotulo": "Fim da escala",
+          "descricao": "Fim da régua. 0 (padrão): automático, um pouco além do maior valor.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 99999,
+          "padrao": 0,
+          "exemplo": 0
+        },
+        "faixas": {
+          "tipo": "enum",
+          "rotulo": "Faixas",
+          "descricao": "uma (padrão): só a faixa normal. duas: normal e atenção (com os rótulos baixo e alto).",
+          "obrigatorio": false,
+          "opcoes": [
+            "uma",
+            "duas"
+          ],
+          "padrao": "uma",
+          "exemplo": "uma"
+        },
+        "rotulo_baixo": {
+          "tipo": "string",
+          "rotulo": "Rótulo da faixa normal",
+          "descricao": "Só com duas faixas (\"normal\").",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "",
+          "exemplo": "normal"
+        },
+        "rotulo_alto": {
+          "tipo": "string",
+          "rotulo": "Rótulo da faixa de atenção",
+          "descricao": "Só com duas faixas (\"atenção\").",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "",
+          "exemplo": "atenção"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "click-ui",
+          "ganho_db": -22
+        },
+        {
+          "t": 0.4,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-medio",
+        "--cor-superficie",
+        "--sombra-card",
+        "--cor-texto",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--tamanho-rotulo",
+        "--cor-texto-suave",
+        "--tamanho-corpo",
+        "--espaco-xs",
+        "--raio-pilula",
+        "--cor-sucesso",
+        "--cor-alerta",
+        "--peso-numeros-normal",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/faixa-referencia",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V23)."
+      },
+      "estilos": [
+        "prontuario"
+      ]
+    },
+    {
+      "id": "mito-fato",
+      "nome": "Mito × fato (com fonte)",
+      "funcao": "comparacao",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card com a etiqueta \"MITO\" em alerta e a frase do mito; em 0,80 s um traço risca a etiqueta e cada linha da frase, e em 1,40 s a etiqueta vira \"FATO\" em acento, com a frase certa e a fonte citada num rodapé em mono (\"Fonte: diretriz SBC 2025\"). Sem `fonte`, o bloco recusa: não desenha e avisa `mito-fato-sem-fonte` (o QA do estilo reprova).",
+      "quando_usar": "Para desmentir uma crença de saúde (\"mito: ovo aumenta o colesterol\"), sempre com a fonte que o criador citou. Afirmação de saúde sem fonte não entra no vídeo.",
+      "parametros": {
+        "mito": {
+          "tipo": "string",
+          "rotulo": "Mito",
+          "descricao": "A frase do mito, como foi dita.",
+          "obrigatorio": true,
+          "max_chars": 56,
+          "exemplo": "Ovo aumenta muito o colesterol"
+        },
+        "fato": {
+          "tipo": "string",
+          "rotulo": "Fato",
+          "descricao": "A frase certa.",
+          "obrigatorio": true,
+          "max_chars": 56,
+          "exemplo": "Para a maioria, um ovo por dia é seguro"
+        },
+        "fonte": {
+          "tipo": "string",
+          "rotulo": "Fonte",
+          "descricao": "A fonte citada pelo criador (\"diretriz SBC 2025\"). Obrigatória.",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "exemplo": "diretriz SBC 2025"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -22
+        },
+        {
+          "t": 0.8,
+          "familia": "click-ui",
+          "ganho_db": -20
+        },
+        {
+          "t": 1.4,
+          "familia": "ding-positivo",
+          "ganho_db": -22
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-medio",
+        "--cor-superficie",
+        "--sombra-card",
+        "--cor-texto",
+        "--raio-pequeno",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--tamanho-rotulo",
+        "--cor-sobre-acento",
+        "--cor-alerta",
+        "--cor-acento",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--cor-texto-suave",
+        "--espaco-xs",
+        "--peso-numeros-normal",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/mito-fato",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V23)."
+      },
+      "estilos": [
+        "prontuario"
+      ]
+    },
+    {
+      "id": "carimbo-medico",
+      "nome": "Carimbo do médico",
+      "funcao": "cta",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.5,
+        6
+      ],
+      "zona_padrao": "acima-da-legenda",
+      "lateral": true,
+      "descricao": "A versão do Prontuário para a assinatura-profissional: o carimbo retangular de consultório (nome, especialidade e \"CRM-SP 123456 · RQE 7890\") entra como uma carimbada, a 1,3× assentando em 90 ms, girado −2°, em tinta `acento_2` com falhas (filtro de semente fixa). `tamanho: pequeno` (padrão): no canto de baixo à esquerda. `grande`: centrado na zona. Campos vazios o compor preenche com o perfil.md; o QA conta o carimbo como a credencial na tela.",
+      "quando_usar": "Pequeno nos 3 primeiros segundos (a credencial na tela, exigida pelo estilo); grande no fim, ao lado do CTA.",
+      "parametros": {
+        "tamanho": {
+          "tipo": "enum",
+          "rotulo": "Tamanho",
+          "descricao": "pequeno (padrão): no canto, acima da legenda. grande: centrado, para o fim.",
+          "obrigatorio": false,
+          "opcoes": [
+            "pequeno",
+            "grande"
+          ],
+          "padrao": "pequeno",
+          "exemplo": "pequeno"
+        },
+        "nome": {
+          "tipo": "string",
+          "rotulo": "Nome",
+          "descricao": "Vazio: o `nome` do perfil.md.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "Dra. Ana Souza"
+        },
+        "especialidade": {
+          "tipo": "string",
+          "rotulo": "Especialidade",
+          "descricao": "Vazio: a `especialidade` do perfil.md.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "Cardiologia"
+        },
+        "credencial": {
+          "tipo": "string",
+          "rotulo": "Credencial",
+          "descricao": "Vazio: conselho, UF, registro e RQE do perfil.md.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "CRM-SP 123456 · RQE 7890"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento-2",
+        "--raio-pequeno",
+        "--cor-superficie",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--peso-corpo-normal",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--duracao-saida",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-sm"
+      ],
+      "caminho": "blocos/carimbo-medico",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V23)."
+      },
+      "estilos": [
+        "prontuario"
+      ]
+    },
+    {
+      "id": "regua-medida",
+      "nome": "Régua com cota",
+      "funcao": "broll_grafico",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        6
+      ],
+      "zona_padrao": "centro",
+      "descricao": "Uma cota técnica entre dois pontos (marcas, hastes de chamada e uma régua milimetrada com setas) que corre de 0,40 s a 0,80 s; em 0,80 s o valor dito (\"6 mm\") entra numa etiqueta em mono, com um rótulo opcional. Os pontos são em % da zona: com `zona: area-livre`, a cota cai sobre o extra do layout dividido. O bloco não mede: o valor vem da fala.",
+      "quando_usar": "Para mostrar o tamanho de algo no extra do criador (uma pinta numa foto, um dente num print) quando o tamanho é dito.",
+      "parametros": {
+        "valor": {
+          "tipo": "string",
+          "rotulo": "Valor",
+          "descricao": "O valor dito (\"6 mm\").",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "exemplo": "6 mm"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Linha pequena sob o valor (\"diâmetro da pinta\").",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "diâmetro"
+        },
+        "inicio_x": {
+          "tipo": "number",
+          "rotulo": "Ponto 1, x",
+          "descricao": "Em % da zona (0 a 100).",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100,
+          "padrao": 30,
+          "exemplo": 30
+        },
+        "inicio_y": {
+          "tipo": "number",
+          "rotulo": "Ponto 1, y",
+          "descricao": "Em % da zona.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100,
+          "padrao": 50,
+          "exemplo": 55
+        },
+        "fim_x": {
+          "tipo": "number",
+          "rotulo": "Ponto 2, x",
+          "descricao": "Em % da zona.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100,
+          "padrao": 70,
+          "exemplo": 70
+        },
+        "fim_y": {
+          "tipo": "number",
+          "rotulo": "Ponto 2, y",
+          "descricao": "Em % da zona.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 100,
+          "padrao": 50,
+          "exemplo": 55
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "click-ui",
+          "ganho_db": -22
+        },
+        {
+          "t": 0.8,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--tamanho-titulo",
+        "--raio-pequeno",
+        "--cor-superficie",
+        "--cor-acento",
+        "--cor-texto",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--tamanho-rotulo",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--cor-texto-suave",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-sm"
+      ],
+      "caminho": "blocos/regua-medida",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V23)."
+      },
+      "estilos": [
+        "prontuario"
+      ]
     }
   ]
 }

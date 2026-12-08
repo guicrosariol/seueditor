@@ -746,6 +746,8 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('safe-area', 'ornamento', t.ornamento ?? 'nenhum');
   v('safe-area', 'faixa-seguranca', t.faixa_seguranca ? 1 : 0);
   v('safe-area', 'moldura', t.moldura ?? 'nenhuma');
+  // V23: como as ilustrações do V18 são desenhadas (`chapado` = como sempre; cada estilo liga o seu render).
+  v('safe-area', 'ilustracao-render', t.ilustracoes?.render ?? 'chapado');
   v('reforco', 'reforco-texto-cor', refCor(t.reforco_texto?.cor ?? 'fundo'));
   v('reforco', 'reforco-texto-opacidade', t.reforco_texto?.opacidade ?? REFORCO_TEXTO_OPACIDADE);
   v('tipografia', 'contorno-titulo', px(t.tipografia?.contorno_titulo_px ?? CONTORNO_TITULO_PX));

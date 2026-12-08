@@ -1,0 +1,331 @@
+<!--
+  V23 (Prontuário): a linha do batimento (complexo P-QRS-T) desenhada da esquerda para a direita.
+  Escrito do zero segundo motion/CONTRATO.md. Três modos:
+  - transicao (padrão): a tela vira um monitor escuro, a linha atravessa o quadro e o pico do QRS
+    cai no centro em t = 0,40 s. Monte o evento começando 0,40 s ANTES do corte (o corte do vídeo
+    fica embaixo do monitor, no quadro do pico); o QA do estilo confere (erro de até 1 quadro).
+  - plana: o mesmo monitor, uma batida em t = 0,40 s e depois a linha segue reta (parou, zerou), com
+    o `texto` opcional embaixo, em alerta.
+  - sublinhado: um cartão com o número (`texto`, ex.: "72 bpm") e a linha embaixo dele, com a 1ª
+    batida em t = 0,40 s e as seguintes no ritmo do `bpm`.
+  Cores: o monitor usa as extras do estilo `--cor-monitor` e `--cor-monitor-fundo` (lidas no JS,
+  com reserva no sucesso e num fundo escuro); fora do Prontuário a linha sai na cor de sucesso.
+  Pico (catálogo): t = 0,40 s (a batida, bipe).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .monitor {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      overflow: hidden;
+    }
+    #__BLOCO__ .monitor svg,
+    #__BLOCO__ .cartao svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .brilho {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .leitura {
+      position: absolute;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: var(--tamanho-titulo, 120px);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .cartao {
+      position: relative;
+      box-sizing: border-box;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px) 0;
+      border-radius: var(--raio-medio, 24px);
+      background: var(--cor-superficie, #1A1A24);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .numero {
+      display: block;
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: calc(var(--tamanho-numero, 220px) * 0.5);
+      line-height: 1.05;
+      color: var(--cor-texto, #FFFFFF);
+      text-align: center;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .faixa-linha {
+      position: relative;
+      display: block;
+      height: 110px;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="linha-ecg"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":1,"min":0.8,"max":3},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"modo","type":"enum","label":"Modo","default":"transicao","options":[{"value":"transicao","label":"Transição (monitor, corte no pico)"},{"value":"plana","label":"Linha plana (parou, zerou)"},{"value":"sublinhado","label":"Sublinhado de um número"}]},
+      {"id":"texto","type":"string","label":"Texto","default":"","maxLength":14},
+      {"id":"posicao","type":"enum","label":"Posição (sublinhado)","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"bpm","type":"number","label":"BPM (sublinhado)","default":72,"min":40,"max":180}
+    ]'
+  >
+    <div id="__BLOCO__-monitor" class="monitor">
+      <div id="__BLOCO__-brilho" class="brilho"></div>
+      <svg id="__BLOCO__-svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+      <div id="__BLOCO__-leitura" class="leitura"></div>
+    </div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-cartao" class="cartao" data-qa-caixa="card" data-qa-card>
+        <span id="__BLOCO__-numero" class="numero"></span>
+        <span id="__BLOCO__-faixa" class="faixa-linha"><svg id="__BLOCO__-svg2" width="10" height="110"></svg></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'linha-ecg';
+      var SE = window.SeuEditor;
+      var NS = document.getElementById(ID + '-svg').namespaceURI;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(0.8, Number(v.duracao_s) || 1);
+      var Q = 1 / 30;
+      var PICO = 0.4;
+      var modo = v.modo === 'plana' || v.modo === 'sublinhado' ? v.modo : 'transicao';
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      function luz(c) {
+        var m = /^#?([0-9a-f]{6})/i.exec(String(c).trim());
+        if (!m) return 0.5;
+        var n = parseInt(m[1], 16);
+        var x = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (k) { k /= 255; return k <= 0.03928 ? k / 12.92 : Math.pow((k + 0.055) / 1.055, 2.4); });
+        return 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2];
+      }
+      // Cores extras opcionais do estilo (`cores.monitor`, `cores.monitor_fundo` saem como --cor-<nome>;
+      // TOKENS.md: fora da lista fixa). Sem elas, as cores derivam das do contrato.
+      var EXTRA = '--cor-';
+      var corLinha = SE.token(EXTRA + 'monitor', '') || SE.token('--cor-sucesso', '#2BE38B');
+      var texto = SE.token('--cor-texto', '#FFFFFF');
+      var fundoEstilo = SE.token('--cor-fundo', '#0A0A0F');
+      var corFundo = SE.token(EXTRA + 'monitor-fundo', '') || (luz(fundoEstilo) < 0.2 ? fundoEstilo : luz(texto) < 0.2 ? texto : '#0B1113');
+      var alerta = SE.token('--cor-alerta', '#FF4545');
+      var acento = SE.token('--cor-acento', '#FFE14D');
+
+      /** Complexo P-QRS-T em torno de x0 (largura w, amplitude a), como pontos [x, y] (y para cima < 0). */
+      function complexo(x0, w, a) {
+        var k = w / 100;
+        return [
+          [x0 - 50 * k, 0], [x0 - 40 * k, 0], [x0 - 36 * k, -0.12 * a], [x0 - 30 * k, -0.16 * a], [x0 - 24 * k, -0.1 * a], [x0 - 20 * k, 0],
+          [x0 - 12 * k, 0], [x0 - 8 * k, 0.12 * a], [x0, -1 * a], [x0 + 7 * k, 0.32 * a], [x0 + 12 * k, 0],
+          [x0 + 20 * k, 0], [x0 + 26 * k, -0.18 * a], [x0 + 34 * k, -0.26 * a], [x0 + 42 * k, -0.16 * a], [x0 + 48 * k, 0], [x0 + 50 * k, 0],
+        ];
+      }
+      /** Caminho (pontos) + comprimento acumulado; devolve o comprimento até o pico de cada complexo. */
+      function montarLinha(svg, pontos, picos, cor, largura) {
+        var d = pontos.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+        var acum = [0];
+        for (var i = 1; i < pontos.length; i++) acum.push(acum[i - 1] + Math.hypot(pontos[i][0] - pontos[i - 1][0], pontos[i][1] - pontos[i - 1][1]));
+        var total = acum[acum.length - 1];
+        var halo = document.createElementNS(NS, 'path');
+        halo.setAttribute('d', d);
+        halo.setAttribute('fill', 'none');
+        halo.setAttribute('stroke', cor);
+        halo.setAttribute('stroke-width', String(largura * 3.2));
+        halo.setAttribute('stroke-opacity', '0.22');
+        halo.setAttribute('stroke-linejoin', 'round');
+        halo.setAttribute('stroke-linecap', 'round');
+        var linha = halo.cloneNode();
+        linha.setAttribute('stroke-width', String(largura));
+        linha.setAttribute('stroke-opacity', '1');
+        [halo, linha].forEach(function (p) {
+          p.setAttribute('stroke-dasharray', total.toFixed(2) + ' ' + (total + 10).toFixed(2));
+          p.style.strokeDashoffset = total.toFixed(2);
+          svg.appendChild(p);
+        });
+        var compPico = picos.map(function (ip) { return acum[ip]; });
+        return { linhas: [halo, linha], total: total, picos: compPico };
+      }
+      /** Desenha a linha no tempo: a ponta chega em cada pico no instante pedido. marcas = [[t, comprimento], ...]. */
+      function desenhar(l, marcas) {
+        var antT = 0, antL = 0;
+        marcas.forEach(function (m) {
+          var dt = Math.max(Q / 4, m[0] - antT);
+          tl.fromTo(l.linhas, { strokeDashoffset: l.total - antL }, { strokeDashoffset: l.total - m[1], duration: dt, ease: 'none', immediateRender: false }, antT);
+          antT = m[0];
+          antL = m[1];
+        });
+      }
+      function circulo(svg, x, y, r, cor) {
+        var c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', x.toFixed(1));
+        c.setAttribute('cy', y.toFixed(1));
+        c.setAttribute('r', String(r));
+        c.setAttribute('fill', cor);
+        c.setAttribute('opacity', '0');
+        svg.appendChild(c);
+        return c;
+      }
+
+      var monitor = document.getElementById(ID + '-monitor');
+      var pos = document.getElementById(ID + '-posicao');
+      var cartao = document.getElementById(ID + '-cartao');
+
+      if (modo === 'sublinhado') {
+        monitor.style.display = 'none';
+        var z = SE.zona(v.posicao, Number(v.inicio_s)) || SE.zona('terco-superior');
+        pos.style.left = z.x + 'px';
+        pos.style.top = z.y + 'px';
+        pos.style.width = z.w + 'px';
+        pos.style.height = z.h + 'px';
+        var num = document.getElementById(ID + '-numero');
+        num.textContent = String(v.texto || '').trim();
+        if (!num.textContent) num.style.display = 'none';
+        cartao.style.maxWidth = z.w + 'px';
+        SE.caber(num, z.w - 64, z.h - 130, 40);
+        var larg = Math.round(Math.min(z.w, Math.max(560, num.offsetWidth + 64)));
+        cartao.style.width = larg + 'px';
+        var svg2 = document.getElementById(ID + '-svg2');
+        var wl = larg - 64;
+        svg2.setAttribute('width', String(wl));
+        svg2.setAttribute('viewBox', '0 0 ' + wl + ' 110');
+        // Batidas: a 1ª em 0,40 s; as outras no ritmo do bpm, enquanto couberem.
+        var bpm = Math.max(40, Math.min(180, Number(v.bpm) || 72));
+        var periodo = 60 / bpm;
+        var fimLinha = dur - 0.3;
+        var ts = [];
+        for (var tb = PICO; tb <= fimLinha - 0.15 && ts.length < 4; tb += periodo) ts.push(Math.round(tb * 30) / 30);
+        // A ponta anda a uma velocidade constante: a 1ª batida em 28% da largura.
+        var vel = (wl * 0.72) / Math.max(0.3, fimLinha - PICO);
+        var x0 = wl * 0.28 - PICO * vel;
+        var base = 78, a = 62, wc = Math.min(110, vel * 0.35 + 50);
+        var pts = [[0, base]];
+        var picosIdx = [];
+        ts.forEach(function (t) {
+          var cx = x0 + t * vel;
+          complexo(cx, wc, a).forEach(function (p, i) {
+            if (p[0] > pts[pts.length - 1][0]) pts.push([p[0], base + p[1]]);
+            if (i === 8) picosIdx.push(pts.length - 1);
+          });
+        });
+        pts.push([wl, base]);
+        var l2 = montarLinha(svg2, pts, picosIdx, acento, 5);
+        var marcas = ts.map(function (t, i) { return [t, l2.picos[i]]; });
+        marcas.push([fimLinha, l2.total]);
+        desenhar(l2, marcas);
+        var entrada = SE.segundos('--duracao-entrada', 0.26);
+        var saida = SE.segundos('--duracao-saida', 0.16);
+        var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+        var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+        tl.set(cartao, { opacity: 1 }, 0);
+        tl.fromTo(cartao, { y: 30 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+        SE.entrarDesfocado(tl, cartao, 0, entrada, eEntrada);
+        // Cada batida: um ponto que acende no pico e um anel que abre (o 1º é o pico do catálogo).
+        ts.forEach(function (t, i) {
+          var p = pts[picosIdx[i]];
+          var ponto = circulo(svg2, p[0], p[1], 9, acento);
+          var anel = circulo(svg2, p[0], p[1], 10, 'none');
+          anel.setAttribute('stroke', acento);
+          anel.setAttribute('stroke-width', '4');
+          tl.set(ponto, { opacity: 1 }, t);
+          tl.to(ponto, { opacity: 0.35, duration: 0.3 }, t + 0.1);
+          tl.fromTo(anel, { opacity: 0.9, attr: { r: 10 } }, { opacity: 0, attr: { r: 52 }, duration: 0.5, ease: 'power2.out', immediateRender: false }, t);
+        });
+        var inicioSaida = Math.max(PICO + 0.3, dur - Q - saida - Q);
+        tl.fromTo(cartao, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, dur - Q - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+        return;
+      }
+
+      // ---------------------------------------------------------------- monitor (transição e linha plana)
+      pos.style.display = 'none';
+      raiz.setAttribute('data-qa-caixa', 'tela-cheia');
+      monitor.style.background = corFundo;
+      var brilho = document.getElementById(ID + '-brilho');
+      brilho.style.background = 'radial-gradient(60% 30% at 50% 50%, ' + corLinha + ', transparent 70%)';
+      var svg = document.getElementById(ID + '-svg');
+      // Grade do monitor (quadrados de 60 px, bem fraca).
+      for (var gx = 0; gx <= 1080; gx += 60) {
+        var lv = document.createElementNS(NS, 'line');
+        lv.setAttribute('x1', String(gx)); lv.setAttribute('x2', String(gx)); lv.setAttribute('y1', '0'); lv.setAttribute('y2', '1920');
+        lv.setAttribute('stroke', corLinha); lv.setAttribute('stroke-opacity', '0.07'); lv.setAttribute('stroke-width', '2');
+        svg.appendChild(lv);
+      }
+      for (var gy = 0; gy <= 1920; gy += 60) {
+        var lh = document.createElementNS(NS, 'line');
+        lh.setAttribute('x1', '0'); lh.setAttribute('x2', '1080'); lh.setAttribute('y1', String(gy)); lh.setAttribute('y2', String(gy));
+        lh.setAttribute('stroke', corLinha); lh.setAttribute('stroke-opacity', '0.07'); lh.setAttribute('stroke-width', '2');
+        svg.appendChild(lh);
+      }
+      var Y = 900, A = 360;
+      var plana = modo === 'plana';
+      var xPico = plana ? 380 : 540;
+      var ptsM = [[-40, Y]];
+      var idxPico = 0;
+      complexo(xPico, 300, A).forEach(function (p, i) {
+        ptsM.push([p[0], Y + p[1]]);
+        if (i === 8) idxPico = ptsM.length - 1;
+      });
+      ptsM.push([1120, Y]);
+      var fimDesenho = Math.max(PICO + 0.2, dur - 0.3);
+      var lm = montarLinha(svg, ptsM, [idxPico], corLinha, 7);
+      desenhar(lm, [[PICO, lm.picos[0]], [fimDesenho, lm.total]]);
+      var ponto = circulo(svg, xPico, Y - A, 16, corLinha);
+      // Entrada: o monitor cobre o quadro em 2 quadros (o corte do vídeo fica embaixo, no pico).
+      tl.fromTo(monitor, { opacity: 0 }, { opacity: 1, duration: 2 * Q, ease: 'none', immediateRender: false }, 0);
+      // O pico (t = 0,40 s): o ponto acende e o monitor dá um clarão curto.
+      tl.set(ponto, { opacity: 1 }, PICO);
+      tl.to(ponto, { opacity: 0, duration: 0.35, ease: 'power2.out' }, PICO + 0.1);
+      tl.set(brilho, { opacity: 0.4 }, PICO);
+      tl.to(brilho, { opacity: 0, duration: 0.3, ease: 'power2.out' }, PICO + Q);
+      var leitura = document.getElementById(ID + '-leitura');
+      var tx = String(v.texto || '').trim();
+      if (tx) {
+        leitura.textContent = tx;
+        leitura.style.top = Y + 140 + 'px';
+        leitura.style.color = plana ? alerta : corLinha;
+        SE.caber(leitura, 1080 - 2 * 150, 0, 40);
+        var tTexto = plana ? Math.min(dur - 0.4, PICO + 0.45) : PICO;
+        tl.set(leitura, { opacity: 1 }, tTexto);
+      }
+      if (plana) {
+        // Depois da batida, a linha fica reta e troca para o alerta (parou).
+        tl.to(lm.linhas, { stroke: alerta, duration: 0.2 }, Math.min(dur - 0.4, PICO + 0.45));
+      }
+      // Saída: o monitor some nos últimos quadros (o vídeo depois do corte aparece).
+      var dSaida = Math.min(0.2, Math.max(2 * Q, dur - PICO - 0.3));
+      tl.fromTo(monitor, { opacity: 1 }, { opacity: 0, duration: dSaida, ease: 'power1.in', immediateRender: false }, dur - Q - dSaida);
+    })();
+  </script>
+</template>
