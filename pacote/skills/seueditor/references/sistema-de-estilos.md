@@ -44,7 +44,7 @@ Os 10 estilos de nicho (V21 a V30: Estúdio Noir, Diário de Cinema, Prontuário
 
 1. **Nicho.** Rode `seueditor estilo sugerir --texto roteiro.txt --perfil "$SE/perfil.md" --json`. Ele casa o `nicho:` do perfil e as palavras do roteiro com os `nichos` de cada estilo e devolve **um** estilo, no máximo uma alternativa, e o motivo. O nicho do perfil pesa mais que uma palavra solta do roteiro. Sem nada casado, devolve o `dinamico-creator`.
 2. **Tom.** Confira a sugestão com o tom do roteiro. Um mesmo nicho pode ir para estilos diferentes: um advogado contando a própria trajetória fica melhor no Estúdio Noir que no Autos; um nutricionista com receita, no Caderno de Receita. O `quando_usar` de cada estilo (em `estilo listar`) diz também quando **evitar** e qual usar no lugar.
-3. **Material.** Alguns estilos dependem da gravação: o Estúdio Noir pede fundo escuro (`gravacao.fundo_max_luminancia`; o `conferir-gravacao --estilo <id>` avisa `fundo-claro-para-estilo`), o Caderno de Receita e o Planta Baixa pedem planos de B-roll. `seueditor tomadas roteiro.txt --estilo <id>` lista as dicas de gravação e os planos extras do estilo.
+3. **Material.** Alguns estilos dependem da gravação: o Estúdio Noir fica com mais clima em fundo escuro (é dica, não exigência: o `conferir-gravacao --estilo <id>` avisa `fundo-claro-para-estilo` e o estilo segue valendo), o Caderno de Receita e o Planta Baixa pedem planos de B-roll. `seueditor tomadas roteiro.txt --estilo <id>` lista as dicas de gravação e os planos extras do estilo.
 4. **Na dúvida**, pergunte ao criador mostrando as duas opções em uma frase cada. Nunca troque o estilo de um projeto aprovado sem pedir.
 
 ### Regras de nicho (saúde, direito, finanças...)

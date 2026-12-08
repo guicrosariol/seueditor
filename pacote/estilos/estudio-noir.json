@@ -2,8 +2,8 @@
   "$schema": "./estilo.schema.json",
   "id": "estudio-noir",
   "nome": "Estúdio Noir",
-  "descricao": "Estúdio escuro com legenda branca em Urbanist que pousa palavra a palavra em escada, no peito, e um único vermelho com brilho reservado para dinheiro e emoção (manuscrita de pincel). Cortes secos para uma prancheta clara em preto e branco (grade técnica, sombra de janela, objeto com sombra de contato) que explica a ideia com calma. Movimento suave, entradas que saem do desfoque, objetos que caem com uma única quicada, trilha escura e baixa.",
-  "quando_usar": "Sugira para histórias pessoais com virada (\"eu larguei\", \"eu perdi\", \"eu decidi\"), negócios digitais, renda online, mentalidade, carreira, confissões e bastidores de empreendedor. Tom confessional e sério, com ritmo; público adulto jovem. Evite em humor e react (aí é o Dinâmico/Creator), em conteúdo leve e colorido (aí é o Pop/Cor) e quando o criador grava em ambiente claro sem controle de luz: o estilo depende do contraste do fundo escuro (aí é o Editorial).",
+  "descricao": "Clima de estúdio escuro com legenda padrão linear (Urbanist branca com borda preta) e um único vermelho com brilho reservado para dinheiro e emoção (manuscrita de pincel). Cortes secos para uma prancheta clara em preto e branco (grade técnica, sombra de janela, objeto com sombra de contato) que explica a ideia com calma. Movimento suave, entradas que saem do desfoque, objetos que caem com uma única quicada, trilha escura e baixa.",
+  "quando_usar": "Sugira para histórias pessoais com virada (\"eu larguei\", \"eu perdi\", \"eu decidi\"), negócios digitais, renda online, mentalidade, carreira, confissões e bastidores de empreendedor. Tom confessional e sério, com ritmo; público adulto jovem. Evite em humor e react (aí é o Dinâmico/Creator) e em conteúdo leve e colorido (aí é o Pop/Cor). Funciona em qualquer gravação; fundo escuro só deixa o clima mais forte.",
   "nichos": ["negocios", "historia-pessoal", "carreira", "mentalidade"],
   "versao": 1,
   "formato": "9:16",
@@ -135,10 +135,10 @@
   },
   "gravacao": {
     "dicas": [
-      "Grave num cômodo escuro: parede escura ou um canto sem luz atrás de você (o estilo depende do contraste).",
+      "Se puder, grave num cômodo escuro: parede escura ou um canto sem luz atrás de você (deixa o clima mais forte).",
       "Use uma luz-chave lateral (janela de lado ou um painel a 45°) e deixe o outro lado do rosto cair na sombra.",
       "Deixe uma luz prática visível no fundo (um tubo de LED, um abajur, uma fita de luz): é o que dá profundidade ao preto.",
-      "Roupa escura ou neutra; nada de branco chapado no peito (a legenda mora ali)."
+      "Roupa escura ou neutra reforça o clima do estilo."
     ],
     "planos_extra": [
       "Mãos digitando no notebook no escuro, só a tela acesa",

@@ -1,16 +1,17 @@
 # Estilo Estúdio Noir (`estudio-noir`)
 
-Estúdio escuro, legenda branca que "pousa" palavra a palavra, **um único vermelho com brilho** guardado
+Clima de estúdio escuro, legenda padrão linear (branca com borda preta), **um único vermelho com brilho** guardado
 para o dinheiro e a emoção, e cortes secos para uma **prancheta clara em preto e branco** (grade técnica,
 sombra de janela, objeto com sombra) que explica a ideia com calma.
 
 ## Quando usar
 - Histórias pessoais com virada ("eu larguei", "eu perdi", "eu decidi"), negócios digitais, renda online,
   mentalidade, carreira, confissões, bastidores de empreendedor. Tom confessional e sério, com ritmo.
-- Evite em humor e react (use o Dinâmico/Creator), em conteúdo leve e colorido (Pop/Cor) e quando a pessoa
-  grava em ambiente claro sem controle de luz: o estilo depende do contraste. Nesse caso o
-  `conferir-gravacao` avisa `fundo-claro-para-estilo` (fundo acima de 35% de luminância); sugira o Editorial
-  ou peça uma regravação com fundo escuro, uma luz lateral e uma luz prática visível (abajur, tubo).
+- Evite em humor e react (use o Dinâmico/Creator) e em conteúdo leve e colorido (Pop/Cor).
+- Funciona em qualquer gravação, inclusive em sala clara: o criador escolhe o estilo. Se o
+  `conferir-gravacao` avisar `fundo-claro-para-estilo`, passe a dica (fundo escuro, luz lateral, luz prática
+  visível deixam o clima mais forte), mas siga com o estilo escolhido. Nunca exija regravação nem troque o estilo
+  por causa do fundo.
 
 ## As 4 regras de direção
 1. **O vermelho é escasso.** No máximo 1 palavra vermelha a cada ~6 s e nunca duas na mesma tela. O

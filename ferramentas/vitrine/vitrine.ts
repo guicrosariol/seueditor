@@ -359,7 +359,9 @@ const ROTEIRO_V30: Cena[] = [
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
 const MIDIA_1 = 8.0;
-const MIDIA_2 = 41.0;
+const MIDIA_2_COM_CORTE = 41.0;
+/** Sem transição no roteiro (corte 0) o vídeo é um trecho só: começa em MIDIA_1, senão o clipe acaba antes do roteiro. */
+const midia2 = (corte: number) => (corte > 0 ? MIDIA_2_COM_CORTE : MIDIA_1);
 
 /**
  * Os hosts começam meio milissegundo antes do quadro (decisão provisória para o T15): o
@@ -413,7 +415,7 @@ function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
   const amostras = [];
   for (let k = 0; k * 0.1 <= total + 1e-9; k++) {
     const t = Number((k * 0.1).toFixed(3));
-    const tClipe = t < corte ? MIDIA_1 + t : MIDIA_2 + (t - corte);
+    const tClipe = t < corte ? MIDIA_1 + t : midia2(corte) + (t - corte);
     const a = amostraEm(r, tClipe);
     if (a) amostras.push({ ...a, t });
   }
@@ -426,7 +428,7 @@ function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
     mascara: { arquivo: 'pessoa.webm', fps: FPS, largura: 1080, altura: 1920 },
     origem: [
       { clipe: 'clipe-01', inicio_s: 0, fim_s: corte, deslocamento_s: MIDIA_1 },
-      { clipe: 'clipe-01', inicio_s: corte, fim_s: total, deslocamento_s: MIDIA_2 - corte },
+      { clipe: 'clipe-01', inicio_s: corte, fim_s: total, deslocamento_s: midia2(corte) - corte },
     ],
     amostras,
   } as unknown as ArquivoRosto;
@@ -445,7 +447,7 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>, corCen
   const palavras: PalavraLegenda[] = [];
   const trechos = [
     { de: 0, ate: corte, midia: MIDIA_1 },
-    { de: corte, ate: total, midia: MIDIA_2 },
+    { de: corte, ate: total, midia: midia2(corte) },
   ];
   for (const tr of trechos) {
     for (const p of lidas) {
@@ -526,7 +528,7 @@ async function decisoesDaVitrine(marca: Marca, plano: ReturnType<typeof planejar
   const { estilo } = estiloDaMarca(marca);
   const tk = new Map(variaveisCss(estilo).map((x) => [x.nome, x.valor]));
   const rosto = rostoDaComposicao(plano.total, plano.corte);
-  const quadroMidia = (t: number) => Math.round((t < plano.corte ? MIDIA_1 + t : MIDIA_2 + (t - plano.corte)) * FPS_QA);
+  const quadroMidia = (t: number) => Math.round((t < plano.corte ? MIDIA_1 + t : midia2(plano.corte) + (t - plano.corte)) * FPS_QA);
   const tempos = (i: Instancia) => Array.from({ length: Math.max(2, Math.ceil(i.duracao / 0.2)) }, (_, k) => i.inicio + Math.min(i.duracao - 0.05, k * 0.2));
   const alvo = plano.instancias.filter((i) => i.valores.fundo === 'auto' || (BLOCOS_COR_NO_CENARIO.has(i.bloco.id) && i.cena.extra?.cor === undefined));
   // V22: a cena da legenda projetada no cenário (âncora `cenario`) também mede a cor da frase.
@@ -652,7 +654,7 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
   }
 
   const videos = `      <video id="base-1" class="clip base" data-seueditor-camera src="assets/base.mp4" data-start="0" data-duration="${(corte - ADIANTO).toFixed(4)}" data-media-start="${MIDIA_1}" data-track-index="0" muted playsinline></video>
-      <video id="base-2" class="clip base" data-seueditor-camera src="assets/base.mp4" data-start="${(corte - ADIANTO).toFixed(4)}" data-duration="${(total - corte + ADIANTO).toFixed(4)}" data-media-start="${MIDIA_2}" data-track-index="1" muted playsinline></video>`;
+      <video id="base-2" class="clip base" data-seueditor-camera src="assets/base.mp4" data-start="${(corte - ADIANTO).toFixed(4)}" data-duration="${(total - corte + ADIANTO).toFixed(4)}" data-media-start="${midia2(corte)}" data-track-index="1" muted playsinline></video>`;
   const rosto = JSON.stringify(rostoDaComposicao(total, corte)).replace(/</g, '\\u003c');
   const indice = `<!doctype html>
 <html lang="pt-BR">
@@ -887,7 +889,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
       for (const f of FOTOS_V26) if (!existsSync(join(comp, f.arquivo))) await ffmpeg(['-ss', String(f.t), '-i', VIDEO, '-frames:v', '1', '-vf', 'scale=720:-2', '-q:v', '3', join(comp, f.arquivo)]);
     }
     if (plano.instancias.some((i) => i.bloco.usa_rastreamento === 'mascara')) {
-      await gerarPessoa(VIDEO, MASCARA, MIDIA_2, plano.total - plano.corte, join(comp, 'assets', 'pessoa.webm'));
+      await gerarPessoa(VIDEO, MASCARA, midia2(plano.corte), plano.total - plano.corte, join(comp, 'assets', 'pessoa.webm'));
     }
     console.log(`Composição: ${relative(RAIZ, comp)}/index.html`);
     if (values['sem-render']) continue;

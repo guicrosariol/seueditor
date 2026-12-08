@@ -505,8 +505,8 @@ export async function conferirGravacao(
 }
 
 /**
- * V20: o estilo pede um fundo escuro (`gravacao.fundo_max_luminancia`, ex.: Estúdio Noir) e a
- * gravação tem o quadro claro demais (luma mediana do quadro inteiro). Aviso para o criador, com
+ * V20: o estilo fica melhor num fundo escuro (`gravacao.fundo_max_luminancia`, ex.: Estúdio Noir) e a
+ * gravação tem o quadro mais claro. É só dica: o estilo vale em qualquer gravação (luma mediana do quadro inteiro). Aviso para o criador, com
  * os clipes; `null` se o estilo não pede nada ou se todos passam.
  */
 export function avisoFundoParaEstilo(resultados: readonly ResultadoGravacao[], estilo: { id: string; nome: string; gravacao?: { fundo_max_luminancia?: number } } | null): Mensagem | null {
@@ -516,8 +516,8 @@ export function avisoFundoParaEstilo(resultados: readonly ResultadoGravacao[], e
   if (!claros.length) return null;
   return {
     codigo: 'fundo-claro-para-estilo',
-    mensagem: `O fundo da gravação está claro demais para o ${estilo!.nome} (${claros.map((r) => `${r.clipe}: ${pct(r.medidas.luz!.quadroMediana)}`).join(', ')}; o estilo pede até ${pct(limite)}).`,
-    dica: 'Para a próxima gravação: fundo escuro, luz só no rosto (uma luz lateral). Nesta, prefira outro estilo ou aceite o fundo como está.',
+    mensagem: `O fundo da gravação está mais claro do que o ideal para o ${estilo!.nome} (${claros.map((r) => `${r.clipe}: ${pct(r.medidas.luz!.quadroMediana)}`).join(', ')}; o clima do estilo fica mais forte até ${pct(limite)}).`,
+    dica: 'O estilo funciona assim mesmo. Se quiser mais clima na próxima gravação: fundo escuro e uma luz lateral só no rosto.',
     detalhes: { estilo: estilo!.id, limite, clipes: Object.fromEntries(claros.map((r) => [r.clipe, r.medidas.luz!.quadroMediana])) },
   };
 }
