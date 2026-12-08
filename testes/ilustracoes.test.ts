@@ -35,13 +35,17 @@ const htmlPadrao = (id: string) => readFileSync(join(PASTA_PADROES_CENA, padroes
 const lista = (x: unknown) => (Array.isArray(x) ? x.join('\n') : x);
 
 describe('biblioteca de ilustrações (V18)', () => {
-  it('tem as 7 ilustrações pedidas, cada uma com arquivo, partes, exemplo e afinidade com os 4 estilos', () => {
-    assert.deepEqual(ilustracoes.map((i) => i.id).sort(), ['corpo', 'grafico-objeto', 'mapa', 'planta', 'predio', 'produto', 'rosto-anatomia']);
+  it('tem as 7 ilustrações do V18 (e as dos estilos de nicho), cada uma com arquivo, partes, exemplo e afinidade', () => {
+    const V18 = ['corpo', 'grafico-objeto', 'mapa', 'planta', 'predio', 'produto', 'rosto-anatomia'];
+    for (const id of V18) assert.ok(ilustracoes.some((i) => i.id === id), `falta ${id}`);
+    assert.equal(new Set(ilustracoes.map((i) => i.id)).size, ilustracoes.length, 'ids repetidos');
     for (const i of ilustracoes) {
       assert.ok(existsSync(join(PASTA_ILUSTRACOES, i.arquivo)), i.arquivo);
       assert.ok(i.partes.length > 0, i.id);
-      // Os 4 estilos de base; os de nicho (V21+) acrescentam o id deles nas ilustrações que usam.
-      for (const e of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) assert.ok(i.estilos.includes(e), `${i.id}: ${e}`);
+      // As 7 do V18 valem para os 4 estilos de base; os de nicho (V21+) acrescentam o id deles nas que usam.
+      // As novas (V23+) têm a afinidade que o estilo delas escolheu (pelo menos um estilo).
+      if (V18.includes(i.id)) for (const e of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) assert.ok(i.estilos.includes(e), `${i.id}: ${e}`);
+      else assert.ok(i.estilos.length > 0, i.id);
       assert.ok(['ilustracao-rotulada', 'ilustracao-contador'].includes(i.exemplo.padrao), i.id);
       // O exemplo do catálogo respeita a própria regra: os rótulos saem da fala.
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, i.id);

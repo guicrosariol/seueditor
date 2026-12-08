@@ -55,6 +55,9 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   // V21 (Estúdio Noir)
   Urbanist: 'OFL-1.1',
   'Kaushan Script': 'OFL-1.1',
+  // V23 (Prontuário).
+  Manrope: 'OFL-1.1',
+  'IBM Plex Mono': 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

@@ -84,7 +84,10 @@ describe('blocos do Noir', () => {
       assert.deepEqual(porId.get(id)?.estilos, ['estudio-noir'], id);
       assert.ok(readFileSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html'), 'utf8').includes(`data-seueditor-bloco="${id}"`));
     }
-    assert.deepEqual(cat.blocos.slice(-4).map((b) => b.id), ids);
+    // No fim do catálogo de antes (depois dos blocos do V20); os outros estilos de nicho vêm depois (integração).
+    const pos = cat.blocos.findIndex((b) => b.id === ids[0]);
+    assert.deepEqual(cat.blocos.slice(pos, pos + ids.length).map((b) => b.id), ids);
+    assert.ok(pos > cat.blocos.findIndex((b) => b.id === 'assinatura-profissional'));
     assert.equal(porId.get('prancheta')?.camada, 'tela_cheia');
     assert.equal(porId.get('quadro-emoldurado')?.camada, 'tela_cheia');
   });

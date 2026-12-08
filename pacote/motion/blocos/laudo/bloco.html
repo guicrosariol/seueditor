@@ -1,0 +1,222 @@
+<!--
+  V23 (Prontuário): card de laudo. Escrito do zero segundo motion/CONTRATO.md.
+  Cabeçalho em mono ("LAUDO · HEMOGRAMA") com um filete de acento, e três campos que se
+  preenchem um a um, como se alguém digitasse o laudo junto com a fala: ACHADO (o valor citado,
+  com a seta ↑/↓ em alerta quando está fora da faixa), REFERÊNCIA e CONCLUSÃO. Os valores vêm do
+  plano, ditos pelo criador: o bloco nunca inventa número (o QA do estilo confere com a fala).
+  Campo vazio fica de fora (o SFX dele não tem imagem).
+  Picos (catálogo): t = 0 (o card entra), 0,40, 1,20 e 2,00 s (cada campo se preenche).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
+      padding: calc(var(--espaco-sm, 16px) + 8px) var(--espaco-md, 32px) calc(var(--espaco-sm, 16px) + 8px) calc(var(--espaco-md, 32px) + 10px);
+      border-radius: var(--raio-medio, 24px);
+      background: var(--cor-superficie, #1A1A24);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+      overflow: hidden;
+    }
+    #__BLOCO__ .filete {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .cabeca {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+      padding-bottom: var(--espaco-xs, 8px);
+      margin-bottom: var(--espaco-xs, 8px);
+      border-bottom: 2px solid color-mix(in srgb, var(--cor-texto-suave, #B8B8C8) 45%, transparent);
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: var(--tamanho-rotulo, 34px);
+      letter-spacing: 0.06em;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .cabeca .exame {
+      overflow: hidden;
+    }
+    #__BLOCO__ .campo {
+      display: flex;
+      align-items: baseline;
+      gap: var(--espaco-xs, 8px);
+      margin-top: var(--espaco-xs, 8px);
+      opacity: 0;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .rotulo {
+      flex: none;
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-normal, 400);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 0.9);
+      letter-spacing: 0.08em;
+      color: var(--cor-texto-suave, #B8B8C8);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .valor {
+      display: block;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.05);
+      line-height: 1.12;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .valor .num {
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+    }
+    #__BLOCO__ .valor .seta {
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      color: var(--cor-alerta, #FF4545);
+      margin-left: 0.25em;
+    }
+    #__BLOCO__ .valor.fora {
+      color: var(--cor-alerta, #FF4545);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="laudo"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":2.4,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"exame","type":"string","label":"Exame","default":"","maxLength":22},
+      {"id":"achado","type":"string","label":"Achado","default":"","maxLength":26},
+      {"id":"seta","type":"enum","label":"Fora da faixa","default":"nenhuma","options":[{"value":"nenhuma","label":"Dentro da faixa"},{"value":"sobe","label":"Acima (↑)"},{"value":"desce","label":"Abaixo (↓)"}]},
+      {"id":"referencia","type":"string","label":"Referência","default":"","maxLength":26},
+      {"id":"conclusao","type":"string","label":"Conclusão","default":"","maxLength":28}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <span class="filete"></span>
+        <div class="cabeca"><span id="__BLOCO__-exame" class="exame"></span></div>
+        <div id="__BLOCO__-c0" class="campo"><span class="rotulo">ACHADO:</span><span id="__BLOCO__-v0" class="valor"></span></div>
+        <div id="__BLOCO__-c1" class="campo"><span class="rotulo">REFERÊNCIA:</span><span id="__BLOCO__-v1" class="valor"></span></div>
+        <div id="__BLOCO__-c2" class="campo"><span class="rotulo">CONCLUSÃO:</span><span id="__BLOCO__-v2" class="valor"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'laudo';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var card = document.getElementById(ID + '-card');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var exame = String(v.exame || '').trim();
+      document.getElementById(ID + '-exame').textContent = 'LAUDO' + (exame ? ' · ' + exame.toUpperCase() : '');
+      // Números do achado em mono (o valor do exame), o resto na fonte do corpo.
+      function preencher(el, texto) {
+        el.textContent = '';
+        String(texto).split(/(\d+(?:[.,]\d+)?)/).forEach(function (parte, i) {
+          if (!parte) return;
+          if (i % 2) {
+            var s = document.createElement('span');
+            s.className = 'num';
+            s.textContent = parte;
+            el.appendChild(s);
+          } else {
+            el.appendChild(document.createTextNode(parte));
+          }
+        });
+      }
+      var valores = [String(v.achado || '').trim(), String(v.referencia || '').trim(), String(v.conclusao || '').trim()];
+      var campos = [0, 1, 2].map(function (i) { return { c: document.getElementById(ID + '-c' + i), v: document.getElementById(ID + '-v' + i), texto: valores[i] }; });
+      campos.forEach(function (x, i) {
+        if (!x.texto) {
+          x.c.style.display = 'none';
+          return;
+        }
+        preencher(x.v, x.texto);
+        if (i === 0 && (v.seta === 'sobe' || v.seta === 'desce')) {
+          x.v.classList.add('fora');
+          var s = document.createElement('span');
+          s.className = 'seta';
+          s.textContent = v.seta === 'sobe' ? '↑' : '↓';
+          x.v.appendChild(s);
+        }
+      });
+      if (!valores.some(Boolean)) {
+        card.style.display = 'none';
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'laudo-vazio', mensagem: 'O laudo saiu vazio: o plano não deu achado, referência nem conclusão.', fallback: 'desligado', medidas: null });
+        return;
+      }
+      // Cabe na zona: a fonte dos valores desce até caber na largura e o card, na altura.
+      var larg = z.w - 2 * 32 - 10;
+      campos.forEach(function (x) { if (x.texto) SE.caber(x.v, larg - x.c.querySelector('.rotulo').offsetWidth - 8, 0, 24); });
+      SE.caber(document.getElementById(ID + '-exame'), larg - 8, 0, 20);
+      // Numa zona baixa (área livre de um layout), o card inteiro encolhe até caber na altura.
+      function encolher() {
+        card.style.zoom = '';
+        var h = card.offsetHeight;
+        if (h > z.h) card.style.zoom = String(Math.floor((z.h / h) * 1000) / 1000);
+      }
+      encolher();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(encolher, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      // t = 0: o card entra com o cabeçalho (os campos ainda vazios).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 40 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
+      // Cada campo se preenche no seu pico: o rótulo e o valor aparecem e o valor "corre" da esquerda
+      // para a direita (máscara), como uma linha digitada.
+      [0.4, 1.2, 2.0].forEach(function (t, i) {
+        var x = campos[i];
+        if (!x.texto) return;
+        tl.set(x.c, { opacity: 1 }, t);
+        tl.fromTo(x.v, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.3, ease: 'steps(10)', immediateRender: false }, t);
+        tl.fromTo(x.c, { x: -12 }, { x: 0, duration: 0.2, ease: eEntrada, immediateRender: false }, t);
+      });
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(2.4, fimSaida - saida - Q);
+      tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

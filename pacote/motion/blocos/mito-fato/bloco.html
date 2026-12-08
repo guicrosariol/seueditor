@@ -1,0 +1,241 @@
+<!--
+  V23 (Prontuário): mito × fato. Escrito do zero segundo motion/CONTRATO.md.
+  Um card com a etiqueta "MITO" (alerta) e a frase do mito; em t = 0,80 s um traço risca a frase e
+  a etiqueta, e em t = 1,40 s a etiqueta vira "FATO" (acento) com a frase certa por cima e a fonte
+  citada pelo criador num rodapé em mono ("Fonte: diretriz SBC 2025").
+  Sem `fonte`, o bloco RECUSA: não desenha nada e avisa `mito-fato-sem-fonte` (o QA do estilo
+  reprova o plano). Afirmação de saúde sem fonte não entra no vídeo.
+  Picos (catálogo): t = 0 (o card entra), 0,80 s (o mito é riscado) e 1,40 s (o fato entra).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
+      padding: calc(var(--espaco-sm, 16px) + 8px) var(--espaco-md, 32px);
+      border-radius: var(--raio-medio, 24px);
+      background: var(--cor-superficie, #1A1A24);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+    #__BLOCO__ .etiqueta {
+      position: relative;
+      display: inline-block;
+      padding: 4px 16px 6px;
+      border-radius: var(--raio-pequeno, 12px);
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: var(--tamanho-rotulo, 34px);
+      letter-spacing: 0.1em;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .etiqueta.mito {
+      background: var(--cor-alerta, #FF4545);
+      color: var(--cor-superficie, #1A1A24);
+    }
+    #__BLOCO__ .etiqueta.fato {
+      position: absolute;
+      left: 0;
+      top: 0;
+      background: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .etiquetas {
+      position: relative;
+      display: inline-block;
+    }
+    #__BLOCO__ .frases {
+      position: relative;
+      margin-top: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .frase {
+      display: block;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.18;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .frase.mito {
+      color: var(--cor-texto-suave, #B8B8C8);
+    }
+    #__BLOCO__ .frase.fato {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .risco {
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      height: 6px;
+      margin-top: -3px;
+      width: calc(100% + 12px);
+      border-radius: 3px;
+      background: var(--cor-alerta, #FF4545);
+      transform-origin: 0 50%;
+      opacity: 0;
+    }
+    #__BLOCO__ .fonte {
+      display: block;
+      margin-top: var(--espaco-sm, 16px);
+      padding-top: var(--espaco-xs, 8px);
+      border-top: 2px solid color-mix(in srgb, var(--cor-texto-suave, #B8B8C8) 40%, transparent);
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-normal, 400);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 0.78);
+      color: var(--cor-texto-suave, #B8B8C8);
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="mito-fato"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":2.4,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"mito","type":"string","label":"Mito","default":"","maxLength":56},
+      {"id":"fato","type":"string","label":"Fato","default":"","maxLength":56},
+      {"id":"fonte","type":"string","label":"Fonte citada","default":"","maxLength":40}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <div class="etiquetas">
+          <span id="__BLOCO__-emito" class="etiqueta mito">MITO</span>
+          <span id="__BLOCO__-efato" class="etiqueta fato">FATO</span>
+          <span id="__BLOCO__-risco-et" class="risco"></span>
+        </div>
+        <div id="__BLOCO__-frases" class="frases">
+          <span id="__BLOCO__-mito" class="frase mito"></span>
+          <span id="__BLOCO__-fato" class="frase fato"></span>
+          <span id="__BLOCO__-risco0" class="risco"></span>
+          <span id="__BLOCO__-risco1" class="risco"></span>
+          <span id="__BLOCO__-risco2" class="risco"></span>
+        </div>
+        <span id="__BLOCO__-fonte" class="fonte"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'mito-fato';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var card = document.getElementById(ID + '-card');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var fonte = String(v.fonte || '').trim();
+      var mitoTx = String(v.mito || '').trim();
+      var fatoTx = String(v.fato || '').trim();
+      if (!fonte || !mitoTx || !fatoTx) {
+        card.style.display = 'none';
+        SE.qa.aviso({
+          instancia: ID,
+          bloco: BLOCO,
+          codigo: fonte ? 'mito-fato-incompleto' : 'mito-fato-sem-fonte',
+          mensagem: fonte ? 'O mito-fato precisa do mito e do fato.' : 'O mito-fato não sai sem a fonte citada pelo criador (ex.: "diretriz SBC 2025"). Peça a fonte e ponha em `fonte`.',
+          fallback: 'desligado',
+          medidas: null,
+        });
+        return;
+      }
+      var mitoEl = document.getElementById(ID + '-mito');
+      var fatoEl = document.getElementById(ID + '-fato');
+      var fonteEl = document.getElementById(ID + '-fonte');
+      mitoEl.textContent = mitoTx;
+      fatoEl.textContent = fatoTx;
+      fonteEl.textContent = /^fonte\b/i.test(fonte) ? fonte : 'Fonte: ' + fonte;
+      var larg = z.w - 64;
+      // As duas frases ocupam o mesmo lugar: a caixa tem a altura da maior.
+      var riscos = [0, 1, 2].map(function (i) { return document.getElementById(ID + '-risco' + i); });
+      function igualar() {
+        var frases = document.getElementById(ID + '-frases');
+        frases.style.minHeight = '';
+        frases.style.minHeight = Math.max(mitoEl.offsetHeight, fatoEl.offsetHeight) + 'px';
+        // Um risco por linha do mito, na altura do meio de cada linha.
+        var base = frases.getBoundingClientRect();
+        var r = document.createRange();
+        r.selectNodeContents(mitoEl);
+        var linhas = [];
+        Array.prototype.forEach.call(r.getClientRects(), function (q) {
+          var ult = linhas[linhas.length - 1];
+          if (ult && Math.abs(ult.top - q.top) < 4) { ult.left = Math.min(ult.left, q.left); ult.right = Math.max(ult.right, q.right); }
+          else linhas.push({ top: q.top, bottom: q.bottom, left: q.left, right: q.right });
+        });
+        riscos.forEach(function (x, i) {
+          var l = linhas[i];
+          if (!l) { x.style.width = '0px'; return; }
+          x.style.left = l.left - base.left - 6 + 'px';
+          x.style.top = (l.top + l.bottom) / 2 - base.top + 'px';
+          x.style.width = l.right - l.left + 12 + 'px';
+        });
+      }
+      SE.caber(mitoEl, larg, z.h * 0.42, 28);
+      SE.caber(fatoEl, larg, z.h * 0.42, 28);
+      SE.caber(fonteEl, larg, 0, 18);
+      igualar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(igualar, function () {});
+      var riscoFrase = riscos;
+      var riscoEt = document.getElementById(ID + '-risco-et');
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var mitoEt = document.getElementById(ID + '-emito');
+      var fatoEt = document.getElementById(ID + '-efato');
+      // t = 0: o card entra com o MITO.
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 40 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
+      // t = 0,80: o mito é riscado (etiqueta e frase).
+      tl.set(riscoFrase.concat([riscoEt]), { opacity: 1 }, 0.8);
+      tl.fromTo(riscoFrase.concat([riscoEt]), { scaleX: 0 }, { scaleX: 1, duration: 0.22, ease: 'power2.out', immediateRender: false }, 0.8);
+      tl.to(mitoEl, { opacity: 0.55, duration: 0.2 }, 0.8);
+      // t = 1,40: troca seca para o FATO (frase certa por cima) e a fonte embaixo.
+      tl.set([mitoEl, riscoEt, mitoEt].concat(riscoFrase), { opacity: 0 }, 1.4);
+      tl.set([fatoEl, fatoEt, fonteEl], { opacity: 1 }, 1.4);
+      tl.fromTo(fatoEl, { y: 14 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 1.4);
+      tl.fromTo(fatoEt, { scale: 1.15 }, { scale: 1, duration: 0.2, ease: eEntrada, immediateRender: false }, 1.4);
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(2.2, fimSaida - saida - Q);
+      tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

@@ -1,0 +1,188 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "prontuario",
+  "nome": "Prontuário",
+  "descricao": "O vídeo como um prontuário vivo: papel milimetrado de eletrocardiograma nas telas cheias, a linha do batimento que atravessa a tela e vira transição, laudos que se preenchem com a fala, faixas de referência com o valor citado, anatomia em traço clínico azul com regiões que acendem em verde-cirúrgico e, no fim, o carimbo do médico com nome e CRM. Manrope com IBM Plex Mono nos valores e campos de laudo, papel claro, grafite, verde-cirúrgico e azul de exame. Legenda numa caixa branca com filete verde à esquerda. Movimento seco, curto e sem exagero; som limpo, sem whoosh nem impacto.",
+  "quando_usar": "Sugira para médicos, dentistas, fisioterapeutas, enfermeiros, farmacêuticos, biomédicos e nutricionistas clínicos: explicar exame, sintoma, mito e verdade, prevenção, procedimento, conduta. Tom de autoridade acolhedora e didática, sem sensacionalismo. Evite em estética de energia alta com tendência (aí é o Pop/Cor), em humor (Dinâmico/Creator) e em saúde mental e terapia (Sessão, que é mais íntimo).",
+  "nichos": ["saude", "odontologia", "fisioterapia", "nutricao-clinica"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#FBF7F3",
+      "superficie": "#FFFFFF",
+      "texto": "#1D2528",
+      "texto_suave": "#5B6B70",
+      "acento": "#1F7A6B",
+      "acento_2": "#2F6FB2",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#1D2528",
+      "sucesso": "#2E9E6B",
+      "alerta": "#D64545",
+      "grade_ecg": "#EFB7B7",
+      "grade_ecg_fina": "#F7DCDC",
+      "monitor": "#19C37D",
+      "monitor_fundo": "#0E1A1C"
+    },
+    "fontes": {
+      "display": { "familia": "Manrope", "pesos": [600, 800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "corpo": { "familia": "Manrope", "pesos": [500, 700], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Manrope", "pesos": [700], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "numeros": { "familia": "IBM Plex Mono", "pesos": [500, 600], "fallback": "Menlo, 'Courier New', monospace" }
+    },
+    "tamanhos": {
+      "gancho": 112,
+      "titulo": 96,
+      "destaque": 140,
+      "numero": 210,
+      "corpo": 42,
+      "rotulo": 32
+    },
+    "raios": { "pequeno": 6, "medio": 12, "grande": 16, "pilula": 999 },
+    "sombras": {
+      "texto": "0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 14px rgba(255, 255, 255, 0.4)",
+      "card": "0 1px 0 rgba(29, 37, 40, 0.08), 0 12px 28px rgba(29, 37, 40, 0.10)",
+      "brilho": "0 0 22px rgba(31, 122, 107, 0.28)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "papel-ecg",
+    "ornamento": "cota",
+    "ilustracoes": { "render": "traco-clinico" },
+    "icones": "linha",
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "tarja", "caixa_destaque": "original" },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.9, "modo": "sempre" }
+  },
+  "movimento": {
+    "personalidade": "seco",
+    "easings": {
+      "entrada": "cubic-bezier(0.25, 0.9, 0.3, 1)",
+      "saida": "cubic-bezier(0.6, 0, 0.85, 0.3)",
+      "enfase": "cubic-bezier(0.3, 1.1, 0.55, 1)",
+      "padrao": "cubic-bezier(0.55, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 260,
+      "saida": 160,
+      "enfase": 220,
+      "transicao": 120,
+      "stagger": 60,
+      "permanencia_min": 800
+    },
+    "mola": { "rigidez": 420, "amortecimento": 32, "massa": 1, "overshoot": 0.04 },
+    "desfoque_entrada_px": 4,
+    "punch_in": { "escala": 1.06, "duracao_ms": 180 },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [2, 4.5],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 7,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 700,
+      "tamanho_px": 52,
+      "caixa": "original",
+      "cor_ativa": "texto",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "contorno", "largura_px": 0 },
+      "sombra": "nenhuma",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 4,
+      "max_linhas": 1,
+      "max_chars_por_linha": 24,
+      "tipo": "caixa-progressiva",
+      "entrada_palavra": "seca",
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 700,
+        "caixa": "original",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.35,
+        "transicao_ms": 120,
+        "fundo": "superficie",
+        "opacidade_fundo": 0.94,
+        "raio": "pequeno",
+        "padding_x_px": 28,
+        "padding_y_px": 10,
+        "filete": "acento",
+        "filete_lado": "esquerda"
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": false, "alternar": false, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "dividida-grafico-em-cima",
+    "looks": { "sugeridos": ["pb"], "cor_tinta": "acento", "cor_flash": "acento" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["calmo", "minimal-tech", "pulso-leve"],
+      "volume_fala_db": -26,
+      "volume_pausa_db": -16,
+      "fade_entrada_ms": 500,
+      "fade_saida_ms": 1600
+    },
+    "ducking": { "ativo": true, "ataque_ms": 80, "liberacao_ms": 380 },
+    "sfx": {
+      "volume_db": -20,
+      "intensidade": "sutil",
+      "familias": ["tick-sutil", "click-ui", "notificacao", "papel", "ding-positivo", "tecla-ui"],
+      "intervalo_min_ms": 500
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 140,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 800
+  },
+  "regras_conteudo": {
+    "conselho": "CRM (médicos) e CRO (dentistas)",
+    "norma": "Resolução CFM nº 2.336/2023 (publicidade médica) e, para dentistas, o Código de Ética Odontológica e as normas de publicidade do CFO",
+    "proibidos": [
+      {
+        "id": "promessa",
+        "termos": ["garantido", "garantia de resultado", "100% garantido", "100% eficaz", "100% seguro", "100% de resultado", "100 por cento", "cem por cento", "resultado definitivo", "resultado garantido", "sem risco", "sem riscos", "risco zero", "cura", "curar", "cura definitiva"],
+        "mensagem": "Promessa de resultado: a publicidade médica não pode garantir resultado nem prometer cura (CFM 2.336/2023)."
+      },
+      {
+        "id": "sensacionalismo",
+        "termos": ["milagre", "milagroso", "milagrosa", "segredo que os médicos escondem", "os médicos não contam", "ninguém te conta", "nunca mais", "revolucionário", "revolucionária", "chocante"],
+        "mensagem": "Sensacionalismo: a norma pede informação sem alarde, sem autopromoção e sem apelo emocional exagerado (CFM 2.336/2023)."
+      },
+      {
+        "id": "melhor-medico",
+        "termos": ["o melhor médico", "a melhor médica", "o melhor dentista", "a melhor dentista", "único que faz", "única que faz"],
+        "mensagem": "Superioridade: o profissional não pode se dizer o melhor nem o único (CFM 2.336/2023)."
+      }
+    ],
+    "exigidos": ["credencial", "aviso"],
+    "aviso_padrao": "Conteúdo informativo. Não substitui uma consulta."
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave num consultório arrumado ou contra uma parede clara e lisa; jaleco ou roupa lisa, sem estampa.",
+      "Luz de frente e suave (janela ou ring light atrás do celular): a pele tem de sair natural, sem filtro.",
+      "Se for citar um exame, tenha o número exato na mão (valor e referência) e fale o valor e a unidade: o laudo e a faixa de referência só mostram o que você disser.",
+      "Para um mito, diga a fonte em voz alta (\"segundo a diretriz da SBC de 2025\"): o bloco mito-fato não sai sem fonte.",
+      "Nada de foto de paciente sem autorização por escrito; para antes e depois, use só com finalidade educativa e diga isso no vídeo."
+    ],
+    "planos_extra": [
+      "Mãos segurando o exame impresso (sem nome do paciente)",
+      "Estetoscópio, esfigmomanômetro ou o instrumento citado sobre a mesa",
+      "Detalhe do modelo anatômico (coluna, dente, coração), se tiver no consultório"
+    ]
+  }
+}

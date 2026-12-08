@@ -13,6 +13,9 @@ O agente não edita estes arquivos. O `seueditor cena criar <projeto> <evento> -
 | `corpo` | dor, treino, postura, uma região do corpo | `corpo`, `regiao[coluna\|joelho\|abdomen\|ombro\|lombar\|quadril\|pescoco\|peito\|tornozelo\|punho]` | — | sim |
 | `produto` | um produto (sérum, pote, caixa) | `produto`, `tampa`, `rotulo`, `conteudo`, `caixa` | o líquido sobe | não |
 | `grafico-objeto` | preço, dinheiro, faturamento | `moedas`, `notas`, `cofre`, `pilha[n]` | moedas e notas empilham | não |
+| `coracao` (V23) | coração, câmaras, vasos, infarto | `coracao`, `camara[atrio-direito\|atrio-esquerdo\|ventriculo-direito\|ventriculo-esquerdo]`, `vaso[aorta\|pulmonar\|cava-superior\|cava-inferior\|coronaria]` | — | sim |
+| `dente` (V23) | cárie, canal, gengiva, implante | `dente`, `coroa`, `esmalte`, `dentina`, `polpa`, `canal`, `raiz`, `gengiva`, `osso` | — | sim |
+| `coluna` (V23) | coluna, hérnia, postura, vértebras | `coluna`, `regiao[cervical\|toracica\|lombar\|sacral]`, `vertebra[c1..l5]`, `disco[c2-c3..l5-s1]` | — | sim |
 
 `ilustracoes.json` traz, para cada uma: o arquivo, quando usar, as partes, as opções (`parametros.opcoes`, uma `chave=valor` por linha, listas com `;`), o selo, se aceita contador, a afinidade com os estilos e um exemplo completo (fala, partes, rótulos e âncoras).
 
@@ -22,6 +25,8 @@ Estrutura:
 - `cena.js`: a montagem comum (`B.cena`): zona (tela cheia ou card), fundo de ponta a ponta, selo, cabeçalho do contador (a contagem parte do `de` ou de ~20% do valor, nunca de zero), área do desenho, rótulos com linha de chamada (do lado da parte, quebrados em duas linhas ou acima/abaixo dela; nunca se cruzam nem cobrem o ponto de outra parte) e o tempo de cada parte na marca dela.
 - `<id>.js`: o desenho, registrado com `B.registrar(id, { vb, partes, ilustrativo, contador, opcoes, criar(ctx) })`. O `criar` devolve `parte(nome)` (alvos, ponto de chamada e lado), `entrar`, `destacar`, e opcionalmente `contar`, `vida` e `fundo`.
 
-Regras (as mesmas das cenas): só tokens do estilo (cores derivadas por mistura, fontes por `var(--fonte-…)`), sem rede, sem relógio nem acaso, timeline pausada. Funcionam nos 4 estilos (testado em `testes/ilustracoes.test.ts`).
+- `render-<modo>.js` (V21; ponto único desde a integração V21–V29): o jeito do estilo desenhar, pedido por `tokens.ilustracoes.render`. Cada arquivo se registra com `B.registrarRender(nome, { paleta, traco, paletaFinal, desenho, semFundo })` (ver `base.js`); o `seueditor cena criar` cola só o render do estilo do plano e chama `B.usarRender(nome)`; sem ele (ou `chapado`), o desenho sai como no V18. `render-pb-sombra.js` (Estúdio Noir): cinzas com sombra de contato. `render-traco-clinico.js` (Prontuário): linha azul (`acento_2`) sobre branco, sem fundo, rótulos em mono.
+
+Regras (as mesmas das cenas): só tokens do estilo (cores derivadas por mistura, fontes por `var(--fonte-…)`), sem rede, sem relógio nem acaso, timeline pausada. Funcionam nos 4 estilos (testado em `testes/ilustracoes.test.ts`) e no Prontuário (`testes/estilo-prontuario.test.ts`).
 
 Para olhar de perto, sem render: `SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/v18/quadros.ts` (folhas em `testes/saidas/v18/folhas/`).

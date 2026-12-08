@@ -75,7 +75,8 @@ export function codigoIlustracao(id: string, render?: string | null): string {
 export function htmlComIlustracao(html: string, id: string, render?: string | null): string {
   const codigo = codigoIlustracao(id, render);
   if (html.includes(MARCADOR_ILUSTRACAO)) return html.replace(MARCADOR_ILUSTRACAO, () => codigo);
-  const re = /\/\* ilustracao: [\w-]+ [\s\S]*?\nvar SEUEDITOR_ILUSTRACAO = \(function \(\) \{[\s\S]*?\n\}\)\(\);/;
+  // Até o `return` do embrulho (o base.js e os renders também terminam em `})();`): V23.
+  const re = /\/\* ilustracao: [\w-]+ [\s\S]*?\nvar SEUEDITOR_ILUSTRACAO = \(function \(\) \{[\s\S]*?\nreturn \{ id: def\.id, def: def, cena: function \(cfg\) \{ return B\.cena\(def, cfg\); \} \};\n\}\)\(\);/;
   if (re.test(html)) return html.replace(re, () => codigo);
   throw new Error('A cena não tem o marcador da ilustração (/*@ilustracao*/).');
 }

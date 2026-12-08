@@ -1,0 +1,203 @@
+<!--
+  V23 (Prontuário): régua com cota. Escrito do zero segundo motion/CONTRATO.md.
+  Mede algo do extra do usuário (uma pinta numa foto, um dente num print): uma cota técnica
+  (duas hastes de chamada e a linha com setas) se desenha entre dois pontos, com uma régua
+  milimetrada paralela, e em t = 0,80 s o valor dito pelo criador ("6 mm") aparece numa etiqueta
+  em mono. Os pontos são em % da ZONA (0 a 100), não do quadro: com `zona: area-livre`, a cota cai
+  sobre o extra do layout dividido; nada sai da área segura.
+  O bloco não mede nada sozinho: o valor vem do plano (a fala), e o QA do estilo confere.
+  Picos (catálogo): t = 0 (as hastes aparecem) e 0,80 s (a cota fecha e o valor entra).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+    }
+    #__BLOCO__ svg.cota {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .valor {
+      position: absolute;
+      box-sizing: border-box;
+      padding: 8px 22px 10px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-superficie, #1A1A24);
+      border: 3px solid var(--cor-acento, #FFE14D);
+      color: var(--cor-texto, #FFFFFF);
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: calc(var(--tamanho-titulo, 96px) * 0.6);
+      line-height: 1.05;
+      white-space: nowrap;
+      text-align: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .valor .num {
+      display: block;
+    }
+    #__BLOCO__ .valor .rot {
+      display: block;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: var(--tamanho-rotulo, 34px);
+      color: var(--cor-texto-suave, #B8B8C8);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="regua-medida"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":1.6,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"centro","options":[{"value":"centro","label":"Centro"},{"value":"area-livre","label":"Área livre do layout (o extra)"},{"value":"terco-superior","label":"Terço superior"}]},
+      {"id":"valor","type":"string","label":"Valor medido","default":"","maxLength":12},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":28},
+      {"id":"inicio_x","type":"number","label":"Ponto 1, x (% da zona)","default":30,"min":0,"max":100},
+      {"id":"inicio_y","type":"number","label":"Ponto 1, y (% da zona)","default":50,"min":0,"max":100},
+      {"id":"fim_x","type":"number","label":"Ponto 2, x (% da zona)","default":70,"min":0,"max":100},
+      {"id":"fim_y","type":"number","label":"Ponto 2, y (% da zona)","default":50,"min":0,"max":100}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <svg id="__BLOCO__-svg" class="cota"></svg>
+      <div id="__BLOCO__-valor" class="valor" data-qa-caixa="card" data-qa-card><span id="__BLOCO__-num" class="num"></span><span id="__BLOCO__-rot" class="rot"></span></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'regua-medida';
+      var NS = document.getElementById(ID + '-svg').namespaceURI;
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var svg = document.getElementById(ID + '-svg');
+      svg.setAttribute('width', z.w);
+      svg.setAttribute('height', z.h);
+      svg.setAttribute('viewBox', '0 0 ' + z.w + ' ' + z.h);
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var valor = String(v.valor || '').trim();
+      if (!valor) {
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'regua-sem-valor', mensagem: 'A régua precisa do valor dito pelo criador (ex.: "6 mm"); o bloco não mede sozinho.', fallback: 'desligado', medidas: null });
+        return;
+      }
+      // Pontos em % da zona, com uma margem para as hastes e a etiqueta não saírem dela.
+      var M = 28;
+      function px(p, tam) { return M + (Math.max(0, Math.min(100, Number(p))) / 100) * (tam - 2 * M); }
+      var a = { x: px(v.inicio_x, z.w), y: px(v.inicio_y, z.h) };
+      var b = { x: px(v.fim_x, z.w), y: px(v.fim_y, z.h) };
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var L = Math.hypot(dx, dy);
+      if (L < 24) { b = { x: a.x + 24, y: a.y }; dx = 24; dy = 0; L = 24; }
+      var ux = dx / L, uy = dy / L;
+      // Normal apontando para cima (a cota fica acima do que é medido).
+      var nx = uy, ny = -ux;
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      var OFF = 52;
+      var cor = 'var(--cor-acento, #FFE14D)';
+      var corTx = 'var(--cor-texto, #FFFFFF)';
+      function el(tag, at) { var e = document.createElementNS(NS, tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); svg.appendChild(e); return e; }
+      // Marcas nos dois pontos medidos.
+      var marcas = [a, b].map(function (p) { return el('circle', { cx: p.x, cy: p.y, r: 11, fill: 'none', stroke: cor, 'stroke-width': 4, opacity: 0 }); });
+      // Hastes de chamada (do ponto até além da linha de cota).
+      var hastes = [a, b].map(function (p) {
+        return el('line', { x1: p.x + nx * 10, y1: p.y + ny * 10, x2: p.x + nx * (OFF + 12), y2: p.y + ny * (OFF + 12), stroke: cor, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0 });
+      });
+      var ca = { x: a.x + nx * OFF, y: a.y + ny * OFF }, cb = { x: b.x + nx * OFF, y: b.y + ny * OFF };
+      // Régua milimetrada: linha da cota com risquinhos a cada ~1/20 do comprimento (o maior a cada 5).
+      var g = el('g', { opacity: 0 });
+      svg.removeChild(g);
+      svg.appendChild(g);
+      var linha = document.createElementNS(NS, 'line');
+      [['x1', ca.x], ['y1', ca.y], ['x2', cb.x], ['y2', cb.y], ['stroke', cor], ['stroke-width', 5], ['stroke-linecap', 'round']].forEach(function (p) { linha.setAttribute(p[0], p[1]); });
+      g.appendChild(linha);
+      var n = Math.max(4, Math.min(30, Math.round(L / 14)));
+      for (var i = 0; i <= n; i++) {
+        var t = i / n;
+        var h = i % 5 === 0 || i === n ? 22 : 11;
+        var r = document.createElementNS(NS, 'line');
+        var cx = ca.x + dx * t, cy = ca.y + dy * t;
+        [['x1', cx], ['y1', cy], ['x2', cx + nx * h], ['y2', cy + ny * h], ['stroke', corTx], ['stroke-width', 2.5], ['opacity', 0.85]].forEach(function (p) { r.setAttribute(p[0], p[1]); });
+        g.appendChild(r);
+      }
+      // Setas nas duas pontas da cota.
+      function seta(p, sx, sy) {
+        var s = document.createElementNS(NS, 'path');
+        var k = 18, w = 9;
+        s.setAttribute('d', 'M' + p.x + ' ' + p.y + ' L' + (p.x + sx * k + -sy * w) + ' ' + (p.y + sy * k + sx * w) + ' L' + (p.x + sx * k + sy * w) + ' ' + (p.y + sy * k - sx * w) + ' Z');
+        s.setAttribute('fill', cor);
+        g.appendChild(s);
+        return s;
+      }
+      seta(ca, ux, uy);
+      seta(cb, -ux, -uy);
+      linha.setAttribute('stroke-dasharray', L);
+
+      // Etiqueta do valor: acima do meio da cota, presa dentro da zona.
+      var caixa = document.getElementById(ID + '-valor');
+      document.getElementById(ID + '-num').textContent = valor;
+      var rot = String(v.rotulo || '').trim();
+      var rotEl = document.getElementById(ID + '-rot');
+      rotEl.textContent = rot;
+      if (!rot) rotEl.style.display = 'none';
+      // A etiqueta cabe na zona: o valor e o rótulo encolhem cada um (descontados a borda e o respiro).
+      SE.caber(document.getElementById(ID + '-num'), z.w - 2 * M - 52, 0, 24);
+      if (rot) SE.caber(rotEl, z.w - 2 * M - 52, 0, 16);
+      function posicionar() {
+        var w = caixa.offsetWidth, hh = caixa.offsetHeight;
+        var mx = (ca.x + cb.x) / 2 + nx * 22, my = (ca.y + cb.y) / 2 + ny * 22;
+        var x = mx - w / 2, y = my - hh;
+        if (ny > -0.3) y = my - hh / 2 + (nx > 0 ? 0 : 0);
+        x = Math.max(0, Math.min(z.w - w, x));
+        y = Math.max(0, Math.min(z.h - hh, y));
+        // Se a etiqueta cobriria a cota (zona baixa), vai para baixo dos pontos medidos.
+        if (y + hh > Math.min(ca.y, cb.y) + 4 && Math.max(a.y, b.y) + 24 + hh <= z.h) y = Math.max(a.y, b.y) + 24;
+        caixa.style.left = x + 'px';
+        caixa.style.top = y + 'px';
+      }
+      posicionar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionar, function () {});
+
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      // t = 0: as marcas e as hastes aparecem.
+      tl.set(marcas.concat(hastes), { opacity: 1 }, 0);
+      tl.fromTo(marcas, { attr: { r: 26 } }, { attr: { r: 11 }, duration: 0.2, ease: eEntrada, immediateRender: false }, 0);
+      // 0,40 → 0,80: a cota corre de um ponto ao outro; em 0,80 o valor entra.
+      tl.set(g, { opacity: 1 }, 0.4);
+      tl.fromTo(linha, { attr: { 'stroke-dashoffset': L } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.4, ease: 'power2.inOut', immediateRender: false }, 0.4);
+      tl.fromTo(g.querySelectorAll('line:not(:first-child), path'), { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.4 / (n + 3), ease: 'none', immediateRender: false }, 0.4);
+      tl.set(caixa, { opacity: 1 }, 0.8);
+      tl.fromTo(caixa, { scale: 1.12 }, { scale: 1, duration: 0.18, ease: eEntrada, immediateRender: false }, 0.8);
+      var tudo = [g, caixa].concat(marcas, hastes);
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1.2, fimSaida - saida - Q);
+      tl.fromTo(tudo, { opacity: 1 }, { opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

@@ -91,6 +91,8 @@ var B = (function () {
     p.ac = function (f) { return mix(p.sup, p.acento, f); };
     p.traco = p.tom(p.escuro ? 0.42 : 0.55);
     if (r && r.traco) p.traco = r.traco(p);
+    // Integração: o render pode ainda acertar as derivadas (tom, ac, traço) depois de calculadas (V25: led).
+    if (r && r.paletaFinal) r.paletaFinal(p, SE);
     return p;
   }
 
@@ -98,7 +100,14 @@ var B = (function () {
 
   /**
    * Ponto de extensão do `tokens.ilustracoes.render` (V20/V21). Cada modo mora em
-   * `render-<modo>.js` e se registra com B.registrarRender(nome, { paleta(P, SE), traco(P), desenho(ctx) });
+   * `render-<modo>.js` e se registra com B.registrarRender(nome, { paleta(P, SE), traco(P), paletaFinal(P, SE),
+   * desenho(ctx), semFundo });
+   *   paleta(P, SE)       troca as cores antes das derivadas (tom, ac, traço);
+   *   traco(P)            o traço de base (depois das derivadas);
+   *   paletaFinal(P, SE)  acerta as derivadas já calculadas;
+   *   desenho(ctx)        acaba o desenho já montado; ctx = { svg|desenho, g, defs, raiz, fundo, svgFundo, linhas,
+   *                       ID, SE, P|cor, cheia, escala, vb };
+   *   semFundo            na tela cheia, sem a arte de fundo da ilustração (o fundo é a textura do estilo).
    * o `seueditor cena criar` cola o arquivo do modo do estilo e chama B.usarRender(nome).
    * Sem render (ou `chapado`), nada muda.
    */

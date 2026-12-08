@@ -23,6 +23,7 @@
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
 //   --roteiro v21       Blocos do Estúdio Noir (V21) e os que entram no estilo
+//   --roteiro v23       Roteiro com os blocos do Prontuário (V23)
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -156,6 +157,21 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+/**
+ * V23: os blocos do Prontuário (saúde): carimbo, laudo, faixa de referência, mito-fato, régua e a
+ * linha-ecg (sublinhado e plana; a transição vai na prova, que tem corte de verdade).
+ */
+const ROTEIRO_V23: Cena[] = [
+  { bloco: 'carimbo-medico', duracao: 2.6 },
+  { bloco: 'laudo', duracao: 3.4 },
+  { bloco: 'faixa-referencia', duracao: 3.0 },
+  { bloco: 'linha-ecg', duracao: 2.4, extra: { modo: 'sublinhado', texto: '72 bpm' }, nota: 'sublinhado' },
+  { bloco: 'mito-fato', duracao: 3.4 },
+  { bloco: 'regua-medida', duracao: 2.4 },
+  { bloco: 'linha-ecg', duracao: 1.6, extra: { modo: 'plana', texto: 'zerou' }, nota: 'linha plana' },
+  { bloco: 'carimbo-medico', duracao: 2.6, extra: { tamanho: 'grande', zona: 'terco-superior' }, nota: 'grande, no fim' },
+  { bloco: 'assinatura-profissional', duracao: 2.4, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
 ];
 
 /**
@@ -586,7 +602,9 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v21' ? ROTEIRO_V21 : ROTEIRO;
+  // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23 };
+  let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

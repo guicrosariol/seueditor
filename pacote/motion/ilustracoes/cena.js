@@ -170,14 +170,18 @@ B.cena = function (def, cfg) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionarTextos, function () {});
 
   // Arte de fundo da tela cheia (de ponta a ponta, sem texto).
-  if (cheia && api.fundo) {
-    var svgFundo = B.el('svg', { width: 1080, height: 1920, viewBox: '0 0 1080 1920', class: 'arte' });
+  // O render do estilo (B.registrarRender; render-<modo>.js) pode pedir a tela cheia sem a arte de fundo (V23).
+  var rend = B.render();
+  var svgFundo = null;
+  if (cheia && api.fundo && !(rend && rend.semFundo)) {
+    svgFundo = B.el('svg', { width: 1080, height: 1920, viewBox: '0 0 1080 1920', class: 'arte' });
     fundo.appendChild(svgFundo);
     api.fundo(svgFundo, P);
   }
-  // V21: o render do estilo acaba o desenho (P&B com sombra de contato, traço...).
-  var rend = B.render();
-  if (rend && rend.desenho) rend.desenho({ svg: desenho, g: g, defs: defs, raiz: raiz, fundo: fundo, ID: ID, SE: SE, P: P, cheia: cheia });
+  // V21: o render do estilo acaba o desenho (P&B com sombra, traço clínico, LED, giz...). Um ponto só
+  // para todos os renders (integração V21–V29); `cor` e `desenho` repetem `P` e `svg` para os renders que
+  // nasceram com esses nomes.
+  if (rend && rend.desenho) rend.desenho({ svg: desenho, desenho: desenho, g: g, defs: defs, raiz: raiz, fundo: fundo, svgFundo: svgFundo, linhas: linhas, ID: ID, SE: SE, P: P, cor: P, cheia: cheia, escala: s, vb: vb });
 
   // ---------------------------------------------------------------- tempos
   var t0 = cheia ? noQuadro(Math.min(0.2, transicao)) : 0;

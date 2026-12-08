@@ -1440,14 +1440,20 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
 
   // Assinatura profissional (V20): o que o plano deixou vazio vem do perfil.md (nome, credencial)
   // e do estilo (aviso padrão).
-  if (plano.eventos.some((e) => e.bloco === 'assinatura-profissional')) {
+  // V23: o carimbo-medico (Prontuário) recebe o mesmo preenchimento, com a especialidade à parte.
+  if (plano.eventos.some((e) => e.bloco === 'assinatura-profissional' || e.bloco === 'carimbo-medico')) {
     const marcaPerfil = perfil ? lerPerfil(perfil).marca : null;
     const rc = estilo.estilo.regras_conteudo;
     for (const e of plano.eventos) {
-      if (e.bloco !== 'assinatura-profissional') continue;
+      if (e.bloco !== 'assinatura-profissional' && e.bloco !== 'carimbo-medico') continue;
       const vazio = (k: string) => typeof e.parametros[k] !== 'string' || !String(e.parametros[k]).trim();
       const extra: Record<string, string> = {};
-      if (e.parametros.modo === 'aviso') {
+      if (e.bloco === 'carimbo-medico') {
+        const cred = textoCredencial(marcaPerfil?.credencial);
+        if (vazio('nome') && marcaPerfil?.nome) extra.nome = marcaPerfil.nome;
+        if (vazio('credencial') && cred) extra.credencial = cred;
+        if (vazio('especialidade') && marcaPerfil?.credencial?.especialidade) extra.especialidade = marcaPerfil.credencial.especialidade;
+      } else if (e.parametros.modo === 'aviso') {
         if (vazio('texto') && rc?.aviso_padrao) extra.texto = rc.aviso_padrao;
       } else {
         if (vazio('nome') && marcaPerfil?.nome) extra.nome = marcaPerfil.nome;
