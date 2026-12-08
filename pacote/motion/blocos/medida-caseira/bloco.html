@@ -1,0 +1,212 @@
+<!--
+  V26 (Caderno de Receita): medida caseira. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Num cartão de caderno (superfície com a textura do estilo), o pictograma da medida (xícara, colher
+  de sopa ou colher de chá, traço de caneta) ENCHE até a fração dita (¼, ⅓, ½, ⅔, ¾ ou cheia), com a
+  fração grande em Fraunces ao lado. Embaixo, a quantidade como foi dita ("2 xícaras de farinha") em
+  letra à mão e, se o plano trouxer, a equivalência em gramas. Tudo sai da fala.
+  Picos (catálogo): t = 0 (o cartão pousa, pop-seco), t = 1,20 (enche e a fração bate: tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .cartao {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 34px 48px 30px;
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .linha {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    #__BLOCO__ svg.medida {
+      overflow: visible;
+    }
+    #__BLOCO__ .fracao {
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, 900);
+      font-size: 200px;
+      line-height: 1;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .quantidade {
+      font-family: var(--fonte-manuscrita, var(--fonte-corpo, "Inter", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      font-size: 64px;
+      line-height: 1.05;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .gramas {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 40px;
+      line-height: 1.1;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="medida-caseira"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.6,"min":1.8,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"utensilio","type":"enum","label":"Medida","default":"xicara","options":[{"value":"xicara","label":"Xícara"},{"value":"colher-sopa","label":"Colher de sopa"},{"value":"colher-cha","label":"Colher de chá"}]},
+      {"id":"fracao","type":"enum","label":"Fração","default":"1","options":[{"value":"1/4","label":"¼"},{"value":"1/3","label":"⅓"},{"value":"1/2","label":"½"},{"value":"2/3","label":"⅔"},{"value":"3/4","label":"¾"},{"value":"1","label":"cheia"}]},
+      {"id":"quantidade","type":"string","label":"Quantidade dita","default":"","maxLength":26},
+      {"id":"gramas","type":"string","label":"Equivalência","default":"","maxLength":14}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-cartao" class="cartao" data-qa-caixa="card" data-qa-card>
+        <div class="linha">
+          <svg id="__BLOCO__-svg" class="medida" width="300" height="260" viewBox="0 0 300 260"></svg>
+          <div id="__BLOCO__-fracao" class="fracao"></div>
+        </div>
+        <div id="__BLOCO__-quantidade" class="quantidade"></div>
+        <div id="__BLOCO__-gramas" class="gramas"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      // Namespace do SVG tirado do próprio documento (o bloco não tem URL nenhuma no código).
+      var NS = document.createRange().createContextualFragment('<svg></svg>').firstChild.namespaceURI;
+      var FRACOES = { '1/4': [0.25, '¼'], '1/3': [1 / 3, '⅓'], '1/2': [0.5, '½'], '2/3': [2 / 3, '⅔'], '3/4': [0.75, '¾'], '1': [1, ''] };
+      var fr = FRACOES[v.fracao] || FRACOES['1'];
+      var svg = document.getElementById(ID + '-svg');
+      var cartao = document.getElementById(ID + '-cartao');
+      var elFracao = document.getElementById(ID + '-fracao');
+      var elQtd = document.getElementById(ID + '-quantidade');
+      var elGramas = document.getElementById(ID + '-gramas');
+      var caneta = SE.token('--cor-texto', '#FFFFFF');
+      var acento = SE.token('--cor-acento', '#FFE14D');
+      var acento2 = SE.token('--cor-acento-2', '#FF3D7F');
+      var esp = Math.min(1.4, SE.traco().espessura);
+      var id = ID + '-clip';
+
+      function el(nome, attrs, pai) {
+        var e = document.createElementNS(NS, nome);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        (pai || svg).appendChild(e);
+        return e;
+      }
+      // Forma interna (onde o conteúdo sobe) e o contorno de cada medida. Caixa útil: y 40 a 220.
+      var forma, contornoD, extra = null, topoY, fundoY;
+      if (v.utensilio === 'xicara') {
+        forma = 'M 40 60 L 220 60 L 204 210 Q 202 222 190 222 L 70 222 Q 58 222 56 210 Z';
+        contornoD = forma;
+        extra = 'M 214 96 C 262 92, 272 150, 236 172 C 226 178, 214 178, 208 176';
+        topoY = 60;
+        fundoY = 222;
+      } else {
+        // Colher vista de cima: a concha (elipse) e o cabo. A de chá é menor.
+        var cha = v.utensilio === 'colher-cha';
+        var rx = cha ? 62 : 84, ry = cha ? 46 : 62, cx = cha ? 110 : 120, cy = 140;
+        forma = 'M ' + (cx - rx) + ' ' + cy + ' A ' + rx + ' ' + ry + ' 0 1 0 ' + (cx + rx) + ' ' + cy + ' A ' + rx + ' ' + ry + ' 0 1 0 ' + (cx - rx) + ' ' + cy + ' Z';
+        contornoD = forma;
+        extra = 'M ' + (cx + rx - 4) + ' ' + (cy - 8) + ' L 292 ' + (cy - 26) + ' M ' + (cx + rx - 4) + ' ' + (cy + 8) + ' L 292 ' + (cy - 6);
+        topoY = cy - ry;
+        fundoY = cy + ry;
+      }
+      var cp = el('clipPath', { id: id }, el('defs', {}));
+      el('path', { d: forma }, cp);
+      el('path', { d: forma, fill: SE.token('--cor-superficie', '#1A1A24'), opacity: 0.9 });
+      var conteudo = el('rect', { x: 0, y: fundoY, width: 300, height: 0, fill: acento2, opacity: 0.85, 'clip-path': 'url(#' + id + ')' });
+      var nivel = el('rect', { x: 0, y: fundoY, width: 300, height: 6, fill: SE.token('--cor-sobre-acento', '#0A0A0F'), opacity: 0, 'clip-path': 'url(#' + id + ')' });
+      el('path', { d: contornoD, fill: 'none', stroke: caneta, 'stroke-width': 6 * esp, 'stroke-linejoin': 'round' });
+      if (extra) el('path', { d: extra, fill: 'none', stroke: caneta, 'stroke-width': 6 * esp, 'stroke-linecap': 'round' });
+      // Marcas de fração na xícara (¼ ½ ¾), a tracejado.
+      if (v.utensilio === 'xicara') {
+        [0.25, 0.5, 0.75].forEach(function (f) {
+          var y = fundoY - (fundoY - topoY) * f;
+          el('path', { d: 'M 66 ' + y + ' L 96 ' + y, stroke: caneta, 'stroke-width': 3, opacity: 0.5 });
+        });
+      }
+      var yAlvo = fundoY - (fundoY - topoY) * fr[0];
+
+      elFracao.textContent = fr[1] || '1';
+      elQtd.textContent = String(v.quantidade || '').trim();
+      if (!elQtd.textContent) elQtd.style.display = 'none';
+      elGramas.textContent = String(v.gramas || '').trim();
+      if (!elGramas.textContent) elGramas.style.display = 'none';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      SE.caber(elQtd, z.w - 96, 0, 34);
+      var altura = cartao.offsetHeight || 420;
+      var largura = Math.max(1, cartao.offsetWidth || 600);
+      // Caixa do cartão girado (até 1,5°, sen ≈ 0,03) inteira dentro da zona.
+      var esc = Math.min(1, (z.h - 16) / (altura + largura * 0.03), (z.w - 16) / (largura + altura * 0.03));
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_ENCHE = 0.3;
+      var T_FRACAO = 1.2; // pico: tick-sutil
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_FRACAO + 0.3, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o cartão cai no caderno e assenta (pico: pop-seco).
+      tl.set(cartao, { opacity: 1, scale: esc }, 0);
+      tl.fromTo(cartao, { y: -60, rotation: 4 }, { y: 0, rotation: -1.5, duration: entrada * 1.3, ease: eEntrada, immediateRender: false }, 0);
+      // Enche até a fração (o nível sobe com uma ondinha).
+      tl.set(nivel, { opacity: 0.45 }, T_ENCHE);
+      tl.fromTo(conteudo, { attr: { y: fundoY, height: 0 } }, { attr: { y: yAlvo, height: fundoY - yAlvo + 4 }, duration: T_FRACAO - T_ENCHE, ease: 'power1.inOut', immediateRender: false }, T_ENCHE);
+      tl.fromTo(nivel, { attr: { y: fundoY } }, { attr: { y: yAlvo }, duration: T_FRACAO - T_ENCHE, ease: 'power1.inOut', immediateRender: false }, T_ENCHE);
+      // A fração bate seca quando chega (pico: tick-sutil); as gramas entram logo depois.
+      tl.set(elFracao, { opacity: 1 }, T_FRACAO);
+      tl.fromTo(elFracao, { scale: 1.45 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_FRACAO);
+      if (elGramas.textContent) tl.fromTo(elGramas, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, T_FRACAO + 0.2);
+      tl.fromTo(cartao, { opacity: 1 }, { opacity: 0, y: 40, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

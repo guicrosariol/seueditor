@@ -74,10 +74,32 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   Nunito: 'OFL-1.1',
   'Great Vibes': 'OFL-1.1',
   'Barlow Condensed': 'OFL-1.1',
+  // V26 (Caderno de Receita)
+  Fraunces: 'OFL-1.1',
+  Caveat: 'OFL-1.1',
 };
 
-/** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */
-export type PedidoFonte = { familia: string; pesos: number[]; italico?: boolean };
+/**
+ * `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro).
+ * `eixos` (V26): eixos de fonte variável fixados num valor (`{ SOFT: 100 }`); o Google devolve a
+ * instância com o eixo aplicado e o cache a guarda numa entrada própria (`chaveFamilia`).
+ */
+export type PedidoFonte = { familia: string; pesos: number[]; italico?: boolean; eixos?: Record<string, number> };
+
+/** Eixos em ordem estável (etiqueta → valor) ou null sem eixos. */
+function eixosOrdenados(eixos: Record<string, number> | undefined): [string, number][] | null {
+  const lista = Object.entries(eixos ?? {}).filter(([k]) => k !== 'wght' && k !== 'ital');
+  return lista.length ? lista.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)) : null;
+}
+
+/**
+ * Entrada do manifesto da família (V26): o nome da família ou, com eixos fixados, "Fraunces [SOFT=100]"
+ * (outra instância, outros arquivos). Sem eixos, igual a antes.
+ */
+export function chaveFamilia(pedido: Pick<PedidoFonte, 'familia' | 'eixos'>): string {
+  const ex = eixosOrdenados(pedido.eixos);
+  return ex ? `${pedido.familia} [${ex.map(([k, v]) => `${k}=${v}`).join(',')}]` : pedido.familia;
+}
 
 export type FaceFonte = {
   familia: string;
@@ -100,6 +122,8 @@ export type FamiliaManifesto = {
   italico?: boolean;
   /** A família não tem itálico no Google Fonts: o navegador inclina a normal (V02). */
   semItalico?: boolean;
+  /** Eixos fixados nesta instância (V26). */
+  eixos?: Record<string, number>;
   faces: FaceFonte[];
   baixadoEm: string;
 };
@@ -116,18 +140,23 @@ export function pastaCacheFontes(env: Ambiente = process.env): string {
   return join(pastaMotor(env), 'cache', 'fontes');
 }
 
-/** Famílias e pesos usados pelo estilo (já com a marca aplicada), sem repetir família. */
+/**
+ * Famílias e pesos usados pelo estilo (já com a marca aplicada), sem repetir família. V26: os
+ * `eixos` da família vão junto (os do primeiro papel que os declara; uma família tem uma instância só).
+ */
 export function fontesDoEstilo(estilo: Estilo): PedidoFonte[] {
-  const porFamilia = new Map<string, { pesos: Set<number>; italico: boolean }>();
+  const porFamilia = new Map<string, { pesos: Set<number>; italico: boolean; eixos?: Record<string, number> }>();
   for (const f of Object.values(estilo.tokens.fontes)) {
     const atual = porFamilia.get(f.familia) ?? { pesos: new Set<number>(), italico: false };
     for (const p of f.pesos) atual.pesos.add(p);
     if (f.italico) atual.italico = true;
+    if (!atual.eixos && eixosOrdenados(f.eixos)) atual.eixos = { ...f.eixos };
     porFamilia.set(f.familia, atual);
   }
   return [...porFamilia].map(([familia, x]) => {
     const pedido: PedidoFonte = { familia, pesos: [...x.pesos].sort((a, b) => a - b) };
     if (x.italico) pedido.italico = true;
+    if (x.eixos) pedido.eixos = x.eixos;
     return pedido;
   });
 }
@@ -165,7 +194,7 @@ function arquivoOk(pasta: string, face: FaceFonte): boolean {
 
 /** Família em cache com todos os pesos pedidos e arquivos íntegros? */
 function familiaCompleta(pasta: string, m: ManifestoFontes, pedido: PedidoFonte): boolean {
-  const fam = m.familias[pedido.familia];
+  const fam = m.familias[chaveFamilia(pedido)];
   if (!fam) return false;
   const estilos: FaceFonte['estilo'][] = pedido.italico && !fam.semItalico ? ['normal', 'italic'] : ['normal'];
   return (
@@ -186,11 +215,12 @@ export function facesEmCache(pedidos: PedidoFonte[], pasta: string): FacesEmCach
       faltando.push(pedido);
       continue;
     }
-    for (const f of m.familias[pedido.familia]!.faces) {
+    for (const f of m.familias[chaveFamilia(pedido)]!.faces) {
       if (!pedido.pesos.includes(f.peso)) continue;
       if (f.estilo === 'italic' && !pedido.italico) continue;
       const face: FaceCss = { familia: f.familia, peso: f.peso, estilo: f.estilo, caminho: join(pasta, f.arquivo) };
       if (f.unicodeRange) face.unicodeRange = f.unicodeRange;
+      if (eixosOrdenados(pedido.eixos)) face.eixos = { ...pedido.eixos };
       faces.push(face);
     }
   }
@@ -235,6 +265,18 @@ export function analisarCssGoogle(css: string): FaceGoogle[] {
 
 export function urlCssGoogle(pedido: PedidoFonte): string {
   const familia = encodeURIComponent(pedido.familia).replace(/%20/g, '+');
+  const ex = eixosOrdenados(pedido.eixos);
+  if (ex) {
+    // V26: eixos fixados. O Google pede as etiquetas em ordem alfabética, as minúsculas (ital, opsz,
+    // wght) antes das maiúsculas (SOFT, WONK), e uma tupla por face com o valor de cada eixo.
+    const eixos: [string, (ital: number, p: number) => number][] = [['wght', (_i, p) => p], ...ex.map(([k, v]) => [k, () => v] as [string, (i: number, p: number) => number])];
+    if (pedido.italico) eixos.push(['ital', (i) => i]);
+    const minuscula = (k: string) => k === k.toLowerCase();
+    eixos.sort(([a], [b]) => (minuscula(a) !== minuscula(b) ? (minuscula(a) ? -1 : 1) : a < b ? -1 : a > b ? 1 : 0));
+    const faces = [...pedido.pesos.map((p) => [0, p]), ...(pedido.italico ? pedido.pesos.map((p) => [1, p]) : [])];
+    const tuplas = faces.map(([i, p]) => eixos.map(([, valor]) => valor(i!, p!)).join(','));
+    return `${URL_CSS}?family=${familia}:${eixos.map(([k]) => k).join(',')}@${tuplas.join(';')}&display=block`;
+  }
   if (pedido.italico) {
     // Eixos ital,wght: primeiro todas as normais (0,p), depois as itálicas (1,p), como o Google exige.
     const tuplas = [...pedido.pesos.map((p) => `0,${p}`), ...pedido.pesos.map((p) => `1,${p}`)];
@@ -295,7 +337,8 @@ export async function baixarFontes(
   const resultados: ResultadoFamilia[] = [];
 
   for (const pedido of pedidos) {
-    const anterior = manifesto.familias[pedido.familia];
+    const chave = chaveFamilia(pedido);
+    const anterior = manifesto.familias[chave];
     if (familiaCompleta(pasta, manifesto, pedido)) {
       resultados.push({
         familia: pedido.familia,
@@ -310,11 +353,12 @@ export async function baixarFontes(
     // Pede também os pesos que já estavam no cache, para o manifesto da família ficar inteiro.
     const pesos = [...new Set([...(anterior?.pesos ?? []), ...pedido.pesos])].sort((a, b) => a - b);
     const italico = !!(pedido.italico || anterior?.italico || anterior?.semItalico);
-    let urlCss = urlCssGoogle({ familia: pedido.familia, pesos, ...(italico ? { italico } : {}) });
+    const eixos = eixosOrdenados(pedido.eixos) ? { eixos: pedido.eixos! } : {};
+    let urlCss = urlCssGoogle({ familia: pedido.familia, pesos, ...(italico ? { italico } : {}), ...eixos });
     let resposta = await buscarComErro(buscar, urlCss);
     if (italico && (resposta.status === 400 || resposta.status === 404)) {
       // O Google recusa o eixo `ital` numa família sem itálico: pede só as normais.
-      urlCss = urlCssGoogle({ familia: pedido.familia, pesos });
+      urlCss = urlCssGoogle({ familia: pedido.familia, pesos, ...eixos });
       resposta = await buscarComErro(buscar, urlCss);
     }
     if (resposta.status === 400 || resposta.status === 404) {
@@ -348,7 +392,7 @@ export async function baixarFontes(
       });
     }
 
-    const pastaFamilia = slugFamilia(pedido.familia);
+    const pastaFamilia = slugFamilia(chave);
     mkdirSync(join(pasta, pastaFamilia), { recursive: true });
     const faces: FaceFonte[] = [];
     const baixados = new Map<string, { arquivo: string; bytes: number; sha256: string }>();
@@ -403,11 +447,12 @@ export async function baixarFontes(
     }
 
     const licenca = LICENCAS_CONHECIDAS[pedido.familia] ?? 'nao-verificada';
-    manifesto.familias[pedido.familia] = {
+    manifesto.familias[chave] = {
       licenca,
       licencaUrl: `https://fonts.google.com/specimen/${pedido.familia.replace(/ /g, '+')}/license`,
       pesos,
       ...(italico ? (semItalico ? { semItalico } : { italico }) : {}),
+      ...(eixos.eixos ? { eixos: { ...eixos.eixos } } : {}),
       faces,
       baixadoEm: agora().toISOString(),
     };

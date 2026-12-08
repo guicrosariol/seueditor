@@ -132,15 +132,23 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['texto-em-arco', 'enfase_palavra', 'sobreposto', 'rosto'],
   ['cartela-capitulo', 'transicao', 'tela_cheia', null],
   ['palavras-na-parede', 'enfase_palavra', 'sobreposto', null],
+  // V26: blocos do Caderno de Receita (estilo-caderno-de-receita.test.ts).
+  ['lista-ingredientes', 'lista_passos', 'sobreposto', null],
+  ['timer-cozinha', 'numero_dado', 'sobreposto', null],
+  ['medida-caseira', 'numero_dado', 'sobreposto', null],
+  ['foto-fita', 'broll_grafico', 'tela_cheia', null],
+  ['rotulo-bancada', 'enfase_palavra', 'sobreposto', null],
+  ['pagina-virando', 'transicao', 'tela_cheia', null],
+  ['dica-da-vo', 'enfase_palavra', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 93 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29 e 4 do V22) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 100 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22 e 7 do V26) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 93);
+    assert.equal(cat.blocos.length, 100);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);

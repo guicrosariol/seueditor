@@ -1,0 +1,242 @@
+<!--
+  V26 (Caderno de Receita): timer de cozinha. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Um timer redondo de cozinha desenhado em vetor (corpo na cor de acento, mostrador claro com os
+  minutos, botão em cima, ponteiro fixo), com o número grande ao lado. Ele cai no caderno com a mola do
+  estilo; o mostrador gira até o tempo dito e o número (fonte dos números) conta junto; no fim, o timer TOCA: chacoalha
+  e as marquinhas de som saem do botão. Variante `forno`: o botão do forno com a escala de
+  temperatura (50 a 300 °C) que gira até a temperatura dita. O valor e o rótulo saem da fala.
+  Picos (catálogo): t = 0 (o timer pousa, pop-seco), t = 1,60 (toca: ding-positivo).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .conjunto {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 28px;
+      opacity: 0;
+    }
+    /* O número e o rótulo num cartão de papel (o número escuro precisa do papel sobre o vídeo). */
+    #__BLOCO__ .coluna {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 18px 34px 22px;
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      border-radius: var(--raio-pequeno, 12px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+    }
+    #__BLOCO__ svg.timer {
+      overflow: visible;
+    }
+    #__BLOCO__ .valor {
+      font-size: 168px;
+      text-align: left;
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, 900);
+      color: var(--cor-texto, #FFFFFF);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .valor small {
+      font-size: 0.42em;
+      margin-left: 0.08em;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-manuscrita, var(--fonte-corpo, "Inter", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      font-size: 58px;
+      line-height: 1.05;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="timer-cozinha"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":2.2,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"valor","type":"number","label":"Tempo (min) ou temperatura (°C)","default":40,"min":1,"max":300},
+      {"id":"variante","type":"enum","label":"Variante","default":"timer","options":[{"value":"timer","label":"Timer (minutos)"},{"value":"forno","label":"Forno (°C)"}]},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":24}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-conjunto" class="conjunto">
+        <div id="__BLOCO__-corpo" style="position: relative" data-qa-caixa="grafico">
+          <svg id="__BLOCO__-svg" class="timer" width="440" height="470" viewBox="-220 -250 440 470"></svg>
+        </div>
+        <div id="__BLOCO__-coluna" class="coluna" data-qa-caixa="card" data-qa-card>
+          <div id="__BLOCO__-valor" class="valor" data-qa-caixa="texto"></div>
+          <div id="__BLOCO__-rotulo" class="rotulo" data-qa-caixa="texto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      // Namespace do SVG tirado do próprio documento (o bloco não tem URL nenhuma no código).
+      var NS = document.createRange().createContextualFragment('<svg></svg>').firstChild.namespaceURI;
+      var forno = v.variante === 'forno';
+      var valor = Math.max(1, Math.min(forno ? 300 : 60 * 4, Math.round(Number(v.valor) || 1)));
+
+      var svg = document.getElementById(ID + '-svg');
+      var conjunto = document.getElementById(ID + '-conjunto');
+      var corpo = document.getElementById(ID + '-corpo');
+      var elValor = document.getElementById(ID + '-valor');
+      var elRotulo = document.getElementById(ID + '-rotulo');
+      var acento = SE.token('--cor-acento', '#FFE14D');
+      var sup = SE.token('--cor-superficie', '#1A1A24');
+      var tinta = SE.token('--cor-texto', '#FFFFFF');
+      var suave = SE.token('--cor-texto-suave', '#C9CCD6');
+      var contorno = SE.token('--cor-contorno', '#000000');
+
+      function el(nome, attrs, pai) {
+        var e = document.createElementNS(NS, nome);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        (pai || svg).appendChild(e);
+        return e;
+      }
+      // Sombra no papel, corpo, botão (timer) ou aro (forno), mostrador.
+      el('ellipse', { cx: 0, cy: 200, rx: 150, ry: 16, fill: contorno, opacity: 0.16 });
+      var R = 180;
+      if (!forno) {
+        el('rect', { x: -30, y: -R - 46, width: 60, height: 40, rx: 10, fill: acento, stroke: contorno, 'stroke-width': 5 });
+        el('rect', { x: -48, y: -R - 58, width: 96, height: 18, rx: 9, fill: sup, stroke: contorno, 'stroke-width': 5 });
+        el('path', { d: 'M -120 150 L -150 196 M 120 150 L 150 196', stroke: contorno, 'stroke-width': 12, 'stroke-linecap': 'round' });
+      }
+      el('circle', { cx: 0, cy: 0, r: R, fill: forno ? sup : acento, stroke: contorno, 'stroke-width': 6 });
+      // Mostrador que gira (marcas e bolinhas).
+      var disco = el('g', {});
+      el('circle', { cx: 0, cy: 0, r: R - 26, fill: forno ? acento : sup, stroke: contorno, 'stroke-width': 4 }, disco);
+      var faixa = forno ? { de: 50, ate: 300, passo: 50, n: 25 } : { de: 0, ate: 60, passo: 10, n: 60 };
+      // Ângulo (graus, horário) de um valor no mostrador: o 0 (ou 50 °C) no ponteiro; a escala ocupa 300°.
+      var angDe = function (x) { return ((x - faixa.de) / (faixa.ate - faixa.de)) * (forno ? 300 : 360); };
+      for (var i = 0; i <= faixa.n; i++) {
+        var x = faixa.de + ((faixa.ate - faixa.de) * i) / faixa.n;
+        if (!forno && i === faixa.n) break;
+        var a = (angDe(x) * Math.PI) / 180;
+        var grande = Math.abs((x - faixa.de) % faixa.passo) < 1e-6;
+        var r0 = R - 34, r1 = R - (grande ? 62 : 48);
+        el('line', { x1: Math.sin(a) * r0, y1: -Math.cos(a) * r0, x2: Math.sin(a) * r1, y2: -Math.cos(a) * r1, stroke: forno ? sup : tinta, 'stroke-width': grande ? 5 : 2.5, 'stroke-linecap': 'round' }, disco);
+        // Nas marcas grandes, uma bolinha de tinta (sem algarismos: o único número na tela é o da fala).
+        if (grande) el('circle', { cx: Math.sin(a) * (R - 84), cy: -Math.cos(a) * (R - 84), r: 7, fill: forno ? sup : tinta }, disco);
+      }
+      // Miolo claro com o eixo (fora do disco: não gira).
+      el('circle', { cx: 0, cy: 0, r: R - 104, fill: sup, stroke: contorno, 'stroke-width': 4 });
+      el('circle', { cx: 0, cy: 0, r: 16, fill: contorno });
+      // Ponteiro fixo no topo.
+      el('path', { d: 'M -16 ' + (-R - 2) + ' L 16 ' + (-R - 2) + ' L 0 ' + (-R + 34) + ' Z', fill: contorno });
+      // Marquinhas do "trim!" (aparecem quando toca).
+      var som = el('g', { opacity: 0 });
+      [[-1, 1], [1, 1]].forEach(function (s) {
+        el('path', { d: 'M ' + s[0] * 70 + ' ' + (-R - 70) + ' L ' + s[0] * 100 + ' ' + (-R - 104), stroke: acento, 'stroke-width': 9, 'stroke-linecap': 'round' }, som);
+        el('path', { d: 'M ' + s[0] * 108 + ' ' + (-R - 42) + ' L ' + s[0] * 150 + ' ' + (-R - 60), stroke: acento, 'stroke-width': 9, 'stroke-linecap': 'round' }, som);
+      });
+
+      // Número: minutos (h:mm acima de 99) ou graus.
+      var fmt = function (n) {
+        if (forno) return Math.round(n) + '<small>°C</small>';
+        if (n >= 100) return Math.floor(n / 60) + 'h' + String(Math.round(n % 60)).padStart(2, '0');
+        return Math.round(n) + '<small>min</small>';
+      };
+      // O número fica ao lado do timer, grande (é o dado da fala); a largura é a do valor final, para a
+      // contagem não empurrar nada.
+      elValor.innerHTML = fmt(valor);
+      SE.caber(elValor, 470, 0, 72);
+      elRotulo.textContent = String(v.rotulo || '').trim();
+      if (!elRotulo.textContent) elRotulo.style.display = 'none';
+      SE.caber(elRotulo, 470, 0, 30);
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // O conjunto inteiro (timer + coluna) reduz até caber na zona, com folga para o giro de 3°.
+      corpo.style.width = '440px';
+      corpo.style.height = '470px';
+      elValor.style.minWidth = elValor.offsetWidth + 'px';
+      var largura = conjunto.offsetWidth || 900;
+      var altura = Math.max(470, conjunto.offsetHeight || 470);
+      var esc = Math.min(1, (z.h - 16) / (altura + largura * 0.06), (z.w - 16) / (largura + altura * 0.06));
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_GIRO = 0.4;
+      var T_TOCA = 1.6; // pico: ding-positivo
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_TOCA + 0.4, fimSaida - saida - Q);
+      var alvo = forno ? angDe(Math.max(faixa.de, Math.min(faixa.ate, valor))) : angDe(Math.min(60, valor));
+      var de = forno ? faixa.de : Math.max(0, Math.round(valor * 0.2));
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o timer cai no caderno girando de leve e assenta com a mola (pico: pop-seco).
+      tl.set(conjunto, { opacity: 1, scale: esc }, 0);
+      tl.fromTo(conjunto, { y: -90, rotation: -5 }, { y: 0, rotation: 1.5, duration: entrada * 1.4, ease: eEntrada, immediateRender: false }, 0);
+      if (elRotulo.textContent) {
+        tl.set(elRotulo, { opacity: 1 }, 0);
+        tl.fromTo(elRotulo, { y: 30, rotation: 4 }, { y: 0, rotation: -2, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
+      }
+      // O mostrador gira até o tempo (o 0 fica embaixo do ponteiro e o tempo dito chega nele).
+      tl.set(disco, { svgOrigin: '0 0', rotation: 0 }, 0);
+      tl.to(disco, { rotation: -alvo, duration: T_TOCA - T_GIRO, ease: 'power2.inOut' }, T_GIRO);
+      var contador = { n: de };
+      tl.set(elValor, { innerHTML: fmt(de) }, 0);
+      // A contagem em passos de quadro (sem onUpdate): um valor por quadro do giro.
+      var passos = Math.round((T_TOCA - T_GIRO) * 30);
+      for (var k = 1; k <= passos; k++) {
+        var f = k / passos;
+        var e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        tl.set(elValor, { innerHTML: fmt(de + (valor - de) * e) }, T_GIRO + k / 30 - 0.0005);
+      }
+      void contador;
+      // Toca: chacoalha e as marquinhas saem do botão (pico: ding-positivo).
+      tl.set(som, { opacity: 1 }, T_TOCA);
+      tl.fromTo(som, { scale: 0.6, svgOrigin: '0 ' + (-R - 40) }, { scale: 1.15, duration: 0.3, ease: 'power2.out', immediateRender: false }, T_TOCA);
+      tl.to(som, { opacity: 0, duration: 0.25 }, T_TOCA + 0.4);
+      [0, 1, 2, 3, 4, 5].forEach(function (j) {
+        tl.to(corpo, { rotation: j % 2 ? -4 : 4, duration: 0.05, ease: 'none' }, T_TOCA + j * 0.05);
+      });
+      tl.to(corpo, { rotation: 0, duration: 0.08, ease: 'none' }, T_TOCA + 0.3);
+      // Saída: sobe e some, um quadro antes do fim.
+      tl.fromTo(conjunto, { opacity: 1 }, { opacity: 0, y: -40, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

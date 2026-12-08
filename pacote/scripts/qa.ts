@@ -8,6 +8,7 @@
 
 import type { Caixa, Zonas } from './rastreamento.ts';
 import { BLOCOS_PRANCHETA } from './qa-estudio-noir.ts';
+import { BLOCOS_PAGINA_CADERNO } from './qa-caderno-de-receita.ts';
 
 // ------------------------------------------------------------ tipos
 
@@ -349,8 +350,9 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
     const t = q.q / fps;
     const todas = normalizarCaixas(m, q, fps);
     const caixas = todas.filter((c) => c.papel !== 'tela-cheia');
-    // V21: uma tela cheia opaca que tira a pessoa (prancheta do Estúdio Noir) esconde o rosto: nada a proteger.
-    const semPessoa = todas.some((c) => c.papel === 'tela-cheia' && c.opacidade >= 0.95 && !!c.bloco && BLOCOS_PRANCHETA.has(c.bloco));
+    // V21/V26: uma tela cheia opaca que tira a pessoa (prancheta do Estúdio Noir, página do Caderno de Receita)
+    // esconde o rosto: nada a proteger.
+    const semPessoa = todas.some((c) => c.papel === 'tela-cheia' && c.opacidade >= 0.95 && !!c.bloco && (BLOCOS_PRANCHETA.has(c.bloco) || BLOCOS_PAGINA_CADERNO.has(c.bloco)));
     const frase = e.fraseEm?.(t) ?? null;
     if (t < L.ganchoS && (q.camera || caixas.some((c) => !ehLegenda(c)))) ganchoQuadros++;
 

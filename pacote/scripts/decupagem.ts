@@ -23,6 +23,7 @@ import { problemasLousa } from './lousa.ts';
 import type { RitmoPlano } from './densidade.ts';
 import { looksDoArco, type TrechoArcoResolvido } from './arco.ts';
 import { convexo, lerCantos } from './plano-cenario.ts';
+import { parametrosComMarcas } from './caderno-de-receita.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -450,8 +451,12 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (zonaFinal === 'ancorado-rosto' && def?.usa_rastreamento !== 'rosto') {
       add(`${c}.zona`, 'valor', `\`${c}\`: a zona "ancorado-rosto" só vale para blocos que seguem o rosto.`);
     }
+    // V26: as `ancoras` da lista de ingredientes viram `marcas` (o tique no quadro da palavra).
+    const comMarcas = parametrosComMarcas(def?.id, ev.parametros, ctx.palavras, quadros[0] / FPS, quadros[1] / FPS);
+    if (comMarcas.faltando.length) avisos.push({ codigo: 'ancora-nao-ouvida', mensagem: `${ev.id} (${def?.id}): não ouvi ${comMarcas.faltando.map((x) => `"${x}"`).join(', ')} no trecho; o tique fica 0,6 s depois do anterior.`, dica: 'Use nas ancoras a palavra como está na transcrição, na ordem em que é dita.', detalhes: { evento: ev.id, faltando: comMarcas.faltando } });
     eventos.push({
       ...ev,
+      parametros: comMarcas.parametros,
       def,
       camadaFinal,
       usaRastreamento: def?.usa_rastreamento ?? null,

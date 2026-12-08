@@ -116,7 +116,10 @@ export const COR_PADRAO: Readonly<Record<'tinta' | 'flash-cor', string>> = { tin
  * Os parâmetros dos looks parciais foram ajustados no corpus para a pele continuar pele
  * (teste `looks.test.ts` e folha `testes/saidas/v06/`).
  */
-export function definirLook(look: Look, cor: string | null = null): DefinicaoLook {
+export function definirLook(look: Look, cor: string | null = null, proteger: 'pele' | 'comida' = 'pele'): DefinicaoLook {
+  // V26: com `looks.proteger: "comida"` (Caderno de Receita), os looks parciais são limitados para o
+  // tomate, a alface e o chocolate não mudarem de cor (veja `protegerComida`).
+  if (proteger === 'comida' && LOOKS_PARCIAIS.includes(look)) return protegerComida(definirLook(look, cor));
   const corLook = look === 'tinta' || look === 'flash-cor' ? (hexParaRgb(cor ?? '') ? cor! : COR_PADRAO[look]) : null;
   const base = { look, tabelas: null as Tabelas, vinheta: 0, cor: corLook ? corLook.toUpperCase() : null };
   switch (look) {
@@ -169,6 +172,77 @@ export function definirLook(look: Look, cor: string | null = null): DefinicaoLoo
       return { ...base, matriz: saturacao(1.15), tabelas: { r: c, g: c, b: c } };
     }
   }
+}
+
+// ------------------------------------------------------------ proteção de comida (V26)
+
+/**
+ * Cores de referência da comida (sRGB): vermelhos (tomate, pimentão, morango), verdes (alface,
+ * manjericão, limão), marrons (chocolate, pão, carne assada) e amarelos (gema, queijo). Medidas
+ * em fotos de bancada do corpus e de referência; a folha de teste é `ferramentas/v26/comida.ts`.
+ */
+export const CORES_COMIDA: Readonly<Record<string, string>> = {
+  tomate: '#D8321E',
+  'tomate-maduro': '#B5261A',
+  morango: '#C9243A',
+  pimentao: '#E04A1F',
+  alface: '#6FA83A',
+  manjericao: '#3F7A2C',
+  limao: '#8DBE3C',
+  chocolate: '#4A2C1D',
+  'chocolate-ao-leite': '#7B4A2E',
+  'pao-assado': '#B97A3F',
+  gema: '#F2A81D',
+  queijo: '#F3D27A',
+};
+
+/** Limites da proteção de comida: ΔE (CIE76, Lab) e giro de matiz (graus a*b*) em cada cor de referência. */
+export const LIMITES_COMIDA = { deltaEMax: 5.5, giroMax: 6 } as const;
+
+/** ΔE (CIE76) entre duas cores sRGB. */
+export function deltaE(a: Rgb, b: Rgb): number {
+  const x = rgbParaLab(a);
+  const y = rgbParaLab(b);
+  return Math.hypot(x.l - y.l, x.a - y.a, x.b - y.b);
+}
+
+/** Pior ΔE e pior giro de matiz do look nas cores de comida (só as com croma > 12 contam no giro). */
+export function medirComida(d: DefinicaoLook): { deltaE: number; giro: number; pior: string } {
+  let pior = { deltaE: 0, giro: 0, pior: '' };
+  for (const [nome, hex] of Object.entries(CORES_COMIDA)) {
+    const c = hexParaRgb(hex)!;
+    const depois = aplicarLook(c, d);
+    const e = deltaE(c, depois);
+    const m0 = medirCor(c);
+    const m1 = medirCor(depois);
+    let giro = Math.abs(m1.matiz - m0.matiz);
+    if (giro > 180) giro = 360 - giro;
+    if (m0.croma <= 12) giro = 0;
+    if (e > pior.deltaE) pior = { ...pior, deltaE: e, pior: nome };
+    if (giro > pior.giro) pior = { ...pior, giro };
+  }
+  return pior;
+}
+
+/**
+ * O look parcial com a maior intensidade (passos de 1/64) em que nenhuma cor de comida passa de
+ * `LIMITES_COMIDA`: o quente continua quente, mas o tomate não vira laranja nem a salada fica amarela;
+ * o moody escurece bem menos a comida. Intensidade 1 se o look já cabe.
+ */
+export function protegerComida(d: DefinicaoLook): DefinicaoLook {
+  const cabe = (x: DefinicaoLook) => {
+    const m = medirComida(x);
+    return m.deltaE <= LIMITES_COMIDA.deltaEMax && m.giro <= LIMITES_COMIDA.giroMax;
+  };
+  if (cabe(d)) return d;
+  let melhor = 0;
+  for (let i = 64; i >= 1; i--) {
+    if (cabe(interpolarLook(d, i / 64))) {
+      melhor = i / 64;
+      break;
+    }
+  }
+  return interpolarLook(d, melhor);
 }
 
 /** O look com intensidade `f` (0 = imagem original, 1 = look inteiro). */
@@ -354,7 +428,7 @@ export type UsoLook = { look: Look; cor: string | null };
  * `<svg>` (sem tamanho, fora da tela) com os filtros dos looks usados, em todos os degraus.
  * A vinheta do moody é um `feImage` (gradiente radial em data: URI, no tamanho do quadro).
  */
-export function svgLooks(usos: readonly UsoLook[]): string {
+export function svgLooks(usos: readonly UsoLook[], proteger: 'pele' | 'comida' = 'pele'): string {
   const vistos = new Set<string>();
   const filtros: string[] = [];
   for (const u of usos) {
@@ -362,7 +436,7 @@ export function svgLooks(usos: readonly UsoLook[]): string {
     const chave = chaveLook(u.look, u.cor);
     if (vistos.has(chave)) continue;
     vistos.add(chave);
-    const d = definirLook(u.look, u.cor);
+    const d = definirLook(u.look, u.cor, proteger);
     for (let k = 1; k <= PASSOS; k++) filtros.push(`        ${filtroSvg(idFiltro(u.look, u.cor, k), interpolarLook(d, k / PASSOS))}`);
   }
   if (!filtros.length) return '';
@@ -447,7 +521,7 @@ export type HtmlLooks = {
 export function htmlLooks(
   trechos: readonly (TrechoLookResolvido & { corHex: string | null })[],
   quadros: number,
-  opcoes: { adiantoS: number; usosGrade?: readonly UsoLook[] },
+  opcoes: { adiantoS: number; usosGrade?: readonly UsoLook[]; proteger?: 'pele' | 'comida' },
 ): HtmlLooks | null {
   const usosGrade = (opcoes.usosGrade ?? []).filter((u) => u.look !== 'nenhum');
   if (!trechos.length && !usosGrade.length) return null;
@@ -474,5 +548,5 @@ export function htmlLooks(
   const embrulhar = (video: string, z: number | null) =>
     `      <div class="look-v" style="${z === null ? '' : `z-index: ${z}; `}filter: ${inicial}">\n  ${video}\n      </div>`;
   const css = `      .look-v { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }`;
-  return { svg: svgLooks(usos), embrulhar, anim, css, trocas };
+  return { svg: svgLooks(usos, opcoes.proteger), embrulhar, anim, css, trocas };
 }

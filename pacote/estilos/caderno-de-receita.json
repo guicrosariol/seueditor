@@ -1,0 +1,174 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "caderno-de-receita",
+  "nome": "Caderno de Receita",
+  "descricao": "O caderno de receitas da avó digitalizado: papel creme pautado com margem vermelha, serifa macia (Fraunces com o eixo SOFT no máximo) e letra à mão em Caveat na cor de tomate. A legenda escorre como tinta e seca; os ingredientes são ticados à caneta conforme a fala os cita, as fotos do próprio vídeo ficam presas com fita de papel, um timer de cozinha gira até o tempo dito e a página vira entre as etapas. Movimento elástico leve, cortes secos, trilha acústica baixa que desce mais quando a cozinha faz barulho.",
+  "quando_usar": "Sugira para receitas, confeitaria, marmita, cozinha prática, airfryer, restaurante e delivery mostrando bastidores, e nutrição com comida de verdade (com as regras de nicho). Tom caseiro, afetivo e apetitoso; público amplo. Evite em nutrição clínica com exame (aí é o Prontuário), em fitness com treino (aí é o Placar) e em review rápido de lanche com energia alta (aí é o Pop/Cor).",
+  "nichos": ["culinaria", "confeitaria", "nutricao", "gastronomia"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#FFF8EC",
+      "superficie": "#FFFDF7",
+      "texto": "#3B2A20",
+      "texto_suave": "#8A7462",
+      "acento": "#E4572E",
+      "acento_2": "#4F7942",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#3B2A20",
+      "sucesso": "#4F7942",
+      "alerta": "#C0392B",
+      "manteiga": "#F6C85F",
+      "pauta": "#B8D4E8",
+      "margem": "#E8A0A0"
+    },
+    "fontes": {
+      "display": { "familia": "Fraunces", "pesos": [600, 900], "italico": true, "eixos": { "SOFT": 100 }, "fallback": "Georgia, serif" },
+      "corpo": { "familia": "Fraunces", "pesos": [400, 600], "eixos": { "SOFT": 100 }, "fallback": "Georgia, serif" },
+      "legenda": { "familia": "Fraunces", "pesos": [700], "eixos": { "SOFT": 100 }, "fallback": "Georgia, serif" },
+      "manuscrita": { "familia": "Caveat", "pesos": [500, 700], "fallback": "'Comic Sans MS', cursive" },
+      "numeros": { "familia": "Fraunces", "pesos": [900], "eixos": { "SOFT": 100 }, "fallback": "Georgia, serif" }
+    },
+    "tamanhos": {
+      "gancho": 108,
+      "titulo": 88,
+      "destaque": 132,
+      "numero": 200,
+      "corpo": 46,
+      "rotulo": 34
+    },
+    "raios": { "pequeno": 4, "medio": 14, "grande": 20, "pilula": 999 },
+    "sombras": {
+      "texto": "0 0 10px rgba(255, 248, 236, 0.6), 0 1px 2px rgba(255, 248, 236, 0.8)",
+      "card": "0 2px 0 rgba(59,42,32,0.06), 0 14px 24px rgba(59,42,32,0.14)",
+      "brilho": "0 0 22px color-mix(in srgb, var(--cor-acento) 45%, transparent)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "papel-pautado",
+    "ornamento": "fita-adesiva",
+    "ilustracoes": { "render": "aquarela" },
+    "icones": "linha",
+    "tipografia": {
+      "contorno_titulo_px": 0,
+      "destaque": "manuscrita",
+      "caixa_destaque": "original"
+    },
+    "reforco_texto": { "cor": "fundo", "opacidade": 0.78, "modo": "auto" }
+  },
+  "movimento": {
+    "personalidade": "elastico",
+    "easings": {
+      "entrada": "cubic-bezier(0.22, 1.1, 0.36, 1)",
+      "saida": "cubic-bezier(0.55, 0, 0.75, 0.2)",
+      "enfase": "cubic-bezier(0.3, 1.35, 0.5, 1)",
+      "padrao": "cubic-bezier(0.45, 0, 0.25, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 280,
+      "saida": 180,
+      "enfase": 260,
+      "transicao": 120,
+      "stagger": 90,
+      "permanencia_min": 800
+    },
+    "mola": { "rigidez": 320, "amortecimento": 16, "massa": 1, "overshoot": 0.1 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.1, "duracao_ms": 0, "modo": "seco" },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [1.5, 3.5],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 6,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 700,
+      "tamanho_px": 54,
+      "caixa": "original",
+      "cor_ativa": "texto",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "fundo", "largura_px": 3 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 74,
+      "max_palavras_por_linha": 4,
+      "max_linhas": 2,
+      "max_chars_por_linha": 22,
+      "tipo": "composicao",
+      "entrada_palavra": "tinta",
+      "composicao": {
+        "ligacao": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
+        "normal": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
+        "chave": { "fonte": "manuscrita", "peso": 700, "tamanho_pct": 120, "caixa": "original", "cor": "acento" },
+        "virada": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original", "italico": false },
+        "emocao": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
+        "max_palavras": 7
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "quadro" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "tela-cheia",
+    "looks": { "sugeridos": ["quente"], "proteger": "comida" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["divertido", "inspirador", "calmo"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -16,
+      "fade_entrada_ms": 400,
+      "fade_saida_ms": 1500
+    },
+    "ducking": { "ativo": true, "ataque_ms": 80, "liberacao_ms": 400 },
+    "sfx": {
+      "volume_db": -20,
+      "intensidade": "sutil",
+      "familias": ["tick-sutil", "ding-positivo", "papel", "pop-seco", "whoosh-curto"],
+      "intervalo_min_ms": 450
+    },
+    "respeitar_ambiente": true
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 120,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 800
+  },
+  "regras_conteudo": {
+    "conselho": "CRN",
+    "norma": "Código de Ética e de Conduta do Nutricionista (Resolução CFN nº 599/2018) e regras de publicidade do CFN",
+    "proibidos": [
+      {
+        "id": "promessa",
+        "termos": ["emagreça", "emagrecer rápido", "perca peso rápido", "perder peso rápido", "quilos em", "kg em", "detox que cura", "cura", "queima gordura", "queimar gordura", "secar a barriga", "barriga chapada", "milagroso", "milagre", "garantido", "100% saudável"],
+        "mensagem": "Promessa de resultado em dieta (\"emagreça X kg em Y dias\", \"queima gordura\", \"detox que cura\") é desaconselhada pelo CFN e pelas regras das plataformas."
+      }
+    ],
+    "aviso_padrao": "Cada organismo é diferente. Procure um nutricionista."
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave um plano de cima da bancada (o celular preso acima da mesa, apontado para baixo) com os ingredientes separados: é ali que entram a lista ticada e os rótulos na bancada.",
+      "Grave os passos em planos fechados (a mão mexendo, a massa caindo, o forno abrindo), com o celular parado.",
+      "Fale a quantidade e o tempo em voz alta (\"duas xícaras de farinha\", \"quarenta minutos a cento e oitenta graus\"): a lista, a medida e o timer só mostram o que você disser.",
+      "Luz de janela de lado deixa a comida apetitosa; evite a luz amarela do teto e o flash."
+    ],
+    "planos_extra": [
+      "De cima da bancada, com todos os ingredientes separados em potinhos",
+      "A massa pronta caindo na forma (plano fechado, câmera parada)",
+      "O prato pronto girando devagar ou o primeiro pedaço sendo cortado"
+    ]
+  }
+}

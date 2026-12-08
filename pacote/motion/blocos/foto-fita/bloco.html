@@ -1,0 +1,211 @@
+<!--
+  V26 (Caderno de Receita): fotos presas com fita. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Corte seco para a página do caderno (o `fundo` do estilo com a textura: pauta, margem e mancha).
+  Até 3 fotos polaroide (quadros congelados do próprio vídeo, que o `compor` tira do base.mp4 nos
+  instantes de `quadros`, ou extras do usuário em `imagens`) caem na página uma a uma, girando 3–6°
+  como uma foto jogada no caderno, e assentam; cada uma ganha uma fita de papel no topo e, se o plano
+  trouxer, uma legenda à mão embaixo ("ponto certo!", da fala). Uma foto: grande; três: empilhadas
+  (o resumo dos passos).
+  Pico (catálogo): t = 0 (o corte, papel). A 2ª e a 3ª foto pousam em 0,60 e 1,20 s: o plano de som põe
+  um pop-seco em cada uma que existir (sfxExtrasCaderno, scripts/caderno-de-receita.ts).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .pagina {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      opacity: 0;
+    }
+    #__BLOCO__ .foto {
+      position: absolute;
+      box-sizing: border-box;
+      padding: 22px 22px 0;
+      background: var(--cor-superficie, #FFFFFF);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .quadro {
+      position: relative;
+      overflow: hidden;
+      background: var(--cor-texto-suave, #C9CCD6);
+    }
+    #__BLOCO__ .quadro img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 58%;
+    }
+    #__BLOCO__ .legenda-foto {
+      box-sizing: border-box;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--fonte-manuscrita, var(--fonte-corpo, "Inter", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      line-height: 1;
+    }
+    #__BLOCO__ .fita {
+      position: absolute;
+      left: 50%;
+      top: -30px;
+      width: 200px;
+      height: 58px;
+      margin-left: -100px;
+      background: var(--_fita, rgba(246, 200, 95, 0.72));
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+      clip-path: polygon(2% 6%, 98% 0, 100% 52%, 97% 100%, 1% 94%, 0 46%);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="foto-fita"
+    data-width="1080"
+    data-height="1920"
+    data-qa-caixa="tela-cheia"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":1.6,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"quadros","type":"string","label":"Instantes do vídeo (s, um por linha)","default":"","maxLength":26},
+      {"id":"imagens","type":"string","label":"Fotos (uma por linha)","default":"","maxLength":902},
+      {"id":"legendas","type":"string","label":"Legendas à mão (uma por linha)","default":"","maxLength":62}
+    ]'
+  >
+    <div id="__BLOCO__-pagina" class="pagina"></div>
+    <div id="__BLOCO__-fotos"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'foto-fita';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      raiz.style.setProperty('--_fita', 'rgba(246, 200, 95, 0.72)');
+      var pagina = document.getElementById(ID + '-pagina');
+      var host = document.getElementById(ID + '-fotos');
+      var imagens = SE.lista(v.imagens).slice(0, 3);
+      var legendas = SE.lista(v.legendas);
+      var n = Math.max(1, imagens.length || SE.lista(v.quadros).length || 1);
+      if (!imagens.length) SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'foto-fita-sem-foto', mensagem: 'As fotos com fita saíram sem foto (sem `imagens`; o compor tira os quadros dos `quadros` do vídeo).' });
+
+      // Área: a safe area inteira (a página é tela cheia e a legenda fica oculta nela, `legenda: "ocultar"`
+      // no plano; o pé da safe area é o fim do terço inferior).
+      var zc = SE.zona('cena-tela-cheia', Number(v.inicio_s)) || { x: 64, y: 240, w: 866, h: 1000 };
+      var zt = SE.zona('terco-superior', Number(v.inicio_s));
+      var z = { x: zc.x, y: zc.y, w: zc.w, h: zt ? Math.max(zc.h, zt.y + zt.h * 3 - zc.y) : zc.h };
+      // Polaroide: quadro 4:5 (1:1 com três fotos, para as legendas não ficarem embaixo da vizinha) + 22 px
+      // de borda e a faixa da legenda embaixo (ou 22 px sem legenda).
+      var temLegenda = legendas.some(function (x) { return x.trim(); });
+      var faixa = temLegenda ? 96 : 26;
+      // Um: grande no centro. Dois: em diagonal. Três: empilhadas em zigue-zague (cada uma cobre parte da outra).
+      var prop = n >= 3 ? 1 : 1.25;
+      var larg = n === 1 ? Math.min(z.w * 0.86, (z.h - 40 - faixa) * 0.8 + 44) : n === 2 ? z.w * 0.64 : z.w * 0.5;
+      var alt = (larg - 44) * prop + 22 + faixa;
+      if (n > 1) {
+        var maxAlt = z.h / (n === 2 ? 1.45 : 3);
+        if (alt > maxAlt) {
+          larg = (maxAlt - 22 - faixa) / prop + 44;
+          alt = maxAlt;
+        }
+      }
+      var LUG = {
+        1: [[0.5, 0.5, -3.5]],
+        2: [[0.36, 0.3, -5], [0.64, 0.7, 4]],
+        3: [[0.26, 0.16, -5], [0.74, 0.5, 4], [0.28, 0.84, -3]],
+      }[Math.min(3, n)];
+      var fotos = [];
+      for (var i = 0; i < Math.min(3, n); i++) {
+        var f = document.createElement('div');
+        f.className = 'foto';
+        f.setAttribute('data-qa-caixa', 'grafico');
+        f.style.width = Math.round(larg) + 'px';
+        f.style.height = Math.round(alt) + 'px';
+        // Dentro da área, também na queda (giro de até 8,4° e escala 1,08).
+        var folgaX = alt * 0.075 + larg * 0.04, folgaY = larg * 0.075 + alt * 0.04;
+        f.style.left = Math.round(Math.max(z.x + folgaX, Math.min(z.x + z.w - larg - folgaX, z.x + z.w * LUG[i][0] - larg / 2))) + 'px';
+        f.style.top = Math.round(Math.max(z.y + folgaY, Math.min(z.y + z.h - alt - folgaY, z.y + z.h * LUG[i][1] - alt / 2))) + 'px';
+        var q = document.createElement('div');
+        q.className = 'quadro';
+        q.style.width = Math.round(larg - 44) + 'px';
+        q.style.height = Math.round((larg - 44) * prop) + 'px';
+        var src = String(imagens[i] || '').trim();
+        if (src) {
+          var img = document.createElement('img');
+          img.src = /^\//.test(src) ? 'file://' + src : src;
+          img.onerror = function () {
+            SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'imagem-ilegivel', mensagem: 'As fotos com fita não abriram uma das fotos; ficou o quadro vazio.' });
+          };
+          q.appendChild(img);
+        }
+        f.appendChild(q);
+        var leg = String(legendas[i] || '').trim();
+        if (temLegenda) {
+          var l = document.createElement('div');
+          l.className = 'legenda-foto';
+          l.style.height = faixa + 'px';
+          l.style.fontSize = Math.round(Math.min(64, faixa * 0.62)) + 'px';
+          l.textContent = leg;
+          if (leg) l.setAttribute('data-qa-caixa', 'texto');
+          f.appendChild(l);
+        }
+        var fita = document.createElement('div');
+        fita.className = 'fita';
+        f.appendChild(fita);
+        host.appendChild(f);
+        if (temLegenda && leg) SE.caber(f.lastChild.previousSibling, larg - 44, 0, 30);
+        fotos.push({ el: f, fita: fita, giro: LUG[i][2] });
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_FOTO = [0, 0.6, 1.2]; // picos: papel (corte) e pop-seco
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_FOTO[fotos.length - 1] + 0.5, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: corte seco para a página do caderno (pico: papel).
+      tl.set(pagina, { opacity: 1 }, 0);
+      fotos.forEach(function (f, i) {
+        var t = T_FOTO[i];
+        // A foto cai girando (o dobro do giro final, para o outro lado) e assenta com a mola do estilo.
+        tl.set(f.el, { opacity: 1 }, t);
+        tl.fromTo(f.el, { y: -90, rotation: -f.giro * 1.4, scale: 1.08 }, { y: 0, rotation: f.giro, scale: 1, duration: entrada * 1.5, ease: eEntrada, immediateRender: false }, t);
+        // A fita cola logo depois que a foto assenta.
+        tl.set(f.fita, { opacity: 1 }, t + Math.round(entrada * 1.2 * 30) / 30);
+        tl.fromTo(f.fita, { scaleX: 1.25 }, { scaleX: 1, duration: 0.12, ease: 'power2.out', immediateRender: false }, t + Math.round(entrada * 1.2 * 30) / 30);
+      });
+      // Saída seca no último quadro (o corte de volta é da timeline).
+      tl.fromTo([pagina, host], { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

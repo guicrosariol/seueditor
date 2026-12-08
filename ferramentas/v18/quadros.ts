@@ -41,6 +41,9 @@ export const CASOS: CasoIlustracao[] = [
   // V25 (Pregão): o termômetro do mercado (rotulado e no contador).
   { id: 'termometro', padrao: 'ilustracao-rotulada', ilustracao: 'termometro-mercado', dur: 3.6, t0: 9, valores: { partes: 'medo\nganancia', rotulos: 'Medo\nGanância', opcoes: 'valor=78', marcas: '0.4\n1.6' } },
   { id: 'termometro-contador', padrao: 'ilustracao-contador', ilustracao: 'termometro-mercado', dur: 2.6, t0: 9, valores: { de: 20, ate: 78, rotulo: 'ganância', marcas: '0.2\n1.6' } },
+  // V26 (Caderno de Receita).
+  { id: 'ingredientes', padrao: 'ilustracao-rotulada', ilustracao: 'ingredientes-base', dur: 3.6, t0: 9, valores: { opcoes: 'itens=ovo;farinha;leite;manteiga', partes: 'ovo\nfarinha\nmanteiga', rotulos: 'três ovos\nduas xícaras\nmanteiga gelada', marcas: '0.4\n1.4\n2.4' } },
+  { id: 'utensilios', padrao: 'ilustracao-rotulada', ilustracao: 'utensilios', dur: 3.6, t0: 9, valores: { partes: 'forma\nbatedor\ntampa', rotulos: 'unta a forma\nbate tudo\npanela tampada', marcas: '0.4\n1.4\n2.4' } },
 ];
 
 const L = 1080;

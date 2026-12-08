@@ -141,8 +141,12 @@ describe('legenda: bloco de texto que repete a fala', () => {
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), [
       'card-app', 'card-numero', 'card-vidro', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'fitas-cruzadas', 'lista-progressiva',
       'menu-lateral', 'moldura-tracejada', 'notificacao', 'numero-gigante', 'numero-pontos', 'palavra-roleta', 'pilula-morph',
-      'prancheta', 'prompt-digitando', 'quadro-emoldurado', 'rotulo-pilula', 'valor-brilho',
-    ]);
+      'prompt-digitando', 'rotulo-pilula',
+      // V21: as telas cheias claras e o valor com brilho do Estúdio Noir.
+      'prancheta', 'quadro-emoldurado', 'valor-brilho',
+      // V26: blocos do Caderno de Receita.
+      'dica-da-vo', 'foto-fita', 'lista-ingredientes', 'medida-caseira', 'pagina-virando', 'rotulo-bancada',
+    ].sort());
     // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.
     // Exceção: o `texto-contorno` (V07), com contorno no próprio texto, não tem `fundo`.
     const cat = lerCatalogoMotion();

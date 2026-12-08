@@ -1,0 +1,158 @@
+<!--
+  V26 (Caderno de Receita): dica da vó. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Um post-it amarelo (cor fixa do objeto, a mesma da fita), torto, com a fita de papel em cima, cai no
+  caderno; nele, "Dica da vó" pequeno e a dica curta (da fala) em letra à mão grande, e um coração
+  desenhado à caneta na cor de acento que se desenha depois. Uma por vídeo (o QA do estilo avisa).
+  Picos (catálogo): t = 0 (o post-it pousa, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .postit {
+      position: relative;
+      box-sizing: border-box;
+      width: 620px;
+      padding: 44px 44px 40px;
+      background: var(--_postit, #F6C85F);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      clip-path: polygon(0 0, 100% 0, 100% 92%, 93% 100%, 0 100%);
+      opacity: 0;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-manuscrita, var(--fonte-corpo, "Inter", sans-serif));
+      font-weight: var(--peso-manuscrita-normal, 500);
+      font-size: 48px;
+      line-height: 1;
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0.8;
+      white-space: nowrap;
+      margin-bottom: 10px;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      font-size: 76px;
+      line-height: 1.02;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .fita {
+      position: absolute;
+      left: 50%;
+      top: -24px;
+      width: 170px;
+      height: 50px;
+      margin-left: -85px;
+      background: var(--_fita, rgba(255, 255, 255, 0.55));
+      clip-path: polygon(2% 6%, 98% 0, 100% 52%, 97% 100%, 1% 94%, 0 46%);
+    }
+    #__BLOCO__ svg.coracao {
+      position: absolute;
+      right: 30px;
+      bottom: 26px;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="dica-da-vo"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":2,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"texto","type":"string","label":"Dica","default":"manteiga sempre gelada","maxLength":60},
+      {"id":"titulo","type":"string","label":"Título","default":"Dica da vó","maxLength":20}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-postit" class="postit" data-qa-caixa="card" data-qa-card>
+        <div class="fita"></div>
+        <div id="__BLOCO__-titulo" class="titulo"></div>
+        <div id="__BLOCO__-texto" class="texto"></div>
+        <svg id="__BLOCO__-coracao" class="coracao" width="84" height="76" viewBox="0 0 84 76"></svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      // Namespace do SVG tirado do próprio documento (o bloco não tem URL nenhuma no código).
+      var NS = document.createRange().createContextualFragment('<svg></svg>').firstChild.namespaceURI;
+      raiz.style.setProperty('--_postit', '#F6C85F');
+      raiz.style.setProperty('--_fita', 'color-mix(in srgb, ' + SE.token('--cor-superficie', '#FFFFFF') + ' 60%, transparent)');
+      var postit = document.getElementById(ID + '-postit');
+      var titulo = document.getElementById(ID + '-titulo');
+      var texto = document.getElementById(ID + '-texto');
+      var coracao = document.getElementById(ID + '-coracao');
+      titulo.textContent = String(v.titulo || '').trim();
+      if (!titulo.textContent) titulo.style.display = 'none';
+      texto.textContent = String(v.texto || '').trim();
+      // A cor do texto sobre o amarelo: a tinta do estilo se ela contrasta; senão, quase preto.
+      var tinta = SE.token('--cor-texto', '#FFFFFF');
+      var claro = /^#?([0-9a-f]{6})$/i.test(tinta) && (function (h) { var n = parseInt(h.replace('#', ''), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 > 0.6; })(tinta);
+      if (claro) {
+        texto.style.color = SE.token('--cor-fundo', '#0A0A0F');
+        titulo.style.color = SE.token('--cor-fundo', '#0A0A0F');
+      }
+      var p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', 'M42 70 C 14 50, 2 34, 8 18 C 14 4, 34 4, 42 22 C 50 4, 72 4, 78 18 C 84 34, 70 50, 42 70 Z');
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', SE.token('--cor-acento', '#FFE14D'));
+      p.setAttribute('stroke-width', String(7 * Math.min(1.4, SE.traco().espessura)));
+      p.setAttribute('stroke-linecap', 'round');
+      p.setAttribute('stroke-linejoin', 'round');
+      p.setAttribute('pathLength', '100');
+      p.setAttribute('stroke-dasharray', '100');
+      p.setAttribute('stroke-dashoffset', '100');
+      coracao.appendChild(p);
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var largura = Math.min(620, z.w - 40);
+      postit.style.width = largura + 'px';
+      // O texto quebra em até 3 linhas na largura do post-it e encolhe até caber na altura da zona.
+      texto.style.maxWidth = largura - 88 - 70 + 'px';
+      SE.caber(texto, largura - 88 - 70, z.h - 84 - (titulo.textContent ? 58 : 0) - 30, 40);
+      SE.caber(titulo, largura - 88, 0, 28);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1.2, fimSaida - saida - Q);
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o post-it cai torto no caderno e assenta (pico: pop-seco); o coração se desenha depois.
+      tl.set(postit, { opacity: 1 }, 0);
+      tl.fromTo(postit, { y: -80, rotation: 7, scale: 1.05 }, { y: 0, rotation: -3, scale: 1, duration: entrada * 1.4, ease: eEntrada, immediateRender: false }, 0);
+      tl.to(p, { attr: { 'stroke-dashoffset': 0 }, duration: 0.5, ease: 'power1.inOut' }, Math.round((entrada * 1.4 + 0.1) * 30) / 30);
+      tl.fromTo(postit, { opacity: 1 }, { opacity: 0, y: 40, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

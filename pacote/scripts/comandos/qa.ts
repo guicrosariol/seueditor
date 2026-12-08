@@ -11,6 +11,7 @@ import { analisarCotacoes, analisarNumerosDaFala, cotacoesDoIndex } from '../mer
 import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
 import { analisarLousa, BLOCOS_LOUSA } from '../lousa.ts';
 import { analisarDiarioDeCinema, ID_DIARIO_DE_CINEMA } from '../qa-diario-de-cinema.ts';
+import { analisarCadernoDeReceita, ID_CADERNO_DE_RECEITA } from '../qa-caderno-de-receita.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -530,6 +531,17 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   if (plano.eventos.some((e) => e.bloco && (BLOCOS_LOUSA as readonly string[]).includes(e.bloco))) itens.push(...analisarLousa(plano.eventos, palavrasDaTimeline(tl)));
   // V22: direção do Diário de Cinema (hierarquia da composição, B-roll na fronteira de palavra). Só avisos.
   if (estilo?.id === ID_DIARIO_DE_CINEMA) itens.push(...analisarDiarioDeCinema({ legenda, extras: plano.extras, palavras: palavrasDaTimeline(tl), fps }));
+  // V26: direção do Caderno de Receita (uma dica da vó, sem look frio na comida, tiques, nutrição). Só avisos.
+  if (estilo?.id === ID_CADERNO_DE_RECEITA) {
+    let marca: { nicho?: string; credencial?: Credencial } = {};
+    try {
+      const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
+      if (existsSync(arqPerfil)) marca = lerPerfil(arqPerfil).marca;
+    } catch {
+      marca = {};
+    }
+    itens.push(...analisarCadernoDeReceita({ eventos: plano.eventos, looks: plano.looks, palavras: palavrasDaTimeline(tl), regras: estilo.regras_conteudo, nicho: marca.nicho, credencial: marca.credencial, fps }));
+  }
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
