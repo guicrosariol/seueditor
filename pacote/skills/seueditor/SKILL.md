@@ -45,6 +45,7 @@ Antes de começar, diga em uma frase o que vai acontecer ("Vou cortar as pausas,
 
 - `perfil-inexistente`: a marca ainda não foi configurada. Edite assim mesmo (sai com as cores do estilo) e, na entrega, ofereça configurar a marca com a skill `seueditor-instalar`.
 - `aprendizado listar`: os **ajustes** (chave e valor) já valem sozinhos nos comandos. As **notas** (texto livre, ex.: "não usar texto atrás da pessoa") são para você seguir ao planejar. Leia todas.
+- Estilo: o do `perfil.md` (`estilo:`) vale. Se o perfil não tem estilo e o criador não pediu um, use `"$CLI" estilo sugerir --texto <roteiro ou transcrição> --perfil "$SE/perfil.md" --json` e confirme pela árvore de `references/sistema-de-estilos.md` (seção 2, "Escolher entre muitos estilos"). Se o estilo tem regras de nicho (saúde, direito, finanças...), confira a fala com `"$CLI" estilo regras <estilo> --texto <...> --json` e conte ao criador o que achar: só avisa, nunca corte por conta própria.
 
 ### 2. Receber
 
@@ -108,6 +109,15 @@ O `cortes conferir` re-transcreve o áudio cortado. **Palavras "sobrando"** (`tr
 
 ```sh
 "$CLI" cortes adicionar --projeto <p> --clipe clipe-01 --inicio 9.93 --fim 11.1 --tipo retake --manter-palavras --motivo "retake engolido" --json
+"$CLI" cortes timeline --projeto <p> --json
+"$CLI" cortes conferir --projeto <p> --json
+```
+
+Aviso **`transcricao-desalinhada`**: o transcritor pôs várias palavras no mesmo instante e a legenda sairia fora de sincronia. Corrija os tempos com a re-transcrição e refaça os cortes (as decisões ficam):
+
+```sh
+"$CLI" transcricao realinhar --projeto <p> --json
+"$CLI" cortes sugerir --projeto <p> --json
 "$CLI" cortes timeline --projeto <p> --json
 "$CLI" cortes conferir --projeto <p> --json
 ```
@@ -224,6 +234,10 @@ Todo o resto você decide sozinho, pelas references.
 | `destaque-fora-do-texto` | O `destaque` do `gancho-cinetico` não está no `texto`: use uma palavra ou palavras seguidas do texto. |
 | `trilha-inexistente` | O `trilha` do plano não é um id do acervo: use um id da `dica` (ou tire o campo). |
 | `trilha-do-plano-ignorada` | O projeto tem música do usuário, que vence: tire o `trilha` do plano. |
+| `regra-nicho-<id>`, `credencial-ausente`, `assinatura-ausente`, `aviso-padrao-ausente` | Regras do nicho do estilo (seção "Regras de nicho" de `references/sistema-de-estilos.md`). Mostre o trecho ao criador; não corte nem reescreva a fala sem ele pedir. Para a credencial, ponha o bloco `assinatura-profissional` (o `compor` preenche com o perfil.md). |
+| `plano-cenario-instavel`, `plano-cenario-cantos` | O `texto-no-cenario` saiu sem perspectiva: a câmera mexe ou os cantos não formam uma superfície. Use num plano de tripé ou troque o bloco. |
+| `recurso-ainda-sem-efeito` | O plano usou um campo que o contrato já aceita mas que só ganha efeito com o estilo que o pede (`arco`, `manter_ambiencia_db`, moldura `grampo`). Siga: o vídeo sai sem esse efeito. Não precisa contar ao criador. |
+| `fundo-claro-para-estilo` | O fundo da gravação é claro demais para o estilo (ex.: Estúdio Noir). Conte ao criador com a `dica` e ofereça outro estilo. |
 | `bloco-sem-rastreamento`, `fallback-rastreamento` | O rosto não foi bem seguido naquele trecho e o bloco usou a versão segura. Aceite ou troque por um bloco que não segue o rosto. |
 | `pouca-luz`, `rosto-cortado`, `rosto-fora-do-quadro`, `fundo-confunde-mascara` | Conselho para a próxima gravação: repasse em uma frase (passo 6) e ajuste o plano pela `dica` (`references/gravacao.md`, seção 10). |
 | `conferencia-gravacao-falhou` | A conferência da gravação não rodou; o rastreamento está bom. Siga e tente `conferir-gravacao` depois. |

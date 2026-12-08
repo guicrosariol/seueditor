@@ -14,7 +14,17 @@
 // (como o rosto da edição, CONTRATO 2.5); o bloco lê com `SeuEditor.legenda()`.
 
 import { paraOriginal, type Timeline } from './cortes.ts';
-import { progressivaEfetiva, tipoLegenda, type Estilo, type TipoLegenda } from './estilo.ts';
+import {
+  fonteDoPapel,
+  papelEfetivo,
+  progressivaEfetiva,
+  tipoLegenda,
+  type AncoraLegenda,
+  type EntradaPalavra,
+  type Estilo,
+  type PapelPalavra,
+  type TipoLegenda,
+} from './estilo.ts';
 import { linear, luminanciaComVeu, razaoContraste } from './qa.ts';
 import { amostraEm, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { faixaHorizontal } from './faixa.ts';
@@ -72,7 +82,54 @@ export type ConfigLegenda = {
   margemBocaPx: number;
   margemOlhosPx: number;
   margemBlocoPx: number;
+  /** V20: como cada palavra aparece (ausente = `seca`, como antes). */
+  entrada?: EntradaPalavra;
+  /** V20: arranjo das linhas (ausente = `linha`). */
+  disposicao?: 'escada' | 'pilha';
+  /** V20: onde a legenda mora (ausente = `safe`): `peito` (abaixo do queixo), `arco-cabeca` (acima da cabeça), `topo`. */
+  ancora?: Exclude<AncoraLegenda, 'safe'>;
+  /** V20: legenda `composicao`: no máximo `maxPalavras` por frase e o desenho de cada papel. */
+  composicao?: { maxPalavras: number; papeis: Record<PapelPalavra, PapelComposicao> };
 };
+
+/** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
+export type PapelComposicao = { fonte: string; peso: number; tamanhoPct: number; caixa: 'alta' | 'baixa' | 'original'; italico: boolean; cor: string | null };
+
+/** Padrões dos papéis da `composicao` (R7): ligação pequena, chave grande e pesada, emoção manuscrita, virada condensada. */
+const PADRAO_COMPOSICAO: Record<PapelPalavra, { fonte: 'display' | 'corpo' | 'manuscrita'; peso: number; tamanho_pct: number; caixa: 'alta' | 'baixa' | 'original'; italico: boolean }> = {
+  ligacao: { fonte: 'corpo', peso: 500, tamanho_pct: 55, caixa: 'baixa', italico: false },
+  normal: { fonte: 'display', peso: 700, tamanho_pct: 100, caixa: 'original', italico: false },
+  chave: { fonte: 'display', peso: 900, tamanho_pct: 160, caixa: 'alta', italico: false },
+  emocao: { fonte: 'manuscrita', peso: 400, tamanho_pct: 140, caixa: 'original', italico: false },
+  virada: { fonte: 'display', peso: 900, tamanho_pct: 150, caixa: 'alta', italico: true },
+};
+
+const pesoMaisPerto = (pesos: readonly number[], alvo: number) => pesos.reduce((m, p) => (Math.abs(p - alvo) < Math.abs(m - alvo) ? p : m), pesos[0] ?? alvo);
+const corCss = (c: string | undefined) => (!c ? null : c.startsWith('#') ? c : `var(--cor-${c.replace(/_/g, '-')})`);
+
+/** Os papéis da `composicao` do estilo, com os padrões e as fontes de reserva (V20). */
+/** Menor fonte legível da palavra de ligação na composição (px no quadro de 1080). */
+const LIGACAO_MIN_PX = 30;
+
+export function papeisComposicao(estilo: Estilo): Record<PapelPalavra, PapelComposicao> {
+  const doEstilo = estilo.camera_e_legenda.legenda.composicao ?? {};
+  const out = {} as Record<PapelPalavra, PapelComposicao>;
+  for (const papel of Object.keys(PADRAO_COMPOSICAO) as PapelPalavra[]) {
+    const d = PADRAO_COMPOSICAO[papel];
+    const e = (doEstilo as Partial<Record<PapelPalavra, Record<string, unknown>>>)[papel] ?? {};
+    const fonte = (e.fonte as typeof d.fonte | undefined) ?? d.fonte;
+    const f = fonteDoPapel(estilo, fonte);
+    out[papel] = {
+      fonte: `var(--fonte-${papelEfetivo(estilo, fonte)})`,
+      peso: typeof e.peso === 'number' ? e.peso : pesoMaisPerto(f.pesos, d.peso),
+      tamanhoPct: typeof e.tamanho_pct === 'number' ? e.tamanho_pct : d.tamanho_pct,
+      caixa: (e.caixa as PapelComposicao['caixa'] | undefined) ?? d.caixa,
+      italico: typeof e.italico === 'boolean' ? e.italico : d.italico && !!f.italico,
+      cor: corCss(e.cor as string | undefined),
+    };
+  }
+  return out;
+}
 
 /**
  * Configuração a partir do estilo (`camera_e_legenda.legenda`, safe area, permanência mínima).
@@ -102,6 +159,33 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
     folgaY = Math.round(pr.padding_y_px * escala);
     if (pr.caixa !== 'alta') larguraCaractere = LARGURA_CARACTERE_MINUSCULA;
   }
+  // V20: entrada, disposição e âncora só entram na config quando o estilo pede algo diferente do de antes.
+  const v20: Partial<ConfigLegenda> = {};
+  if (leg.entrada_palavra && leg.entrada_palavra !== 'seca') v20.entrada = leg.entrada_palavra;
+  if (leg.disposicao && leg.disposicao !== 'linha') v20.disposicao = leg.disposicao;
+  if (leg.ancora && leg.ancora !== 'safe' && leg.ancora !== 'cenario') v20.ancora = leg.ancora;
+  let maxPalavrasLinha = leg.max_palavras_por_linha;
+  let maxLinhas = leg.max_linhas;
+  let alturaLinha = ALTURA_LINHA;
+  if (tipo === 'composicao') {
+    // Composição (R7): poucas palavras por linha, a frase em até 3 linhas e espaço para a chave (1,6×).
+    const papeis = papeisComposicao(estilo);
+    // A ligação padrão (55 %) numa legenda pequena (ex.: Tech/Mono, 51 px) ficaria abaixo do mínimo
+    // legível do QA (30 px, `LIMIARES_QA.composicaoLigacaoMinPx`): sobe só o padrão. Um
+    // `tamanho_pct` escrito no estilo fica como está, e o QA avisa se ele for pequeno demais.
+    if (typeof (leg.composicao as { ligacao?: { tamanho_pct?: unknown } } | undefined)?.ligacao?.tamanho_pct !== 'number') {
+      papeis.ligacao = { ...papeis.ligacao, tamanhoPct: Math.max(papeis.ligacao.tamanhoPct, Math.ceil((LIGACAO_MIN_PX / tamanhoPx) * 100)) };
+    }
+    v20.composicao = { maxPalavras: leg.composicao?.max_palavras ?? 7, papeis };
+    maxPalavrasLinha = Math.min(maxPalavrasLinha, 3);
+    maxLinhas = Math.max(maxLinhas, 3);
+    alturaLinha = ALTURA_LINHA * Math.max(1, ...Object.values(papeis).map((p) => p.tamanhoPct / 100)) * 0.9;
+    larguraCaractere = LARGURA_CARACTERE_MINUSCULA;
+  } else if (v20.disposicao === 'escada') {
+    // Escada (R6): 1 a 3 palavras por linha, em até 3 degraus.
+    maxPalavrasLinha = Math.min(maxPalavrasLinha, 3);
+    maxLinhas = Math.max(maxLinhas, 3);
+  }
   return {
     tipo,
     larguraCaractere,
@@ -110,11 +194,11 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
     safe: { topo: sa.topo, base: sa.base, esquerda: sa.esquerda, direita: sa.direita },
     maxCharsLinha: leg.max_chars_por_linha,
     maxCharsPalavra: Math.max(leg.max_chars_por_linha, 22),
-    maxPalavrasLinha: leg.max_palavras_por_linha,
-    maxLinhas: leg.max_linhas,
+    maxPalavrasLinha,
+    maxLinhas,
     tamanhoPx,
     tamanhoReferenciaPx,
-    alturaLinha: ALTURA_LINHA,
+    alturaLinha,
     folgaX,
     folgaY,
     linhaBase: leg.posicao === 'terco-superior-safe' ? Math.min(linhaBase, 0.32) : linhaBase,
@@ -125,6 +209,7 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
     margemBocaPx: 16,
     margemOlhosPx: 8,
     margemBlocoPx: estilo.tokens.espacamentos.sm,
+    ...v20,
   };
 }
 
@@ -268,7 +353,71 @@ export type PalavraPlano = {
   /** Linha da frase (0 = de cima). */
   linha: number;
   ajustada?: true;
+  /** Papel da palavra na legenda `composicao` (V20). */
+  papel?: PapelPalavra;
 };
+
+// ------------------------------------------------------------ papéis da composição (V20)
+
+/** Palavras de ligação em PT-BR (artigos, preposições, contrações, conectivos, pronomes átonos). */
+const LIGACAO = new Set(
+  ('o a os as um uma uns umas de do da dos das em no na nos nas num numa por pelo pela pelos pelas para pra pro pras pros ' +
+    'com sem sob sobre ao aos a e ou mas que se como quando onde porque pois nem ja me te lhe lhes vos nos se eu tu ele ela ' +
+    'eles elas voce voces meu minha seu sua isso isto aquilo esse essa este esta e eh foi era sao ser ter tem tinha la ai aqui ' +
+    'ate entao tambem mais muito muita bem so').split(' '),
+);
+/** Palavras de sentimento (raiz comparável, sem acento). */
+const EMOCAO = /^(amo|amor|ama|amei|medo|raiva|saudade|feliz|felicidade|triste|tristeza|alegria|odeio|odio|sonho|sonhei|coragem|dor|paz|orgulho|vergonha|culpa|esperanca|ansiedade|ansios[oa]|choro|chorei|chorar|lindo|linda|incrivel|apaixon\w*|emocion\w*|sinto|senti|sentimento|coracao|alma|vida|liberdade|livre|gratidao|grat[oa]|solidao|sozinh[oa]|cansad[oa]|cansaco|feliz\w*)$/;
+/** Palavras que viram o rumo da frase. */
+const VIRADA = /^(nunca|jamais|nada|tudo|sempre|ninguem|finalmente|mudou|mudar|mudei|virou|acabou|nao|porem|contudo|entretanto|mesmo|ainda|zero|primeira|ultima)$/;
+
+/**
+ * Papel de cada palavra de uma frase da `composicao` (V20): uma `virada`, uma `emocao` e uma `chave`
+ * no máximo; `ligacao` para os conectivos; `normal` no resto. `marcados`: papéis que o agente deu.
+ */
+export function papeisDaFrase(textos: readonly string[], marcados: readonly (PapelPalavra | undefined)[] = []): PapelPalavra[] {
+  const chaves = textos.map((t) => normalizarPalavra(t));
+  const out: PapelPalavra[] = chaves.map((c) => (LIGACAO.has(c) ? 'ligacao' : 'normal'));
+  const unico = (papel: PapelPalavra, teste: (c: string, i: number) => boolean) => {
+    if (marcados.includes(papel)) return;
+    const i = chaves.findIndex((c, k) => out[k] === 'normal' && !marcados[k] && teste(c, k));
+    if (i >= 0) out[i] = papel;
+  };
+  unico('virada', (c) => VIRADA.test(c));
+  unico('emocao', (c) => EMOCAO.test(c));
+  // Chave: um número, senão a palavra mais longa (a primeira, no empate).
+  if (!marcados.includes('chave')) {
+    let melhor = -1;
+    chaves.forEach((c, k) => {
+      if (out[k] !== 'normal' || marcados[k]) return;
+      const nota = (/\d/.test(c) ? 100 : 0) + c.length;
+      const notaMelhor = melhor < 0 ? -1 : (/\d/.test(chaves[melhor]!) ? 100 : 0) + chaves[melhor]!.length;
+      if (nota > notaMelhor) melhor = k;
+    });
+    if (melhor >= 0 && (chaves[melhor]!.length >= 3 || /\d/.test(chaves[melhor]!))) out[melhor] = 'chave';
+  }
+  marcados.forEach((m, k) => {
+    if (m) out[k] = m;
+  });
+  return out;
+}
+
+/** Papel que o agente deu a uma palavra (plano: `legenda.papeis`); `inicio` desempata palavras repetidas. */
+export type PapelMarcado = { palavra: string; papel: PapelPalavra; inicio?: number };
+
+/** Liga cada marcação à palavra de mesmo texto (a de início mais perto, ou a primeira livre). */
+export function marcarPapeis(palavras: readonly PalavraLegenda[], marcas: readonly PapelMarcado[]): Map<number, PapelPalavra> {
+  const out = new Map<number, PapelPalavra>();
+  const chaves = palavras.map((p) => normalizarPalavra(p.texto));
+  for (const m of marcas) {
+    const alvo = normalizarPalavra(m.palavra);
+    const ids = chaves.map((c, i) => (c === alvo && !out.has(i) ? i : -1)).filter((i) => i >= 0);
+    if (!ids.length) continue;
+    const i = m.inicio === undefined ? ids[0]! : ids.reduce((a, b) => (Math.abs(palavras[b]!.inicio - m.inicio!) < Math.abs(palavras[a]!.inicio - m.inicio!) ? b : a));
+    out.set(i, m.papel);
+  }
+  return out;
+}
 
 export type Motivo = 'preferida' | 'desvio' | 'sem-saida';
 
@@ -303,11 +452,39 @@ export type PlanoLegenda = {
    * encaixa cada linha na largura no tamanho do estilo e multiplica o resultado por ela (ausente = 1).
    */
   tipografia: { tamanhoPx: number; alturaLinha: number; folgaX: number; folgaY: number; larguraMax: number; minimoPx: number; escala?: number };
+  /** V20 (só quando diferem do padrão): entrada da palavra, disposição das linhas, âncora e os papéis da `composicao`. */
+  entrada?: EntradaPalavra;
+  disposicao?: 'escada' | 'pilha';
+  ancora?: Exclude<AncoraLegenda, 'safe'>;
+  composicao?: Record<PapelPalavra, PapelComposicao>;
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
   avisos: { codigo: string; mensagem: string; frase?: string }[];
 };
+
+/**
+ * Âncora da legenda (V20): o centro preferido da frase pelo rosto do trecho (mediana dos quadros).
+ * `peito`: logo abaixo do queixo; `arco-cabeca`: logo acima da cabeça; `topo`: no alto da safe zone.
+ * Sem rosto no trecho, `null` (fica a linha de base do estilo).
+ */
+function linhaBaseDaAncora(q0: number, q1: number, h: number, e: EntradaLegenda): number | null {
+  const cfg = e.config;
+  const H = cfg.quadro.altura;
+  if (!cfg.ancora) return null;
+  if (cfg.ancora === 'topo') return (cfg.safe.topo + h / 2 + cfg.folgaY) / H;
+  if (!e.zonasEm) return null;
+  const ys: number[] = [];
+  for (let q = q0; q < q1; q += Math.max(1, Math.floor((q1 - q0) / 8))) {
+    const r = e.zonasEm(q / cfg.fps)?.rosto;
+    if (r) ys.push(cfg.ancora === 'peito' ? r.y + r.h : r.y);
+  }
+  if (!ys.length) return null;
+  ys.sort((a, b) => a - b);
+  const y = ys[Math.floor(ys.length / 2)]! * H;
+  const folga = cfg.margemBocaPx * 2;
+  return cfg.ancora === 'peito' ? (y + folga + h / 2) / H : (y - folga - h / 2) / H;
+}
 
 /** Zonas do rosto em px no instante `t`, ou `null` sem rosto. */
 export type ZonasEm = (t: number) => Zonas | null;
@@ -322,6 +499,8 @@ export type EntradaLegenda = {
   /** Zonas do rosto (coordenadas 0–1, como no rosto.json) por instante. */
   zonasEm?: ZonasEm | null;
   blocos?: readonly BlocoAtivo[];
+  /** Papéis que o agente deu às palavras da `composicao` (V20; plano `legenda.papeis`). */
+  papeis?: readonly PapelMarcado[];
   /** Instantes que sempre quebram a frase (ex.: troca de clipe). */
   quebras?: readonly number[];
   /**
@@ -425,6 +604,8 @@ export function agruparFrases(palavras: readonly PalavraLegenda[], cfg: ConfigLe
       frases.push({ indices: [k], linhas: [[k]] });
       continue;
     }
+    // Composição (V20): no máximo `maxPalavras` por frase; a frase longa vira duas composições.
+    if (atual && cfg.composicao && (atual as FraseBruta).indices.length >= cfg.composicao.maxPalavras) fechar();
     if (!atual) atual = { indices: [], linhas: [[]] };
     const f: FraseBruta = atual;
     const linha = f.linhas[f.linhas.length - 1]!;
@@ -792,6 +973,13 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   const quadros = Math.round(e.duracaoS * fps);
   const avisos: PlanoLegenda['avisos'] = [];
   const palavras = redistribuirTempos(e.palavras, cfg.minPalavraS);
+  const marcados = cfg.composicao && e.papeis?.length ? marcarPapeis(palavras, e.papeis) : new Map<number, PapelPalavra>();
+  if (cfg.composicao) {
+    const achadas = new Set(palavras.map((p) => normalizarPalavra(p.texto)));
+    for (const m of e.papeis ?? []) {
+      if (!achadas.has(normalizarPalavra(m.palavra))) avisos.push({ codigo: 'papel-sem-palavra', mensagem: `O papel ${m.papel} de "${m.palavra}" (legenda.papeis) não achou essa palavra na fala.` });
+    }
+  }
   const cortesQ = (e.cortes ?? []).map((c) => Math.round(c * fps));
   const brutas = agruparFrases(palavras, cfg, [...(e.quebras ?? []), ...(e.cortes ?? [])].sort((a, b) => a - b));
 
@@ -912,7 +1100,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
         : b.linhas.map((l) => l.map((k) => textoExibido(palavras[k]!.texto)).join(' '));
     const h = alturaFrase(linhas.length, cfg);
     const est = e.contraste ? estimadorContraste(e.contraste, q0, q1, caixaTexto(linhas, cfg), cfg) : null;
-    const lb = e.linhaBaseEm?.(q0, q1) ?? null;
+    const lb = e.linhaBaseEm?.(q0, q1) ?? linhaBaseDaAncora(q0, q1, h, e);
     preps.push({ b, q0, q1, h, linhas, cands: candidatos(h, obstaculos(q0, q1, e), lb === null ? cfg : { ...cfg, linhaBase: lb }, est, e.contraste?.minimo ?? 0) });
   });
 
@@ -938,6 +1126,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     }
     const linhaDe = new Map<number, number>();
     b.linhas.forEach((l, n) => l.forEach((k) => linhaDe.set(k, n)));
+    const papeis = cfg.composicao ? papeisDaFrase(b.indices.map((k) => palavras[k]!.texto), b.indices.map((k) => marcados.get(k))) : null;
     const pp: PalavraPlano[] = b.indices.map((k, n) => {
       const p = palavras[k]!;
       const w: PalavraPlano = {
@@ -951,6 +1140,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
         linha: linhaDe.get(k)!,
       };
       if (p.ajustada) w.ajustada = true;
+      if (papeis) w.papel = papeis[n]!;
       return w;
     });
     frases.push({
@@ -982,6 +1172,10 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       minimoPx: 28,
       ...(Math.abs(escalaLegenda(cfg) - 1) > 1e-9 ? { escala: Math.round(escalaLegenda(cfg) * 1e6) / 1e6 } : {}),
     },
+    ...(cfg.entrada ? { entrada: cfg.entrada } : {}),
+    ...(cfg.disposicao ? { disposicao: cfg.disposicao } : {}),
+    ...(cfg.ancora ? { ancora: cfg.ancora } : {}),
+    ...(cfg.composicao ? { composicao: cfg.composicao.papeis } : {}),
     frases,
     ...(ocultas.length ? { ocultas } : {}),
     avisos,

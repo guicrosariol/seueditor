@@ -125,7 +125,8 @@
       // cada um deslocado na normal por um tremor suave (duas senoides de fase sorteada) e ligado por
       // Catmull-Rom. Sorteio com semente fixa: o mesmo traço em todo render. Com `--ornamento: rabisco`
       // (Pop/Cor) o tremor é maior e o traço "ferve" (troca entre 3 variações a cada 3 quadros).
-      var rabisco = SE.token('--ornamento', 'nenhum') === 'rabisco';
+      var ORN = SE.traco(); // perfil do --ornamento (V20: pincel, carimbo, cota, fita-adesiva, giz, organico)
+      var rabisco = ORN.nome === 'rabisco';
       function sorteio(semente) {
         var s = semente >>> 0 || 1;
         return function () {
@@ -154,7 +155,7 @@
       // Três variações do mesmo traço (a 1ª é a usada sem rabisco).
       // `alvo` (opcional): array reaproveitado, para a fervura ver o traço refeito depois da fonte carregar.
       function variacoes(f, n, amp, semente, alvo) {
-        var a = rabisco ? amp * 1.8 : amp;
+        var a = amp * ORN.tremor;
         var vs = [0, 1, 2].map(function (k) { return tracoMao(f, n, a, sorteio(semente + 7919 * k)); });
         if (!alvo) return vs;
         alvo.length = 0;
@@ -171,7 +172,7 @@
       }
       // Fervura do rabisco: troca a forma a cada 3 quadros (múltiplos de 0,1 s, junto com os picos).
       function ferver(tl, path, vs, de, ate) {
-        if (!rabisco) return;
+        if (!ORN.ferve) return;
         for (var q = Math.round(de * 30), k = 0; q / 30 < ate; q += 3, k++) {
           tl.set(path, { attr: { d: (function (i) { return function () { return vs[i % 3]; }; })(k) } }, q / 30);
         }
@@ -281,11 +282,12 @@
             esp = Math.max(8, h * 0.085); amp = h * 0.018; n = 12;
             f = function (u) { return { x: x0 + 1.08 * w * u, y: tr.y + h * 0.95 + h * 0.05 * Math.sin(u * 3.1) - h * 0.03 * u }; };
           }
-          p.style.strokeWidth = esp;
+          p.style.strokeWidth = esp * ORN.espessura;
           variacoes(f, n, amp, 211 + 37 * k, vs[k]);
           p.setAttribute('d', vs[k][0]);
         });
       }
+      SE.aplicarTraco(svg);
       frase.style.width = z.w + 'px';
       SE.caber(frase, z.w + 1, Math.min(z.h * 0.9, 2.5 * 1.08 * parseFloat(getComputedStyle(frase).fontSize)), 40, function () { tracar(); ajustarReforco(); });
 

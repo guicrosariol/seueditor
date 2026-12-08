@@ -1,0 +1,165 @@
+<!--
+  V20: assinatura profissional. Escrito do zero segundo motion/CONTRATO.md.
+  Para nichos regulados (saúde, direito, finanças, imóveis...): o nome e a credencial
+  ("CRM-SP 123456 · RQE 7890") num cartão discreto, com um filete na cor de acento à esquerda,
+  nos primeiros segundos e/ou no fim. `modo: aviso` troca o cartão por uma linha só, pequena, com o
+  aviso padrão do estilo (ex.: "Conteúdo informativo. Não substitui uma consulta."), no fim ou no CTA.
+  O compor preenche o que vier vazio: `nome` e `credencial` com o perfil.md (conselho, registro,
+  especialidade, rqe) e `texto` com `regras_conteudo.aviso_padrao` do estilo.
+  Pico (catálogo): t = 0 (o cartão entra, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    #__BLOCO__ .posicao.centro {
+      justify-content: center;
+    }
+    #__BLOCO__ .cartao {
+      position: relative;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px) var(--espaco-sm, 16px) calc(var(--espaco-md, 32px) + 8px);
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 88%, transparent);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+    #__BLOCO__ .filete {
+      position: absolute;
+      left: var(--espaco-sm, 16px);
+      top: var(--espaco-sm, 16px);
+      bottom: var(--espaco-sm, 16px);
+      width: 6px;
+      border-radius: 3px;
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .nome {
+      display: block;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-corpo, 46px) * 0.82);
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .credencial {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: calc(var(--tamanho-corpo, 46px) * 0.58);
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      color: var(--cor-texto-suave, #B8B8C8);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .aviso .filete,
+    #__BLOCO__ .aviso .nome {
+      display: none;
+    }
+    #__BLOCO__ .aviso.cartao {
+      padding: var(--espaco-xs, 8px) var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .aviso .credencial {
+      margin: 0;
+      white-space: normal;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="assinatura-profissional"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":1.5,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"acima-da-legenda","options":[{"value":"acima-da-legenda","label":"Acima da legenda"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"terco-superior","label":"Terço superior"}]},
+      {"id":"modo","type":"enum","label":"Modo","default":"assinatura","options":[{"value":"assinatura","label":"Nome e credencial"},{"value":"aviso","label":"Aviso padrão"}]},
+      {"id":"nome","type":"string","label":"Nome","default":"","maxLength":40},
+      {"id":"credencial","type":"string","label":"Credencial","default":"","maxLength":48},
+      {"id":"texto","type":"string","label":"Aviso","default":"","maxLength":90}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-cartao" class="cartao" data-qa-caixa="card" data-qa-card>
+        <span class="filete"></span>
+        <span id="__BLOCO__-nome" class="nome"></span>
+        <span id="__BLOCO__-credencial" class="credencial"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'assinatura-profissional';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var cartao = document.getElementById(ID + '-cartao');
+      var nome = document.getElementById(ID + '-nome');
+      var cred = document.getElementById(ID + '-credencial');
+      var aviso = v.modo === 'aviso';
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      if (aviso) {
+        cartao.classList.add('aviso');
+        pos.classList.add('centro');
+        cred.textContent = String(v.texto || '').trim();
+      } else {
+        nome.textContent = String(v.nome || '').trim();
+        cred.textContent = String(v.credencial || '').trim();
+        if (!nome.textContent) nome.style.display = 'none';
+      }
+      if (!cred.textContent && !(nome.textContent && !aviso)) {
+        cartao.style.display = 'none';
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: aviso ? 'aviso-padrao-ausente' : 'credencial-ausente', mensagem: aviso ? 'O aviso padrão saiu vazio: o estilo não tem `regras_conteudo.aviso_padrao` e o plano não deu `texto`.' : 'A assinatura saiu vazia: o perfil.md não tem nome, conselho e registro, e o plano não deu `nome` nem `credencial`.', fallback: 'desligado', medidas: null });
+        return;
+      }
+      if (aviso) {
+        cartao.style.maxWidth = Math.round(z.w * 0.9) + 'px';
+        SE.caber(cred, z.w * 0.9 - 32, z.h * 0.9, 24);
+      } else {
+        SE.caber(nome, z.w - 96, 0, 18);
+        SE.caber(cred, z.w - 96, 0, 16);
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+      // t = 0: o cartão entra, discreto (desliza 24 px e aparece; pico: pop-seco).
+      tl.set(cartao, { opacity: 1 }, 0);
+      tl.fromTo(cartao, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, cartao, 0, entrada, eEntrada);
+      tl.fromTo(cartao, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

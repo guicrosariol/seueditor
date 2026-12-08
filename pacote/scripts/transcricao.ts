@@ -81,6 +81,8 @@ export type Palavra = {
   segmento: number;
   /** Só com realinhamento: as bordas originais do whisper, quando mudaram. */
   original?: { inicio: number; fim: number };
+  /** Tempo trocado pelo da re-transcrição do áudio cortado (`transcricao realinhar`). */
+  realinhadoPorRetranscricao?: true;
 };
 
 export type Segmento = {
@@ -261,6 +263,13 @@ export function montarSegmentos(segmentos: SegmentoWhisper[], palavras: Palavra[
       palavras: comPalavras ? [primeira, ultima] : null,
     };
   });
+}
+
+/** Segmentos já montados com os tempos refeitos a partir das palavras (os índices não mudam). */
+export function montarSegmentosDePalavras(segmentos: Segmento[], palavras: Palavra[]): Segmento[] {
+  return segmentos.map((s) =>
+    s.palavras ? { ...s, inicio: palavras[s.palavras[0]]!.inicio, fim: palavras[s.palavras[1]]!.fim } : { ...s },
+  );
 }
 
 // ------------------------------------------------------------------ áudio e silêncios
@@ -621,6 +630,8 @@ export type TranscricaoClipe = {
   silencios: Silencio[];
   ruido: { pisoDb: number; limiarDb: number };
   geradoEm: string;
+  /** Quando `transcricao realinhar` trocou tempos pela re-transcrição (muda `geradoEm`: refaça os cortes). */
+  realinhadoPorRetranscricaoEm?: string;
 };
 
 /** Grava um JSON de forma atômica. */

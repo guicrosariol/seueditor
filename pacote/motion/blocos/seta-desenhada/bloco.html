@@ -131,7 +131,8 @@
       // cada um deslocado na normal por um tremor suave (duas senoides de fase sorteada) e ligado por
       // Catmull-Rom. Sorteio com semente fixa: o mesmo traço em todo render. Com `--ornamento: rabisco`
       // (Pop/Cor) o tremor é maior e o traço "ferve" (troca entre 3 variações a cada 3 quadros).
-      var rabisco = SE.token('--ornamento', 'nenhum') === 'rabisco';
+      var ORN = SE.traco(); // perfil do --ornamento (V20: pincel, carimbo, cota, fita-adesiva, giz, organico)
+      var rabisco = ORN.nome === 'rabisco';
       function sorteio(semente) {
         var s = semente >>> 0 || 1;
         return function () {
@@ -160,7 +161,7 @@
       // Três variações do mesmo traço (a 1ª é a usada sem rabisco).
       // `alvo` (opcional): array reaproveitado, para a fervura ver o traço refeito depois da fonte carregar.
       function variacoes(f, n, amp, semente, alvo) {
-        var a = rabisco ? amp * 1.8 : amp;
+        var a = amp * ORN.tremor;
         var vs = [0, 1, 2].map(function (k) { return tracoMao(f, n, a, sorteio(semente + 7919 * k)); });
         if (!alvo) return vs;
         alvo.length = 0;
@@ -177,7 +178,7 @@
       }
       // Fervura do rabisco: troca a forma a cada 3 quadros (múltiplos de 0,1 s, junto com os picos).
       function ferver(tl, path, vs, de, ate) {
-        if (!rabisco) return;
+        if (!ORN.ferve) return;
         for (var q = Math.round(de * 30), k = 0; q / 30 < ate; q += 3, k++) {
           tl.set(path, { attr: { d: (function (i) { return function () { return vs[i % 3]; }; })(k) } }, q / 30);
         }
@@ -257,7 +258,8 @@
       var A = lado(1), B = lado(-1);
       var pontaD = [A, P1, B].map(function (p) { var g = giro(p[0], p[1]); return g.x.toFixed(1) + ' ' + g.y.toFixed(1); });
       ponta.setAttribute('d', 'M' + pontaD[0] + ' L' + pontaD[1] + ' L' + pontaD[2]);
-      [haste, ponta].forEach(function (p) { p.style.strokeWidth = 12; });
+      [haste, ponta].forEach(function (p) { p.style.strokeWidth = 12 * ORN.espessura; });
+      SE.aplicarTraco(document.getElementById(ID + '-traco'));
       var lateral = dir === 'esquerda' || dir === 'direita';
       SE.caber(texto, lateral ? z.w * 0.9 - 260 : z.w * 0.9, lateral ? z.h * 0.9 : z.h * 0.9 - 250, 40, ajustarReforco);
 

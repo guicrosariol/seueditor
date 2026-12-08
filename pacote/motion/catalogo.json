@@ -64,7 +64,11 @@
         "--legenda-caixa-cor",
         "--legenda-caixa-opacidade",
         "--legenda-caixa-raio",
-        "--legenda-caixa-filete"
+        "--legenda-caixa-filete",
+        "--legenda-caixa-filete-lado",
+        "--legenda-entrada",
+        "--legenda-disposicao",
+        "--legenda-ancora"
       ],
       "caminho": "blocos/legenda-palavra-ativa",
       "origem": {
@@ -1450,7 +1454,10 @@
       "estilos": [
         "editorial",
         "pop-cor",
-        "dinamico-creator"
+        "dinamico-creator",
+        "estudio-noir",
+        "diario-de-cinema",
+        "caderno-de-receita"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -1501,7 +1508,8 @@
       "estilos": [
         "tech-mono",
         "pop-cor",
-        "dinamico-creator"
+        "dinamico-creator",
+        "pregao"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -1963,7 +1971,8 @@
       ],
       "estilos": [
         "pop-cor",
-        "dinamico-creator"
+        "dinamico-creator",
+        "placar"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -3128,7 +3137,8 @@
       "estilos": [
         "tech-mono",
         "pop-cor",
-        "dinamico-creator"
+        "dinamico-creator",
+        "placar"
       ],
       "usa_rastreamento": "mascara",
       "tokens_consumidos": [
@@ -3227,6 +3237,191 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V07) a partir da descrição das referências R4, R5 e P1 (docs/v2/referencias), sem copiar código: os efeitos dependem do recorte e do rastreamento do Seu Editor."
+      }
+    },
+    {
+      "id": "texto-no-cenario",
+      "nome": "Texto preso ao cenário",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.5,
+        8
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "A frase é escrita numa superfície do próprio vídeo (mesa, parede, chão, bancada, céu) e projetada nela com perspectiva: deita na mesa, sobe na parede, encolhe com a distância. O agente marca os 4 cantos da superfície em % do quadro, numa folha de quadros do trecho. A frase se escreve da esquerda para a direita em t = 0. `acabamento: tinta` faz a cor parecer impressa na superfície. Só vale com a câmera parada: o compor desliga o bloco com o aviso `plano-cenario-instavel` se o quadro andar no trecho, e com `plano-cenario-cantos` se os cantos não formarem um quadrilátero.",
+      "quando_usar": "Quando a fala nomeia algo que está na cena (\"o plano\", \"a receita\", \"a sala\") e o trecho é de câmera parada com uma superfície grande e limpa. Diário de Cinema (texto deitado na mesa), Caderno de Receita (rótulo na bancada), Planta Baixa (cota no chão). Uma ou duas vezes por vídeo.",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "A frase (curta, da fala).",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "exemplo": "O plano"
+        },
+        "cantos": {
+          "tipo": "string",
+          "rotulo": "Cantos (% do quadro)",
+          "descricao": "Os 4 cantos da superfície, \"x y\" em % do quadro, separados por vírgula, na ordem: em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda. Marque numa folha de quadros do trecho (`seueditor folha`).",
+          "obrigatorio": true,
+          "max_chars": 64,
+          "exemplo": "18 58, 82 58, 96 76, 4 76"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "Cor da frase.",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "acento",
+            "fundo"
+          ],
+          "padrao": "texto",
+          "exemplo": "texto"
+        },
+        "acabamento": {
+          "tipo": "enum",
+          "rotulo": "Acabamento",
+          "descricao": "solido (padrão): a cor por cima do vídeo. tinta: a cor multiplica o vídeo, como se estivesse impressa na superfície (fica melhor com cor escura sobre superfície clara).",
+          "obrigatorio": false,
+          "opcoes": [
+            "solido",
+            "tinta"
+          ],
+          "padrao": "solido",
+          "exemplo": "solido"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--cor-acento",
+        "--cor-fundo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-gancho",
+        "--tracking-titulo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-saida"
+      ],
+      "caminho": "blocos/texto-no-cenario",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V20)."
+      }
+    },
+    {
+      "id": "assinatura-profissional",
+      "nome": "Assinatura profissional",
+      "funcao": "cta",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.5,
+        6
+      ],
+      "zona_padrao": "acima-da-legenda",
+      "descricao": "Cartão discreto com o nome e a credencial do profissional (\"CRM-SP 123456 · RQE 7890\"), com um filete na cor de acento, entrando em 0,26 s. `modo: aviso` troca o cartão por uma linha pequena com o aviso padrão do estilo (\"Conteúdo informativo. Não substitui uma consulta.\"). Campos vazios o compor preenche: nome e credencial com o perfil.md, o aviso com `regras_conteudo.aviso_padrao`.",
+      "quando_usar": "Nos estilos de nicho regulado (Prontuário, Autos, Sessão, Pregão...): a assinatura nos primeiros 3 s (e, se quiser, no fim), o aviso no último segundo ou junto do CTA. Obrigatória quando o estilo tem `regras_conteudo.exigidos: [\"credencial\"]`; o QA avisa se faltar.",
+      "parametros": {
+        "modo": {
+          "tipo": "enum",
+          "rotulo": "Modo",
+          "descricao": "assinatura (padrão): nome e credencial. aviso: o aviso padrão do estilo, numa linha.",
+          "obrigatorio": false,
+          "opcoes": [
+            "assinatura",
+            "aviso"
+          ],
+          "padrao": "assinatura",
+          "exemplo": "assinatura"
+        },
+        "nome": {
+          "tipo": "string",
+          "rotulo": "Nome",
+          "descricao": "Vazio: o `nome` do perfil.md.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": "Dra. Ana Souza"
+        },
+        "credencial": {
+          "tipo": "string",
+          "rotulo": "Credencial",
+          "descricao": "Vazio: conselho, UF, registro e RQE do perfil.md.",
+          "obrigatorio": false,
+          "max_chars": 48,
+          "padrao": "",
+          "exemplo": "CRM-SP 123456 · RQE 7890"
+        },
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Aviso",
+          "descricao": "Só no modo aviso. Vazio: o `aviso_padrao` do estilo.",
+          "obrigatorio": false,
+          "max_chars": 90,
+          "padrao": "",
+          "exemplo": "Conteúdo informativo. Não substitui uma consulta."
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -20
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--raio-pequeno",
+        "--cor-superficie",
+        "--sombra-card",
+        "--cor-texto",
+        "--cor-acento",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--peso-corpo-normal",
+        "--tamanho-corpo",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/assinatura-profissional",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V20)."
       }
     },
     {
@@ -3354,7 +3549,9 @@
       "estilos": [
         "tech-mono",
         "pop-cor",
-        "dinamico-creator"
+        "dinamico-creator",
+        "pregao",
+        "placar"
       ],
       "lateral": true,
       "usa_rastreamento": "rosto",
@@ -4594,7 +4791,8 @@
       "estilos": [
         "pop-cor",
         "dinamico-creator",
-        "tech-mono"
+        "tech-mono",
+        "placar"
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [

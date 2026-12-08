@@ -6,7 +6,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { paraMensagem, type Comando, type Mensagem } from '../cli.ts';
-import { avisosGravacao, conferirGravacao as medirGravacao, LIMIARES_GRAVACAO, type ResultadoGravacao } from '../conferencia-gravacao.ts';
+import { avisoFundoParaEstilo, avisosGravacao, conferirGravacao as medirGravacao, LIMIARES_GRAVACAO, type ResultadoGravacao } from '../conferencia-gravacao.ts';
+import { carregarEstilo } from '../estilo.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { caminhoNormalizado, exigirProjeto, lerProjeto, type Clipe } from '../projeto.ts';
 import { lerRosto, type ArquivoRosto } from '../rastreamento.ts';
@@ -73,6 +74,7 @@ export const conferirGravacao: Comando = {
   opcoes: [
     { nome: 'projeto', descricao: 'Nome ou pasta do projeto.', tipo: 'texto' },
     { nome: 'clipe', descricao: 'Confere só este clipe (ex.: clipe-02).', tipo: 'texto' },
+    { nome: 'estilo', descricao: 'Confere também os limites de gravação do estilo (V20, ex.: fundo escuro no Estúdio Noir).', tipo: 'texto' },
   ],
   async executar(ctx) {
     const ref = (typeof ctx.opcoes.projeto === 'string' ? ctx.opcoes.projeto : ctx.args[0] ?? '').trim();
@@ -100,6 +102,11 @@ export const conferirGravacao: Comando = {
       });
     }
     const { dados, avisos } = await conferirClipes(pasta, rastreados);
+    if (typeof ctx.opcoes.estilo === 'string') {
+      const e = carregarEstilo(ctx.opcoes.estilo).estilo;
+      const a = avisoFundoParaEstilo(dados.clipes as ResultadoGravacao[], e);
+      if (a) avisos.push(a);
+    }
     const pulados = [...dados.pulados, ...clipes.filter((c) => !rastreados.includes(c)).map((c) => c.id)];
     const resultado: DadosConferenciaGravacao = { projeto: projeto.pasta, ...dados, pulados };
     const linhas = [

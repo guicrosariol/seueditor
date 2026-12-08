@@ -4,6 +4,7 @@
   "nome": "Tech / Mono",
   "descricao": "Visual de produto e tecnologia: fundo off-white com grade sutil, cards brancos de interface com sombra leve, texto grafite, um único acento laranja-tijolo e a legenda como etiqueta mono em caixa alta (texto branco numa caixa grafite, as palavras acendem conforme a fala). Movimento curto e seco (pop de interface), cortes secos, cliques e pops de UI no som.",
   "quando_usar": "Sugira para tecnologia, software, IA, ferramentas e apps, produtividade, tutorial de passo a passo, programação, startups e produto digital, marketing e criação de conteúdo explicados com dados ou telas. Tom claro, objetivo e didático, de quem mostra como funciona; público que consome conteúdo de ferramenta e trabalho. Combina com um take só (a pessoa fixa e os gráficos mudando). Evite em humor, desafio e react (aí é o Dinâmico/Creator) e em moda, gastronomia, imóveis de alto padrão e cultura (aí é o Editorial).",
+  "nichos": ["tecnologia", "software", "ia", "produtividade", "tutorial", "programacao", "startups", "marketing"],
   "versao": 1,
   "formato": "9:16",
   "tokens": {

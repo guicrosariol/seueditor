@@ -9,7 +9,7 @@
 // - Side data dos quadros (Dolby Vision, ambiente de exibição) é removido.
 // - Rotação: o ffmpeg aplica a matriz de exibição automaticamente (autorotate).
 // - HDR (HLG ou PQ; Dolby Vision 8.4 usa o caminho HLG): conversão de tons
-//   para SDR BT.709 com zscale + tonemap (hable).
+//   para SDR BT.709 com zscale + tonemap (hable) e saturação a 0,8.
 // - Enquadramento: se a proporção estiver a até 2% de 9:16, a imagem cobre o
 //   quadro e o excedente é cortado no centro; senão, ela é encaixada inteira
 //   com barras pretas (nunca corta mais que 2%). Fontes menores que
@@ -70,6 +70,15 @@ function par(n: number): number {
   return r % 2 === 0 ? r : r + 1;
 }
 
+/**
+ * Saturação depois da conversão HDR→SDR. O `hable` comprime a luz de cada pixel
+ * e mantém a proporção entre R, G e B, então a cor sai mais forte que no HDR
+ * original (lábios e pele avermelhados, telas de notebook estouradas). O
+ * `desat` do tonemap não resolve: ele lava os realces e deixa a pele branca.
+ * 0,8 deixa a pele natural sem mudar o brilho (medido em 3 vídeos HLG de iPhone).
+ */
+export const SATURACAO_HDR = 0.8;
+
 /** Cadeia de conversão HDR→SDR (termina em yuv420p BT.709, faixa limitada). */
 export function filtroTonemap(v: ProbeStreamVideo, hdr: Exclude<TipoHdr, null>): string {
   const tin = hdr === 'hlg' ? 'arib-std-b67' : 'smpte2084';
@@ -83,6 +92,7 @@ export function filtroTonemap(v: ProbeStreamVideo, hdr: Exclude<TipoHdr, null>):
     'tonemap=tonemap=hable:desat=0',
     'zscale=t=bt709:m=bt709:r=tv',
     'format=yuv420p',
+    `eq=saturation=${SATURACAO_HDR}`,
   ].join(',');
 }
 

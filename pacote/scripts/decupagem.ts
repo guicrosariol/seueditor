@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
-import type { TipoLegenda } from './estilo.ts';
+import type { AncoraLegenda, PapelPalavra, TipoLegenda } from './estilo.ts';
 import { conferirValor, type BlocoMotion, type CatalogoMotion, type ParametroBloco } from './catalogo.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
@@ -80,8 +80,10 @@ export type ExtraPlano = {
   movimento?: 'leve' | 'nenhum';
   /** Pilha e feed (V09): as outras mídias, na ordem de entrada, depois do `arquivo`. */
   mais_arquivos?: string[];
-  /** Dispositivo (V09): moldura genérica de celular (padrão) ou de navegador. */
-  moldura?: 'celular' | 'navegador';
+  /** Dispositivo (V09): moldura genérica de celular (padrão) ou de navegador. Janela (V20, desenhada no V24): `grampo`. */
+  moldura?: 'celular' | 'navegador' | 'grampo';
+  /** V20 (mixado no V22): volume do som original do B-roll, filtrado. Sem ele, mudo (D16). */
+  manter_ambiencia_db?: number;
   /** Janela, dispositivo e zoom-em-detalhe (V09): células da grade do T10 (ex.: "C5:F8") do destaque ou do zoom. */
   regiao?: string;
   /** Colagem (V09): rótulo curto numa pílula acima da colagem. */
@@ -100,7 +102,7 @@ export type Decupagem = {
   estilo?: string;
   resumo?: string;
   /** `tipo`: o tipo de legenda só deste vídeo (V02), que vence o do aprendizado e o do estilo. */
-  legenda?: { ativa?: boolean; linha_base_pct?: number; tipo?: TipoLegenda };
+  legenda?: { ativa?: boolean; linha_base_pct?: number; tipo?: TipoLegenda; ancora?: AncoraLegenda; papeis?: { palavra: string; papel: PapelPalavra; inicio?: number }[] };
   /** Id de uma faixa do acervo de som para este vídeo (o `mixar` confere se existe). */
   trilha?: string;
   eventos: EventoPlano[];
@@ -111,7 +113,12 @@ export type Decupagem = {
   looks?: { trechos?: TrechoLookPlano[] };
   /** Ritmo deste vídeo (V11): o nível de densidade e/ou a meta de eventos por minuto, que vencem os do estilo. */
   ritmo?: RitmoPlano;
+  /** V20 (usado no V22): o arco emocional, o tom de cada trecho. */
+  arco?: TrechoArco[];
 };
+
+/** Um trecho do arco emocional (V20): o tom que guia looks e trilha no V22. */
+export type TrechoArco = { inicio: number; fim: number; tom: 'baixo' | 'neutro' | 'alto'; nota?: string };
 
 /** Evento pronto para montar: tempos no quadro, zona e camada resolvidas, valores completos. */
 export type EventoResolvido = EventoPlano & {
@@ -145,6 +152,10 @@ export type PlanoResolvido = {
   legendaLinhaBasePct: number | null;
   /** Tipo de legenda só deste vídeo (V02), ou null (o do aprendizado ou do estilo). Opcional para quem monta o plano à mão. */
   legendaTipo?: TipoLegenda | null;
+  /** Âncora da legenda só deste vídeo (V20), ou null (a do estilo). */
+  legendaAncora?: AncoraLegenda | null;
+  /** Papéis de palavras da legenda `composicao` marcados pelo agente (V20). */
+  legendaPapeis?: { palavra: string; papel: PapelPalavra; inicio?: number }[];
   /** Faixa do acervo pedida pelo plano, ou null. */
   trilha: string | null;
   estilo: string;
@@ -445,6 +456,10 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (x.tipo === 'broll' && x.modo === 'sobreposto') add(`${c}.modo`, 'valor', `\`${c}\`: B-roll não entra como card "sobreposto" (D16); use "tela_cheia" ou um modo de colagem (janela, dispositivo, pilha, feed).`);
     if (x.tipo === 'broll' && x.modo === 'zoom-em-detalhe') add(`${c}.modo`, 'valor', `\`${c}\`: o "zoom-em-detalhe" é para print (a imagem parada).`);
     if (x.tipo === 'broll' && x.modo === 'tela_cheia' && x.movimento !== undefined) add(`${c}.movimento`, 'valor', `\`${c}\`: "movimento" só vale para print ou colagem.`);
+    if (x.manter_ambiencia_db !== undefined) {
+      if (x.tipo !== 'broll') add(`${c}.manter_ambiencia_db`, 'valor', `\`${c}\`: "manter_ambiencia_db" só vale para B-roll (um print não tem som).`);
+      else avisos.push({ codigo: 'recurso-ainda-sem-efeito', mensagem: `${x.id}: o som original do B-roll ainda não entra na mixagem (chega com o estilo Diário de Cinema, V22); o B-roll sai mudo.`, detalhes: { extra: x.id, campo: 'manter_ambiencia_db' } });
+    }
     if (x.zona !== undefined && x.modo !== 'sobreposto') add(`${c}.zona`, 'valor', `\`${c}\`: "zona" só vale para o card sobreposto (a colagem vai para a tela cheia ou para a área livre do layout).`);
     if (!colagem) {
       for (const k of ['mais_arquivos', 'moldura', 'regiao', 'rotulo'] as const) {
@@ -466,7 +481,10 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
         if (!tipo) add(`${c}.mais_arquivos[${k}]`, 'formato', `\`${c}.mais_arquivos[${k}]\` deve ser imagem (${EXTENSOES_PRINT.join(', ')}) ou vídeo (${EXTENSOES_BROLL.join(', ')}).`);
         else mais.push({ caminho: cam, tipo });
       });
-      if (x.moldura !== undefined && modo !== 'dispositivo') add(`${c}.moldura`, 'valor', `\`${c}\`: "moldura" só vale no modo "dispositivo".`);
+      if (x.moldura === 'grampo') {
+        if (modo !== 'janela') add(`${c}.moldura`, 'valor', `\`${c}\`: a moldura "grampo" só vale no modo "janela".`);
+        else avisos.push({ codigo: 'recurso-ainda-sem-efeito', mensagem: `${x.id}: a moldura "grampo" ainda não é desenhada (chega com o estilo Autos, V24); a janela sai sem grampo.`, detalhes: { extra: x.id, campo: 'moldura' } });
+      } else if (x.moldura !== undefined && modo !== 'dispositivo') add(`${c}.moldura`, 'valor', `\`${c}\`: "moldura" só vale no modo "dispositivo".`);
       if (x.regiao !== undefined && !['janela', 'dispositivo', 'zoom-em-detalhe'].includes(modo)) add(`${c}.regiao`, 'valor', `\`${c}\`: "regiao" só vale na janela, no dispositivo e no zoom-em-detalhe.`);
       if (x.regiao !== undefined && !lerRegiao(x.regiao)) add(`${c}.regiao`, 'formato', `\`${c}.regiao\` deve ser uma célula ou um intervalo da grade do T10, ex.: "C5" ou "C5:F8" (recebido: "${x.regiao}").`);
       if (modo === 'zoom-em-detalhe' && x.regiao === undefined) add(`${c}.regiao`, 'valor', `\`${c}\` (zoom-em-detalhe) precisa da "regiao" a aproximar (células da grade do T10, ex.: "C5:F8").`);
@@ -584,6 +602,16 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (ordLook[k]!.quadros[0] < ordLook[k - 1]!.quadros[1]) add('looks.trechos', 'intervalo', `Os trechos de look que começam em ${seg(ordLook[k - 1]!.inicio)} e ${seg(ordLook[k]!.inicio)} se sobrepõem.`);
   }
 
+  // Arco emocional (V20): trechos dentro da edição, sem sobreposição. O compor passa a usar no V22.
+  const trechosArco = (dec.arco ?? []).map((t, i) => ({ ...t, quadros: conferirTempo(t.inicio, t.fim, `arco[${i}]`) }));
+  const ordArco = [...trechosArco].sort((a, b) => a.quadros[0] - b.quadros[0]);
+  for (let k = 1; k < ordArco.length; k++) {
+    if (ordArco[k]!.quadros[0] < ordArco[k - 1]!.quadros[1]) add('arco', 'intervalo', `Os trechos do arco que começam em ${seg(ordArco[k - 1]!.inicio)} e ${seg(ordArco[k]!.inicio)} se sobrepõem.`);
+  }
+  if (trechosArco.length) {
+    avisos.push({ codigo: 'recurso-ainda-sem-efeito', mensagem: 'O arco emocional ainda não muda looks nem trilha (chega com o estilo Diário de Cinema, V22); por enquanto ele só fica registrado no plano.', detalhes: { campo: 'arco', trechos: trechosArco.length } });
+  }
+
   // Ritmo (V11): a meta do plano é [mínimo, máximo].
   const meta = dec.ritmo?.eventos_por_min;
   if (meta && meta[0] > meta[1]) add('ritmo.eventos_por_min', 'valor', `\`ritmo.eventos_por_min\` deve ser [mínimo, máximo] (recebido: [${meta[0]}, ${meta[1]}]).`);
@@ -599,6 +627,8 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       legenda: dec.legenda?.ativa !== false,
       legendaLinhaBasePct: dec.legenda?.linha_base_pct ?? null,
       legendaTipo: dec.legenda?.tipo ?? null,
+      legendaAncora: dec.legenda?.ancora ?? null,
+      legendaPapeis: dec.legenda?.papeis ?? [],
       trilha: dec.trilha ?? null,
       estilo: dec.estilo ?? 'dinamico-creator',
       layout: { padrao: dec.layout?.padrao ?? null, trechos: trechosLayout },

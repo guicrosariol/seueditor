@@ -4,6 +4,7 @@
   "nome": "Pop / Cor",
   "descricao": "Visual pop de cartaz: grotesca extra pesada em caixa alta, preto e branco com um único acento verde-limão (tarjas, números, legenda), cards pretos com sombra dura em verde-limão e fundo off-white nas telas cheias. A legenda é uma etiqueta preta de uma linha com o texto em verde-limão (as palavras acendem conforme a fala). Entradas rápidas que crescem e assentam com um leve passo além do alvo, cortes secos, pops e swooshes no som e trilha animada.",
   "quando_usar": "Sugira para criadores de conteúdo, tendências, cultura pop, ferramentas criativas e de IA mostradas com energia, edição e design, música, moda de rua, beleza, games, lançamentos e listas de dicas com personalidade. Tom animado, ousado e visual, de quem quer chamar atenção sem parecer bagunça; público jovem e conectado. Evite em conteúdo sério ou de autoridade (aí é o Editorial), em tutorial técnico com telas e dados (aí é o Tech/Mono) e em humor, desafio e react de energia máxima (aí é o Dinâmico/Creator).",
+  "nichos": ["criadores", "tendencias", "cultura-pop", "beleza", "games", "musica", "moda-de-rua", "lancamentos"],
   "versao": 1,
   "formato": "9:16",
   "tokens": {

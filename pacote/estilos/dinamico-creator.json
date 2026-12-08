@@ -3,6 +3,8 @@
   "id": "dinamico-creator",
   "nome": "Dinâmico / Creator",
   "descricao": "Reels e TikTok: cortes secos, tipografia impactante em caixa alta, legenda palavra por palavra com destaque amarelo, punch-ins frequentes, cards rápidos e SFX percussivos. Contraste alto para ler em qualquer cena.",
+  "quando_usar": "Sugira para humor, desafio, react, unboxing, dica rápida, bastidor solto e todo conteúdo de energia alta para público amplo e jovem; é o padrão quando nada no nicho pede outro estilo. Tom solto, falado, de amigo. Evite em conteúdo de autoridade ou de nicho regulado (saúde, direito, finanças: aí é o Editorial ou o estilo do nicho) e em tutorial de ferramenta com telas (aí é o Tech/Mono).",
+  "nichos": ["humor", "desafio", "react", "unboxing", "dicas-rapidas", "entretenimento", "vlog"],
   "versao": 1,
   "formato": "9:16",
   "tokens": {

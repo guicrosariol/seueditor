@@ -40,6 +40,7 @@ import {
   type Timeline,
 } from '../cortes.ts';
 import { conferirTimeline } from '../conferencia-cortes.ts';
+import { realinharTimeline } from '../realinhamento-retranscricao.ts';
 import { ESTILO_PADRAO, carregarEstilo } from '../estilo.ts';
 import { caminhoNormalizado, exigirProjeto, lerProjeto, type Clipe, type Projeto } from '../projeto.ts';
 import { envoltoriaRms, extrairAudio, gravarJson, lerWav, type Envoltoria, type TranscricaoClipe } from '../transcricao.ts';
@@ -434,7 +435,7 @@ const adicionar: Comando = {
 
 // ------------------------------------------------------------------ timeline
 
-function gerarTimeline(pasta: string, projeto: Projeto): { tl: Timeline; cortes: ArquivoCortes; avisos: Mensagem[] } {
+export function gerarTimeline(pasta: string, projeto: Projeto): { tl: Timeline; cortes: ArquivoCortes; avisos: Mensagem[] } {
   const cortes = lerCortes(pasta, projeto);
   const avisos: Mensagem[] = [];
   const entrada = clipesOrdenados(projeto).map((clipe) => {
@@ -510,7 +511,22 @@ const conferir: Comando = {
     }
     const saida = typeof ctx.opcoes.saida === 'string' ? resolve(ctx.opcoes.saida) : join(pasta, 'trabalho', 'cortes');
     const r = await conferirTimeline(tl, { wavs, envs, saida, idioma, transcrever: !ctx.opcoes['sem-transcrever'] });
-    gravarJson(join(saida, 'conferencia.json'), r);
+    // Tempos que a re-transcrição corrige (palavras do whisper amontoadas no mesmo instante): só avisa; `transcricao realinhar` grava.
+    const desalinhadas = r.retranscricao
+      ? realinharTimeline(tl, (c) => lerTranscricaoClipe(pasta, projeto, clipesOrdenados(projeto).find((x) => x.id === c)!).palavras, saida)
+          .filter((x) => x.trocadas.length)
+          .map((x) => ({ clipe: x.clipe, palavras: x.trocadas.length, maiorDesvioS: Math.max(...x.trocadas.map((t) => Math.round(Math.abs(t.para.inicio - t.de.inicio) * 1000) / 1000)) }))
+      : [];
+    gravarJson(join(saida, 'conferencia.json'), { ...r, desalinhadas });
+    if (desalinhadas.length) {
+      const n = desalinhadas.reduce((s, x) => s + x.palavras, 0);
+      avisos.push({
+        codigo: 'transcricao-desalinhada',
+        mensagem: `${n} palavra(s) com tempo errado na transcrição (até ${Math.max(...desalinhadas.map((x) => x.maiorDesvioS)).toFixed(2)} s): a legenda sairia fora de sincronia.`,
+        dica: `Rode \`seueditor transcricao realinhar --projeto ${projeto.pasta}\` e depois \`cortes sugerir\`, \`cortes timeline\` e \`cortes conferir\` (as decisões ficam).`,
+        detalhes: { clipes: desalinhadas },
+      });
+    }
     if (r.bordas.falhas.length || r.juncoes.comFala.length) {
       avisos.push({
         codigo: 'borda-em-fala',
@@ -536,6 +552,7 @@ const conferir: Comando = {
       rt
         ? `Re-transcrição: ${rt.iguais}/${rt.esperadas} palavras iguais (${rt.obtidas} ouvidas), ${rt.diferencas.length} diferença(s), ${suspeitas.length} perto de junção; desvio mediano ${rt.desvioMedianoS} s.`
         : 'Re-transcrição: pulada (--sem-transcrever).',
+      ...(desalinhadas.length ? [`Tempos errados na transcrição: ${desalinhadas.map((x) => `${x.clipe} ${x.palavras} palavra(s), até ${x.maiorDesvioS.toFixed(2)} s`).join('; ')}. Rode \`transcricao realinhar\`.`] : []),
       ...(rt?.diferencas ?? []).map((d) =>
         d.tipo === 'trocada'
           ? `  ${d.t.toFixed(2)} trocada: "${d.esperado}" → "${d.obtido}"${d.pertoDeJuncao ? ' (perto de junção)' : ''}`
@@ -545,7 +562,7 @@ const conferir: Comando = {
       ),
       `Relatório: ${join(saida, 'conferencia.json')}`,
     ];
-    return { dados: { projeto: projeto.pasta, saida, ...r }, avisos, texto: linhas.join('\n') };
+    return { dados: { projeto: projeto.pasta, saida, ...r, desalinhadas }, avisos, texto: linhas.join('\n') };
   },
 };
 

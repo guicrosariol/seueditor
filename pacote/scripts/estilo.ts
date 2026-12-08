@@ -18,6 +18,7 @@ import { ErroSeuEditor } from './erros.ts';
 import { validarEsquema, type Esquema, type Problema } from './esquema.ts';
 import { pastaSeuEditor, type Ambiente } from './pastas.ts';
 import type { Marca, PapelFonte } from './perfil.ts';
+import { cssTextura } from './texturas.ts';
 
 // ---------------------------------------------------------------- tipos
 
@@ -27,7 +28,36 @@ export type RefCor = string;
 export type Easing = string;
 
 /** `italico`: o cache baixa também as faces itálicas dos pesos (destaque e legenda em fonte mista, V02). */
-export type Fonte = { familia: string; pesos: number[]; italico?: boolean; fallback: string };
+/** `eixos` (V20, aplicados no V26): eixos de fonte variável fixados num valor, ex.: `{ SOFT: 100 }`. */
+export type Fonte = { familia: string; pesos: number[]; italico?: boolean; eixos?: Record<string, number>; fallback: string };
+
+/** Papéis de fonte opcionais do estilo (V20): sem eles, `manuscrita` e `numeros` caem na display e `extra` no corpo. */
+export type PapelFonteOpcional = 'manuscrita' | 'numeros' | 'extra';
+/** Todos os papéis de fonte de um estilo (os três da marca e os opcionais do V20). */
+export type PapelFonteEstilo = PapelFonte | PapelFonteOpcional;
+export const PAPEIS_FONTE_ESTILO: readonly PapelFonteEstilo[] = ['display', 'corpo', 'legenda', 'manuscrita', 'numeros', 'extra'];
+/** Papel em que cada papel opcional cai quando o estilo não o declara. */
+export const RESERVA_PAPEL: Record<PapelFonteOpcional, PapelFonte> = { manuscrita: 'display', numeros: 'display', extra: 'corpo' };
+
+/** Regra de conteúdo de um nicho (V20): termos que disparam o aviso `regra-nicho-<id>`. */
+export type RegraProibida = { id: string; termos: string[]; mensagem: string };
+export type RegrasConteudo = {
+  conselho?: string;
+  norma?: string;
+  proibidos?: RegraProibida[];
+  exigidos?: ('credencial' | 'aviso')[];
+  aviso_padrao?: string;
+};
+
+/** Tokens de um papel de palavra da legenda `composicao` (V20). */
+export type PapelComposicaoEstilo = {
+  fonte?: PapelFonteEstilo;
+  peso?: number;
+  tamanho_pct?: number;
+  caixa?: 'alta' | 'baixa' | 'original';
+  italico?: boolean;
+  cor?: RefCor;
+};
 
 export type Estilo = {
   $schema?: string;
@@ -36,6 +66,12 @@ export type Estilo = {
   descricao?: string;
   /** Quando sugerir o estilo (assunto, tom, público); mostrado no `estilo listar` (V02). */
   quando_usar?: string;
+  /** Etiquetas de nicho (V20), para o agente sugerir o estilo. */
+  nichos?: string[];
+  /** Regras de conteúdo do nicho (V20): o agente confere o roteiro e o QA avisa. */
+  regras_conteudo?: RegrasConteudo;
+  /** Dicas de gravação do estilo e limiares próprios do `conferir-gravacao` (V20). */
+  gravacao?: { dicas?: string[]; planos_extra?: string[]; fundo_max_luminancia?: number };
   versao: number;
   formato: '9:16';
   tokens: {
@@ -52,19 +88,53 @@ export type Estilo = {
       alerta: Cor;
       [extra: string]: Cor;
     };
-    fontes: Record<PapelFonte, Fonte>;
+    fontes: Record<PapelFonte, Fonte> & Partial<Record<PapelFonteOpcional, Fonte>>;
     tamanhos: { gancho: number; titulo: number; destaque: number; numero: number; corpo: number; rotulo: number };
     raios: { pequeno: number; medio: number; grande: number; pilula: number };
     sombras: { texto: string; card: string; brilho: string };
     espacamentos: { xs: number; sm: number; md: number; lg: number; xl: number };
     safe_area: { topo: number; base: number; esquerda: number; direita: number };
-    textura?: 'nenhuma' | 'grao-sutil' | 'grade-sutil';
+    /** Textura dos fundos de tela cheia (V03; V20: nove novas, em `texturas.ts`). Ausente = `nenhuma`. */
+    textura?:
+      | 'nenhuma'
+      | 'grao-sutil'
+      | 'grade-sutil'
+      | 'prancheta'
+      | 'papel-ecg'
+      | 'papel-oficio'
+      | 'led-escuro'
+      | 'papel-pautado'
+      | 'piso-emborrachado'
+      | 'papel-manteiga'
+      | 'quadro-giz'
+      | 'linho';
+    /** V20: como as ilustrações do V18 são desenhadas. Ausente = `chapado` (cada estilo liga o seu no V21–V30). */
+    ilustracoes?: { render?: 'chapado' | 'pb-sombra' | 'traco-clinico' | 'traco-tecnico' | 'led' | 'aquarela' | 'giz' | 'contorno-neon' };
     /** Traço dos ícones das interfaces e cenas gráficas (V03; lido pelo V08/V10). Ausente = `linha`. */
     icones?: 'linha' | 'pixel';
     /** Ornamento gráfico (V15; desenhado pelos blocos do V04). Ausente = `nenhum`. Não sai no CSS. */
-    ornamento?: 'nenhum' | 'rabisco';
+    ornamento?: Ornamento;
     /** Títulos e destaque dos blocos de texto (V02). Padrão: o do Dinâmico/Creator. */
-    tipografia?: { contorno_titulo_px?: number; destaque?: 'tarja' | 'italico'; caixa_destaque?: 'alta' | 'baixa' | 'original' };
+    tipografia?: {
+      contorno_titulo_px?: number;
+      /** V20: `manuscrita`, `cor` e `sublinhado`. */
+      destaque?: 'tarja' | 'italico' | 'manuscrita' | 'cor' | 'sublinhado';
+      caixa_destaque?: 'alta' | 'baixa' | 'original';
+      /** V20: a tarja vira marca-texto. */
+      marca_texto?: boolean;
+      /** V20: inclinação (skew) da tarja, em graus. */
+      tarja_inclinacao_graus?: number;
+      /** V20: espaçamento entre letras dos títulos (em). */
+      tracking_titulo?: number;
+      /** V20: textura no preenchimento do texto grande. */
+      textura_texto?: 'nenhuma' | 'giz';
+      /** V20: brilho na palavra de destaque (núcleo + halo). */
+      brilho_destaque?: { cor: RefCor; raio_px?: number; intensidade?: number };
+    };
+    /** V20 (Placar): faixa zebrada nas bordas das placas. */
+    faixa_seguranca?: boolean;
+    /** V20 (Lousa): moldura das telas cheias. */
+    moldura?: 'nenhuma' | 'madeira';
     /** Tarja atrás dos blocos de texto sem fundo próprio sobre fundo claro (padrão: cor `fundo`, opacidade 0,7). */
     /** `modo` (V15): `auto` (padrão, o compor mede o fundo) ou `sempre` (tarja em todo bloco com `fundo: "auto"`). */
     reforco_texto?: { cor?: RefCor; opacidade?: number; modo?: 'auto' | 'sempre' };
@@ -83,8 +153,13 @@ export type Estilo = {
     mola: { rigidez: number; amortecimento: number; massa: number; overshoot: number };
     /** Desfoque (px) das entradas de texto (V02). Ausente = 0. */
     desfoque_entrada_px?: number;
-    punch_in: { escala: number; duracao_ms: number };
+    /** `modo` (V20): `seco` (padrão) ou `deriva` (zoom lento contínuo). */
+    punch_in: { escala: number; duracao_ms: number; modo?: 'seco' | 'deriva' };
+    /** V20 (Sessão): relógio das formas em repouso. */
+    respiracao?: { inspirar_s: number; expirar_s: number };
     ritmo: {
+      /** V20: cortes e entradas puxados para a batida da faixa. */
+      cortar_na_batida?: boolean;
       transicao_padrao: 'corte-seco' | 'flash' | 'whip' | 'dissolver';
       intervalo_corte_s: [number, number];
       densidade_motion: 'baixa' | 'media' | 'alta';
@@ -113,7 +188,7 @@ export type Estilo = {
       max_linhas: number;
       max_chars_por_linha: number;
       /** Legenda em fonte mista (V02): fonte, itálico, peso, caixa e tamanho da palavra ativa. */
-      fonte_ativa?: PapelFonte;
+      fonte_ativa?: PapelFonteEstilo;
       italico_ativa?: boolean;
       peso_ativa?: number;
       caixa_ativa?: 'alta' | 'baixa' | 'original';
@@ -127,6 +202,14 @@ export type Estilo = {
       tipo?: TipoLegenda;
       /** Tokens da `caixa-progressiva` (todos opcionais; padrões em `progressivaEfetiva`). */
       progressiva?: ProgressivaEstilo;
+      /** V20: como cada palavra aparece. Ausente = `seca`. */
+      entrada_palavra?: EntradaPalavra;
+      /** V20: arranjo das linhas. Ausente = `linha`. */
+      disposicao?: 'linha' | 'escada' | 'pilha';
+      /** V20: onde a legenda mora. Ausente = `safe`. */
+      ancora?: AncoraLegenda;
+      /** V20: tokens da legenda `composicao` por papel da palavra. */
+      composicao?: Partial<Record<PapelPalavra, PapelComposicaoEstilo>> & { max_palavras?: number };
     };
     punch_in: { ativo: boolean; nos_cortes: boolean; alternar: boolean; centro: 'olhos' | 'rosto' | 'quadro' };
     respeitar_safe_area: boolean;
@@ -134,7 +217,7 @@ export type Estilo = {
     /** Layout preferido (V03; montado pelo V05). Ausente = `tela-cheia`. */
     layout_padrao?: 'tela-cheia' | 'dividida-grafico-em-cima' | 'janela-fundo-claro';
     /** Looks de cor que o estilo sugere e as cores de tinta e flash (V06). Ausente = nenhuma sugestão, cores padrão. */
-    looks?: { sugeridos?: ('pb' | 'tinta' | 'moody' | 'quente' | 'frio' | 'flash-cor')[]; cor_tinta?: string; cor_flash?: string };
+    looks?: { sugeridos?: ('pb' | 'tinta' | 'moody' | 'quente' | 'frio' | 'flash-cor')[]; cor_tinta?: string; cor_flash?: string; proteger?: 'pele' | 'comida' };
   };
   som: {
     loudness: { alvo_lufs: number; pico_dbtp: number };
@@ -148,6 +231,8 @@ export type Estilo = {
     };
     ducking: { ativo: boolean; ataque_ms: number; liberacao_ms: number };
     sfx: { volume_db: number; intensidade: 'nenhuma' | 'sutil' | 'moderada' | 'forte'; familias: string[]; intervalo_min_ms: number };
+    /** V20: a trilha baixa onde o áudio original tem som forte. */
+    respeitar_ambiente?: boolean;
   };
   cortes: {
     silencio_min_ms: number;
@@ -225,12 +310,37 @@ export function localizarEstilo(ref: string, env: Ambiente = process.env): Estil
 
 // ---------------------------------------------------------------- tipos de legenda (V02)
 
-export const TIPOS_LEGENDA = ['palavra-ativa', 'mista', 'caixa-progressiva'] as const;
+export const TIPOS_LEGENDA = ['palavra-ativa', 'mista', 'caixa-progressiva', 'composicao'] as const;
 export type TipoLegenda = (typeof TIPOS_LEGENDA)[number];
+
+/** Ornamentos (V04/V15 `rabisco`; V20 os outros seis). */
+export const ORNAMENTOS = ['nenhum', 'rabisco', 'pincel', 'carimbo', 'cota', 'fita-adesiva', 'giz', 'organico'] as const;
+export type Ornamento = (typeof ORNAMENTOS)[number];
+/** Entradas de palavra da legenda (V20). */
+export const ENTRADAS_PALAVRA = ['seca', 'fantasma', 'acender', 'datilografia', 'led', 'giz', 'tinta', 'brisa'] as const;
+export type EntradaPalavra = (typeof ENTRADAS_PALAVRA)[number];
+/** Âncoras da legenda (V20). */
+export const ANCORAS_LEGENDA = ['safe', 'peito', 'arco-cabeca', 'cenario', 'topo'] as const;
+export type AncoraLegenda = (typeof ANCORAS_LEGENDA)[number];
+/** Papéis da palavra na legenda `composicao` (V20). */
+export const PAPEIS_PALAVRA = ['ligacao', 'normal', 'chave', 'emocao', 'virada'] as const;
+export type PapelPalavra = (typeof PAPEIS_PALAVRA)[number];
+
+/** A fonte de um papel do estilo, com a reserva do V20 para os papéis opcionais. */
+export function fonteDoPapel(estilo: Pick<Estilo, 'tokens'>, papel: PapelFonteEstilo): Fonte {
+  const f = estilo.tokens.fontes;
+  if (papel === 'manuscrita' || papel === 'numeros' || papel === 'extra') return f[papel] ?? f[RESERVA_PAPEL[papel]];
+  return f[papel];
+}
+/** O papel que de fato desenha `papel` (o próprio, ou a reserva quando o estilo não o declara). */
+export function papelEfetivo(estilo: Pick<Estilo, 'tokens'>, papel: PapelFonteEstilo): PapelFonte | PapelFonteOpcional {
+  if ((papel === 'manuscrita' || papel === 'numeros' || papel === 'extra') && !estilo.tokens.fontes[papel]) return RESERVA_PAPEL[papel];
+  return papel;
+}
 type CaixaTexto = 'alta' | 'baixa' | 'original';
 
 export type ProgressivaEstilo = {
-  fonte?: PapelFonte;
+  fonte?: PapelFonteEstilo;
   peso?: number;
   caixa?: CaixaTexto;
   tamanho_pct?: number;
@@ -243,6 +353,8 @@ export type ProgressivaEstilo = {
   padding_y_px?: number;
   /** Linha fina por dentro da caixa (cor; desenhada a 55% de opacidade). Ausente: sem filete. */
   filete?: RefCor;
+  /** V20: `todo` (padrão, contorna por dentro) ou `esquerda` (barra vertical na borda esquerda). */
+  filete_lado?: 'todo' | 'esquerda';
 };
 
 /** `caixa-progressiva` com os padrões preenchidos (os de um estilo sem o objeto `progressiva`, como o Creator). */
@@ -285,6 +397,7 @@ export function progressivaEfetiva(leg: Legenda): Progressiva {
     padding_x_px: p.padding_x_px ?? Math.round(PADDING_CAIXA_PADRAO.x * leg.tamanho_px),
     padding_y_px: p.padding_y_px ?? Math.round(PADDING_CAIXA_PADRAO.y * leg.tamanho_px),
     filete: p.filete ?? null,
+    filete_lado: p.filete_lado ?? 'todo',
   };
 }
 
@@ -301,6 +414,14 @@ function validarSemantica(e: Estilo): Problema[] {
   const cores = Object.keys(e.tokens.cores);
   const leg = e.camera_e_legenda.legenda;
 
+  // V20: eixos de fonte variável: etiqueta de 4 letras do Google Fonts; o peso fica em `pesos`.
+  for (const [papel, f] of Object.entries(e.tokens.fontes)) {
+    for (const eixo of Object.keys(f?.eixos ?? {})) {
+      if (!/^[A-Za-z]{4}$/.test(eixo)) add(`tokens.fontes.${papel}.eixos.${eixo}`, `\`tokens.fontes.${papel}.eixos\`: "${eixo}" não é uma etiqueta de eixo (4 letras, ex.: SOFT, opsz, wdth).`);
+      else if (eixo === 'wght') add(`tokens.fontes.${papel}.eixos.wght`, `\`tokens.fontes.${papel}.eixos\`: o peso vai em \`pesos\`, não em \`wght\`.`);
+    }
+  }
+
   const refsCor: [string, string | undefined][] = [
     ['camera_e_legenda.legenda.cor_ativa', leg.cor_ativa],
     ['camera_e_legenda.legenda.cor_inativa', leg.cor_inativa],
@@ -311,6 +432,8 @@ function validarSemantica(e: Estilo): Problema[] {
     ['tokens.reforco_texto.cor', e.tokens.reforco_texto?.cor],
     ['camera_e_legenda.looks.cor_tinta', e.camera_e_legenda.looks?.cor_tinta],
     ['camera_e_legenda.looks.cor_flash', e.camera_e_legenda.looks?.cor_flash],
+    ['tokens.tipografia.brilho_destaque.cor', e.tokens.tipografia?.brilho_destaque?.cor],
+    ...Object.entries(leg.composicao ?? {}).map(([papel, c]) => [`camera_e_legenda.legenda.composicao.${papel}.cor`, typeof c === 'object' ? c.cor : undefined] as [string, string | undefined]),
   ];
   for (const [caminho, valor] of refsCor) {
     if (valor !== undefined && !ehHex(valor) && !cores.includes(valor)) {
@@ -330,7 +453,7 @@ function validarSemantica(e: Estilo): Problema[] {
   // Legenda em fonte mista (V02): a fonte da palavra ativa precisa ter o peso e, se for itálica, as faces itálicas.
   if (leg.fonte_ativa || leg.peso_ativa !== undefined || leg.italico_ativa) {
     const papel = leg.fonte_ativa ?? leg.fonte;
-    const fa = e.tokens.fontes[papel];
+    const fa = fonteDoPapel(e, papel);
     if (fa && leg.peso_ativa !== undefined && !fa.pesos.includes(leg.peso_ativa)) {
       add(
         'camera_e_legenda.legenda.peso_ativa',
@@ -347,13 +470,30 @@ function validarSemantica(e: Estilo): Problema[] {
   // Caixa progressiva (V02): a fonte dela precisa ter o peso.
   if (leg.progressiva && (leg.progressiva.fonte || leg.progressiva.peso !== undefined)) {
     const pr = progressivaEfetiva(leg);
-    const fp = e.tokens.fontes[pr.fonte];
+    const fp = fonteDoPapel(e, pr.fonte);
     if (fp && !fp.pesos.includes(pr.peso)) {
       add(
         'camera_e_legenda.legenda.progressiva.peso',
         `\`camera_e_legenda.legenda.progressiva.peso\` é ${pr.peso}, mas a fonte "${pr.fonte}" (${fp.familia}) só tem os pesos ${fp.pesos.join(', ')} em \`tokens.fontes.${pr.fonte}.pesos\`.`,
       );
     }
+  }
+  // Legenda `composicao` (V20): a fonte de cada papel precisa ter o peso e, se pedir itálico, as faces itálicas.
+  for (const [papel, c] of Object.entries(leg.composicao ?? {})) {
+    if (typeof c !== 'object' || !c.fonte) continue;
+    const f = fonteDoPapel(e, c.fonte);
+    if (c.peso !== undefined && !f.pesos.includes(c.peso)) {
+      add(`camera_e_legenda.legenda.composicao.${papel}.peso`, `\`camera_e_legenda.legenda.composicao.${papel}.peso\` é ${c.peso}, mas a fonte "${c.fonte}" (${f.familia}) só tem os pesos ${f.pesos.join(', ')}.`);
+    }
+    if (c.italico && !f.italico) {
+      add(`camera_e_legenda.legenda.composicao.${papel}.italico`, `\`camera_e_legenda.legenda.composicao.${papel}.italico\` pede itálico, mas a fonte "${c.fonte}" (${f.familia}) não tem \`italico: true\`.`);
+    }
+  }
+  // Regras de nicho (V20): ids sem repetir.
+  const ids = (e.regras_conteudo?.proibidos ?? []).map((r) => r.id);
+  for (const id of ids.filter((x, i) => ids.indexOf(x) !== i)) add('regras_conteudo.proibidos', `\`regras_conteudo.proibidos\` repete o id "${id}".`);
+  if (e.regras_conteudo?.exigidos?.includes('aviso') && !e.regras_conteudo.aviso_padrao) {
+    add('regras_conteudo.aviso_padrao', 'Falta `regras_conteudo.aviso_padrao`, obrigatório quando `exigidos` tem "aviso".');
   }
   if (e.tokens.tipografia?.destaque === 'italico' && !e.tokens.fontes.display.italico) {
     add('tokens.tipografia.destaque', '`tokens.tipografia.destaque` é "italico", mas a fonte display não tem `italico: true` em `tokens.fontes.display`.');
@@ -495,12 +635,12 @@ export function aplicarMarca(estilo: Estilo, marca: Marca | null | undefined): E
   }
   // E a palavra ativa da legenda mista (V02), um peso que a fonte dela tenha (sem aviso: é detalhe do estilo).
   if (leg.peso_ativa !== undefined) {
-    const pa = final.tokens.fontes[leg.fonte_ativa ?? leg.fonte].pesos;
+    const pa = fonteDoPapel(final, leg.fonte_ativa ?? leg.fonte).pesos;
     if (!pa.includes(leg.peso_ativa)) leg.peso_ativa = [...pa].sort((a, b) => Math.abs(a - leg.peso_ativa!) - Math.abs(b - leg.peso_ativa!) || b - a)[0]!;
   }
   // E a caixa progressiva (V02), idem.
   if (leg.progressiva?.peso !== undefined) {
-    const pp = final.tokens.fontes[leg.progressiva.fonte ?? leg.fonte].pesos;
+    const pp = fonteDoPapel(final, leg.progressiva.fonte ?? leg.fonte).pesos;
     const alvo = leg.progressiva.peso;
     if (!pp.includes(alvo)) leg.progressiva.peso = [...pp].sort((a, b) => Math.abs(a - alvo) - Math.abs(b - alvo) || b - a)[0]!;
   }
@@ -552,6 +692,19 @@ const CAIXA: Record<Estilo['camera_e_legenda']['legenda']['caixa'], string> = {
 
 export type VariavelCss = { nome: string; valor: string; grupo: string };
 
+/** Halo padrão do brilho do destaque (V20). */
+export const BRILHO_PADRAO = { raio_px: 24, intensidade: 0.7 };
+
+/** `text-shadow` do brilho do destaque (V20): núcleo fino e dois halos; `none` sem brilho. */
+export function brilhoCss(b: { cor: RefCor; raio_px?: number; intensidade?: number } | undefined): string {
+  if (!b) return 'none';
+  const c = refCor(b.cor);
+  const r = b.raio_px ?? BRILHO_PADRAO.raio_px;
+  const i = b.intensidade ?? BRILHO_PADRAO.intensidade;
+  if (r <= 0 || i <= 0) return 'none';
+  return `0 0 ${Math.max(1, Math.round(r / 12))}px ${c}, 0 0 ${r}px color-mix(in srgb, ${c} ${Math.round(i * 100)}%, transparent), 0 0 ${2 * r}px color-mix(in srgb, ${c} ${Math.round(i * 50)}%, transparent)`;
+}
+
 /**
  * Variáveis CSS do estilo (já com a marca aplicada, se houver). A ordem e os
  * nomes são o contrato documentado em `estilos/TOKENS.md`.
@@ -571,19 +724,38 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
     v('fontes', `peso-${papel}-normal`, Math.min(...f.pesos));
     v('fontes', `peso-${papel}-forte`, Math.max(...f.pesos));
   }
+  // Papéis opcionais (V20): sem eles no estilo, a mesma família da reserva (display ou corpo).
+  for (const papel of ['manuscrita', 'numeros', 'extra'] as const) {
+    const f = fonteDoPapel(estilo, papel);
+    v('fontes', `fonte-${papel}`, familiaCss(f));
+    v('fontes', `peso-${papel}-normal`, Math.min(...f.pesos));
+    v('fontes', `peso-${papel}-forte`, Math.max(...f.pesos));
+  }
   for (const [nome, n] of Object.entries(t.tamanhos)) v('tamanhos', `tamanho-${kebab(nome)}`, px(n));
   for (const [nome, n] of Object.entries(t.raios)) v('raios', `raio-${kebab(nome)}`, px(n));
   for (const [nome, valor] of Object.entries(t.sombras)) v('sombras', `sombra-${kebab(nome)}`, valor);
   for (const [nome, n] of Object.entries(t.espacamentos)) v('espacamentos', `espaco-${kebab(nome)}`, px(n));
   for (const [nome, n] of Object.entries(t.safe_area)) v('safe-area', `safe-${kebab(nome)}`, px(n));
   v('safe-area', 'textura', t.textura ?? 'nenhuma');
+  // V20: a textura em CSS, para quem pinta um fundo de tela cheia (veja texturas.ts).
+  const tx = cssTextura(estilo);
+  v('safe-area', 'textura-fundo', tx.fundo);
+  v('safe-area', 'textura-tamanho', tx.tamanho);
+  v('safe-area', 'textura-posicao', tx.posicao);
   // V04 (decisão provisória): o ornamento sai em variável para os blocos de traço à mão (`rabisco` no Pop/Cor).
   v('safe-area', 'ornamento', t.ornamento ?? 'nenhum');
+  v('safe-area', 'faixa-seguranca', t.faixa_seguranca ? 1 : 0);
+  v('safe-area', 'moldura', t.moldura ?? 'nenhuma');
   v('reforco', 'reforco-texto-cor', refCor(t.reforco_texto?.cor ?? 'fundo'));
   v('reforco', 'reforco-texto-opacidade', t.reforco_texto?.opacidade ?? REFORCO_TEXTO_OPACIDADE);
   v('tipografia', 'contorno-titulo', px(t.tipografia?.contorno_titulo_px ?? CONTORNO_TITULO_PX));
   v('tipografia', 'destaque-estilo', t.tipografia?.destaque ?? 'tarja');
   v('tipografia', 'destaque-caixa', CAIXA[t.tipografia?.caixa_destaque ?? 'alta']);
+  v('tipografia', 'brilho-destaque', brilhoCss(t.tipografia?.brilho_destaque));
+  v('tipografia', 'marca-texto', t.tipografia?.marca_texto ? 1 : 0);
+  v('tipografia', 'tarja-inclinacao', `${t.tipografia?.tarja_inclinacao_graus ?? 0}deg`);
+  v('tipografia', 'tracking-titulo', `${t.tipografia?.tracking_titulo ?? 0}em`);
+  v('tipografia', 'textura-texto', t.tipografia?.textura_texto ?? 'nenhuma');
 
   for (const [nome, e] of Object.entries(m.easings)) v('movimento', `easing-${kebab(nome)}`, e);
   for (const [nome, n] of Object.entries(m.duracoes_ms)) {
@@ -598,6 +770,10 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('movimento', 'densidade-motion', m.ritmo.densidade_motion);
   v('movimento', 'transicao-padrao', m.ritmo.transicao_padrao);
   v('movimento', 'desfoque-entrada', px(m.desfoque_entrada_px ?? 0));
+  v('movimento', 'punch-in-modo', m.punch_in.modo ?? 'seco');
+  v('movimento', 'cortar-na-batida', m.ritmo.cortar_na_batida ? 1 : 0);
+  v('movimento', 'respiracao-inspirar', s(m.respiracao?.inspirar_s ?? 0));
+  v('movimento', 'respiracao-expirar', s(m.respiracao?.expirar_s ?? 0));
 
   v('legenda', 'legenda-fonte', `var(--fonte-${leg.fonte})`);
   v('legenda', 'legenda-peso', leg.peso);
@@ -645,6 +821,11 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   v('legenda', 'legenda-caixa-padding-x', px(pr.padding_x_px));
   v('legenda', 'legenda-caixa-padding-y', px(pr.padding_y_px));
   v('legenda', 'legenda-caixa-filete', pr.filete ? `color-mix(in srgb, ${refCor(pr.filete)} ${Math.round(OPACIDADE_FILETE * 100)}%, transparent)` : 'transparent');
+  v('legenda', 'legenda-caixa-filete-lado', pr.filete_lado);
+  // V20: entrada de cada palavra, arranjo das linhas e onde a legenda mora.
+  v('legenda', 'legenda-entrada', leg.entrada_palavra ?? 'seca');
+  v('legenda', 'legenda-disposicao', leg.disposicao ?? 'linha');
+  v('legenda', 'legenda-ancora', leg.ancora ?? 'safe');
 
   v('marca', 'marca-nome', textoCss(marca?.nome ?? ''));
   v('marca', 'marca-arroba', textoCss(marca?.arroba ?? ''));

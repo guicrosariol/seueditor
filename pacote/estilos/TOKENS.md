@@ -44,6 +44,15 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--fonte-legenda` | `tokens.fontes.legenda` | Legenda palavra-ativa. |
 | `--peso-legenda-normal` | menor de `tokens.fontes.legenda.pesos` | |
 | `--peso-legenda-forte` | maior de `tokens.fontes.legenda.pesos` | |
+| `--fonte-manuscrita` | `tokens.fontes.manuscrita` (opcional, V20; sem ela, a display) | Letra à mão, caligrafia, pincel, giz, assinatura: destaque `manuscrita`, palavra de emoção da legenda `composicao`, anotações. |
+| `--peso-manuscrita-normal` | menor peso da manuscrita (ou da reserva) | |
+| `--peso-manuscrita-forte` | maior peso da manuscrita (ou da reserva) | |
+| `--fonte-numeros` | `tokens.fontes.numeros` (opcional, V20; sem ela, a display) | Números de contadores e cards de número (matriz de pontos, placar, mono). |
+| `--peso-numeros-normal` | menor peso | |
+| `--peso-numeros-forte` | maior peso | |
+| `--fonte-extra` | `tokens.fontes.extra` (opcional, V20; sem ela, o corpo) | Quinta família: condensada da palavra de virada (legenda `composicao`), mono de apoio. |
+| `--peso-extra-normal` | menor peso | |
+| `--peso-extra-forte` | maior peso | |
 
 ### Tamanhos, raios, sombras, espaçamentos e safe area
 
@@ -71,8 +80,13 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--safe-base` | `tokens.safe_area.base` | Faixa inferior (descrição, botões). |
 | `--safe-esquerda` | `tokens.safe_area.esquerda` | |
 | `--safe-direita` | `tokens.safe_area.direita` | Coluna de botões (curtir, comentar...). |
-| `--textura` | `tokens.textura` | `nenhuma`, `grao-sutil` ou `grade-sutil` (identificador). `grade-sutil` (Tech/Mono): grade fina sobre o fundo claro, para as cenas de tela cheia e o fundo dos layouts do V05 (`#layout-fundo`, V10); nenhum bloco da v1 lê esta variável. |
-| `--ornamento` | `tokens.ornamento` (padrão `nenhum`) | `nenhum` ou `rabisco` (identificador; V04). Com `rabisco` (Pop/Cor), os blocos de traço à mão (`circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada`, `moldura-tracejada`) desenham o traço mais solto e o fazem "ferver" (troca entre três variações a cada 3 quadros), e a `rotulo-pilula` ganha três riscos no canto. Decisão provisória do V04: até o V15 a variável não saía no CSS. |
+| `--textura` | `tokens.textura` | `nenhuma`, `grao-sutil`, `grade-sutil` ou, do V20, `prancheta`, `papel-ecg`, `papel-oficio`, `led-escuro`, `papel-pautado`, `piso-emborrachado`, `papel-manteiga`, `quadro-giz` ou `linho` (identificador). `grade-sutil` (Tech/Mono): grade fina sobre o fundo claro, no fundo dos layouts do V05 (`#layout-fundo`, V10) e da colagem. As do V20 pintam também o fundo das cenas em tela cheia (`SeuEditor.cenaCheia`). O desenho de cada uma está em `scripts/texturas.ts` e sai nas três variáveis abaixo. |
+| `--textura-fundo` | `tokens.textura` (V20, `scripts/texturas.ts`) | `background-image` da textura (gradientes e grão em SVG com semente fixa); `none` em `nenhuma` e `grao-sutil`. Use junto com `--cor-fundo`, `--textura-tamanho` e `--textura-posicao`. Layout (V05), colagem (V09) e, nas texturas do V20, a cena em tela cheia (`SeuEditor.cenaCheia`) pintam com ela. |
+| `--textura-tamanho` | idem | `background-size` de cada camada. |
+| `--textura-posicao` | idem | `background-position` de cada camada. |
+| `--ornamento` | `tokens.ornamento` (padrão `nenhum`) | `nenhum`, `rabisco` (V04) ou, do V20, `pincel`, `carimbo`, `cota`, `fita-adesiva`, `giz` ou `organico` (identificador). O perfil do traço de cada um (tremor, fervura, espessura, ponta, filtro de tinta/pó) está em `SeuEditor.traco()`; os blocos de traço o aplicam com `SeuEditor.aplicarTraco`. Com `rabisco` (Pop/Cor), os blocos de traço à mão (`circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada`, `moldura-tracejada`) desenham o traço mais solto e o fazem "ferver" (troca entre três variações a cada 3 quadros), e a `rotulo-pilula` ganha três riscos no canto. Decisão provisória do V04: até o V15 a variável não saía no CSS. |
+| `--faixa-seguranca` | `tokens.faixa_seguranca` (opcional, V20) | `1` liga a faixa zebrada nas bordas das placas (Placar); `0` sem. |
+| `--moldura` | `tokens.moldura` (opcional, V20) | `nenhuma` ou `madeira` (moldura das telas cheias, Lousa). |
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 
@@ -83,6 +97,11 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--contorno-titulo` | `tokens.tipografia.contorno_titulo_px` (padrão `6`) | Contorno (`--cor-contorno`) das palavras grandes da ênfase. `0px` para serifas finas (Editorial). |
 | `--destaque-estilo` | `tokens.tipografia.destaque` (padrão `tarja`) | `tarja`: destaque do gancho numa caixa de acento e marca-texto na ênfase. `italico`: destaque na fonte display em itálico, na cor de acento; na ênfase, um fio de acento sob a palavra e o apoio em itálico. Pede `italico: true` em `tokens.fontes.display`. |
 | `--destaque-caixa` | `tokens.tipografia.caixa_destaque` (padrão `alta`) | `text-transform` do texto em itálico do destaque (`uppercase`, `lowercase` ou `none`). |
+| `--brilho-destaque` | `tokens.tipografia.brilho_destaque` (opcional, V20) | `text-shadow` do brilho na palavra de destaque, no gancho e na ênfase (núcleo fino + dois halos na cor pedida); `none` sem brilho. O QA mede o contraste no núcleo. |
+| `--marca-texto` | `tokens.tipografia.marca_texto` (opcional, V20) | `1`: a tarja do destaque vira marca-texto (borda irregular, passando da esquerda para a direita). |
+| `--tarja-inclinacao` | `tokens.tipografia.tarja_inclinacao_graus` (padrão `0deg`, V20) | Inclinação (skew) da tarja do destaque. |
+| `--tracking-titulo` | `tokens.tipografia.tracking_titulo` (padrão `0em`, V20) | Espaçamento entre letras dos títulos. |
+| `--textura-texto` | `tokens.tipografia.textura_texto` (padrão `nenhuma`, V20) | `giz`: falhas e grão no preenchimento do texto grande. |
 
 ### Movimento
 
@@ -110,6 +129,10 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--densidade-motion` | `movimento.ritmo.densidade_motion` | `baixa`, `media` ou `alta`. |
 | `--transicao-padrao` | `movimento.ritmo.transicao_padrao` | `corte-seco`, `flash`, `whip` ou `dissolver`. |
 | `--desfoque-entrada` | `movimento.desfoque_entrada_px` (opcional, padrão `0`; V02) | Desfoque com que os textos e cards entram, até ficarem nítidos no fim da entrada (`SeuEditor.entrarDesfocado`). No flash de transição, a imagem embaixo sai com o dobro desse desfoque. `0px` = entradas secas (Dinâmico/Creator). |
+| `--punch-in-modo` | `movimento.punch_in.modo` (padrão `seco`, V20) | `seco` (punch-in nos cortes) ou `deriva` (zoom lento e contínuo). |
+| `--cortar-na-batida` | `movimento.ritmo.cortar_na_batida` (V20) | `1`: cortes e entradas puxados para a batida da faixa. |
+| `--respiracao-inspirar` | `movimento.respiracao.inspirar_s` (padrão `0s`, V20) | Relógio das formas em repouso (Sessão): tempo de crescer. `0s` = sem respiração. |
+| `--respiracao-expirar` | `movimento.respiracao.expirar_s` (padrão `0s`, V20) | Tempo de voltar. |
 
 ### Legenda (`camera_e_legenda.legenda`)
 
@@ -161,6 +184,10 @@ Sem `tipo`, vale `mista` se algum `*_ativa` difere da palavra inativa e `palavra
 | `--legenda-caixa-padding-x` | `legenda.progressiva.padding_x_px` (padrão: 42% de `tamanho_px`) | Folga lateral entre o texto e a caixa, no tamanho do estilo (o plano da legenda leva o valor já na escala do ajuste do usuário). |
 | `--legenda-caixa-padding-y` | `legenda.progressiva.padding_y_px` (padrão: 20% de `tamanho_px`) | Folga em cima e embaixo. |
 | `--legenda-caixa-filete` | `legenda.progressiva.filete` (opcional) | Linha fina por dentro da caixa, a 55% de opacidade (`color-mix`); `transparent` sem filete. |
+| `--legenda-caixa-filete-lado` | `legenda.progressiva.filete_lado` (padrão `todo`, V20) | `todo` (o filete contorna a caixa por dentro) ou `esquerda` (barra vertical na borda esquerda). |
+| `--legenda-entrada` | `legenda.entrada_palavra` (padrão `seca`, V20) | Como cada palavra aparece: `seca`, `fantasma`, `acender`, `datilografia`, `led`, `giz`, `tinta` ou `brisa` (veja a seção da legenda). |
+| `--legenda-disposicao` | `legenda.disposicao` (padrão `linha`, V20) | `linha`, `escada` ou `pilha`. |
+| `--legenda-ancora` | `legenda.ancora` (padrão `safe`, V20) | `safe`, `peito`, `arco-cabeca`, `cenario` ou `topo`; o plano da legenda vence por trecho. |
 
 ### Marca (`perfil.md`)
 

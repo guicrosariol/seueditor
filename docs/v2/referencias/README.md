@@ -15,6 +15,8 @@ Os Reels de referência decompostos evento por evento, para guiar o repertório 
 | **Pop/Cor** | [R3](R3.md) | Grotesca extra pesada com acento verde-limão e rabiscos, o vídeo vira janela/grade/tela de app, looks de cor (P&B, vermelho, salmão) e glitch RGB. | novo (proposta) |
 | **Recorte cinemático** | [R4](R4.md) | Fotografia quente de cinema, muitas locações, tipografia mista que se espalha em volta do corpo, silhueta, HUD de rastreamento, texto no contorno. | novo (proposta); usa tokens do V02 |
 | **Vitrine de efeitos** | [R5](R5.md) | Um efeito por segundo com menu lateral marcando o atual; cenas "impressas" (cédula, jornal, quadrinho) e efeitos com máscara. | novo (proposta); é mais catálogo que estilo |
+| **Estúdio Noir** | [R6](R6.md) | Estúdio escuro, legenda que pousa palavra a palavra, um único vermelho com brilho (dinheiro e emoção), cortes secos para uma prancheta clara P&B com grade técnica e objeto com sombra. | V21 |
+| **Diário de Cinema** | [R7](R7.md) | Composições tipográficas brancas (ligação pequena, chave enorme, emoção em caligrafia, virada condensada) presas ao cenário, sobre entrevista e B-roll de história. Mesma família do R4. | V22 |
 
 **Inspiração de motion (sem decomposição):** [_inspiracao-prompt-motion.md](_inspiracao-prompt-motion.md) — 12 vídeos selecionados do Prompt Motion, com a técnica e o ticket que cada um alimenta.
 
@@ -43,7 +45,9 @@ Um evento é qualquer mudança visual que um editor teria de fazer (elemento que
 | R3 | Pop/Cor | 57,6 | 37 | 37 | 100% | 19 | 19,8 | 38,5 |
 | R4 | Recorte cinemático | 33,0 | 33 | 33 | 100% | 28 | 50,9 | 60,0 |
 | R5 | Vitrine de efeitos | 26,0 | 25 | 23 | 92% | 17 | 39,2 | 57,7 |
-| **Total** | | | **175** | **173** | **99%** | | | |
+| R6 | Estúdio Noir | 11,6 | 14 | 14 | 100% | 12 | 62,1 | 72,4 |
+| R7 | Diário de Cinema | 23,0 | 27 | 27 | 100% | 18 | 47,0 | 70,4 |
+| **Total** | | | **216** | **214** | **99%** | | | |
 <!-- contagem:fim -->
 
 ## Índice de técnicas
@@ -53,46 +57,46 @@ Ordenado por número de estilos, depois de referências, depois de ocorrências.
 <!-- indice:inicio -->
 | # | Técnica | Estilos | Nº de estilos | Referências | Ocorrências | Classificação | Ticket |
 | ---: | --- | --- | ---: | --- | ---: | --- | --- |
-| 1 | `cta-comente` CTA "comente PALAVRA" (tipográfico ou com caixa) | Editorial, Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 5 | R1, R2, R3, R4, R5 | 7 | bloco novo | V08 |
-| 2 | `gancho-tipografico` Gancho/frase tipográfica palavra a palavra, com fonte mista | Editorial, Pop/Cor, Recorte cinemático, Vitrine de efeitos | 4 | R2, R3, R4, R5 | 12 | bloco existente (`gancho-cinetico`; fonte mista nos tokens) | V02 |
-| 3 | `rotulo-pilula` Rótulos e títulos em pílula ou etiqueta | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R3, R5 | 10 | bloco novo | V04 |
-| 4 | `anotacao-mao` Setas, rabiscos e molduras tracejadas desenhados à mão | Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 4 | R1, R3, R4, R5 | 9 | bloco novo | V04 |
-| 5 | `mural-videos` Mural/grade de thumbnails ou Reels | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R3, R5 | 9 | bloco novo | V09 |
-| 6 | `prompt-digitando` Caixa de prompt, chat, documento ou teclado digitando | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R3, R5 | 8 | bloco novo | V08 |
-| 7 | `numero-destaque` Número, contador, timecode ou flip em destaque | Editorial, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R4, R5 | 6 | bloco existente (`card-numero`; variantes timecode e flip) | V04 |
-| 8 | `troca-plano` Corte para outro plano, ângulo ou locação gravados | Editorial, Pop/Cor, Recorte cinemático | 3 | R2, R3, R4 | 18 | gravação | V14 |
-| 9 | `print-janela` Print ou gravação de tela num cartão, janela ou celular | Editorial, Pop/Cor, Tech/Mono | 3 | R1, R2, R3 | 15 | bloco novo | V09 |
-| 10 | `cena-grafica` Cena gráfica em tela cheia que ilustra a frase (a pessoa sai) | Editorial, Recorte cinemático, Tech/Mono | 3 | R1, R2, R4 | 9 | cena sob medida | V10 |
-| 11 | `palavra-enfase` Palavra-chave enorme | Editorial, Pop/Cor, Recorte cinemático | 3 | R2, R3, R4 | 9 | bloco existente (`enfase-palavra`) | V02 |
-| 12 | `fundo-trocado` Pessoa recortada sobre fundo liso ou como silhueta | Editorial, Recorte cinemático, Vitrine de efeitos | 3 | R2, R4, R5 | 8 | bloco novo | V07 |
-| 13 | `look-cor` Look de cor por trecho (P&B, tinta, moody, frio, flash de cor, fade) | Editorial, Pop/Cor, Recorte cinemático | 3 | R2, R3, R4 | 8 | bloco novo | V06 |
-| 14 | `comentario-ui` Caixa de comentário, notificação ou balão de chat | Editorial, Tech/Mono, Vitrine de efeitos | 3 | R1, R2, R5 | 7 | bloco novo | V08 |
-| 15 | `texto-atras` Texto atrás da pessoa | Editorial, Recorte cinemático, Vitrine de efeitos | 3 | R2, R4, R5 | 6 | bloco existente (`texto-atras-pessoa`) | V02 |
-| 16 | `legenda-continua` Legenda contínua da fala | Editorial, Pop/Cor, Tech/Mono | 3 | R1, R2, R3 | 5 | bloco existente (`legenda-palavra-ativa`; variantes por estilo) | V02, V03 |
-| 17 | `camadas-3d` Cartões ou camadas em perspectiva 3D | Editorial, Tech/Mono, Vitrine de efeitos | 3 | R1, R2, R5 | 3 | cena sob medida | V10 |
-| 18 | `texto-espalhado` Palavras espalhadas, repetidas, em curva ou perspectiva em volta da pessoa | Pop/Cor, Recorte cinemático | 2 | R3, R4 | 6 | bloco novo | V04 |
-| 19 | `video-janela` Vídeo da pessoa em janela/cartão sobre fundo (inclui recursivo) | Editorial, Pop/Cor | 2 | R2, R3 | 6 | bloco novo | V05 |
-| 20 | `impresso-estilizado` Impresso com retrato (revista, jornal, cédula, quadrinho) | Editorial, Vitrine de efeitos | 2 | R2, R5 | 5 | cena sob medida | V10 |
-| 21 | `borrao-movimento` Transição com borrão de movimento ou desfoque | Editorial, Recorte cinemático | 2 | R2, R4 | 4 | bloco novo | V04 |
-| 22 | `icone-riscado` Ícone de app genérico riscado | Editorial, Tech/Mono | 2 | R1, R2 | 4 | bloco novo | V08 |
-| 23 | `perfil-seguir` Card de perfil com botão seguir | Editorial, Tech/Mono | 2 | R1, R2 | 4 | bloco novo | V08 |
-| 24 | `glitch` Glitch RGB, fatiado ou ruído | Pop/Cor, Recorte cinemático | 2 | R3, R4 | 3 | bloco novo | V04 |
-| 25 | `tela-dividida` Tela dividida: gráfico numa metade, pessoa na outra | Pop/Cor, Tech/Mono | 2 | R1, R3 | 3 | bloco novo | V05 |
-| 26 | `antes-depois` Comparação antes/depois (lado a lado, empilhada ou wipe) | Editorial, Pop/Cor | 2 | R2, R3 | 2 | bloco existente (`antes-depois`; variantes wipe e com vídeo) | V05 |
-| 27 | `timeline-editor` Timeline ou player de editor | Editorial, Tech/Mono | 2 | R1, R2 | 2 | bloco novo | V08 |
-| 28 | `cards-colunas` Cards em colunas que se preenchem com a fala | Tech/Mono | 1 | R1 | 4 | cena sob medida | V10 |
-| 29 | `lista-marcando` Lista que aparece item a item ou vai marcando | Tech/Mono | 1 | R1 | 4 | bloco existente (`lista-progressiva`; variante checklist) | V08 |
-| 30 | `variacoes-ia` Variações do próprio vídeo geradas por IA (material do criador) | Pop/Cor | 1 | R3 | 4 | gravação (geração fica fora pela DV6) | V14 |
-| 31 | `hud-rastreamento` HUD de rastreamento no rosto (mira, confiança, coordenadas) | Recorte cinemático | 1 | R4 | 3 | bloco novo | V07 |
-| 32 | `texto-brilho` Texto neon ou metálico | Recorte cinemático | 1 | R4 | 3 | bloco novo | V04 |
-| 33 | `texto-desfoque` Texto que entra ou se desfaz com desfoque/borrão | Recorte cinemático | 1 | R4 | 3 | bloco novo | V04 |
-| 34 | `texto-orbita` Texto ancorado em volta da cabeça (órbita, mostrador, pilha) | Vitrine de efeitos | 1 | R5 | 3 | bloco novo | V07 |
-| 35 | `contorno-texto` Contorno tracejado da pessoa com texto correndo nele | Recorte cinemático | 1 | R4 | 2 | bloco novo | V07 |
-| 36 | `faixa-decorativa` Faixa, curva ou arcos decorativos | Recorte cinemático | 1 | R4 | 2 | bloco novo | V04 |
-| 37 | `grade-icones` Grade de ícones ou personagens montando | Tech/Mono | 1 | R1 | 2 | cena sob medida | V10 |
-| 38 | `grafico-dados` Gráfico de barras ou de linha | Tech/Mono | 1 | R1 | 2 | cena sob medida | V10 |
-| 39 | `calendario` Calendário que se preenche | Tech/Mono | 1 | R1 | 1 | cena sob medida | V10 |
-| 40 | `camera-de-cima` Câmera de cima | Recorte cinemático | 1 | R4 | 1 | gravação | V14 |
+| 1 | `gancho-tipografico` Gancho/frase tipográfica palavra a palavra, com fonte mista | Diário de Cinema, Editorial, Estúdio Noir, Pop/Cor, Recorte cinemático, Vitrine de efeitos | 6 | R2, R3, R4, R5, R6, R7 | 25 | bloco existente (`gancho-cinetico`; fonte mista nos tokens) | V02 |
+| 2 | `troca-plano` Corte para outro plano, ângulo ou locação gravados | Diário de Cinema, Editorial, Estúdio Noir, Pop/Cor, Recorte cinemático | 5 | R2, R3, R4, R6, R7 | 31 | gravação | V14 |
+| 3 | `palavra-enfase` Palavra-chave enorme | Diário de Cinema, Editorial, Estúdio Noir, Pop/Cor, Recorte cinemático | 5 | R2, R3, R4, R6, R7 | 14 | bloco existente (`enfase-palavra`) | V02 |
+| 4 | `legenda-continua` Legenda contínua da fala | Diário de Cinema, Editorial, Estúdio Noir, Pop/Cor, Tech/Mono | 5 | R1, R2, R3, R6, R7 | 9 | bloco existente (`legenda-palavra-ativa`; variantes por estilo) | V02, V03 |
+| 5 | `cta-comente` CTA "comente PALAVRA" (tipográfico ou com caixa) | Editorial, Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 5 | R1, R2, R3, R4, R5 | 7 | bloco novo | V08 |
+| 6 | `numero-destaque` Número, contador, timecode ou flip em destaque | Editorial, Estúdio Noir, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 5 | R1, R2, R4, R5, R6 | 7 | bloco existente (`card-numero`; variantes timecode e flip) | V04 |
+| 7 | `cena-grafica` Cena gráfica em tela cheia que ilustra a frase (a pessoa sai) | Editorial, Estúdio Noir, Recorte cinemático, Tech/Mono | 4 | R1, R2, R4, R6 | 12 | cena sob medida | V10 |
+| 8 | `rotulo-pilula` Rótulos e títulos em pílula ou etiqueta | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R3, R5 | 10 | bloco novo | V04 |
+| 9 | `anotacao-mao` Setas, rabiscos e molduras tracejadas desenhados à mão | Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 4 | R1, R3, R4, R5 | 9 | bloco novo | V04 |
+| 10 | `look-cor` Look de cor por trecho (P&B, tinta, moody, frio, flash de cor, fade) | Diário de Cinema, Editorial, Pop/Cor, Recorte cinemático | 4 | R2, R3, R4, R7 | 9 | bloco novo | V06 |
+| 11 | `mural-videos` Mural/grade de thumbnails ou Reels | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R3, R5 | 9 | bloco novo | V09 |
+| 12 | `prompt-digitando` Caixa de prompt, chat, documento ou teclado digitando | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R3, R5 | 8 | bloco novo | V08 |
+| 13 | `texto-atras` Texto atrás da pessoa | Diário de Cinema, Editorial, Recorte cinemático, Vitrine de efeitos | 4 | R2, R4, R5, R7 | 7 | bloco existente (`texto-atras-pessoa`) | V02 |
+| 14 | `camadas-3d` Cartões ou camadas em perspectiva 3D | Editorial, Estúdio Noir, Tech/Mono, Vitrine de efeitos | 4 | R1, R2, R5, R6 | 4 | cena sob medida | V10 |
+| 15 | `print-janela` Print ou gravação de tela num cartão, janela ou celular | Editorial, Pop/Cor, Tech/Mono | 3 | R1, R2, R3 | 15 | bloco novo | V09 |
+| 16 | `texto-espalhado` Palavras espalhadas, repetidas, em curva ou perspectiva em volta da pessoa | Diário de Cinema, Pop/Cor, Recorte cinemático | 3 | R3, R4, R7 | 11 | bloco novo | V04 |
+| 17 | `fundo-trocado` Pessoa recortada sobre fundo liso ou como silhueta | Editorial, Recorte cinemático, Vitrine de efeitos | 3 | R2, R4, R5 | 8 | bloco novo | V07 |
+| 18 | `comentario-ui` Caixa de comentário, notificação ou balão de chat | Editorial, Tech/Mono, Vitrine de efeitos | 3 | R1, R2, R5 | 7 | bloco novo | V08 |
+| 19 | `impresso-estilizado` Impresso com retrato (revista, jornal, cédula, quadrinho) | Editorial, Estúdio Noir, Vitrine de efeitos | 3 | R2, R5, R6 | 6 | cena sob medida | V10 |
+| 20 | `texto-brilho` Texto neon ou metálico | Estúdio Noir, Recorte cinemático | 2 | R4, R6 | 6 | bloco novo | V04 |
+| 21 | `video-janela` Vídeo da pessoa em janela/cartão sobre fundo (inclui recursivo) | Editorial, Pop/Cor | 2 | R2, R3 | 6 | bloco novo | V05 |
+| 22 | `borrao-movimento` Transição com borrão de movimento ou desfoque | Editorial, Recorte cinemático | 2 | R2, R4 | 4 | bloco novo | V04 |
+| 23 | `icone-riscado` Ícone de app genérico riscado | Editorial, Tech/Mono | 2 | R1, R2 | 4 | bloco novo | V08 |
+| 24 | `perfil-seguir` Card de perfil com botão seguir | Editorial, Tech/Mono | 2 | R1, R2 | 4 | bloco novo | V08 |
+| 25 | `texto-orbita` Texto ancorado em volta da cabeça (órbita, mostrador, pilha) | Diário de Cinema, Vitrine de efeitos | 2 | R5, R7 | 4 | bloco novo | V07 |
+| 26 | `faixa-decorativa` Faixa, curva ou arcos decorativos | Estúdio Noir, Recorte cinemático | 2 | R4, R6 | 3 | bloco novo | V04 |
+| 27 | `glitch` Glitch RGB, fatiado ou ruído | Pop/Cor, Recorte cinemático | 2 | R3, R4 | 3 | bloco novo | V04 |
+| 28 | `grade-icones` Grade de ícones ou personagens montando | Estúdio Noir, Tech/Mono | 2 | R1, R6 | 3 | cena sob medida | V10 |
+| 29 | `tela-dividida` Tela dividida: gráfico numa metade, pessoa na outra | Pop/Cor, Tech/Mono | 2 | R1, R3 | 3 | bloco novo | V05 |
+| 30 | `antes-depois` Comparação antes/depois (lado a lado, empilhada ou wipe) | Editorial, Pop/Cor | 2 | R2, R3 | 2 | bloco existente (`antes-depois`; variantes wipe e com vídeo) | V05 |
+| 31 | `camera-de-cima` Câmera de cima | Diário de Cinema, Recorte cinemático | 2 | R4, R7 | 2 | gravação | V14 |
+| 32 | `timeline-editor` Timeline ou player de editor | Editorial, Tech/Mono | 2 | R1, R2 | 2 | bloco novo | V08 |
+| 33 | `cards-colunas` Cards em colunas que se preenchem com a fala | Tech/Mono | 1 | R1 | 4 | cena sob medida | V10 |
+| 34 | `lista-marcando` Lista que aparece item a item ou vai marcando | Tech/Mono | 1 | R1 | 4 | bloco existente (`lista-progressiva`; variante checklist) | V08 |
+| 35 | `variacoes-ia` Variações do próprio vídeo geradas por IA (material do criador) | Pop/Cor | 1 | R3 | 4 | gravação (geração fica fora pela DV6) | V14 |
+| 36 | `hud-rastreamento` HUD de rastreamento no rosto (mira, confiança, coordenadas) | Recorte cinemático | 1 | R4 | 3 | bloco novo | V07 |
+| 37 | `texto-desfoque` Texto que entra ou se desfaz com desfoque/borrão | Recorte cinemático | 1 | R4 | 3 | bloco novo | V04 |
+| 38 | `contorno-texto` Contorno tracejado da pessoa com texto correndo nele | Recorte cinemático | 1 | R4 | 2 | bloco novo | V07 |
+| 39 | `grafico-dados` Gráfico de barras ou de linha | Tech/Mono | 1 | R1 | 2 | cena sob medida | V10 |
+| 40 | `calendario` Calendário que se preenche | Tech/Mono | 1 | R1 | 1 | cena sob medida | V10 |
 | 41 | `clones` Cópias da pessoa recortada | Vitrine de efeitos | 1 | R5 | 1 | bloco novo | V07 |
 | 42 | `cursor-selecao` Cursor com caixa de seleção e coordenadas | Vitrine de efeitos | 1 | R5 | 1 | bloco novo | V08 |
 | 43 | `foco-seletivo` Desfoque do fundo / troca de foco com a máscara | Vitrine de efeitos | 1 | R5 | 1 | bloco novo | V07 |
@@ -113,15 +117,15 @@ As 10 técnicas mais frequentes que **ainda não existem na v1**, com as **trans
 | # | Técnica | Alcance | Estilos | Ocorrências | Classificação | Ticket |
 | ---: | --- | --- | --- | ---: | --- | --- |
 | 1 | `cta-comente` CTA "comente PALAVRA" (tipográfico ou com caixa) | transversal | Editorial, Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 7 | bloco novo | V08 |
-| 2 | `rotulo-pilula` Rótulos e títulos em pílula ou etiqueta | transversal | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 10 | bloco novo | V04 |
-| 3 | `anotacao-mao` Setas, rabiscos e molduras tracejadas desenhados à mão | transversal | Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 9 | bloco novo | V04 |
-| 4 | `mural-videos` Mural/grade de thumbnails ou Reels | transversal | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 9 | bloco novo | V09 |
-| 5 | `prompt-digitando` Caixa de prompt, chat, documento ou teclado digitando | transversal | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 8 | bloco novo | V08 |
-| 6 | `print-janela` Print ou gravação de tela num cartão, janela ou celular | transversal | Editorial, Pop/Cor, Tech/Mono | 15 | bloco novo | V09 |
-| 7 | `cena-grafica` Cena gráfica em tela cheia que ilustra a frase (a pessoa sai) | transversal | Editorial, Recorte cinemático, Tech/Mono | 9 | cena sob medida | V10 |
-| 8 | `fundo-trocado` Pessoa recortada sobre fundo liso ou como silhueta | transversal | Editorial, Recorte cinemático, Vitrine de efeitos | 8 | bloco novo | V07 |
-| 9 | `look-cor` Look de cor por trecho (P&B, tinta, moody, frio, flash de cor, fade) | transversal | Editorial, Pop/Cor, Recorte cinemático | 8 | bloco novo | V06 |
-| 10 | `comentario-ui` Caixa de comentário, notificação ou balão de chat | transversal | Editorial, Tech/Mono, Vitrine de efeitos | 7 | bloco novo | V08 |
+| 2 | `cena-grafica` Cena gráfica em tela cheia que ilustra a frase (a pessoa sai) | transversal | Editorial, Estúdio Noir, Recorte cinemático, Tech/Mono | 12 | cena sob medida | V10 |
+| 3 | `rotulo-pilula` Rótulos e títulos em pílula ou etiqueta | transversal | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 10 | bloco novo | V04 |
+| 4 | `anotacao-mao` Setas, rabiscos e molduras tracejadas desenhados à mão | transversal | Pop/Cor, Recorte cinemático, Tech/Mono, Vitrine de efeitos | 9 | bloco novo | V04 |
+| 5 | `look-cor` Look de cor por trecho (P&B, tinta, moody, frio, flash de cor, fade) | transversal | Diário de Cinema, Editorial, Pop/Cor, Recorte cinemático | 9 | bloco novo | V06 |
+| 6 | `mural-videos` Mural/grade de thumbnails ou Reels | transversal | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 9 | bloco novo | V09 |
+| 7 | `prompt-digitando` Caixa de prompt, chat, documento ou teclado digitando | transversal | Editorial, Pop/Cor, Tech/Mono, Vitrine de efeitos | 8 | bloco novo | V08 |
+| 8 | `camadas-3d` Cartões ou camadas em perspectiva 3D | transversal | Editorial, Estúdio Noir, Tech/Mono, Vitrine de efeitos | 4 | cena sob medida | V10 |
+| 9 | `print-janela` Print ou gravação de tela num cartão, janela ou celular | transversal | Editorial, Pop/Cor, Tech/Mono | 15 | bloco novo | V09 |
+| 10 | `texto-espalhado` Palavras espalhadas, repetidas, em curva ou perspectiva em volta da pessoa | transversal | Diário de Cinema, Pop/Cor, Recorte cinemático | 11 | bloco novo | V04 |
 <!-- prioridade:fim -->
 
 Leitura da proposta:

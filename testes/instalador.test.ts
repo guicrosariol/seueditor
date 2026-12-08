@@ -225,7 +225,8 @@ describe('instalar.sh: hosts', () => {
     const amb = criarAmbiente(['claude', 'codex', 'antigravity']);
     const r = instalar(pacote, amb);
     assert.equal(r.status, 0, r.saida);
-    const esperado = arvore(join(pacote, 'skills'), (rel) => rel === '.gitkeep');
+    // O instalador não copia `.gitkeep` nem o `.DS_Store` que o Finder cria na pasta do pacote.
+    const esperado = arvore(join(pacote, 'skills'), (rel) => rel === '.gitkeep' || rel.split('/').pop() === '.DS_Store');
     for (const host of Object.keys(PASTAS_SKILLS) as HostSimulado[]) {
       assert.deepEqual(arvore(join(amb.home, ...PASTAS_SKILLS[host])), esperado, host);
       assert.ok(existsSync(join(amb.home, ...ARQUIVO_AGENTE[host])), `agente ${host}`);

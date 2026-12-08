@@ -15,6 +15,7 @@
 // tela e o recorte do quadro original (mesma proporção), escolhido para
 // conter a cabeça (zona `rosto` do rosto.json) do trecho inteiro.
 
+import { declaracaoTextura } from './texturas.ts';
 import { filtroCss, LOOKS_GRADE } from './looks.ts';
 import type { AmostraRosto, ArquivoRosto, Caixa, Ponto, Zonas } from './rastreamento.ts';
 import { faixaHorizontal } from './faixa.ts';
@@ -722,9 +723,8 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
       );
     });
   }
-  const textura = (tk.get('--textura') ?? '').trim() === 'grade-sutil'
-    ? ` background-image: linear-gradient(color-mix(in srgb, var(--cor-texto, #16161A) 7%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--cor-texto, #16161A) 7%, transparent) 1px, transparent 1px); background-size: 54px 54px; background-position: -1px -1px;`
-    : '';
+  // Textura do estilo (V03 `grade-sutil`; V20 as outras): as variáveis `--textura-*` de texturas.ts.
+  const textura = declaracaoTextura((tk.get('--textura') ?? '').trim());
   const css = [
     `      .layout-fundo { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 0; background-color: var(--cor-fundo, #0A0A0F);${textura} }`,
     `      .layout-cartao { position: absolute; box-sizing: border-box; background: var(--cor-fundo, #0A0A0F); box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)); }`,

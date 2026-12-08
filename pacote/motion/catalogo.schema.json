@@ -72,10 +72,10 @@
         "sfx": { "type": "array", "items": { "$ref": "#/$defs/sfx_bloco" } },
         "estilos": {
           "type": "array",
-          "items": { "enum": ["editorial", "tech-mono", "pop-cor", "dinamico-creator"] },
+          "items": { "enum": ["editorial", "tech-mono", "pop-cor", "dinamico-creator", "estudio-noir", "diario-de-cinema", "prontuario", "autos", "pregao", "caderno-de-receita", "placar", "planta-baixa", "lousa", "sessao"] },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "V11: estilos em que o bloco combina (afinidade bloco × estilo, pelo caráter de cada estilo). Sem o campo, combina com todos. O compor recusa o bloco fora da lista (bloco-fora-do-estilo), a menos que o evento traga \"forcar_estilo\": true com nota."
+          "description": "V11: estilos em que o bloco combina (afinidade bloco × estilo, pelo caráter de cada estilo). Sem o campo, combina com todos. V20: os ids dos 10 estilos de nicho (V21–V30) já valem; cada ticket de estilo fecha a lista dele. O compor recusa o bloco fora da lista (bloco-fora-do-estilo), a menos que o evento traga \"forcar_estilo\": true com nota."
         },
         "lateral": {
           "type": "boolean",

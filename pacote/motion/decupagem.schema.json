@@ -18,8 +18,26 @@
       "properties": {
         "ativa": { "type": "boolean", "description": "Padrão: true. false monta o vídeo sem legenda." },
         "tipo": {
-          "enum": ["palavra-ativa", "mista", "caixa-progressiva"],
-          "description": "Opcional, só deste vídeo: o tipo de legenda. palavra-ativa: a palavra falada muda de cor ou ganha tarja. mista: a palavra falada troca de fonte (no estilo que tem fonte mista, como o Editorial). caixa-progressiva: a frase inteira numa caixa, as palavras ainda não ditas apagadas. Sem ele, vale o do aprendizado (legenda/tipo) ou o do estilo."
+          "enum": ["palavra-ativa", "mista", "caixa-progressiva", "composicao"],
+          "description": "Opcional, só deste vídeo: o tipo de legenda. palavra-ativa: a palavra falada muda de cor ou ganha tarja. mista: a palavra falada troca de fonte (no estilo que tem fonte mista, como o Editorial). caixa-progressiva: a frase inteira numa caixa, as palavras ainda não ditas apagadas. composicao (V20): cada frase vira uma composição tipográfica em que o papel da palavra (ligacao, normal, chave, emocao, virada) define fonte e tamanho. Sem ele, vale o do aprendizado (legenda/tipo) ou o do estilo."
+        },
+        "ancora": {
+          "enum": ["safe", "peito", "arco-cabeca", "topo"],
+          "description": "Opcional, só deste vídeo (V20): onde a legenda mora. safe: a posição de sempre. peito: logo abaixo do queixo. arco-cabeca: acima da cabeça, as palavras num arco. topo: no alto da safe zone. Sem ele, vale a do estilo. linha_base_pct vence a âncora."
+        },
+        "papeis": {
+          "type": "array",
+          "description": "Opcional, só na legenda composicao (V20): o papel de palavras escolhidas da fala. Sem marcação, uma heurística em PT-BR escolhe (conectivos viram ligacao, a palavra mais longa vira chave). Uma chave, uma emocao e uma virada por frase.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["palavra", "papel"],
+            "properties": {
+              "palavra": { "type": "string", "minLength": 1, "description": "A palavra como foi falada (sem diferença de acento, caixa ou pontuação)." },
+              "papel": { "enum": ["ligacao", "normal", "chave", "emocao", "virada"] },
+              "inicio": { "type": "number", "minimum": 0, "description": "Opcional: segundo (da edição) perto da palavra, quando ela se repete." }
+            }
+          }
         },
         "linha_base_pct": {
           "type": "number",
@@ -67,6 +85,11 @@
         }
       }
     },
+    "arco": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/trechoArco" },
+      "description": "Opcional (V20; o compor passa a usar no V22). O arco emocional do vídeo: o tom de cada trecho, que guia looks e trilha (ex.: frio nos trechos baixos, natural nos altos). Trechos sem sobreposição; fora deles, neutro."
+    },
     "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
   },
@@ -78,6 +101,17 @@
       "x-formato": "um identificador em minúsculas com hífens (ex.: \"e01-gancho\")"
     },
     "segundos": { "type": "number", "minimum": 0 },
+    "trechoArco": {
+      "type": "object",
+      "required": ["inicio", "fim", "tom"],
+      "additionalProperties": false,
+      "properties": {
+        "inicio": { "$ref": "#/$defs/segundos" },
+        "fim": { "$ref": "#/$defs/segundos" },
+        "tom": { "enum": ["baixo", "neutro", "alto"], "description": "baixo: dor, dúvida, o que deu errado. neutro: contexto. alto: conquista, virada, o que deu certo." },
+        "nota": { "type": "string", "description": "Opcional: por que o trecho tem esse tom (vai para o plano.md)." }
+      }
+    },
     "nomeLayout": {
       "enum": ["tela-cheia", "janela", "metade-inferior", "metade-superior", "grade", "pip"],
       "description": "tela-cheia: a pessoa ocupa o quadro (v1). janela: cartão com cantos e sombra sobre o fundo do estilo (blocos em cima dele). metade-inferior: tela dividida, pessoa embaixo e blocos na metade de cima, legenda na linha da divisão. metade-superior: o contrário. grade: 2 a 4 cópias do vídeo (com looks e rótulos; antes/depois empilhado = 2 cópias). pip: janelinha da pessoa no canto de baixo, por cima de prints e B-rolls em tela cheia."
@@ -171,10 +205,11 @@
         "movimento": { "enum": ["leve", "nenhum"], "description": "Print em tela cheia e colagem (janela, dispositivo, pilha): aproximação lenta depois da entrada (padrão: leve)." },
         "zona": { "enum": ["terco-superior", "centro", "acima-da-legenda"], "description": "Card sobreposto: zona do quadro (padrão: terco-superior)." },
         "mais_arquivos": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1 }, "description": "Pilha e feed (V09): as outras mídias, na ordem de entrada, depois do \"arquivo\" (pilha: 2 a 4 no total; feed: 2 a 9). Imagem ou vídeo, pela extensão." },
-        "moldura": { "enum": ["celular", "navegador"], "description": "Dispositivo (V09): celular genérico (padrão; print ou gravação de tela em pé) ou janela de navegador genérica (tela de computador, gravação deitada). Sem marca nem logo." },
+        "moldura": { "enum": ["celular", "navegador", "grampo"], "description": "Dispositivo (V09): celular genérico (padrão; print ou gravação de tela em pé) ou janela de navegador genérica (tela de computador, gravação deitada). Sem marca nem logo. Janela (V20; desenhada a partir do V24): `grampo`, a mídia como foto grampeada numa folha." },
         "regiao": { "type": "string", "pattern": "^[A-Za-z]+[0-9]+(\\s*[:\\-–]\\s*[A-Za-z]+[0-9]+)?$", "x-formato": "uma célula ou um intervalo da grade do T10 (ex.: \"C5\" ou \"C5:F8\"; veja `seueditor folha <arquivo> --grade`)", "description": "Janela e dispositivo: o trecho da mídia que ganha destaque (moldura na cor de acento, o resto escurece) no meio do extra. zoom-em-detalhe: a região aproximada (obrigatória)." },
         "rotulo": { "type": "string", "minLength": 1, "description": "Colagem (V09): rótulo curto (até 40 caracteres) numa pílula acima da colagem, ex.: \"3 ORÇAMENTOS\". Opcional." },
         "midia_inicio": { "$ref": "#/$defs/segundos", "description": "B-roll: segundo do arquivo em que o trecho começa (padrão: 0)." },
+        "manter_ambiencia_db": { "type": "number", "minimum": -60, "maximum": 0, "description": "Opcional, só B-roll (V20; o mixar passa a usar no V22): o som original do B-roll entra filtrado neste volume (ex.: -28). Sem ele, o B-roll é mudo (D16)." },
         "descricao": { "type": "string", "description": "O que o extra mostra (o agente descreve; vai para o plano.md). Num print, escreva o texto principal que aparece nele: a legenda usa a descrição para saber se o print repete a fala." },
         "legenda": {
           "enum": ["auto", "manter", "ocultar"],

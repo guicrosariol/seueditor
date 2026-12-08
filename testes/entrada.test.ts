@@ -161,7 +161,7 @@ describe('normalizacao.ts (plano)', () => {
     const plano = planejarNormalizacao(hlg, 'saida.mp4');
     assert.equal(plano.hdr, 'hlg');
     assert.equal(plano.ampliado, false);
-    assert.match(plano.filtroVideo, /^fps=30,sidedata=mode=delete,zscale=tin=arib-std-b67:pin=bt2020:min=bt2020nc:rin=tv:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,scale=1080:1920/);
+    assert.match(plano.filtroVideo, /^fps=30,sidedata=mode=delete,zscale=tin=arib-std-b67:pin=bt2020:min=bt2020nc:rin=tv:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=saturation=0\.8,scale=1080:1920/);
     for (const a of ['libx264', 'high', 'yuv420p', '-map_metadata', 'cfr']) assert.ok(plano.args.includes(a), a);
     assert.equal(plano.args[plano.args.indexOf('-g') + 1], '30');
     assert.equal(plano.args[plano.args.indexOf('-ar') + 1], '48000');

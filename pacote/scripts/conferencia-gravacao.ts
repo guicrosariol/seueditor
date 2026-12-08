@@ -503,3 +503,21 @@ export async function conferirGravacao(
   const medidas: MedidasGravacao = { mascara, enquadramento: resumirEnquadramento(arquivos.rosto, L), luz };
   return { clipe, medidas, problemas: avaliarGravacao(medidas, L) };
 }
+
+/**
+ * V20: o estilo pede um fundo escuro (`gravacao.fundo_max_luminancia`, ex.: Estúdio Noir) e a
+ * gravação tem o quadro claro demais (luma mediana do quadro inteiro). Aviso para o criador, com
+ * os clipes; `null` se o estilo não pede nada ou se todos passam.
+ */
+export function avisoFundoParaEstilo(resultados: readonly ResultadoGravacao[], estilo: { id: string; nome: string; gravacao?: { fundo_max_luminancia?: number } } | null): Mensagem | null {
+  const limite = estilo?.gravacao?.fundo_max_luminancia;
+  if (limite === undefined) return null;
+  const claros = resultados.filter((r) => r.medidas.luz && r.medidas.luz.quadroMediana > limite);
+  if (!claros.length) return null;
+  return {
+    codigo: 'fundo-claro-para-estilo',
+    mensagem: `O fundo da gravação está claro demais para o ${estilo!.nome} (${claros.map((r) => `${r.clipe}: ${pct(r.medidas.luz!.quadroMediana)}`).join(', ')}; o estilo pede até ${pct(limite)}).`,
+    dica: 'Para a próxima gravação: fundo escuro, luz só no rosto (uma luz lateral). Nesta, prefira outro estilo ou aceite o fundo como está.',
+    detalhes: { estilo: estilo!.id, limite, clipes: Object.fromEntries(claros.map((r) => [r.clipe, r.medidas.luz!.quadroMediana])) },
+  };
+}

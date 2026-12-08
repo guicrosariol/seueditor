@@ -27,7 +27,13 @@
  *   encaixar(pos, esc, z, opcoes)    põe a interface na zona e reduz a escala até caber (V08);
  *                                    { ampliar, preencher }: a cena em tela cheia também amplia (V10);
  *                                    { largura, otico }: limita a largura e centra pela massa visual (V11)
- *   cenaCheia(raiz, inicio)          prepara a cena sob medida em tela cheia e devolve a área dela (V10)
+ *   cenaCheia(raiz, inicio)          prepara a cena sob medida em tela cheia e devolve a área dela (V10);
+ *                                    com uma textura do V20 no estilo, pinta-a no fundo da cena
+ *   traco()                          perfil do traço à mão do estilo (--ornamento, V04/V20):
+ *                                    { nome, tremor, ferve, espessura, opacidade, ponta, filtro }
+ *   aplicarTraco(svg, opcoes)        aplica o perfil num <svg> de traço (filtro, opacidade, ponta; V20)
+ *   cantosCenario(texto)             "x y, x y, x y, x y" (% do quadro) → 4 pontos em px, ou null (V20)
+ *   planoCenario(el, w, h, cantos)   projeta el (w×h px) no quadrilátero dos cantos com matrix3d (V20)
  *   ocupar(esc, z, opcoes)           abre espaço vertical até a cena em tela cheia ocupar a área (V10)
  *   digitacao(el, texto)             texto digitado caractere a caractere, com cursor (V08)
  *   icone(nome), icones              ícones genéricos de linha (SVG 24×24, sem marcas) (V08)
@@ -357,7 +363,126 @@
         'px;top:' + Math.round(z.y + z.h + esp / 2 - 3) + 'px;background:' + token('--cor-acento', '#FFE14D') + ';';
       fundo.appendChild(fio);
     }
+    // Textura do estilo (V20): só as novas pintam aqui (grade-sutil e grao-sutil já ficam como eram).
+    if (fundo && TEXTURAS_V20.indexOf(token('--textura', 'nenhuma')) >= 0) {
+      fundo.style.backgroundImage = 'var(--textura-fundo, none)';
+      fundo.style.backgroundSize = 'var(--textura-tamanho, auto)';
+      fundo.style.backgroundPosition = 'var(--textura-posicao, 0 0)';
+    }
     return z;
+  }
+
+  var TEXTURAS_V20 = ['prancheta', 'papel-ecg', 'papel-oficio', 'led-escuro', 'papel-pautado', 'piso-emborrachado', 'papel-manteiga', 'quadro-giz', 'linho'];
+
+  // ------------------------------------------------------------ traço à mão (V04, V20)
+
+  // Perfil do traço à mão de cada `--ornamento`. `tremor` multiplica o tremor de base do bloco
+  // (rabisco = 1,8, como no V04), `ferve` troca a forma a cada 3 quadros, `espessura` multiplica a
+  // espessura do traço. `nenhum` e `rabisco` não mudam nada do que os blocos já faziam.
+  var TRACOS = {
+    nenhum: { tremor: 1, ferve: false, espessura: 1, opacidade: 1, ponta: '', filtro: '' },
+    rabisco: { tremor: 1.8, ferve: true, espessura: 1, opacidade: 1, ponta: '', filtro: '' },
+    pincel: { tremor: 1.3, ferve: false, espessura: 1.6, opacidade: 1, ponta: 'round', filtro: 'pincel' },
+    carimbo: { tremor: 0.6, ferve: false, espessura: 1.2, opacidade: 0.88, ponta: 'butt', filtro: 'carimbo' },
+    cota: { tremor: 0, ferve: false, espessura: 0.45, opacidade: 1, ponta: 'butt', filtro: '' },
+    'fita-adesiva': { tremor: 0.3, ferve: false, espessura: 2.2, opacidade: 0.72, ponta: 'butt', filtro: '' },
+    giz: { tremor: 1.2, ferve: true, espessura: 1.1, opacidade: 0.92, ponta: 'round', filtro: 'giz' },
+    organico: { tremor: 1.5, ferve: false, espessura: 1.15, opacidade: 1, ponta: 'round', filtro: '' },
+  };
+  function traco() {
+    var nome = token('--ornamento', 'nenhum');
+    var p = TRACOS[nome] || TRACOS.nenhum;
+    return { nome: TRACOS[nome] ? nome : 'nenhum', tremor: p.tremor, ferve: p.ferve, espessura: p.espessura, opacidade: p.opacidade, ponta: p.ponta, filtro: p.filtro };
+  }
+  // Filtros SVG dos traços (uma vez por documento): falhas de tinta (carimbo), cerdas (pincel), pó (giz).
+  // Semente fixa: o mesmo traço em todo render.
+  function filtrosTraco() {
+    if (document.getElementById('seueditor-filtros-traco')) return;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.id = 'seueditor-filtros-traco';
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;';
+    svg.innerHTML =
+      '<defs>' +
+      '<filter id="se-traco-pincel" x="-10%" y="-10%" width="120%" height="120%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.9 0.06" numOctaves="2" seed="7" result="r"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="r" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+      '<feComponentTransfer in="r" result="m"><feFuncA type="discrete" tableValues="0 1 1 1 1 1 1 0.6"/></feComponentTransfer>' +
+      '<feComposite in="d" in2="m" operator="in"/></filter>' +
+      '<filter id="se-traco-carimbo" x="-5%" y="-5%" width="110%" height="110%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="11" result="r"/>' +
+      '<feComponentTransfer in="r" result="m"><feFuncA type="discrete" tableValues="0 1 1 1 1 1"/></feComponentTransfer>' +
+      '<feComposite in="SourceGraphic" in2="m" operator="in"/></filter>' +
+      '<filter id="se-traco-giz" x="-10%" y="-10%" width="120%" height="120%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="23" result="r"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="r" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+      '<feComponentTransfer in="r" result="m"><feFuncA type="discrete" tableValues="0 0 1 1 1 1 1"/></feComponentTransfer>' +
+      '<feComposite in="d" in2="m" operator="in"/></filter>' +
+      '</defs>';
+    document.body.appendChild(svg);
+  }
+  // Aplica o perfil num <svg> de traço. `opcoes.caminhos`: os <path> cuja espessura vem do CSS do
+  // bloco (multiplicada aqui); quem define a espessura no script multiplica por `traco().espessura`.
+  function aplicarTraco(svg, opcoes) {
+    var p = traco();
+    if (!svg || p.nome === 'nenhum' || p.nome === 'rabisco') return p;
+    if (p.filtro) {
+      filtrosTraco();
+      svg.style.filter = 'url(#se-traco-' + p.filtro + ')';
+    }
+    svg.setAttribute('data-traco', p.nome);
+    var caminhos = (opcoes && opcoes.caminhos) || [];
+    caminhos.forEach(function (c) {
+      var w = parseFloat(getComputedStyle(c).strokeWidth);
+      if (w > 0) c.style.strokeWidth = String(Math.max(1, w * p.espessura));
+    });
+    svg.querySelectorAll('path').forEach(function (c) {
+      if (c.closest('mask')) return;
+      if (p.ponta) {
+        c.style.strokeLinecap = p.ponta;
+        c.style.strokeLinejoin = p.ponta === 'butt' ? 'miter' : 'round';
+      }
+      if (p.opacidade !== 1) c.style.strokeOpacity = String(p.opacidade);
+    });
+    return p;
+  }
+
+  // ------------------------------------------------------------ texto preso ao cenário (V20)
+
+  // Mesma conta de scripts/plano-cenario.ts (lerCantos, matrizCenario).
+  function cantosCenario(texto) {
+    var pares = String(texto || '').split(/[,;]/).map(function (p) { return p.trim().split(/\s+/).map(Number); }).filter(function (p) { return p.length === 2; });
+    if (pares.length !== 4) return null;
+    for (var i = 0; i < 4; i++) for (var k = 0; k < 2; k++) if (!(pares[i][k] >= 0 && pares[i][k] <= 100)) return null;
+    return pares.map(function (p) { return { x: (p[0] / 100) * LARGURA, y: (p[1] / 100) * ALTURA }; });
+  }
+  function planoCenario(el, w, h, cantos) {
+    var src = [[0, 0], [w, 0], [w, h], [0, h]];
+    var M = [];
+    for (var i = 0; i < 4; i++) {
+      var x = src[i][0], y = src[i][1], u = cantos[i].x, v = cantos[i].y;
+      M.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+      M.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+    }
+    for (var c = 0; c < 8; c++) {
+      var p = c;
+      for (var r = c + 1; r < 8; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      var tmp = M[c]; M[c] = M[p]; M[p] = tmp;
+      if (Math.abs(M[c][c]) < 1e-12) return false;
+      for (r = 0; r < 8; r++) {
+        if (r === c) continue;
+        var f = M[r][c] / M[c][c];
+        for (var k = c; k <= 8; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    var s = M.map(function (l, i) { return l[8] / l[i]; });
+    var m = [s[0], s[3], 0, s[6], s[1], s[4], 0, s[7], 0, 0, 1, 0, s[2], s[5], 0, 1];
+    el.style.transformOrigin = '0 0';
+    el.style.transform = 'matrix3d(' + m.map(function (n) { return Number(n.toFixed(9)); }).join(', ') + ')';
+    return true;
   }
 
   // Cena em tela cheia: abre o espaço vertical da composição até o conteúdo, já na escala final,
@@ -907,6 +1032,10 @@
     camera: camera,
     encaixar: encaixar,
     cenaCheia: cenaCheia,
+    traco: traco,
+    aplicarTraco: aplicarTraco,
+    cantosCenario: cantosCenario,
+    planoCenario: planoCenario,
     ocupar: ocupar,
     digitacao: digitacao,
     icone: icone,

@@ -28,6 +28,23 @@ Quatro camadas, da mais fraca para a mais forte:
 | `tech-mono` | produto/tech: fundo off-white, cards brancos, texto grafite, um acento laranja-tijolo, legenda como etiqueta mono em caixa alta (texto branco numa caixa grafite, 2 a 3 palavras), movimento curto e seco, cliques e pops de interface no som | tecnologia, software, IA, ferramentas e apps, produtividade, tutorial passo a passo, programação, startups, marketing e criação de conteúdo explicados com dados ou telas; tom claro e didático, de quem mostra como funciona; combina com um take só |
 | `pop-cor` | pop de cartaz: grotesca extra pesada em caixa alta, preto e branco com um acento verde-limão (tarja do destaque, números), cards pretos com sombra dura verde-limão, legenda como etiqueta preta de uma linha com o texto em verde-limão, entradas rápidas que crescem e assentam, pops e swooshes, trilha animada | criadores de conteúdo, tendências, cultura pop, ferramentas criativas e de IA mostradas com energia, edição e design, música, moda de rua, beleza, games, lançamentos e listas de dicas com personalidade; tom ousado e visual; público jovem e conectado |
 
+### Escolher entre muitos estilos (V20)
+
+Os 10 estilos de nicho chegam do V21 ao V30 (Estúdio Noir, Diário de Cinema, Prontuário, Autos, Pregão, Caderno de Receita, Placar, Planta Baixa, Lousa, Sessão). Com 14 opções, não escolha de memória: siga a árvore.
+
+1. **Nicho.** Rode `seueditor estilo sugerir --texto roteiro.txt --perfil "$SE/perfil.md" --json`. Ele casa o `nicho:` do perfil e as palavras do roteiro com os `nichos` de cada estilo e devolve **um** estilo, no máximo uma alternativa, e o motivo. O nicho do perfil pesa mais que uma palavra solta do roteiro. Sem nada casado, devolve o `dinamico-creator`.
+2. **Tom.** Confira a sugestão com o tom do roteiro. Um mesmo nicho pode ir para estilos diferentes: um advogado contando a própria trajetória fica melhor no Estúdio Noir que no Autos; um nutricionista com receita, no Caderno de Receita. O `quando_usar` de cada estilo (em `estilo listar`) diz também quando **evitar** e qual usar no lugar.
+3. **Material.** Alguns estilos dependem da gravação: o Estúdio Noir pede fundo escuro (`gravacao.fundo_max_luminancia`; o `conferir-gravacao --estilo <id>` avisa `fundo-claro-para-estilo`), o Caderno de Receita e o Planta Baixa pedem planos de B-roll. `seueditor tomadas roteiro.txt --estilo <id>` lista as dicas de gravação e os planos extras do estilo.
+4. **Na dúvida**, pergunte ao criador mostrando as duas opções em uma frase cada. Nunca troque o estilo de um projeto aprovado sem pedir.
+
+### Regras de nicho (saúde, direito, finanças...)
+
+Os estilos de nicho regulado trazem `regras_conteudo`: os termos que a norma do conselho desaconselha (promessa de resultado, sensacionalismo...) e o que precisa aparecer (`credencial`, `aviso`).
+
+- **Antes de editar:** `seueditor estilo regras <estilo> --texto roteiro.txt --perfil "$SE/perfil.md"`. Mostre ao criador cada trecho com a mensagem. **Só avisa**: nunca reescreva nem corte a fala por conta própria.
+- **No QA:** os avisos `regra-nicho-<id>`, `credencial-ausente`, `assinatura-ausente` e `aviso-padrao-ausente` (nunca falha).
+- **Credencial:** vem do `perfil.md` (`conselho: CRM-SP`, `registro`, `especialidade`, `rqe`). Ponha o bloco `assinatura-profissional` nos primeiros 3 s, com os parâmetros vazios: o `compor` preenche nome e credencial com o perfil. Para o aviso padrão do estilo, outro evento `assinatura-profissional` com `"modo": "aviso"` no fim ou junto do CTA.
+
 ### Afinidade bloco × estilo (V11)
 
 Cada estilo tem um caráter, e nem todo bloco combina com ele (regra do dono: "alguns motions não combinavam com o estilo"). O catálogo diz, em `estilos` de cada bloco, com quais estilos ele combina; sem o campo, o bloco combina com os quatro.
@@ -66,6 +83,21 @@ A legenda tem três tipos (`camera_e_legenda.legenda.tipo`). Cada estilo tem o s
 | `caixa-progressiva` | A frase inteira numa caixa, tudo na mesma fonte; o que ainda vai ser dito fica apagado e acende palavra por palavra. | Editorial (caixa verde com a serifa), Tech/Mono (etiqueta grafite com a mono, uma linha), Pop/Cor (etiqueta preta com texto verde-limão, uma linha) |
 
 - Só neste vídeo: `"legenda": { "tipo": "caixa-progressiva" }` no `decupagem.json`. Para todos os próximos: `aprendizado gravar --secao legenda --chave tipo --valor caixa-progressiva` (frases do usuário em `references/ajustes-e-memoria.md`).
+
+#### Opções da legenda que vêm do estilo (V20)
+
+Os estilos novos ligam estas opções no `estilo.json` (`camera_e_legenda.legenda`); você não precisa pô-las no plano.
+
+| Opção | Valores | O que faz |
+| --- | --- | --- |
+| `entrada_palavra` | `seca` (padrão), `fantasma`, `acender`, `datilografia`, `led`, `giz`, `tinta`, `brisa` | como cada palavra aparece |
+| `disposicao` | `linha` (padrão), `escada`, `pilha` | `escada` alterna a margem das linhas; `pilha` empilha uma linha por vez |
+| tipo `composicao` | — | a frase vira composição tipográfica: cada palavra ganha um papel (`ligacao` pequena, `chave` grande e pesada, `emocao` manuscrita, `virada` itálica). O papel é automático; para forçar, `"legenda": { "papeis": [{ "palavra": "nunca", "papel": "virada" }] }` no plano. O QA avisa quando a frase passa de 7 palavras ou a ligação fica ilegível. |
+| `ancora` | `safe` (padrão), `peito`, `arco-cabeca`, `topo` | onde a legenda fica: na safe area, na altura do peito, em arco sobre a cabeça ou no alto. Também por vídeo: `"legenda": { "ancora": "peito" }` no plano. (`cenario` ainda não está ligado.) |
+
+#### Texto no cenário
+
+O bloco `texto-no-cenario` escreve uma frase **numa superfície do vídeo** (parede, mesa, quadro), em perspectiva. Parâmetros: `frase`, `cantos` (os 4 cantos da superfície, `"x y"` em % do quadro, na ordem: em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda, ex. `"18 58, 82 58, 96 76, 4 76"`; marque numa `seueditor folha` do trecho), `cor` e `acabamento` (`solido` ou `tinta`). Só use em plano **fixo** (tripé): o `compor` mede se a câmera mexe e, se o cenário derivar mais de 12 px ou os cantos não formarem um quadrilátero convexo, avisa (`plano-cenario-instavel`, `plano-cenario-cantos`) e põe a frase sem perspectiva.
 
 ## 3. O que tem num estilo (`estilo.json`)
 

@@ -39,4 +39,8 @@ DOWNLOADS AUTORIZADOS (só destas fontes, só o necessário para os tickets)
 - storage.googleapis.com/mediapipe-models (modelos Face Landmarker e Selfie Segmenter).
 - fonts.google.com / fonts.gstatic.com (fontes do estilo).
 NÃO baixe trilhas nem SFX antes de eu aprovar a lista do T12. Qualquer outra fonte: registre a necessidade em Notas, marque o ticket `aguardando você` e siga com outro.
+
+SE ALGO FOR NEGADO OU TRAVAR
+Se uma ação for negada pelo sistema de permissões ou pelo macOS, ou se um comando ficar travado, não tente contornar e não pare a sessão. Registre em Notas do ticket o comando exato e a mensagem, marque `aguardando você` e siga com outro ticket desbloqueado. Rode em segundo plano os comandos longos (downloads, renders, compilação).
+Durante o desenvolvimento, use pastas dentro do repositório (testes/saidas/, via SEUEDITOR_MOTOR) em vez de ~/Documents, exceto nos testes de instalação.
 ```

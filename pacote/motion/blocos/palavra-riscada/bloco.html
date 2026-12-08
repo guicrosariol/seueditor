@@ -143,7 +143,8 @@
       // cada um deslocado na normal por um tremor suave (duas senoides de fase sorteada) e ligado por
       // Catmull-Rom. Sorteio com semente fixa: o mesmo traço em todo render. Com `--ornamento: rabisco`
       // (Pop/Cor) o tremor é maior e o traço "ferve" (troca entre 3 variações a cada 3 quadros).
-      var rabisco = SE.token('--ornamento', 'nenhum') === 'rabisco';
+      var ORN = SE.traco(); // perfil do --ornamento (V20: pincel, carimbo, cota, fita-adesiva, giz, organico)
+      var rabisco = ORN.nome === 'rabisco';
       function sorteio(semente) {
         var s = semente >>> 0 || 1;
         return function () {
@@ -172,7 +173,7 @@
       // Três variações do mesmo traço (a 1ª é a usada sem rabisco).
       // `alvo` (opcional): array reaproveitado, para a fervura ver o traço refeito depois da fonte carregar.
       function variacoes(f, n, amp, semente, alvo) {
-        var a = rabisco ? amp * 1.8 : amp;
+        var a = amp * ORN.tremor;
         var vs = [0, 1, 2].map(function (k) { return tracoMao(f, n, a, sorteio(semente + 7919 * k)); });
         if (!alvo) return vs;
         alvo.length = 0;
@@ -189,7 +190,7 @@
       }
       // Fervura do rabisco: troca a forma a cada 3 quadros (múltiplos de 0,1 s, junto com os picos).
       function ferver(tl, path, vs, de, ate) {
-        if (!rabisco) return;
+        if (!ORN.ferve) return;
         for (var q = Math.round(de * 30), k = 0; q / 30 < ate; q += 3, k++) {
           tl.set(path, { attr: { d: (function (i) { return function () { return vs[i % 3]; }; })(k) } }, q / 30);
         }
@@ -277,7 +278,7 @@
         var y = velha.offsetTop + h * 0.52;
         risco.setAttribute('viewBox', '0 0 ' + grupo.offsetWidth + ' ' + grupo.offsetHeight);
         var esp = Math.max(8, h * 0.11);
-        [r1, r2].forEach(function (p) { p.style.strokeWidth = esp; });
+        [r1, r2].forEach(function (p) { p.style.strokeWidth = esp * ORN.espessura; });
         var f1 = function (u) { return { x: x0 - 0.04 * w + 1.08 * w * u, y: y + h * 0.08 - h * 0.16 * u }; };
         var f2 = function (u) { return { x: x0 + 1.04 * w - 1.06 * w * u, y: y + h * 0.02 - h * 0.1 * u }; };
         variacoes(f1, 14, h * 0.03, 11, vs1);
@@ -285,6 +286,7 @@
         r1.setAttribute('d', vs1[0]);
         r2.setAttribute('d', vs2[0]);
       }
+      SE.aplicarTraco(risco);
       SE.caber(velha, z.w * 0.86 - 32, z.h * 0.4, 48, function () { tracar(); ajustarReforco(); });
       SE.caber(nova, z.w * 0.84 - 32, z.h * 0.5, 56, function () { ajustarReforco(); });
 

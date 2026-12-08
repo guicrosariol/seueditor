@@ -21,25 +21,35 @@
 //   --roteiro v08       Roteiro com as interfaces recriadas do V08 (com 4 marcas, a vitrine sai em grade 2×2)
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
+//   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
+//   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
+//                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
+//                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
 //
 // Saídas em <saida>/: comp-<marca>/ (composição), vitrine-<marca>.mp4,
 // vitrine.mp4 (as duas lado a lado, com os marcadores de SFX no áudio),
 // folhas/<bloco>.png, provas/<bloco>-sfxN.png, provas/sfx.json e vitrine.html.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
 import { zonaPx } from '../../pacote/scripts/composicao.ts';
-import { luminancia, variaveisCss } from '../../pacote/scripts/estilo.ts';
+import { carregarEstilo, listarEstilos, luminancia, variaveisCss } from '../../pacote/scripts/estilo.ts';
 import { configDoEstilo, planejarLegenda, type BlocoAtivo, type PalavraLegenda, type PlanoLegenda } from '../../pacote/scripts/legenda.ts';
 import { catalogo, estiloDaMarca, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
 const FPS = 30;
 const Q = 1 / FPS;
-const PROJETO = join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-04-corpus-t06');
+// O projeto do T14 (corpus IMG_8415) pode ter sido limpo: vale o primeiro projeto do mesmo vídeo
+// que ainda tiver o clipe normalizado (com rosto, máscara e fala).
+const PROJETO = [
+  join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-04-corpus-t06'),
+  join(RAIZ, 'testes', 'saidas', 'v09', 'se', 'projetos', '2026-12-06-img-8415'),
+  join(RAIZ, 'testes', 'saidas', 'v18', 'se', 'projetos', '2026-12-07-img-8415'),
+].find((p) => existsSync(join(p, 'normalizados', 'clipe-01.mp4'))) ?? join(RAIZ, 'testes', 'saidas', 'trabalho', 'projetos', '2026-12-04-corpus-t06');
 const VIDEO = join(PROJETO, 'normalizados', 'clipe-01.mp4');
 const ROSTO = join(PROJETO, 'rastreamento', 'clipe-01.rosto.json');
 const MASCARA = join(PROJETO, 'rastreamento', 'clipe-01.mascara.mp4');
@@ -133,6 +143,20 @@ const ROTEIRO_V16: Cena[] = [
   { bloco: 'fitas-cruzadas', duracao: 2.4 },
   { bloco: 'logo-revelacao', duracao: 2.4 },
 ];
+/**
+ * V20: roteiro neutro para comparar estilos (só blocos que valem nos 14) e os blocos novos da
+ * fundação: a assinatura profissional (nos dois modos) e o texto no cenário (na parede, atrás da pessoa).
+ */
+const ROTEIRO_V20: Cena[] = [
+  { bloco: 'gancho-cinetico', duracao: 2.4 },
+  { bloco: 'enfase-palavra', duracao: 1.6 },
+  { bloco: 'card-numero', duracao: 2.8 },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
+  { bloco: 'assinatura-profissional', duracao: 2.6 },
+  { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
+  { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
 const MIDIA_1 = 8.0;
@@ -487,14 +511,56 @@ async function principal(): Promise<void> {
       'sem-provas': { type: 'boolean', default: false },
       roteiro: { type: 'string', default: 'padrao' },
       blocos: { type: 'string', default: '' },
+      estilos: { type: 'string', default: '' },
     },
   });
+  values.saida = resolve(values.saida!);
+  if (!values.estilos) {
+    await executar(values, MARCAS.filter((m) => values.marcas!.split(',').includes(m.id)), values.saida!);
+    return;
+  }
+  // V20: vitrine comparativa. Cada estilo vira uma "marca" sem perfil; grupos de 4 em grade 2×2.
+  const disponiveis = new Map(listarEstilos().map((e) => [e.id, e]));
+  const marcas: Marca[] = values.estilos.split(',').map((id) => {
+    const e = disponiveis.get(id.trim());
+    if (!e) throw new Error(`Estilo "${id}" não existe. Disponíveis: ${[...disponiveis.keys()].join(', ')}.`);
+    return id.trim() === 'dinamico-creator' ? MARCAS[0]! : { id: e.id, nome: carregarEstilo(e.id).estilo.nome, perfil: null, estilo: e.id };
+  });
+  const quadrosChave: { marca: Marca; video: string; quadro: number }[] = [];
+  for (let g = 0; g * 4 < marcas.length; g++) {
+    const grupo = marcas.slice(g * 4, g * 4 + 4);
+    const pasta = join(values.saida!, `grupo-${g + 1}`);
+    console.log(`Grupo ${g + 1}: ${grupo.map((m) => m.nome).join(', ')}`);
+    const r = await executar(values, grupo, pasta);
+    if (!r) continue;
+    for (const m of grupo) if (r.videos[m.id]) quadrosChave.push({ marca: m, video: r.videos[m.id]!, quadro: r.quadroChave });
+  }
+  if (!quadrosChave.length) return;
+  // Folha de contato: um quadro-chave por estilo (o meio da 1ª cena, com bloco e legenda), na ordem da lista.
+  const partes: string[] = [];
+  for (const [k, q] of quadrosChave.entries()) {
+    const arq = join(values.saida!, `.estilo-${k}.png`);
+    await folha(q.video, [q.quadro], arq, 270);
+    partes.push(arq);
+  }
+  const destino = join(values.saida!, 'estilos.png');
+  if (partes.length >= 2) await ffmpeg([...partes.flatMap((l) => ['-i', l]), '-filter_complex', `hstack=inputs=${partes.length}`, destino]);
+  else await ffmpeg(['-i', partes[0]!, destino]);
+  for (const p of partes) rmSync(p);
+  writeFileSync(join(values.saida!, 'estilos.json'), JSON.stringify(quadrosChave.map((q) => ({ estilo: q.marca.estilo ?? 'dinamico-creator', nome: q.marca.nome, video: relative(values.saida!, q.video), quadro: q.quadro })), null, 2) + '\n');
+  console.log(`Folha de contato: ${relative(RAIZ, destino)} (${quadrosChave.map((q) => q.marca.nome).join(' · ')})`);
+}
+
+type OpcoesVitrine = { rascunho?: boolean; 'sem-render'?: boolean; reaproveitar?: boolean; legenda?: boolean; 'sem-provas'?: boolean; roteiro?: string; blocos?: string };
+
+/** Uma vitrine (até 4 marcas) em `saida`. Devolve os vídeos e o quadro-chave (null com `--sem-render`). */
+async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSaida: string): Promise<{ videos: Record<string, string>; quadroChave: number } | null> {
+  // O render roda com cwd = saida: o caminho precisa ser absoluto.
+  const saida = resolve(pastaSaida);
   const semProvas = values['sem-provas']!;
-  const saida = values.saida!;
-  const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
@@ -526,7 +592,7 @@ async function principal(): Promise<void> {
     lisos[marca.id] = join(saida, 'medicao', `liso-${marca.id}.mp4`);
     await renderizar(compLiso, lisos[marca.id]!, `liso-${marca.id}`, ['--crf', '18']);
   }
-  if (values['sem-render']) return;
+  if (values['sem-render']) return null;
 
   // Marcadores sonoros e vídeo lado a lado.
   const eventos = plano.instancias.flatMap((i) => i.sfx.map((x) => ({ t: x.tComp, familia: x.familia, ganho_db: x.ganho_db })));
@@ -608,6 +674,8 @@ async function principal(): Promise<void> {
   writeFileSync(join(pastaProvas, 'sfx.json'), JSON.stringify(relatorio, null, 2) + '\n');
   writeFileSync(join(saida, 'vitrine.html'), paginaVitrine(plano, relatorio as Relatorio[], marcas));
   console.log(`Página: ${relative(RAIZ, join(saida, 'vitrine.html'))}`);
+  const primeira = plano.instancias[0]!;
+  return { videos, quadroChave: Math.round((primeira.inicio + primeira.duracao * 0.6) * FPS) };
 }
 
 type Relatorio = { instancia: string; sfx: number; familia: string; t_bloco: number; quadro: number; picoNoQuadro: boolean };

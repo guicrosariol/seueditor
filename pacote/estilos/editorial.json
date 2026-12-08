@@ -4,6 +4,7 @@
   "nome": "Editorial",
   "descricao": "Visual de revista: serifa de display com destaques em itálico dourado, grotesca pesada nos textos de apoio, legenda numa caixa verde com a serifa (as palavras acendem conforme a fala), verde-garrafa, creme e dourado. Movimento mais lento, entradas com desfoque, SFX discretos e trilha calma.",
   "quando_usar": "Sugira para conteúdo de autoridade e bastidor: negócios, carreira, arquitetura e imóveis de alto padrão, design, moda, gastronomia, cultura, livros, tecnologia contada com calma. Tom seguro, sofisticado, de quem explica sem gritar; público adulto que valoriza acabamento. Evite em humor, desafio, react, unboxing e conteúdo de energia alta (aí é o Dinâmico/Creator).",
+  "nichos": ["negocios", "carreira", "imoveis-alto-padrao", "design", "moda", "cultura", "livros"],
   "versao": 1,
   "formato": "9:16",
   "tokens": {

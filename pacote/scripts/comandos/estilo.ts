@@ -3,12 +3,14 @@
 //   estilo validar <arquivo-ou-id>
 //   estilo css <estilo> [--perfil perfil.md] [--saida arquivo.css] [--url-fontes prefixo]
 //   estilo fontes <estilo> [--perfil perfil.md]
+//   estilo sugerir --texto <roteiro.txt|"texto"> [--perfil perfil.md]          (V20)
+//   estilo regras <estilo> --texto <roteiro.txt|"texto"> [--perfil perfil.md]   (V20)
 //
 // <estilo> é um id (procurado em `<pasta>/estilos/` e depois nos estilos-base)
 // ou o caminho de um .json.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import type { Comando, Contexto, Mensagem } from '../cli.ts';
 import { ErroUso } from '../erros.ts';
 import {
@@ -25,7 +27,10 @@ import {
   type FaceCss,
 } from '../estilo.ts';
 import { baixarFontes, facesEmCache, fontesDoEstilo, pastaCacheFontes } from '../fontes.ts';
-import { lerPerfil, type Marca } from '../perfil.ts';
+import { lerPerfil, textoCredencial, type Marca } from '../perfil.ts';
+import { credencialAusente, verificarRegras } from '../regras-nicho.ts';
+import { sugerirEstilo } from '../escolha-estilo.ts';
+import { pastaSeuEditor } from '../pastas.ts';
 
 function exigirArg(ctx: Contexto, oque: string): string {
   const valor = ctx.args[0];
@@ -164,6 +169,79 @@ const fontes: Comando = {
   },
 };
 
+const regras: Comando = {
+  nome: 'regras',
+  descricao: 'Confere um roteiro (ou a fala) contra as regras de nicho do estilo (V20): termos que a norma do conselho desaconselha e a credencial exigida. Só avisa; a decisão é do criador.',
+  uso: '<estilo>',
+  opcoes: [
+    { nome: 'texto', descricao: 'O roteiro: caminho de um arquivo de texto ou o próprio texto entre aspas.', tipo: 'texto' },
+    OPCAO_PERFIL,
+  ],
+  executar(ctx) {
+    const ref = exigirArg(ctx, 'o estilo (id ou caminho do .json)');
+    const { estilo: e } = carregarEstilo(ref);
+    const texto = textoDaOpcao(ctx);
+    const rc = e.regras_conteudo;
+    const ocorrencias = verificarRegras(rc, texto.split(/\s+/).filter(Boolean));
+    // Credencial: o perfil passado, ou o perfil.md padrão.
+    const padrao = join(pastaSeuEditor(), 'perfil.md');
+    const arqPerfil = typeof ctx.opcoes.perfil === 'string' ? resolve(ctx.opcoes.perfil) : existsSync(padrao) ? padrao : null;
+    const credencial = arqPerfil ? lerPerfil(arqPerfil).marca.credencial : undefined;
+    const falta = credencialAusente(rc, credencial);
+    const avisos: Mensagem[] = ocorrencias.map((o) => ({ codigo: o.codigo, mensagem: o.mensagem, dica: 'Só um aviso: reescreva o trecho se fizer sentido para você.' }));
+    if (falta) avisos.push({ codigo: 'credencial-ausente', mensagem: falta, dica: 'Preencha `conselho` e `registro` na seção Marca do perfil.md.' });
+    const linhas = !rc
+      ? [`O estilo ${e.id} não tem regras de nicho.`]
+      : [
+          `Regras de nicho do estilo ${e.id}${rc.norma ? ` (${rc.norma})` : ''}: ${ocorrencias.length ? `${ocorrencias.length} trecho(s) para revisar` : 'nada a revisar no roteiro'}.`,
+          ...ocorrencias.map((o) => `- [${o.regra}] ${o.mensagem}`),
+          ...(rc.exigidos?.includes('credencial') ? [falta ? `- Credencial: ${falta}` : `- Credencial: ${textoCredencial(credencial)}`] : []),
+          ...(rc.aviso_padrao ? [`- Aviso padrão no fim do vídeo: "${rc.aviso_padrao}"`] : []),
+        ];
+    return {
+      dados: { estilo: e.id, regras: rc ?? null, ocorrencias, credencial: credencial ?? null, credencialAusente: falta, perfil: arqPerfil },
+      avisos,
+      texto: linhas.join('\n'),
+    };
+  },
+};
+
+/** Texto de --texto: o conteúdo do arquivo, se for um caminho, ou o próprio texto. */
+function textoDaOpcao(ctx: Contexto): string {
+  const bruto = ctx.opcoes.texto;
+  if (typeof bruto !== 'string' || !bruto.trim()) throw new ErroUso('opcao-ausente', 'Informe o roteiro com --texto (um arquivo ou o texto entre aspas).');
+  return existsSync(resolve(bruto)) ? readFileSync(resolve(bruto), 'utf8') : bruto;
+}
+
+const sugerir: Comando = {
+  nome: 'sugerir',
+  descricao: 'Sugere UM estilo (e no máximo uma alternativa) para o roteiro, pelo nicho do perfil.md e pelas palavras do texto (V20). Confirme com a árvore de references/sistema-de-estilos.md.',
+  opcoes: [
+    { nome: 'texto', descricao: 'O roteiro: caminho de um arquivo de texto ou o próprio texto entre aspas.', tipo: 'texto' },
+    OPCAO_PERFIL,
+  ],
+  executar(ctx) {
+    const roteiro = textoDaOpcao(ctx);
+    const padrao = join(pastaSeuEditor(), 'perfil.md');
+    const arqPerfil = typeof ctx.opcoes.perfil === 'string' ? resolve(ctx.opcoes.perfil) : existsSync(padrao) ? padrao : null;
+    const nichoPerfil = arqPerfil ? (lerPerfil(arqPerfil).marca.nicho ?? null) : null;
+    const estilos = listarEstilos().flatMap(({ id }) => {
+      try {
+        const e = lerJsonEstilo(localizarEstilo(id).caminho) as Partial<Estilo>;
+        if (validarEstilo(e).length) return [];
+        return [{ id, nome: e.nome ?? id, nichos: Array.isArray(e.nichos) ? e.nichos : [] }];
+      } catch {
+        return [];
+      }
+    });
+    const sugestoes = sugerirEstilo({ roteiro, nichoPerfil, estilos });
+    return {
+      dados: { sugestoes, nichoPerfil, perfil: arqPerfil },
+      texto: sugestoes.map((x, i) => `${i === 0 ? 'Sugestão' : 'Alternativa'}: ${x.nome} (${x.id}): ${x.motivo}.`).join('\n'),
+    };
+  },
+};
+
 const listar: Comando = {
   nome: 'listar',
   descricao: 'Lista os estilos disponíveis (os do usuário e os do pacote), com nome, descrição e quando usar.',
@@ -174,9 +252,10 @@ const listar: Comando = {
         const e = lerJsonEstilo(caminho) as Partial<Estilo>;
         const problemas = validarEstilo(e);
         const quandoUsar = typeof e.quando_usar === 'string' ? e.quando_usar : '';
-        return { id, origem, nome: e.nome ?? id, descricao: e.descricao ?? '', quandoUsar, valido: problemas.length === 0, caminho };
+        const nichos = Array.isArray(e.nichos) ? e.nichos : [];
+        return { id, origem, nome: e.nome ?? id, descricao: e.descricao ?? '', quandoUsar, nichos, valido: problemas.length === 0, caminho };
       } catch {
-        return { id, origem, nome: id, descricao: '', quandoUsar: '', valido: false, caminho };
+        return { id, origem, nome: id, descricao: '', quandoUsar: '', nichos: [] as string[], valido: false, caminho };
       }
     });
     return {
@@ -185,7 +264,8 @@ const listar: Comando = {
         .map(
           (e) =>
             `- ${e.nome} (${e.id}, ${e.origem === 'usuario' ? 'seu' : 'do pacote'})${e.valido ? '' : ' [inválido]'}: ${e.descricao}` +
-            (e.quandoUsar ? `\n  Quando usar: ${e.quandoUsar}` : ''),
+            (e.quandoUsar ? `\n  Quando usar: ${e.quandoUsar}` : '') +
+            (e.nichos.length ? `\n  Nichos: ${e.nichos.join(', ')}` : ''),
         )
         .join('\n'),
     };
@@ -194,6 +274,6 @@ const listar: Comando = {
 
 export const estilo: Comando = {
   nome: 'estilo',
-  descricao: 'Estilos: listar, validar o estilo.json, gerar as variáveis CSS e baixar as fontes.',
-  subcomandos: [listar, validar, css, fontes],
+  descricao: 'Estilos: listar, sugerir para um roteiro, validar o estilo.json, gerar as variáveis CSS, baixar as fontes e conferir as regras de nicho.',
+  subcomandos: [listar, sugerir, validar, css, fontes, regras],
 };

@@ -18,6 +18,11 @@
   (`--legenda-caixa-*`), todas as palavras na mesma fonte, as ainda não ditas com
   `--legenda-opacidade-futura` e cada palavra acendendo em `--legenda-transicao-palavra`. Na caixa
   progressiva nada muda de tamanho nem de fonte: a caixa tem a largura da frase do começo ao fim.
+  V20 (tudo desligado nos estilos de antes): `composicao` (cada palavra com a fonte, o peso e o tamanho
+  do papel dela, do plano), entrada da palavra (`--legenda-entrada` ou o plano: fantasma, acender,
+  datilografia, led, giz, tinta, brisa; a palavra só aparece no quadro dela), disposição (`escada`:
+  linhas alternando à esquerda e à direita; `pilha`: cada linha aparece com a primeira palavra dela),
+  âncora `arco-cabeca` (as palavras num arco) e o filete só do lado esquerdo da caixa progressiva.
 -->
 <template>
   <style>
@@ -137,6 +142,29 @@
     #__BLOCO__ .caixa-progressiva .p[data-ativa="1"] {
       transform: none;
     }
+    /* V20: filete só à esquerda (caixa progressiva). */
+    #__BLOCO__ .caixa-progressiva.filete-esquerda .texto::after {
+      inset: 0.14em auto 0.14em 0.14em;
+      width: 0;
+      border: 0;
+      border-left: 0.09em solid var(--legenda-caixa-filete, transparent);
+      border-radius: 0;
+    }
+    /* V20: composição (R7): o papel da palavra define fonte, peso e tamanho (JS, do plano). */
+    #__BLOCO__ .composicao .texto {
+      line-height: 0.98;
+    }
+    #__BLOCO__ .composicao .p {
+      vertical-align: baseline;
+      padding: 0 0.06em;
+    }
+    #__BLOCO__ .composicao .p[data-ativa="1"] {
+      transform: none;
+    }
+    /* V20: a entrada anima um invólucro (a escala da palavra ativa continua na .p). */
+    #__BLOCO__ .p > .e {
+      display: inline-block;
+    }
     #__BLOCO__ .modo-sublinhado .p[data-ativa="1"] {
       text-decoration: underline;
       text-decoration-color: var(--legenda-cor-ativa, #FFE14D);
@@ -177,12 +205,16 @@
       var plano = SE.legenda();
       // Tipo (V02): o do plano (resolvido pelo compor) vence o do estilo; sem os dois, a fonte mista
       // do estilo decide entre `mista` e `palavra-ativa` (estilos da v1).
-      var TIPOS = ['palavra-ativa', 'mista', 'caixa-progressiva'];
+      var TIPOS = ['palavra-ativa', 'mista', 'caixa-progressiva', 'composicao'];
       var tipo = plano && plano.tipo;
       if (TIPOS.indexOf(tipo) < 0) tipo = SE.token('--legenda-tipo', '');
       if (TIPOS.indexOf(tipo) < 0) tipo = SE.numero('--legenda-mista', 0) === 1 ? 'mista' : 'palavra-ativa';
       var progressiva = tipo === 'caixa-progressiva';
-      if (progressiva) frases.classList.add('caixa-progressiva');
+      var composicao = tipo === 'composicao' && plano && plano.composicao ? plano.composicao : null;
+      if (progressiva) {
+        frases.classList.add('caixa-progressiva');
+        if (SE.token('--legenda-caixa-filete-lado', 'todo') === 'esquerda') frases.classList.add('filete-esquerda');
+      } else if (composicao) frases.classList.add('composicao');
       else {
         var modo = SE.token('--legenda-destaque-ativa', 'cor');
         frases.classList.add('modo-' + (['cor', 'caixa', 'sublinhado'].indexOf(modo) >= 0 ? modo : 'cor'));
@@ -190,6 +222,57 @@
       // Fonte mista (V02): a palavra ativa muda de fonte; cada palavra reserva a largura das duas formas.
       var mista = tipo === 'mista';
       if (mista) frases.classList.add('mista');
+      // V20: entrada da palavra, disposição e âncora (o plano vence o estilo; padrão: como antes).
+      var ENTRADAS = ['seca', 'fantasma', 'acender', 'datilografia', 'led', 'giz', 'tinta', 'brisa'];
+      var entrada = (plano && plano.entrada) || SE.token('--legenda-entrada', 'seca');
+      if (ENTRADAS.indexOf(entrada) < 0) entrada = 'seca';
+      var disposicao = (plano && plano.disposicao) || SE.token('--legenda-disposicao', 'linha');
+      var ancora = (plano && plano.ancora) || SE.token('--legenda-ancora', 'safe');
+      // De onde a palavra parte e quanto leva para assentar, por entrada (o fim é sempre o estado normal).
+      function animarEntrada(el, t, letras, durPalavra) {
+        var de, ate = { opacity: 1 }, d, ease, recorta = false;
+        if (entrada === 'fantasma') {
+          de = { opacity: 0.4, scale: 1.15, y: '0.15em', filter: 'blur(6px)' };
+          ate = { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' };
+          d = 0.2; ease = 'power2.out';
+        } else if (entrada === 'acender') {
+          de = { opacity: 0.45 }; d = 0.1; ease = 'none';
+        } else if (entrada === 'datilografia') {
+          de = { clipPath: 'inset(-20% 100% -20% 0)' }; ate = { clipPath: 'inset(-20% 0% -20% 0)' };
+          d = Math.max(0.05, Math.min(0.045 * letras, 0.5, durPalavra * 0.8)); ease = 'steps(' + Math.max(1, letras) + ')'; recorta = true;
+        } else if (entrada === 'led') {
+          de = { clipPath: 'inset(-20% 100% -20% 0)', filter: 'brightness(2.2)' }; ate = { clipPath: 'inset(-20% 0% -20% 0)', filter: 'brightness(1)' };
+          d = 0.13; ease = 'steps(4)'; recorta = true;
+        } else if (entrada === 'giz') {
+          de = { clipPath: 'inset(-20% 100% -20% 0)', opacity: 0.7 }; ate = { clipPath: 'inset(-20% 0% -20% 0)', opacity: 1 };
+          d = 0.22; ease = 'power1.out'; recorta = true;
+        } else if (entrada === 'tinta') {
+          de = { clipPath: 'inset(-20% -20% 100% -20%)', filter: 'blur(2px)' }; ate = { clipPath: 'inset(-20% -20% 0% -20%)', filter: 'blur(0px)' };
+          d = 0.28; ease = 'power2.out'; recorta = true;
+        } else {
+          de = { opacity: 0, y: '0.25em' }; ate = { opacity: 1, y: 0 };
+          d = 0.4; ease = 'sine.out';
+        }
+        gsap.set(el, { opacity: 0 });
+        tl.set(el, { opacity: de.opacity === undefined ? 1 : de.opacity }, t);
+        ate.duration = d; ate.ease = ease; ate.immediateRender = false;
+        tl.fromTo(el, de, ate, t);
+        // O recorte some no fim: o contorno e a sombra da letra voltam a passar da caixa.
+        if (recorta) tl.set(el, { clipPath: 'none' }, t + d);
+      }
+      // Arco acima da cabeça: cada palavra desce e gira conforme a distância ao centro da linha.
+      function arquear(linhas) {
+        linhas.forEach(function (l) {
+          var ps = [].filter.call(l.children, function (c) { return c.classList.contains('p'); });
+          var w = l.offsetWidth, fs = parseFloat(getComputedStyle(l).fontSize) || 1;
+          ps.forEach(function (s) {
+            var dx = w ? ((s.offsetLeft + s.offsetWidth / 2) / w) * 2 - 1 : 0;
+            s.style.position = 'relative';
+            s.style.top = (0.45 * fs * dx * dx).toFixed(1) + 'px';
+            s.style.rotate = (14 * dx).toFixed(2) + 'deg';
+          });
+        });
+      }
       var opFutura = SE.numero('--legenda-opacidade-futura', 0.4);
       var transicao = SE.segundos('--legenda-transicao-palavra', 0.14);
       // Largura (em em da linha) da palavra nas duas formas, medida no tamanho atual da linha.
@@ -317,7 +400,23 @@
             s.id = ID + '-' + f.id + '-p' + n;
             s.setAttribute('data-palavra', String(p.indice));
             s.setAttribute('data-ativa', '0');
-            s.textContent = p.exibido;
+            if (entrada !== 'seca') {
+              var e = document.createElement('span');
+              e.className = 'e';
+              e.textContent = p.exibido;
+              s.appendChild(e);
+            } else s.textContent = p.exibido;
+            // Composição (V20): fonte, peso, tamanho (em em da linha), caixa, itálico e cor do papel.
+            if (composicao && p.papel && composicao[p.papel]) {
+              var c = composicao[p.papel];
+              s.setAttribute('data-papel', p.papel);
+              s.style.fontFamily = c.fonte;
+              s.style.fontWeight = String(c.peso);
+              s.style.fontSize = (c.tamanhoPct / 100).toFixed(3) + 'em';
+              s.style.textTransform = c.caixa === 'alta' ? 'uppercase' : c.caixa === 'baixa' ? 'lowercase' : 'none';
+              s.style.fontStyle = c.italico ? 'italic' : 'normal';
+              if (c.cor) s.style.color = c.cor;
+            }
             linha.appendChild(s);
             spans.push(s);
           });
@@ -325,13 +424,40 @@
           frases.appendChild(frase);
           // Palavra longa ou número grande: a fonte encolhe até a frase caber na faixa.
           var linhasVivas = linhas.filter(Boolean);
-          ajustar(texto, linhasVivas, spans, f.caixa.w);
-          ajustes.push(function () { ajustar(texto, linhasVivas, spans, f.caixa.w); });
+          // Escada (V20): as linhas alternam entre a esquerda e a direita da faixa.
+          if (disposicao === 'escada') {
+            texto.style.width = '100%';
+            linhasVivas.forEach(function (l, i) { l.style.margin = i % 2 ? '0 0 0 auto' : '0 auto 0 0'; });
+          }
+          var arrumar = function () {
+            ajustar(texto, linhasVivas, spans, f.caixa.w);
+            if (ancora === 'arco-cabeca') arquear(linhasVivas);
+          };
+          arrumar();
+          ajustes.push(arrumar);
 
           var a = Math.max(f.quadroInicio, q0);
           var b = Math.min(f.quadroFim, q1);
           // Entra e sai seca (o pop é o da palavra ativa, --legenda-escala-ativa).
           marcar(frase, { opacity: 1 }, a);
+          // Pilha (V20): cada linha aparece com a primeira palavra dela.
+          if (disposicao === 'pilha') {
+            linhasVivas.forEach(function (l, i) {
+              var primeira = f.palavras.filter(function (p) { return p.linha === i; })[0];
+              if (primeira && primeira.quadro > a) {
+                gsap.set(l, { opacity: 0 });
+                tl.set(l, { opacity: 1 }, em(primeira.quadro));
+              }
+            });
+          }
+          // Entrada da palavra (V20): a palavra só aparece no quadro dela, com a animação do estilo.
+          if (entrada !== 'seca') {
+            f.palavras.forEach(function (p, n) {
+              var t = em(Math.max(p.quadro, q0));
+              if (p.quadro < q0 || t <= 0) return;
+              animarEntrada(spans[n].firstChild, t, [].slice.call(p.exibido).length, (p.quadroFim - p.quadro) / fps);
+            });
+          }
           f.palavras.forEach(function (p, n) {
             var wa = Math.max(p.quadro, q0);
             var wb = Math.min(p.quadroFim, q1);

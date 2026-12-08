@@ -1,21 +1,29 @@
-// `seueditor transcricao revisar|corrigir` (T19): revisão da transcrição
-// antes de compor (a legenda mostra o texto como está).
+// `seueditor transcricao revisar|corrigir|realinhar` (T19): revisão da
+// transcrição antes de compor (a legenda mostra o texto como está).
 //
-//   transcricao revisar  --projeto <p>
+//   transcricao revisar   --projeto <p>
+//   transcricao realinhar --projeto <p> [--saida <pasta>] [--simular]
 //   transcricao corrigir --projeto <p> --de "EA" --para "IA" [--clipe clipe-01] [--indice N]
 //   transcricao corrigir --projeto <p> --arquivo correcoes.json     # [{ "de", "para", "clipe"?, "indice"? }]
 //
 // A correção muda só o texto (tempos e número de palavras ficam), então os
 // cortes continuam valendo: depois, rode `cortes timeline` (e o resto da
 // sequência) para a legenda pegar o texto novo.
+//
+// O realinhamento troca TEMPOS (palavras que o whisper amontoou no mesmo
+// instante) pelos da re-transcrição do `cortes conferir`; depois é preciso
+// refazer `cortes sugerir` e `cortes timeline` (as decisões ficam).
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Comando, Contexto, Mensagem } from '../cli.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { exigirProjeto, lerProjeto, type Clipe, type Projeto } from '../projeto.ts';
+import { ARQUIVO_CORTES } from '../cortes.ts';
+import { arquivosRetranscricao, realinharTimeline } from '../realinhamento-retranscricao.ts';
+import { gerarTimeline } from './cortes.ts';
 import { corrigirTranscricao, duvidasDaTranscricao, type Alteracao, type Correcao } from '../revisao-transcricao.ts';
-import { ARQUIVO_INDICE_TRANSCRICAO, gravarJson, textoCorrido, type TranscricaoClipe } from '../transcricao.ts';
+import { ARQUIVO_INDICE_TRANSCRICAO, gravarJson, montarSegmentosDePalavras, textoCorrido, type TranscricaoClipe } from '../transcricao.ts';
 
 const OPCAO_PROJETO = { nome: 'projeto', descricao: 'Nome ou pasta do projeto.', tipo: 'texto' as const };
 
@@ -164,8 +172,78 @@ const corrigir: Comando = {
   },
 };
 
+const realinhar: Comando = {
+  nome: 'realinhar',
+  descricao:
+    'Corrige o tempo das palavras que o whisper errou (várias no mesmo instante) com a re-transcrição do `cortes conferir`. Depois rode `cortes sugerir` e `cortes timeline`.',
+  opcoes: [
+    OPCAO_PROJETO,
+    { nome: 'saida', descricao: 'Pasta da re-transcrição (a mesma do `cortes conferir --saida`; padrão: projetos/<p>/trabalho/cortes).', tipo: 'texto' },
+    { nome: 'simular', descricao: 'Só mostra o que mudaria, sem gravar.' },
+  ],
+  executar(ctx) {
+    const { pasta, projeto: p } = projeto(ctx);
+    const saida = typeof ctx.opcoes.saida === 'string' ? resolve(ctx.opcoes.saida) : join(pasta, 'trabalho', 'cortes');
+    const lista = transcritos(pasta, p);
+    // A mesma timeline que o `cortes conferir` usou (cortes.json + transcrição atual).
+    const { tl } = gerarTimeline(pasta, p);
+    const comRetranscricao = lista.filter((x) => existsSync(arquivosRetranscricao(saida, x.clipe.id).json));
+    if (!comRetranscricao.length) {
+      throw new ErroSeuEditor('retranscricao-ausente', `Não achei a re-transcrição do áudio cortado em ${saida}.`, {
+        dica: `Rode \`seueditor cortes conferir --projeto ${p.pasta}\` (sem --sem-transcrever) antes.`,
+      });
+    }
+    const cortesEm = statSync(join(pasta, ARQUIVO_CORTES)).mtimeMs;
+    for (const x of comRetranscricao) {
+      const em = statSync(arquivosRetranscricao(saida, x.clipe.id).json).mtimeMs;
+      if (em < cortesEm || em < Date.parse(x.t.geradoEm)) {
+        throw new ErroSeuEditor('retranscricao-desatualizada', `A re-transcrição de ${x.clipe.id} é anterior aos cortes ou à transcrição atual.`, {
+          dica: `Rode \`seueditor cortes conferir --projeto ${p.pasta}\` de novo antes de realinhar.`,
+        });
+      }
+    }
+    const porClipe = new Map(lista.map((x) => [x.clipe.id, x]));
+    const resultados = realinharTimeline(tl, (c) => porClipe.get(c)!.t.palavras, saida);
+    const simular = Boolean(ctx.opcoes.simular);
+    const agora = new Date().toISOString();
+    for (const r of resultados) {
+      if (simular || !r.trocadas.length) continue;
+      const item = porClipe.get(r.clipe)!;
+      // `geradoEm` muda: os cortes ancorados nos tempos antigos precisam ser sugeridos de novo.
+      gravarJson(item.arquivo, {
+        ...item.t,
+        palavras: r.palavras,
+        segmentos: montarSegmentosDePalavras(item.t.segmentos, r.palavras),
+        geradoEm: agora,
+        realinhadoPorRetranscricaoEm: agora,
+      } satisfies TranscricaoClipe);
+    }
+    const total = resultados.reduce((s, r) => s + r.trocadas.length, 0);
+    const avisos: Mensagem[] = [];
+    if (total && !simular) {
+      avisos.push({
+        codigo: 'cortes-desatualizados',
+        mensagem: 'Os tempos mudaram: os cortes e a timeline ainda usam os antigos.',
+        dica: `Rode \`seueditor cortes sugerir --projeto ${p.pasta}\`, \`cortes timeline\` e \`cortes conferir\` (as decisões ficam).`,
+      });
+    }
+    const clipes = resultados.map((r) => ({
+      clipe: r.clipe,
+      mantidas: r.mantidas,
+      alinhadas: r.alinhadas,
+      trocadas: r.trocadas,
+    }));
+    const linhas = [
+      ...resultados.map((r) => `${r.clipe}: ${r.trocadas.length} palavra(s) com tempo corrigido (${r.alinhadas}/${r.mantidas} confirmadas pela re-transcrição).`),
+      ...resultados.flatMap((r) => r.trocadas.slice(0, 30).map((t) => `  #${t.indice} ${t.texto}: ${t.de.inicio.toFixed(2)} → ${t.para.inicio.toFixed(2)} s`)),
+      total ? (simular ? 'Simulação: nada foi gravado.' : 'Gravado. Agora: cortes sugerir, cortes timeline e cortes conferir.') : 'Nada mudou: os tempos já batem com a re-transcrição.',
+    ];
+    return { dados: { projeto: p.pasta, saida, simulado: simular, palavras: total, clipes }, avisos, texto: linhas.join('\n') };
+  },
+};
+
 export const transcricao: Comando = {
   nome: 'transcricao',
-  descricao: 'Revisão da transcrição: revisar (texto e dúvidas) e corrigir (nomes e termos, sem mudar os tempos).',
-  subcomandos: [revisar, corrigir],
+  descricao: 'Revisão da transcrição: revisar (texto e dúvidas), corrigir (nomes e termos, sem mudar os tempos) e realinhar (tempos errados, pela re-transcrição).',
+  subcomandos: [revisar, corrigir, realinhar],
 };

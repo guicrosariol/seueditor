@@ -19,7 +19,8 @@ export const PASTA_VITRINE = fileURLToPath(new URL('./', import.meta.url));
  * As variações da vitrine: o estilo puro, uma marca de teste com cores e display diferentes
  * e os estilos Editorial (V02), Tech/Mono (V03) e Pop/Cor (V15). `estilo` ausente = o padrão (Dinâmico/Creator).
  */
-export type Marca = { id: 'creator' | 'teste' | 'editorial' | 'tech-mono' | 'pop-cor'; nome: string; perfil: string | null; estilo?: string };
+/** `id`: um dos de `MARCAS` ou, no modo `--estilos` (V20), o id de qualquer estilo. */
+export type Marca = { id: string; nome: string; perfil: string | null; estilo?: string };
 export const MARCAS: readonly Marca[] = [
   { id: 'creator', nome: 'Dinâmico / Creator', perfil: null },
   { id: 'teste', nome: 'Marca de teste (perfil.md)', perfil: join(PASTA_VITRINE, 'marca-teste', 'perfil.md') },

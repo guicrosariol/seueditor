@@ -1,0 +1,117 @@
+<!--
+  V20: texto preso ao cenário (`plano-cenario`). Escrito do zero segundo motion/CONTRATO.md.
+  O agente marca, numa folha de quadros de um trecho com a câmera parada, os 4 cantos de uma
+  superfície do vídeo (mesa, parede, chão, bancada, céu), em % do quadro, na ordem em cima à
+  esquerda, em cima à direita, embaixo à direita, embaixo à esquerda. A frase é escrita numa placa
+  com a proporção média da superfície e projetada nela com `matrix3d` (SeuEditor.planoCenario):
+  deita na mesa, sobe na parede, encolhe com a distância. `acabamento: tinta` multiplica a cor pelo
+  vídeo (parece impresso na superfície); `solido` pinta por cima.
+  O compor desliga o bloco (cantos vazios) se os cantos não formam um quadrilátero
+  (`plano-cenario-cantos`) ou se a câmera anda no trecho (`plano-cenario-instavel`); sem cantos, o
+  bloco não desenha nada e registra um aviso.
+  Pico (catálogo): t = 0 (a frase começa a se escrever, whoosh-curto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .placa {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .frase {
+      margin: 0;
+      padding: 0 4%;
+      text-align: center;
+      font-family: var(--fonte-display, "Montserrat", sans-serif);
+      font-weight: var(--peso-display-forte, 900);
+      font-size: var(--tamanho-gancho, 120px);
+      line-height: 1;
+      letter-spacing: var(--tracking-titulo, 0em);
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .tinta .frase {
+      mix-blend-mode: multiply;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="texto-no-cenario"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":1.5,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia (os cantos decidem)"}]},
+      {"id":"frase","type":"string","label":"Frase","default":"O PLANO","maxLength":32},
+      {"id":"cantos","type":"string","label":"Cantos (% do quadro)","default":"18 58, 82 58, 96 76, 4 76","maxLength":64},
+      {"id":"cor","type":"enum","label":"Cor","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"},{"value":"fundo","label":"Cor do fundo"}]},
+      {"id":"acabamento","type":"enum","label":"Acabamento","default":"solido","options":[{"value":"solido","label":"Sólido"},{"value":"tinta","label":"Tinta (multiplica)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-placa" class="placa" data-qa-caixa="texto"><p id="__BLOCO__-frase" class="frase"></p></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'texto-no-cenario';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var placa = document.getElementById(ID + '-placa');
+      var frase = document.getElementById(ID + '-frase');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var cantos = SE.cantosCenario(v.cantos);
+      if (!cantos) {
+        placa.style.display = 'none';
+        raiz.setAttribute('data-seueditor-fallback', 'plano-cenario-cantos');
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'plano-cenario-cantos', mensagem: 'O texto no cenário saiu sem texto: faltam os 4 cantos da superfície (ou o compor o desligou porque a câmera anda no trecho).', fallback: 'desligado', medidas: null });
+        return;
+      }
+      if (v.acabamento === 'tinta') raiz.classList.add('tinta');
+      frase.style.color = SE.token(v.cor === 'acento' ? '--cor-acento' : v.cor === 'fundo' ? '--cor-fundo' : '--cor-texto', '#FFFFFF');
+      frase.textContent = String(v.frase || '').trim();
+
+      // Placa com a proporção média da superfície (larguras e alturas dos lados opostos).
+      function lado(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+      var larg = (lado(cantos[0], cantos[1]) + lado(cantos[3], cantos[2])) / 2;
+      var alt = (lado(cantos[0], cantos[3]) + lado(cantos[1], cantos[2])) / 2;
+      var W = 1080;
+      var H = Math.round(Math.max(120, Math.min(1920, (W * alt) / Math.max(1, larg))));
+      placa.style.width = W + 'px';
+      placa.style.height = H + 'px';
+      // A frase ocupa a superfície: começa do tamanho da placa e o caber encolhe até caber.
+      frase.style.fontSize = Math.round(Math.min(H * 0.72, 420)) + 'px';
+      SE.caber(frase, W * 0.92, H * 0.86, 40);
+      SE.planoCenario(placa, W, H, cantos);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.5, fimSaida - saida - Q);
+      // t = 0: a frase se escreve na superfície, da esquerda para a direita (pico: whoosh-curto).
+      tl.set(placa, { opacity: 1 }, 0);
+      tl.fromTo(frase, { clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0% -10% 0)', duration: Math.max(0.3, entrada * 2), ease: 'power2.out', immediateRender: false }, 0);
+      tl.fromTo(placa, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

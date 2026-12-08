@@ -16,10 +16,19 @@
     },
     "nome": { "type": "string", "minLength": 1, "description": "Nome mostrado ao usuário." },
     "descricao": { "type": "string" },
-    "quando_usar": { "type": "string", "minLength": 1, "description": "Opcional. Quando o agente deve sugerir este estilo: assunto, tom e público (mostrado no `estilo listar`)." },
+    "quando_usar": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opcional. Quando o agente deve sugerir este estilo: assunto, tom e público (mostrado no `estilo listar`)."
+    },
+    "nichos": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slug" },
+      "uniqueItems": true,
+      "description": "Opcional (V20). Etiquetas de nicho (saude, direito, financas, culinaria, fitness, imoveis, educacao, psicologia, negocios, historia-pessoal...) para o agente sugerir o estilo."
+    },
     "versao": { "type": "integer", "minimum": 1, "description": "Versão deste estilo (sobe a cada ajuste)." },
     "formato": { "enum": ["9:16"], "description": "Proporção de saída. Só 9:16 na v1 (D21)." },
-
     "tokens": {
       "type": "object",
       "required": ["cores", "fontes", "tamanhos", "raios", "sombras", "espacamentos", "safe_area"],
@@ -50,7 +59,19 @@
           "properties": {
             "display": { "$ref": "#/$defs/fonte" },
             "corpo": { "$ref": "#/$defs/fonte" },
-            "legenda": { "$ref": "#/$defs/fonte" }
+            "legenda": { "$ref": "#/$defs/fonte" },
+            "manuscrita": {
+              "$ref": "#/$defs/fonte",
+              "description": "Opcional (V20). Letra à mão, caligrafia, pincel, giz ou assinatura (destaque `manuscrita`, palavra de emoção da legenda `composicao`, anotações). Sem ela, a display."
+            },
+            "numeros": {
+              "$ref": "#/$defs/fonte",
+              "description": "Opcional (V20). Números de contadores e cards de número (matriz de pontos, placar, mono). Sem ela, a display."
+            },
+            "extra": {
+              "$ref": "#/$defs/fonte",
+              "description": "Opcional (V20). Quinta família (condensada da palavra de virada, mono de apoio). Sem ela, o corpo."
+            }
           }
         },
         "tamanhos": {
@@ -84,11 +105,7 @@
           "description": "Valores CSS de box-shadow/text-shadow.",
           "required": ["texto", "card", "brilho"],
           "additionalProperties": false,
-          "properties": {
-            "texto": { "$ref": "#/$defs/sombra" },
-            "card": { "$ref": "#/$defs/sombra" },
-            "brilho": { "$ref": "#/$defs/sombra" }
-          }
+          "properties": { "texto": { "$ref": "#/$defs/sombra" }, "card": { "$ref": "#/$defs/sombra" }, "brilho": { "$ref": "#/$defs/sombra" } }
         },
         "espacamentos": {
           "type": "object",
@@ -115,17 +132,89 @@
             "direita": { "type": "integer", "minimum": 0, "maximum": 540 }
           }
         },
-        "textura": { "enum": ["nenhuma", "grao-sutil", "grade-sutil"], "description": "Identificador da textura do fundo das cenas gráficas (sai em --textura). `grade-sutil` (V03, Tech/Mono): grade fina sobre o fundo claro, desenhada pelas cenas de tela cheia e pela tela dividida (V05, V10). Nenhum bloco da v1 lê este valor." },
-        "ornamento": { "enum": ["nenhum", "rabisco"], "description": "Opcional (V15). Ornamento gráfico do estilo: `rabisco` (traços à mão, setas e círculos no acento, do Pop/Cor), desenhado pelos blocos de traço à mão e pela rotulo-pilula do V04, que leem a variável CSS `--ornamento`. Padrão: nenhum." },
-        "icones": { "enum": ["linha", "pixel"], "description": "Opcional (V03). Traço dos ícones das interfaces recriadas e cenas gráficas (V08, V10): `linha` (contorno fino) ou `pixel` (grade de pixels). Lido do JSON; nenhum bloco da v1 desenha ícones. Padrão: linha." },
+        "textura": {
+          "enum": [
+            "nenhuma",
+            "grao-sutil",
+            "grade-sutil",
+            "prancheta",
+            "papel-ecg",
+            "papel-oficio",
+            "led-escuro",
+            "papel-pautado",
+            "piso-emborrachado",
+            "papel-manteiga",
+            "quadro-giz",
+            "linho"
+          ],
+          "description": "Identificador da textura do fundo das cenas gráficas (sai em --textura). `grade-sutil` (V03, Tech/Mono): grade fina sobre o fundo claro, desenhada pelas cenas de tela cheia e pela tela dividida (V05, V10). Nenhum bloco da v1 lê este valor. V20: `prancheta`, `papel-ecg`, `papel-oficio`, `led-escuro`, `papel-pautado`, `piso-emborrachado`, `papel-manteiga`, `quadro-giz` e `linho` (geradores em scripts/texturas.ts; saem em `--textura-fundo`)."
+        },
+        "ornamento": {
+          "enum": ["nenhum", "rabisco", "pincel", "carimbo", "cota", "fita-adesiva", "giz", "organico"],
+          "description": "Opcional (V15). Ornamento gráfico do estilo: `rabisco` (traços à mão, setas e círculos no acento, do Pop/Cor), desenhado pelos blocos de traço à mão e pela rotulo-pilula do V04, que leem a variável CSS `--ornamento`. Padrão: nenhum. V20: `pincel`, `carimbo`, `cota`, `fita-adesiva`, `giz` e `organico` mudam o traço dos blocos de anotação à mão (veja `SeuEditor.ornamento()`)."
+        },
+        "ilustracoes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Opcional (V20). Como as ilustrações do V18 são desenhadas neste estilo. Sem ele, `chapado`.",
+          "properties": {
+            "render": {
+              "enum": ["chapado", "pb-sombra", "traco-clinico", "traco-tecnico", "led", "aquarela", "giz", "contorno-neon"],
+              "description": "chapado (hoje): cores do estilo em áreas lisas. pb-sombra: cinzas, traço preto e sombra de contato (V21). traco-clinico: traço fino com regiões que acendem (V23). traco-tecnico: traço de desenho técnico, sem preenchimento (V28). led: pontos acesos de painel (V25). aquarela: traço de caneta com aquarela chapada (V26). giz: traço com falhas sobre a lousa (V29). contorno-neon: traço grosso na cor de acento sobre fundo escuro (V27). Cada estilo liga o seu; até lá as ilustrações saem chapadas."
+            }
+          }
+        },
+        "icones": {
+          "enum": ["linha", "pixel"],
+          "description": "Opcional (V03). Traço dos ícones das interfaces recriadas e cenas gráficas (V08, V10): `linha` (contorno fino) ou `pixel` (grade de pixels). Lido do JSON; nenhum bloco da v1 desenha ícones. Padrão: linha."
+        },
         "tipografia": {
           "type": "object",
           "description": "Opcional. Tratamento dos títulos e do destaque nos blocos de texto. Padrão: o do Dinâmico/Creator (contorno de 6 px, destaque em tarja de acento, caixa alta).",
           "additionalProperties": false,
           "properties": {
-            "contorno_titulo_px": { "type": "number", "minimum": 0, "maximum": 20, "description": "Contorno (cor `contorno`) das palavras grandes da ênfase. 0 = sem contorno (serifas finas)." },
-            "destaque": { "enum": ["tarja", "italico"], "description": "Como a palavra de destaque do gancho e da ênfase aparece: `tarja` (caixa na cor de acento) ou `italico` (fonte display em itálico na cor de acento, com um fio embaixo na ênfase)." },
-            "caixa_destaque": { "enum": ["alta", "baixa", "original"], "description": "Caixa do texto de destaque em itálico. Padrão: alta." }
+            "contorno_titulo_px": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "Contorno (cor `contorno`) das palavras grandes da ênfase. 0 = sem contorno (serifas finas)."
+            },
+            "destaque": {
+              "enum": ["tarja", "italico", "manuscrita", "cor", "sublinhado"],
+              "description": "Como a palavra de destaque do gancho e da ênfase aparece: `tarja` (caixa na cor de acento) ou `italico` (fonte display em itálico na cor de acento, com um fio embaixo na ênfase). V20: `manuscrita` (o destaque troca para a fonte manuscrita, na cor de acento, sem tarja), `cor` (só muda para a cor de acento) e `sublinhado` (cor de acento com um traço embaixo)."
+            },
+            "caixa_destaque": { "enum": ["alta", "baixa", "original"], "description": "Caixa do texto de destaque em itálico. Padrão: alta." },
+            "marca_texto": {
+              "type": "boolean",
+              "description": "Opcional (V20). A tarja do destaque vira marca-texto: borda irregular, levemente torta, passando da esquerda para a direita."
+            },
+            "tarja_inclinacao_graus": {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 10,
+              "description": "Opcional (V20). Inclinação (skew) da tarja do destaque, em graus. Padrão: 0."
+            },
+            "tracking_titulo": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.2,
+              "description": "Opcional (V20). Espaçamento entre letras dos títulos, em em. Padrão: 0."
+            },
+            "textura_texto": {
+              "enum": ["nenhuma", "giz"],
+              "description": "Opcional (V20). Textura no preenchimento do texto grande (`giz`: falhas e grão). Padrão: nenhuma."
+            },
+            "brilho_destaque": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["cor"],
+              "description": "Opcional (V20). Brilho (núcleo + halo largo) na palavra de destaque, no gancho e na ênfase. Sem o objeto: sem brilho. O QA mede o contraste no núcleo.",
+              "properties": {
+                "cor": { "$ref": "#/$defs/ref_cor" },
+                "raio_px": { "type": "number", "minimum": 0, "maximum": 80, "description": "Raio do halo. Padrão: 24." },
+                "intensidade": { "type": "number", "minimum": 0, "maximum": 1, "description": "Opacidade do halo (0–1). Padrão: 0.7." }
+              }
+            }
           }
         },
         "reforco_texto": {
@@ -135,12 +224,19 @@
           "properties": {
             "cor": { "$ref": "#/$defs/ref_cor" },
             "opacidade": { "type": "number", "minimum": 0.3, "maximum": 0.95 },
-            "modo": { "enum": ["auto", "sempre"], "description": "Opcional (V15). `auto`: o `compor` liga a tarja só quando mede pouco contraste no fundo (blocos com `fundo: \"auto\"`). `sempre`: a tarja faz parte do visual e liga em todos esses blocos (Pop/Cor: texto branco numa placa preta, também sobre parede clara). Um `fundo` explícito no plano continua vencendo. Não sai variável CSS. Padrão: auto." }
+            "modo": {
+              "enum": ["auto", "sempre"],
+              "description": "Opcional (V15). `auto`: o `compor` liga a tarja só quando mede pouco contraste no fundo (blocos com `fundo: \"auto\"`). `sempre`: a tarja faz parte do visual e liga em todos esses blocos (Pop/Cor: texto branco numa placa preta, também sobre parede clara). Um `fundo` explícito no plano continua vencendo. Não sai variável CSS. Padrão: auto."
+            }
           }
-        }
+        },
+        "faixa_seguranca": {
+          "type": "boolean",
+          "description": "Opcional (V20, Placar). Faixa zebrada nas bordas das placas. Não sai no CSS como cor; sai em `--faixa-seguranca` (0/1)."
+        },
+        "moldura": { "enum": ["nenhuma", "madeira"], "description": "Opcional (V20, Lousa). Moldura das telas cheias. Padrão: nenhuma." }
       }
     },
-
     "movimento": {
       "type": "object",
       "required": ["personalidade", "easings", "duracoes_ms", "mola", "punch_in", "ritmo"],
@@ -183,7 +279,12 @@
             "overshoot": { "type": "number", "minimum": 0, "maximum": 1 }
           }
         },
-        "desfoque_entrada_px": { "type": "number", "minimum": 0, "maximum": 60, "description": "Opcional. Desfoque (px) com que os elementos de texto entram, até ficarem nítidos ao fim da entrada. 0 ou ausente = entrada sem desfoque." },
+        "desfoque_entrada_px": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Opcional. Desfoque (px) com que os elementos de texto entram, até ficarem nítidos ao fim da entrada. 0 ou ausente = entrada sem desfoque."
+        },
         "punch_in": {
           "type": "object",
           "description": "Intensidade do punch-in (zoom na câmera).",
@@ -191,7 +292,11 @@
           "additionalProperties": false,
           "properties": {
             "escala": { "type": "number", "minimum": 1, "maximum": 1.5, "description": "Escala máxima (1.12 = 12% de zoom)." },
-            "duracao_ms": { "$ref": "#/$defs/ms", "description": "0 = punch-in seco, no corte." }
+            "duracao_ms": { "$ref": "#/$defs/ms", "description": "0 = punch-in seco, no corte." },
+            "modo": {
+              "enum": ["seco", "deriva"],
+              "description": "Opcional (V20). `seco` (padrão): punch-in nos cortes. `deriva`: zoom lento e contínuo (1 → escala) em cada trecho, sem saltos."
+            }
           }
         },
         "ritmo": {
@@ -209,12 +314,25 @@
             },
             "densidade_motion": { "enum": ["baixa", "media", "alta"] },
             "max_motion_seguido_s": { "type": "number", "exclusiveMinimum": 0, "maximum": 60, "description": "Máximo de motion pesado seguido antes de um respiro." },
-            "densidade": { "enum": ["calmo", "padrao", "intenso"], "description": "V11: densidade de eventos visuais. calmo: 6 a 15 por minuto; padrao (o padrão): 15 a 30; intenso: 30 a 60, um evento a cada 1 a 2 s como nas referências. O plano pode trocar (ritmo.densidade)." }
+            "densidade": {
+              "enum": ["calmo", "padrao", "intenso"],
+              "description": "V11: densidade de eventos visuais. calmo: 6 a 15 por minuto; padrao (o padrão): 15 a 30; intenso: 30 a 60, um evento a cada 1 a 2 s como nas referências. O plano pode trocar (ritmo.densidade)."
+            },
+            "cortar_na_batida": {
+              "type": "boolean",
+              "description": "Opcional (V20). Cortes e entradas puxados para a batida da faixa escolhida (BPM do catálogo de som)."
+            }
           }
+        },
+        "respiracao": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["inspirar_s", "expirar_s"],
+          "description": "Opcional (V20, Sessão). Relógio das formas em repouso: crescem em `inspirar_s` e voltam em `expirar_s`.",
+          "properties": { "inspirar_s": { "type": "number", "minimum": 1, "maximum": 10 }, "expirar_s": { "type": "number", "minimum": 1, "maximum": 12 } }
         }
       }
     },
-
     "camera_e_legenda": {
       "type": "object",
       "required": ["legenda", "punch_in", "respeitar_safe_area", "evitar_rosto"],
@@ -222,7 +340,24 @@
       "properties": {
         "legenda": {
           "type": "object",
-          "required": ["estilo", "fonte", "peso", "tamanho_px", "caixa", "cor_ativa", "cor_inativa", "destaque_ativa", "escala_ativa", "contorno", "sombra", "posicao", "linha_base_pct", "max_palavras_por_linha", "max_linhas", "max_chars_por_linha"],
+          "required": [
+            "estilo",
+            "fonte",
+            "peso",
+            "tamanho_px",
+            "caixa",
+            "cor_ativa",
+            "cor_inativa",
+            "destaque_ativa",
+            "escala_ativa",
+            "contorno",
+            "sombra",
+            "posicao",
+            "linha_base_pct",
+            "max_palavras_por_linha",
+            "max_linhas",
+            "max_chars_por_linha"
+          ],
           "additionalProperties": false,
           "properties": {
             "estilo": { "enum": ["palavra-ativa"] },
@@ -239,43 +374,160 @@
               "type": "object",
               "required": ["cor", "largura_px"],
               "additionalProperties": false,
-              "properties": {
-                "cor": { "$ref": "#/$defs/ref_cor" },
-                "largura_px": { "type": "number", "minimum": 0, "maximum": 30 }
-              }
+              "properties": { "cor": { "$ref": "#/$defs/ref_cor" }, "largura_px": { "type": "number", "minimum": 0, "maximum": 30 } }
             },
-            "sombra": { "type": "string", "pattern": "^(nenhuma|texto|card|brilho)$", "x-formato": "nome de uma sombra de tokens.sombras (texto, card, brilho) ou nenhuma" },
+            "sombra": {
+              "type": "string",
+              "pattern": "^(nenhuma|texto|card|brilho)$",
+              "x-formato": "nome de uma sombra de tokens.sombras (texto, card, brilho) ou nenhuma"
+            },
             "posicao": { "enum": ["terco-inferior-safe", "centro", "terco-superior-safe"] },
             "linha_base_pct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Altura do centro da legenda, em % do quadro a partir do topo." },
             "max_palavras_por_linha": { "type": "integer", "minimum": 1, "maximum": 8 },
             "max_linhas": { "type": "integer", "minimum": 1, "maximum": 3 },
             "max_chars_por_linha": { "type": "integer", "minimum": 4, "maximum": 40 },
-            "fonte_ativa": { "enum": ["display", "corpo", "legenda"], "description": "Opcional. Papel de fonte da palavra ativa (legenda em fonte mista). Padrão: o mesmo de `fonte`." },
-            "italico_ativa": { "type": "boolean", "description": "Opcional. A palavra ativa em itálico (a fonte de `fonte_ativa` precisa de `italico: true`). Padrão: false." },
-            "peso_ativa": { "$ref": "#/$defs/peso", "description": "Opcional. Peso da palavra ativa. Padrão: `peso` (ou o maior peso de `fonte_ativa`, se ela não tiver esse)." },
+            "fonte_ativa": {
+              "$ref": "#/$defs/papel_fonte",
+              "description": "Opcional. Papel de fonte da palavra ativa (legenda em fonte mista). Padrão: o mesmo de `fonte`."
+            },
+            "italico_ativa": {
+              "type": "boolean",
+              "description": "Opcional. A palavra ativa em itálico (a fonte de `fonte_ativa` precisa de `italico: true`). Padrão: false."
+            },
+            "peso_ativa": {
+              "$ref": "#/$defs/peso",
+              "description": "Opcional. Peso da palavra ativa. Padrão: `peso` (ou o maior peso de `fonte_ativa`, se ela não tiver esse)."
+            },
             "caixa_ativa": { "enum": ["alta", "baixa", "original"], "description": "Opcional. Caixa da palavra ativa. Padrão: `caixa`." },
-            "tamanho_ativa_pct": { "type": "number", "minimum": 60, "maximum": 200, "description": "Opcional. Tamanho da palavra ativa em % do resto da linha (compensa o olho menor de uma serifa). Padrão: 100." },
+            "tamanho_ativa_pct": {
+              "type": "number",
+              "minimum": 60,
+              "maximum": 200,
+              "description": "Opcional. Tamanho da palavra ativa em % do resto da linha (compensa o olho menor de uma serifa). Padrão: 100."
+            },
             "tipo": {
-              "enum": ["palavra-ativa", "mista", "caixa-progressiva"],
-              "description": "Opcional. Tipo de legenda: palavra-ativa (a palavra falada muda de cor ou ganha tarja), mista (a palavra ativa troca de fonte, campos *_ativa) ou caixa-progressiva (a frase inteira numa caixa, as palavras ainda não ditas apagadas). Padrão: mista se algum *_ativa difere da palavra inativa, senão palavra-ativa."
+              "enum": ["palavra-ativa", "mista", "caixa-progressiva", "composicao"],
+              "description": "Opcional. Tipo de legenda: palavra-ativa (a palavra falada muda de cor ou ganha tarja), mista (a palavra ativa troca de fonte, campos *_ativa) ou caixa-progressiva (a frase inteira numa caixa, as palavras ainda não ditas apagadas). Padrão: mista se algum *_ativa difere da palavra inativa, senão palavra-ativa. V20: composicao (cada frase vira uma composição tipográfica; o papel de cada palavra define fonte e tamanho, veja `composicao`)."
             },
             "progressiva": {
               "type": "object",
               "additionalProperties": false,
               "description": "Opcional. Tokens da caixa-progressiva; cada campo tem padrão (estilo sem o objeto também mostra a caixa).",
               "properties": {
-                "fonte": { "enum": ["display", "corpo", "legenda"], "description": "Papel de fonte das palavras na caixa (todas iguais). Padrão: `fonte`." },
+                "fonte": { "$ref": "#/$defs/papel_fonte", "description": "Papel de fonte das palavras na caixa (todas iguais). Padrão: `fonte`." },
                 "peso": { "$ref": "#/$defs/peso", "description": "Padrão: `peso`." },
                 "caixa": { "enum": ["alta", "baixa", "original"], "description": "Caixa do texto. Padrão: `caixa`." },
-                "tamanho_pct": { "type": "number", "minimum": 60, "maximum": 160, "description": "Tamanho da letra em % de `tamanho_px` (uma serifa pede mais). Padrão: 100." },
+                "tamanho_pct": {
+                  "type": "number",
+                  "minimum": 60,
+                  "maximum": 160,
+                  "description": "Tamanho da letra em % de `tamanho_px` (uma serifa pede mais). Padrão: 100."
+                },
                 "opacidade_futura": { "type": "number", "minimum": 0.1, "maximum": 0.9, "description": "Opacidade das palavras ainda não ditas. Padrão: 0.4." },
                 "transicao_ms": { "type": "number", "minimum": 0, "maximum": 600, "description": "Duração do acender de cada palavra. Padrão: 140." },
                 "fundo": { "$ref": "#/$defs/ref_cor", "description": "Cor da caixa. Padrão: superficie." },
-                "opacidade_fundo": { "type": "number", "minimum": 0.5, "maximum": 1, "description": "Opacidade da caixa. Padrão: 0.9." },
+                "opacidade_fundo": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Opacidade da caixa. Padrão: 0.9. V20: 0 = sem caixa (o texto fica sobre o vídeo, com sombra)."
+                },
                 "raio": { "enum": ["pequeno", "medio", "grande"], "description": "Raio dos cantos (tokens.raios). Padrão: medio." },
-                "padding_x_px": { "type": "number", "minimum": 8, "maximum": 120, "description": "Folga entre o texto e a borda, dos lados (no tamanho do estilo). Padrão: 42% de tamanho_px." },
+                "padding_x_px": {
+                  "type": "number",
+                  "minimum": 8,
+                  "maximum": 120,
+                  "description": "Folga entre o texto e a borda, dos lados (no tamanho do estilo). Padrão: 42% de tamanho_px."
+                },
                 "padding_y_px": { "type": "number", "minimum": 4, "maximum": 80, "description": "Folga em cima e embaixo. Padrão: 20% de tamanho_px." },
-                "filete": { "$ref": "#/$defs/ref_cor", "description": "Cor de uma linha fina por dentro da caixa (a 55% de opacidade), a moldura de revista. Padrão: sem filete." }
+                "filete": {
+                  "$ref": "#/$defs/ref_cor",
+                  "description": "Cor de uma linha fina por dentro da caixa (a 55% de opacidade), a moldura de revista. Padrão: sem filete."
+                },
+                "filete_lado": {
+                  "enum": ["todo", "esquerda"],
+                  "description": "Opcional (V20). `todo` (padrão): o filete contorna a caixa por dentro. `esquerda`: uma barra vertical na borda esquerda."
+                }
+              }
+            },
+            "entrada_palavra": {
+              "enum": ["seca", "fantasma", "acender", "datilografia", "led", "giz", "tinta", "brisa"],
+              "description": "Opcional (V20). Como cada palavra aparece: seca (padrão, como na v1), fantasma (maior, translúcida, deslocada e desfocada, assenta), acender (translúcida → acesa, sem movimento), datilografia (letra a letra com cursor), led (pontos acendem em varredura), giz (traço revelado com pó), tinta (borrada e escura, seca), brisa (fade lento com leve subida)."
+            },
+            "disposicao": {
+              "enum": ["linha", "escada", "pilha"],
+              "description": "Opcional (V20). linha (padrão), escada (linhas curtas deslocadas, alternando o alinhamento) ou pilha (a frase cresce para baixo)."
+            },
+            "ancora": {
+              "enum": ["safe", "peito", "arco-cabeca", "cenario", "topo"],
+              "description": "Opcional (V20). Onde a legenda mora: safe (padrão, a faixa da `posicao`), peito (abaixo do queixo, pelo rosto.json), arco-cabeca (palavras num arco acima da cabeça), cenario (projetada num plano marcado, V20 item 3) ou topo. O plano troca por trecho."
+            },
+            "composicao": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Opcional (V20). Tokens da legenda `composicao`: fonte, peso, tamanho, caixa e itálico por papel da palavra. Padrões em `composicaoEfetiva` (scripts/composicao-legenda.ts).",
+              "properties": {
+                "ligacao": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fonte": { "$ref": "#/$defs/papel_fonte" },
+                    "peso": { "$ref": "#/$defs/peso" },
+                    "tamanho_pct": { "type": "number", "minimum": 30, "maximum": 250, "description": "Tamanho em relação a `tamanho_px`." },
+                    "caixa": { "enum": ["alta", "baixa", "original"] },
+                    "italico": { "type": "boolean" },
+                    "cor": { "$ref": "#/$defs/ref_cor" }
+                  }
+                },
+                "normal": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fonte": { "$ref": "#/$defs/papel_fonte" },
+                    "peso": { "$ref": "#/$defs/peso" },
+                    "tamanho_pct": { "type": "number", "minimum": 30, "maximum": 250, "description": "Tamanho em relação a `tamanho_px`." },
+                    "caixa": { "enum": ["alta", "baixa", "original"] },
+                    "italico": { "type": "boolean" },
+                    "cor": { "$ref": "#/$defs/ref_cor" }
+                  }
+                },
+                "chave": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fonte": { "$ref": "#/$defs/papel_fonte" },
+                    "peso": { "$ref": "#/$defs/peso" },
+                    "tamanho_pct": { "type": "number", "minimum": 30, "maximum": 250, "description": "Tamanho em relação a `tamanho_px`." },
+                    "caixa": { "enum": ["alta", "baixa", "original"] },
+                    "italico": { "type": "boolean" },
+                    "cor": { "$ref": "#/$defs/ref_cor" }
+                  }
+                },
+                "emocao": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fonte": { "$ref": "#/$defs/papel_fonte" },
+                    "peso": { "$ref": "#/$defs/peso" },
+                    "tamanho_pct": { "type": "number", "minimum": 30, "maximum": 250, "description": "Tamanho em relação a `tamanho_px`." },
+                    "caixa": { "enum": ["alta", "baixa", "original"] },
+                    "italico": { "type": "boolean" },
+                    "cor": { "$ref": "#/$defs/ref_cor" }
+                  }
+                },
+                "virada": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fonte": { "$ref": "#/$defs/papel_fonte" },
+                    "peso": { "$ref": "#/$defs/peso" },
+                    "tamanho_pct": { "type": "number", "minimum": 30, "maximum": 250, "description": "Tamanho em relação a `tamanho_px`." },
+                    "caixa": { "enum": ["alta", "baixa", "original"] },
+                    "italico": { "type": "boolean" },
+                    "cor": { "$ref": "#/$defs/ref_cor" }
+                  }
+                },
+                "max_palavras": { "type": "integer", "minimum": 2, "maximum": 9, "description": "Palavras por composição. Padrão: 7." }
               }
             }
           }
@@ -294,7 +546,10 @@
         },
         "respeitar_safe_area": { "type": "boolean" },
         "evitar_rosto": { "type": "boolean" },
-        "layout_padrao": { "enum": ["tela-cheia", "dividida-grafico-em-cima", "janela-fundo-claro"], "description": "Opcional (V03; `janela-fundo-claro` no V15). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1), `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o fundo claro do estilo, Pop/Cor); o compor (V05) os monta como os layouts `metade-inferior` e `janela` só onde um bloco ocupa a área livre (no resto, tela cheia), salvo se o `layout` do plano disser outro. Padrão: tela-cheia." },
+        "layout_padrao": {
+          "enum": ["tela-cheia", "dividida-grafico-em-cima", "janela-fundo-claro"],
+          "description": "Opcional (V03; `janela-fundo-claro` no V15). Layout que o estilo prefere: `tela-cheia` (a pessoa ocupa o quadro, como na v1), `dividida-grafico-em-cima` (cena gráfica na metade de cima, rosto na de baixo) ou `janela-fundo-claro` (o vídeo encolhe numa janela sobre o fundo claro do estilo, Pop/Cor); o compor (V05) os monta como os layouts `metade-inferior` e `janela` só onde um bloco ocupa a área livre (no resto, tela cheia), salvo se o `layout` do plano disser outro. Padrão: tela-cheia."
+        },
         "looks": {
           "type": "object",
           "additionalProperties": false,
@@ -302,12 +557,15 @@
           "properties": {
             "sugeridos": { "type": "array", "uniqueItems": true, "items": { "enum": ["pb", "tinta", "moody", "quente", "frio", "flash-cor"] } },
             "cor_tinta": { "$ref": "#/$defs/ref_cor", "description": "Cor do look tinta (nome em tokens.cores ou hex)." },
-            "cor_flash": { "$ref": "#/$defs/ref_cor", "description": "Cor do look flash-cor (nome em tokens.cores ou hex)." }
+            "cor_flash": { "$ref": "#/$defs/ref_cor", "description": "Cor do look flash-cor (nome em tokens.cores ou hex)." },
+            "proteger": {
+              "enum": ["pele", "comida"],
+              "description": "Opcional (V20). O que os looks protegem: pele (padrão) ou comida (limita o giro nos vermelhos e verdes)."
+            }
           }
         }
       }
     },
-
     "som": {
       "type": "object",
       "required": ["loudness", "voz", "musica", "ducking", "sfx"],
@@ -318,19 +576,13 @@
           "description": "Alvos do MP4 final (D20).",
           "required": ["alvo_lufs", "pico_dbtp"],
           "additionalProperties": false,
-          "properties": {
-            "alvo_lufs": { "type": "number", "minimum": -30, "maximum": -6 },
-            "pico_dbtp": { "type": "number", "minimum": -6, "maximum": 0 }
-          }
+          "properties": { "alvo_lufs": { "type": "number", "minimum": -30, "maximum": -6 }, "pico_dbtp": { "type": "number", "minimum": -6, "maximum": 0 } }
         },
         "voz": {
           "type": "object",
           "required": ["passa_alta_hz", "compressao"],
           "additionalProperties": false,
-          "properties": {
-            "passa_alta_hz": { "type": "number", "minimum": 0, "maximum": 300 },
-            "compressao": { "enum": ["nenhuma", "suave", "media", "forte"] }
-          }
+          "properties": { "passa_alta_hz": { "type": "number", "minimum": 0, "maximum": 300 }, "compressao": { "enum": ["nenhuma", "suave", "media", "forte"] } }
         },
         "musica": {
           "type": "object",
@@ -349,11 +601,7 @@
           "type": "object",
           "required": ["ativo", "ataque_ms", "liberacao_ms"],
           "additionalProperties": false,
-          "properties": {
-            "ativo": { "type": "boolean" },
-            "ataque_ms": { "$ref": "#/$defs/ms" },
-            "liberacao_ms": { "$ref": "#/$defs/ms" }
-          }
+          "properties": { "ativo": { "type": "boolean" }, "ataque_ms": { "$ref": "#/$defs/ms" }, "liberacao_ms": { "$ref": "#/$defs/ms" } }
         },
         "sfx": {
           "type": "object",
@@ -366,10 +614,10 @@
             "familias": { "type": "array", "items": { "$ref": "#/$defs/slug" }, "minItems": 1, "uniqueItems": true },
             "intervalo_min_ms": { "$ref": "#/$defs/ms" }
           }
-        }
+        },
+        "respeitar_ambiente": { "type": "boolean", "description": "Opcional (V20). A trilha baixa onde o áudio original tem som forte (cozinha, rua)." }
       }
     },
-
     "cortes": {
       "type": "object",
       "description": "Parâmetros de corte (D14). Ajustes do usuário vão para aprendizado.md.",
@@ -383,15 +631,54 @@
         "preservar_pausa_dramatica": { "type": "boolean" },
         "pausa_dramatica_max_ms": { "type": "integer", "minimum": 0, "maximum": 5000, "description": "Duração máxima mantida numa pausa dramática." }
       }
+    },
+    "regras_conteudo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcional (V20). Regras de conteúdo do nicho: o agente confere o roteiro e o QA avisa (nunca bloqueia nem reescreve a fala). Valide o texto com um profissional da área.",
+      "properties": {
+        "conselho": { "type": "string", "minLength": 1, "description": "Conselho profissional (CRM, OAB, CVM...)." },
+        "norma": { "type": "string", "minLength": 1, "description": "Norma de referência, por extenso." },
+        "proibidos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "termos", "mensagem"],
+            "properties": {
+              "id": { "$ref": "#/$defs/slug" },
+              "termos": { "type": "array", "items": { "type": "string", "minLength": 2 }, "minItems": 1 },
+              "mensagem": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "exigidos": {
+          "type": "array",
+          "items": { "enum": ["credencial", "aviso"] },
+          "uniqueItems": true,
+          "description": "credencial: o perfil.md precisa de conselho e registro; aviso: o aviso_padrao entra no fim."
+        },
+        "aviso_padrao": { "type": "string", "minLength": 1 }
+      }
+    },
+    "gravacao": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opcional (V20). Dicas de gravação do estilo para o `tomadas` e limiares próprios do `conferir-gravacao`.",
+      "properties": {
+        "dicas": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "planos_extra": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Planos de B-roll sugeridos por frase do roteiro." },
+        "fundo_max_luminancia": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Aviso `fundo-claro-para-estilo` se a luminância média do fundo passar disto."
+        }
+      }
     }
   },
-
   "$defs": {
-    "cor": {
-      "type": "string",
-      "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
-      "x-formato": "cor hexadecimal, ex.: #FF5A36"
-    },
+    "cor": { "type": "string", "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$", "x-formato": "cor hexadecimal, ex.: #FF5A36" },
     "ref_cor": {
       "type": "string",
       "pattern": "^(#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})|[a-z][a-z0-9_]*)$",
@@ -402,13 +689,15 @@
       "required": ["familia", "pesos", "fallback"],
       "additionalProperties": false,
       "properties": {
-        "familia": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9 ]*[A-Za-z0-9]$",
-          "x-formato": "nome de família do Google Fonts, ex.: Montserrat"
-        },
+        "familia": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ]*[A-Za-z0-9]$", "x-formato": "nome de família do Google Fonts, ex.: Montserrat" },
         "pesos": { "type": "array", "items": { "$ref": "#/$defs/peso" }, "minItems": 1, "uniqueItems": true },
         "italico": { "type": "boolean", "description": "Opcional. Baixa também as faces itálicas destes pesos (para o destaque e a legenda em fonte mista)." },
+        "eixos": {
+          "type": "object",
+          "additionalProperties": { "type": "number" },
+          "x-formato": "etiqueta de 4 letras do eixo no Google Fonts → valor, ex.: { \"SOFT\": 100, \"opsz\": 144 }",
+          "description": "Opcional (V20; o `estilo fontes` passa a baixar e o CSS a aplicar no V26). Eixos de fonte variável fixados num valor (ex.: Fraunces com SOFT 100). Os pesos continuam em `pesos`; não use `wght` aqui. Sem ele, o padrão da família."
+        },
         "fallback": { "type": "string", "minLength": 1, "description": "Pilha CSS de reserva, ex.: Impact, sans-serif." }
       }
     },
@@ -423,6 +712,10 @@
       "type": "string",
       "pattern": "^(linear|ease|ease-in|ease-out|ease-in-out|cubic-bezier\\(\\s*-?\\d*\\.?\\d+\\s*,\\s*-?\\d*\\.?\\d+\\s*,\\s*-?\\d*\\.?\\d+\\s*,\\s*-?\\d*\\.?\\d+\\s*\\))$",
       "x-formato": "easing CSS, ex.: cubic-bezier(0.16, 1, 0.3, 1)"
+    },
+    "papel_fonte": {
+      "enum": ["display", "corpo", "legenda", "manuscrita", "numeros", "extra"],
+      "description": "Papel de fonte em tokens.fontes. `manuscrita`, `numeros` e `extra` (V20) são opcionais no estilo: sem eles, `manuscrita` e `numeros` caem na display e `extra` no corpo."
     }
   }
 }

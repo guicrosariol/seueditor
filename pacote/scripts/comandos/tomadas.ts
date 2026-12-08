@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import type { Comando, Mensagem } from '../cli.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { analisarRoteiro, montarTomadas, tabelaTomadas } from '../tomadas.ts';
+import { carregarEstilo } from '../estilo.ts';
 
 /** Acima disso (segundos estimados), o roteiro passa do tamanho comum de um Reels. */
 export const DURACAO_LONGA_S = 90;
@@ -16,6 +17,7 @@ export const tomadas: Comando = {
   nome: 'tomadas',
   descricao: 'Monta o esqueleto da lista de tomadas (o que gravar e separar) a partir de um roteiro em texto.',
   uso: '<roteiro.txt>',
+  opcoes: [{ nome: 'estilo', descricao: 'Acrescenta as dicas de gravação e os planos extras do estilo (V20).', tipo: 'texto' }],
   async executar(ctx) {
     const arg = ctx.args[0]?.trim();
     if (!arg) {
@@ -41,10 +43,23 @@ export const tomadas: Comando = {
       });
     }
     const tabela = tabelaTomadas(lista);
+    // V20: o estilo pode trazer dicas de gravação (fundo, luz, enquadramento) e planos de B-roll.
+    const gravacao = typeof ctx.opcoes.estilo === 'string' ? (carregarEstilo(ctx.opcoes.estilo).estilo.gravacao ?? null) : null;
+    const dicas = gravacao?.dicas ?? [];
+    const planosExtra = gravacao?.planos_extra ?? [];
     return {
-      dados: { roteiro: arquivo, ...lista, tabela },
+      dados: { roteiro: arquivo, ...lista, tabela, dicasEstilo: dicas, planosExtra },
       avisos,
-      texto: [`Roteiro: ${frases.length} frases, ~${Math.round(lista.duracaoEstimadaS)} s de fala`, '', tabela, '', 'Separar:', ...lista.material.map((m) => `- ${m}`)].join('\n'),
+      texto: [
+        `Roteiro: ${frases.length} frases, ~${Math.round(lista.duracaoEstimadaS)} s de fala`,
+        '',
+        tabela,
+        '',
+        'Separar:',
+        ...lista.material.map((m) => `- ${m}`),
+        ...(dicas.length ? ['', 'Dicas de gravação do estilo:', ...dicas.map((d) => `- ${d}`)] : []),
+        ...(planosExtra.length ? ['', 'Planos extras (B-roll) do estilo:', ...planosExtra.map((d) => `- ${d}`)] : []),
+      ].join('\n'),
     };
   },
 };

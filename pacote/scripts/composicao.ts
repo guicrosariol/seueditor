@@ -101,6 +101,8 @@ import { COR_PADRAO, hexParaRgb, htmlLooks, type HtmlLooks, type Look, type Trec
 import { avaliarLeitura, caixaColagemTelaCheia, cssColagem, ehModoColagem, faixaLegendaColagem, htmlColagem, LIMIARES_LEITURA, planejarColagem, type ImagemCinza, type MidiaColagem, type PlanoColagem } from './colagem.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
+import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
+import { lerPerfil, textoCredencial } from './perfil.ts';
 import {
   AFASTAMENTO_PX,
   aparaParaTexto,
@@ -1423,6 +1425,51 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     reforcos.push({ evento: e.id, bloco: e.bloco, contrasteEstimado: decisao.contraste, fundo: decisao.fundo });
   }
 
+  // Assinatura profissional (V20): o que o plano deixou vazio vem do perfil.md (nome, credencial)
+  // e do estilo (aviso padrão).
+  if (plano.eventos.some((e) => e.bloco === 'assinatura-profissional')) {
+    const marcaPerfil = perfil ? lerPerfil(perfil).marca : null;
+    const rc = estilo.estilo.regras_conteudo;
+    for (const e of plano.eventos) {
+      if (e.bloco !== 'assinatura-profissional') continue;
+      const vazio = (k: string) => typeof e.parametros[k] !== 'string' || !String(e.parametros[k]).trim();
+      const extra: Record<string, string> = {};
+      if (e.parametros.modo === 'aviso') {
+        if (vazio('texto') && rc?.aviso_padrao) extra.texto = rc.aviso_padrao;
+      } else {
+        if (vazio('nome') && marcaPerfil?.nome) extra.nome = marcaPerfil.nome;
+        const cred = textoCredencial(marcaPerfil?.credencial);
+        if (vazio('credencial') && cred) extra.credencial = marcaPerfil?.credencial?.especialidade ? `${cred} · ${marcaPerfil.credencial.especialidade}` : cred;
+      }
+      if (Object.keys(extra).length) e.parametros = { ...e.parametros, ...extra };
+    }
+  }
+
+  // Texto preso ao cenário (V20): os cantos precisam formar um quadrilátero e a câmera precisa estar
+  // parada no trecho (o texto não segue o cenário). Sem isso, o bloco sai sem texto (cantos vazios).
+  for (const e of plano.eventos) {
+    if (e.bloco !== 'texto-no-cenario') continue;
+    const cantos = lerCantos(String(e.parametros.cantos ?? ''));
+    if (!cantos || !convexo(cantos)) {
+      avisos.push({ codigo: 'plano-cenario-cantos', mensagem: `${e.id}: os cantos "${String(e.parametros.cantos ?? '')}" não formam um quadrilátero (4 pares "x y" em %, na ordem em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda).`, dica: 'Marque os cantos de novo numa folha de quadros do trecho (`seueditor folha`).', detalhes: { evento: e.id } });
+      e.parametros = { ...e.parametros, cantos: '' };
+      continue;
+    }
+    const fundo = await obterFundo();
+    const todas = fundo.amostras(e.quadros[0], e.quadros[1]);
+    const passo = Math.max(1, Math.floor(todas.length / 8));
+    const deriva = derivaDoPlano(todas.filter((_, i) => i % passo === 0), fundo.largura, fundo.altura, 6, cantos);
+    if (deriva > LIMIAR_PLANO_CENARIO_PX) {
+      avisos.push({
+        codigo: 'plano-cenario-instavel',
+        mensagem: `${e.id}: a câmera anda ${deriva.toFixed(0)} px no trecho (limite ${LIMIAR_PLANO_CENARIO_PX} px); o texto no cenário foi desligado, porque não acompanharia a superfície.`,
+        dica: 'Use um trecho com a câmera parada (tripé) ou troque por um bloco sobreposto comum.',
+        detalhes: { evento: e.id, derivaPx: Number(deriva.toFixed(1)) },
+      });
+      e.parametros = { ...e.parametros, cantos: '' };
+    }
+  }
+
   // Áudio: a mixagem do T17 se existir; senão, o áudio da timeline.
   const arqFinalProjeto = join(pasta, ARQUIVO_AUDIO_FINAL);
   let audio: DadosCompor['audio'];
@@ -1650,7 +1697,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       const area = cobre ? null : areaLivreEm(planoLayout, x.quadros[0]);
       const caixa = area ?? caixaColagemTelaCheia(tk);
       const pc = planejarColagem(
-        { id: x.id, modo: x.modo, quadros: x.quadros, itens: midias, regiao: x.regiao ?? null, moldura: x.moldura, rotulo: x.rotulo ?? null, movimento: x.movimento, caixa, cobre: cobre || !area },
+        { id: x.id, modo: x.modo, quadros: x.quadros, itens: midias, regiao: x.regiao ?? null, moldura: x.moldura === 'grampo' ? undefined : x.moldura /* grampo: desenhado no V24 */, rotulo: x.rotulo ?? null, movimento: x.movimento, caixa, cobre: cobre || !area },
         tk,
       );
       colagens.push(pc);
@@ -1738,6 +1785,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     // Tipo de legenda (V02): o do plano (só deste vídeo) vence o do aprendizado, que vence o do estilo.
     const tipo = plano.legendaTipo ?? tipoLegenda(estilo.estilo.camera_e_legenda.legenda);
     const config = configDoEstilo(estilo.estilo, FPS, { tipo, ...(typeof ajusteTamanho?.anterior === 'number' ? { tamanhoReferenciaPx: ajusteTamanho.anterior } : {}) });
+    // Âncora só deste vídeo (V20): vence a do estilo (`safe` desliga).
+    if (plano.legendaAncora) {
+      if (plano.legendaAncora === 'safe') delete config.ancora;
+      else config.ancora = plano.legendaAncora;
+    }
     let contraste: ContrasteLegenda | null = null;
     if (plano.legendaLinhaBasePct !== null) {
       config.linhaBase = plano.legendaLinhaBasePct / 100;
@@ -1788,6 +1840,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         : {}),
       contraste,
       blocosTexto: blocosTextoDoPlano(plano.eventos, plano.extras),
+      ...(plano.legendaPapeis?.length ? { papeis: plano.legendaPapeis } : {}),
       // Layout (V05): na tela dividida e na grade a legenda prefere a linha da divisão.
       // Colagem que cobre a tela (V09): a legenda desce para a faixa do pé da safe zone.
       ...((planoLayout.ativo || colagens.some((c) => c.cobre)) && plano.legendaLinhaBasePct === null

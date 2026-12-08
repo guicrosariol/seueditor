@@ -123,7 +123,8 @@
       // cada um deslocado na normal por um tremor suave (duas senoides de fase sorteada) e ligado por
       // Catmull-Rom. Sorteio com semente fixa: o mesmo traço em todo render. Com `--ornamento: rabisco`
       // (Pop/Cor) o tremor é maior e o traço "ferve" (troca entre 3 variações a cada 3 quadros).
-      var rabisco = SE.token('--ornamento', 'nenhum') === 'rabisco';
+      var ORN = SE.traco(); // perfil do --ornamento (V20: pincel, carimbo, cota, fita-adesiva, giz, organico)
+      var rabisco = ORN.nome === 'rabisco';
       function sorteio(semente) {
         var s = semente >>> 0 || 1;
         return function () {
@@ -152,7 +153,7 @@
       // Três variações do mesmo traço (a 1ª é a usada sem rabisco).
       // `alvo` (opcional): array reaproveitado, para a fervura ver o traço refeito depois da fonte carregar.
       function variacoes(f, n, amp, semente, alvo) {
-        var a = rabisco ? amp * 1.8 : amp;
+        var a = amp * ORN.tremor;
         var vs = [0, 1, 2].map(function (k) { return tracoMao(f, n, a, sorteio(semente + 7919 * k)); });
         if (!alvo) return vs;
         alvo.length = 0;
@@ -169,7 +170,7 @@
       }
       // Fervura do rabisco: troca a forma a cada 3 quadros (múltiplos de 0,1 s, junto com os picos).
       function ferver(tl, path, vs, de, ate) {
-        if (!rabisco) return;
+        if (!ORN.ferve) return;
         for (var q = Math.round(de * 30), k = 0; q / 30 < ate; q += 3, k++) {
           tl.set(path, { attr: { d: (function (i) { return function () { return vs[i % 3]; }; })(k) } }, q / 30);
         }
@@ -202,7 +203,10 @@
         });
         return d;
       }
-      var vs = rabisco ? [0, 1, 2].map(function (k) { return caminho(5, 401 + 7919 * k); }) : [caminho(0, 1)];
+      // Tremor da moldura: 5 px no rabisco (V04), proporcional nos ornamentos do V20, 0 sem ornamento.
+      var tremorMoldura = ORN.nome === 'nenhum' ? 0 : (5 * ORN.tremor) / 1.8;
+      var vs = ORN.ferve ? [0, 1, 2].map(function (k) { return caminho(tremorMoldura, 401 + 7919 * k); }) : [caminho(tremorMoldura, tremorMoldura ? 401 : 1)];
+      SE.aplicarTraco(svg, { caminhos: [sombra, tracejado] });
       [sombra, tracejado, revela].forEach(function (p) { p.setAttribute('d', vs[0]); });
       SE.caber(rotulo, z.w - 2 * (x0 + r), 0, 28);
       rotulo.style.left = x0 + r + 'px';
@@ -213,7 +217,7 @@
       // t = 0: a moldura começa a se desenhar (pico: whoosh-curto), em 0,5 s.
       desenhar(tl, revela, 0, 0.45, 0.25);
       tl.set(svg, { opacity: 1 }, 0);
-      if (rabisco) {
+      if (ORN.ferve) {
         for (var q = 18, k = 0; q / 30 < inicioSaida; q += 3, k++) {
           tl.set([sombra, tracejado, revela], { attr: { d: vs[k % 3] } }, q / 30);
         }

@@ -146,6 +146,8 @@ export const LIMIARES_QA = {
   bordaQuaseSilencioDb: 6,
   /** A palavra ativa da legenda pode entrar até 0,1 s antes da palavra ou sair até 0,1 s depois. */
   legendaJanelaTolS: 0.1,
+  /** Legenda `composicao` (V20): fonte mínima, na tela, da palavra de ligação (px). */
+  composicaoLigacaoMinPx: 30,
   /** Áudio (D20). */
   lufsAlvo: -14,
   lufsTol: 1,
@@ -1171,6 +1173,54 @@ export function analisarLegendaSincronia(plano: readonly PalavraPlanoQa[], fala:
     });
   }
   return itens.length ? itens : [itemOk('legenda-sincronia', 'sincronia', `As ${plano.length} palavras da legenda acendem dentro da fala (± ${tol} s).`, { palavras: plano.length })];
+}
+
+/** Legenda `composicao` (V20): o que o plano já permite conferir sem os quadros. */
+export type PlanoComposicaoQa = {
+  tipo?: string;
+  tipografia: { tamanhoPx: number; escala?: number };
+  composicao?: Record<string, { tamanhoPct: number }>;
+  frases: { id: string; inicio: number; palavras: { texto: string; papel?: string }[] }[];
+  avisos?: { codigo: string; mensagem: string }[];
+};
+
+/**
+ * QA `legenda-composicao` (V20): a palavra de ligação legível (fonte ≥ 30 px na tela), no máximo uma
+ * chave, uma emoção e uma virada por frase, até `maxPalavras` palavras, e nenhum papel marcado pelo
+ * agente sem palavra na fala. Rosto, safe zone e colisão da composição são as regras de sempre (a
+ * tinta da legenda entra como `legenda-texto`).
+ */
+export function analisarLegendaComposicao(plano: PlanoComposicaoQa, maxPalavras = 7): ItemQa[] {
+  if (plano.tipo !== 'composicao' || !plano.composicao) return [];
+  const itens: ItemQa[] = [];
+  const escala = plano.tipografia.escala ?? 1;
+  const pxLigacao = plano.tipografia.tamanhoPx * escala * ((plano.composicao.ligacao?.tamanhoPct ?? 100) / 100);
+  if (pxLigacao < LIMIARES_QA.composicaoLigacaoMinPx) {
+    itens.push({
+      id: 'legenda-composicao/ligacao', regra: 'legenda-composicao', categoria: 'visual', estado: 'falha', camada: 'legenda',
+      mensagem: `A palavra de ligação da composição sai com ${pxLigacao.toFixed(0)} px (mínimo ${LIMIARES_QA.composicaoLigacaoMinPx} px): fica ilegível no celular.`,
+      dica: 'Aumente `camera_e_legenda.legenda.composicao.ligacao.tamanho_pct` (ou o `tamanho_px` da legenda) no estilo.',
+      medidas: { px: arred(pxLigacao) },
+    });
+  }
+  for (const f of plano.frases) {
+    const conta = (papel: string) => f.palavras.filter((p) => p.papel === papel).length;
+    const demais = ['chave', 'emocao', 'virada'].filter((papel) => conta(papel) > 1);
+    if (f.palavras.length > maxPalavras || demais.length) {
+      itens.push({
+        id: `legenda-composicao/${f.id}`, regra: 'legenda-composicao', categoria: 'visual', estado: 'falha', camada: 'legenda', instancia: f.id, t: arred(f.inicio),
+        mensagem: f.palavras.length > maxPalavras
+          ? `A composição ${f.id} tem ${f.palavras.length} palavras (máximo ${maxPalavras}).`
+          : `A composição ${f.id} tem mais de uma palavra com o papel ${demais.join(', ')}: a frase perde o foco.`,
+        dica: 'Corrija `legenda.papeis` no decupagem.json (uma chave, uma emocao e uma virada por frase) e componha de novo.',
+      });
+    }
+  }
+  for (const a of plano.avisos ?? []) {
+    if (a.codigo !== 'papel-sem-palavra') continue;
+    itens.push({ id: `legenda-composicao/${a.codigo}`, regra: 'legenda-composicao', categoria: 'visual', estado: 'aviso', camada: 'legenda', mensagem: a.mensagem, dica: 'Confira a grafia da palavra em `legenda.papeis` (ela precisa estar na fala).' });
+  }
+  return itens.length ? itens : [itemOk('legenda-composicao', 'visual', `As ${plano.frases.length} composições da legenda estão legíveis e com um foco por frase.`, { frases: plano.frases.length })];
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');

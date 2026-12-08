@@ -26,6 +26,7 @@
 // e a caixa; o cronograma (e os SFX) dependem só do modo, do número de itens e
 // da duração, então o `mixar` calcula os mesmos instantes sem ler a mídia.
 
+import { declaracaoTextura } from './texturas.ts';
 import type { SfxBloco } from './catalogo.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { DIVISOES_GRADE_PRINT, planejarGrade } from './folha.ts';
@@ -857,9 +858,8 @@ export function htmlColagem(p: PlanoColagem, opcoes: { z: number; trilha: number
 
 /** CSS da colagem (entra no `index.html` só quando há colagem). */
 export function cssColagem(tk: Tokens): string {
-  const textura = (tk.get('--textura') ?? '').trim() === 'grade-sutil'
-    ? ` background-image: linear-gradient(color-mix(in srgb, var(--cor-texto, #16161A) 7%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--cor-texto, #16161A) 7%, transparent) 1px, transparent 1px); background-size: 54px 54px; background-position: -1px -1px;`
-    : '';
+  // Textura do estilo (V03 `grade-sutil`; V20 as outras): as variáveis `--textura-*` de texturas.ts.
+  const textura = declaracaoTextura((tk.get('--textura') ?? '').trim());
   return [
     `      .colagem-host { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; pointer-events: none; }`,
     `      .colagem-fundo { background-color: var(--cor-fundo, #0A0A0F);${textura} }`,

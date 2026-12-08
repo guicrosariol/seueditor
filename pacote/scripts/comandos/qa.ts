@@ -4,6 +4,9 @@
 // SFX), o áudio (medido de novo no arquivo) e, com --final, o MP4. Gera folhas
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
+import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { pastaSeuEditor } from '../pastas.ts';
+import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Comando, Mensagem } from '../cli.ts';
@@ -33,6 +36,7 @@ import {
   luminanciaHex,
   percentilCinza,
   analisarCortesPalavra,
+  analisarLegendaComposicao,
   analisarLegendaSincronia,
   analisarMp4,
   analisarRitmo,
@@ -488,6 +492,18 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   if (legenda) {
     const planoPalavras = frases.flatMap((f) => f.palavras.map((p) => ({ frase: f.id, texto: p.texto, quadro: p.quadro, indice: p.indice })));
     itens.push(...analisarLegendaSincronia(planoPalavras, palavrasDaTimeline(tl), fps));
+    itens.push(...analisarLegendaComposicao(legenda));
+  }
+  // Regras de nicho (V20): termos que a norma do conselho desaconselha, credencial e aviso padrão. Só avisos.
+  if (estilo?.regras_conteudo) {
+    const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
+    let credencial: Credencial | undefined;
+    try {
+      credencial = existsSync(arqPerfil) ? lerPerfil(arqPerfil).marca.credencial : undefined;
+    } catch {
+      credencial = undefined;
+    }
+    itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
   }
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)

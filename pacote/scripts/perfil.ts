@@ -12,6 +12,9 @@
 //   - fonte_display: Poppins (800, 900) (fonte_<papel> → tokens.fontes.<papel>; pesos opcionais)
 //   - fonte_corpo: Inter
 //   - estilo: dinamico-creator          (estilo escolhido; id de um estilo-base ou de estilos/)
+//   - conselho: CRM-SP                  (V20: conselho profissional e UF; ou `uf: SP` à parte)
+//   - registro: 123456                  (V20: número no conselho)
+//   - especialidade: Cardiologia        (V20; com `rqe: 7890` quando o conselho pede)
 //
 // Vale só a primeira seção `Marca` (de qualquer nível de título). Itens sem
 // valor são ignorados, o resto do arquivo também. Veja
@@ -42,7 +45,23 @@ export type Marca = {
   /** Nome do token (sem `cor_`) → cor hexadecimal em maiúsculas. */
   cores: Record<string, string>;
   fontes: Partial<Record<PapelFonte, FonteMarca>>;
+  /** V20: credencial profissional (nichos regulados: saúde, direito, finanças, imóveis...). */
+  credencial?: Credencial;
 };
+
+/** Credencial profissional do perfil (V20). */
+export type Credencial = { conselho?: string; uf?: string; registro?: string; especialidade?: string; rqe?: string };
+
+/** Conselhos conhecidos (outros valem, com aviso de conferência). */
+export const CONSELHOS = ['CRM', 'CRO', 'OAB', 'CRP', 'CRN', 'CREF', 'CRECI', 'CAU', 'CREA', 'CRC', 'CRF', 'COREN', 'CRMV', 'CREFITO', 'CRFa', 'CVM', 'CORECON', 'CRA'] as const;
+const UFS = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
+
+/** "CRM-SP 123456 · RQE 7890" (o que a assinatura mostra); vazio sem conselho e registro. */
+export function textoCredencial(c: Credencial | undefined): string {
+  if (!c?.conselho || !c.registro) return '';
+  const base = `${c.conselho}${c.uf ? `-${c.uf}` : ''} ${c.registro}`;
+  return c.rqe ? `${base} · RQE ${c.rqe}` : base;
+}
 
 export type PerfilLido = {
   marca: Marca;
@@ -128,6 +147,24 @@ export function analisarPerfil(texto: string, opcoes: { arquivo?: string; pastaB
 
     if (chave === 'nome' || chave === 'nicho') {
       marca[chave] = valor;
+    } else if (chave === 'conselho') {
+      // "CRM-SP", "CRM/SP", "CRM SP" ou só "CRM" (com `uf` à parte).
+      const m = /^([A-Za-z]{2,8})(?:\s*[-/ ]\s*([A-Za-z]{2}))?$/.exec(valor);
+      if (!m) erros.push(`linha ${n}: \`conselho\` deve ser a sigla do conselho, com ou sem a UF, ex.: CRM-SP (recebido: "${valor}").`);
+      else {
+        const sigla = CONSELHOS.find((c) => c.toLowerCase() === m[1]!.toLowerCase()) ?? m[1]!.toUpperCase();
+        marca.credencial = { ...marca.credencial, conselho: sigla, ...(m[2] ? { uf: m[2].toUpperCase() } : {}) };
+        if (!(CONSELHOS as readonly string[]).includes(sigla)) avisos.push({ codigo: 'perfil-conselho-desconhecido', mensagem: `O ${onde} (linha ${n}) usa o conselho "${sigla}", que o Seu Editor não conhece; confira a sigla.` });
+        if (m[2] && !UFS.has(m[2].toUpperCase())) erros.push(`linha ${n}: a UF "${m[2]}" do \`conselho\` não existe.`);
+      }
+    } else if (chave === 'uf') {
+      if (!UFS.has(valor.toUpperCase())) erros.push(`linha ${n}: \`uf\` deve ser a sigla de um estado, ex.: SP (recebido: "${valor}").`);
+      else marca.credencial = { ...marca.credencial, uf: valor.toUpperCase() };
+    } else if (chave === 'registro' || chave === 'rqe') {
+      if (!/^[0-9A-Za-z./-]{1,20}$/.test(valor)) erros.push(`linha ${n}: \`${chave}\` deve ser o número do registro, ex.: 123456 (recebido: "${valor}").`);
+      else marca.credencial = { ...marca.credencial, [chave]: valor };
+    } else if (chave === 'especialidade') {
+      marca.credencial = { ...marca.credencial, especialidade: valor };
     } else if (chave === 'estilo') {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(valor)) erros.push(`linha ${n}: \`estilo\` deve ser o id de um estilo, ex.: dinamico-creator (recebido: "${valor}").`);
       else marca.estilo = valor;
