@@ -156,6 +156,14 @@
       width: var(--_cx-w, 100%);
       height: var(--_cx-h, 100%);
     }
+    /* Correção visual (Autos): a máquina de escrever bate da esquerda; com o texto centrado, a 1ª letra
+       da 2ª linha nascia sozinha no meio da caixa. O bloco continua centrado na tela. */
+    #__BLOCO__ .caixa-progressiva.datilografia .texto {
+      text-align: left;
+    }
+    #__BLOCO__ .caixa-progressiva.datilografia .linha {
+      margin: 0;
+    }
     /* Filete (opcional): uma linha fina por dentro da caixa, a moldura de revista. */
     #__BLOCO__ .caixa-progressiva .texto::after {
       content: "";

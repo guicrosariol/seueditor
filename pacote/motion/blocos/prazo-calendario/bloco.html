@@ -71,6 +71,18 @@
       display: inline-block;
       font-size: 0.42em;
       line-height: 1;
+      /* Correção visual (Autos): folga para o círculo de caneta não pisar no dia da semana e no rótulo. */
+      margin: 0.1em 0 0.12em;
+    }
+    /* Ordinal à brasileira (º pequeno e sublinhado), para não ler como grau. */
+    #__BLOCO__ .ord {
+      display: inline-block;
+      font-size: 0.36em;
+      vertical-align: 1.1em;
+      margin-left: 0.04em;
+      text-decoration: underline;
+      text-decoration-thickness: 0.08em;
+      text-underline-offset: 0.12em;
     }
     #__BLOCO__ .numero {
       position: relative;
@@ -106,10 +118,10 @@
     }
     #__BLOCO__ .circulo {
       position: absolute;
-      left: -22%;
-      top: -12%;
-      width: 144%;
-      height: 124%;
+      left: -16%;
+      top: -10%;
+      width: 132%;
+      height: 120%;
       overflow: visible;
     }
     #__BLOCO__ .circulo path {
@@ -211,7 +223,9 @@
         el.innerHTML =
           '<span class="semana"></span><span class="num-caixa"><span class="numero"></span></span>' + (ultimo ? '<span class="rotulo"></span>' : '');
         el.querySelector('.semana').textContent = NOMES[f.sem];
-        el.querySelector('.numero').textContent = f.fds ? '—' : String(f.n) + 'º';
+        var numero = el.querySelector('.numero');
+        numero.textContent = f.fds ? '—' : String(f.n);
+        if (!f.fds) numero.insertAdjacentHTML('beforeend', '<span class="ord">º</span>');
         if (ultimo) el.querySelector('.rotulo').textContent = String(v.rotulo || '');
         if (f.fds) {
           el.insertAdjacentHTML('beforeend', '<svg class="risco" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M6 8 L94 92"/><path d="M94 10 L8 90"/></svg>');

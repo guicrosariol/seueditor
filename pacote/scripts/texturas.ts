@@ -116,11 +116,10 @@ export function cssTextura(estilo: Pick<Estilo, 'tokens'>): CssTextura {
       ]);
     }
     case 'papel-oficio':
-      // Papel de processo: fibra, um leve amarelado nas bordas e os dois furos de grampo à esquerda.
+      // Papel de processo: fibra e um leve amarelado nas bordas. Correção visual (Autos): sem os furos de
+      // grampo, que nos cards pequenos (calendário, artigo, quesitos) caíam no meio do texto como sujeira.
       return juntar([
         { img: svgGrao({ semente: 23, frequencia: 0.55, alfa: 0.06, tom: 'preto' }) },
-        { img: `radial-gradient(circle at 74px 240px, rgba(0, 0, 0, 0.22) 0 9px, rgba(0, 0, 0, 0.06) 11px, transparent 13px)` },
-        { img: `radial-gradient(circle at 74px 400px, rgba(0, 0, 0, 0.22) 0 9px, rgba(0, 0, 0, 0.06) 11px, transparent 13px)` },
         { img: `radial-gradient(140% 90% at 50% 45%, transparent 55%, rgba(120, 90, 30, 0.10) 100%)` },
       ]);
     case 'led-escuro':

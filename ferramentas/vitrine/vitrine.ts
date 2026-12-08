@@ -339,8 +339,10 @@ const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
 const MIDIA_1 = 8.0;
 const MIDIA_2_COM_CORTE = 41.0;
+/** Início do 2º trecho: 41 s, recuado (no `main`) se o clipe acabaria antes do fim do roteiro. */
+let midia2ComCorte = MIDIA_2_COM_CORTE;
 /** Sem transição no roteiro (corte 0) o vídeo é um trecho só: começa em MIDIA_1, senão o clipe acaba antes do roteiro. */
-const midia2 = (corte: number) => (corte > 0 ? MIDIA_2_COM_CORTE : MIDIA_1);
+const midia2 = (corte: number) => (corte > 0 ? midia2ComCorte : MIDIA_1);
 
 /**
  * Os hosts começam meio milissegundo antes do quadro (decisão provisória para o T15): o
@@ -802,6 +804,10 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
+  // O 2º trecho não pode passar do fim do clipe (senão a vitrine congela no último quadro).
+  const sondaVideo = await executarBinario('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', VIDEO]);
+  const duracaoVideo = Number(sondaVideo.stdout.trim());
+  if (plano.corte > 0 && duracaoVideo > 0) midia2ComCorte = Math.max(0, Math.min(MIDIA_2_COM_CORTE, duracaoVideo - (plano.total - plano.corte) - 0.5));
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
 
   const videos: Record<string, string> = {};
