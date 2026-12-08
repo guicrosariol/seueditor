@@ -2,6 +2,7 @@
 //
 //   perfil validar [arquivo] [--estilo <id>]
 //   perfil salvar [--perfil arquivo] [--nome ...] [--arroba ...] [--nicho ...] [--logo arquivo] [--estilo id]
+//                 [--conselho CRM-SP] [--uf SP] [--registro 123456] [--especialidade ...] [--rqe ...]
 //                 [--cor-acento #hex] [--cor-fundo #hex] ... [--fonte-display "Família (pesos)"] ...
 //                 [--remover chave,chave]
 //
@@ -11,7 +12,7 @@
 
 import type { Comando, Contexto, DefinicaoOpcao } from '../cli.ts';
 import { ErroUso } from '../erros.ts';
-import { caminhoPerfil, CORES_PERFIL, salvarPerfil, validarPerfil, type DadosMarca } from '../marca.ts';
+import { caminhoPerfil, CHAVES_CREDENCIAL, CORES_PERFIL, salvarPerfil, validarPerfil, type DadosMarca } from '../marca.ts';
 import { PAPEIS_FONTE } from '../perfil.ts';
 
 const opcaoCor = (c: string): DefinicaoOpcao => ({
@@ -62,6 +63,11 @@ const salvar: Comando = {
     { nome: 'nicho', descricao: 'Nicho e público.', tipo: 'texto' },
     { nome: 'logo', descricao: 'Arquivo do logo (PNG, SVG, JPG ou WEBP); é copiado para marca/.', tipo: 'texto' },
     { nome: 'estilo', descricao: 'Estilo escolhido (id de `seueditor estilo listar`).', tipo: 'texto' },
+    { nome: 'conselho', descricao: 'Conselho profissional com a UF, ex.: CRM-SP, OAB-RJ, CRO-MG, CREFITO-3, CNPI.', tipo: 'texto' },
+    { nome: 'uf', descricao: 'UF do conselho, se não veio junto (ex.: SP).', tipo: 'texto' },
+    { nome: 'registro', descricao: 'Número no conselho (ex.: 123456).', tipo: 'texto' },
+    { nome: 'especialidade', descricao: 'Especialidade (ex.: Cardiologia; CPA-20 no Pregão).', tipo: 'texto' },
+    { nome: 'rqe', descricao: 'RQE da especialidade, quando o conselho pede.', tipo: 'texto' },
     ...CORES_PERFIL.map(opcaoCor),
     ...PAPEIS_FONTE.map(opcaoFonte),
     { nome: 'remover', descricao: 'Chaves a apagar, separadas por vírgula (ex.: logo,cor_acento_2).', tipo: 'texto' },
@@ -69,7 +75,7 @@ const salvar: Comando = {
   executar(ctx) {
     if (ctx.args.length) throw new ErroUso('argumento-inesperado', `Argumento inesperado: ${ctx.args.join(' ')}.`, { dica: 'Use --perfil <arquivo>.' });
     const dados: DadosMarca = { cores: {}, fontes: {} };
-    for (const k of ['nome', 'arroba', 'nicho', 'logo', 'estilo'] as const) {
+    for (const k of ['nome', 'arroba', 'nicho', 'logo', 'estilo', ...CHAVES_CREDENCIAL] as const) {
       const v = texto(ctx, k);
       if (v !== undefined) dados[k] = v;
     }
@@ -83,10 +89,10 @@ const salvar: Comando = {
     }
     const remover = texto(ctx, 'remover');
     for (const chave of remover ? remover.split(',').map((s) => s.trim()).filter(Boolean) : []) {
-      if (['nome', 'arroba', 'nicho', 'logo', 'estilo'].includes(chave)) dados[chave as 'nome'] = null;
+      if (['nome', 'arroba', 'nicho', 'logo', 'estilo', ...CHAVES_CREDENCIAL].includes(chave)) dados[chave as 'nome'] = null;
       else if (chave.startsWith('cor_')) dados.cores![chave.slice(4)] = null;
       else if (chave.startsWith('fonte_')) dados.fontes![chave.slice(6)] = null;
-      else throw new ErroUso('chave-desconhecida', `Não sei remover "${chave}".`, { dica: 'Use nome, arroba, nicho, logo, estilo, cor_<nome> ou fonte_<papel>.' });
+      else throw new ErroUso('chave-desconhecida', `Não sei remover "${chave}".`, { dica: 'Use nome, arroba, nicho, logo, estilo, conselho, uf, registro, especialidade, rqe, cor_<nome> ou fonte_<papel>.' });
     }
     const nada = Object.keys(dados).every((k) => {
       const v = dados[k as keyof DadosMarca];

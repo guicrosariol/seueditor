@@ -1266,6 +1266,25 @@
     }
     return el;
   }
+  /**
+   * Integração V21–V30: a parte visível de um elemento, cortada pelos ancestrais com `overflow` que
+   * recorta (a coluna de algarismos do numero-gigante esconde a fita que rola; só os algarismos à
+   * vista contam no texto-na-borda). `ate`: o último ancestral a conferir. null se nada aparece.
+   */
+  function recorteVisivel(el, ate) {
+    var c = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity };
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      var cs = getComputedStyle(e);
+      var hx = cs.overflowX !== 'visible', hy = cs.overflowY !== 'visible';
+      if (hx || hy) {
+        var r = e.getBoundingClientRect();
+        if (hx) { c.l = Math.max(c.l, r.left); c.r = Math.min(c.r, r.right); }
+        if (hy) { c.t = Math.max(c.t, r.top); c.b = Math.min(c.b, r.bottom); }
+      }
+      if (e === ate) break;
+    }
+    return c.r > c.l && c.b > c.t ? c : null;
+  }
   function bordas(t) {
     var cards = document.querySelectorAll('[data-qa-card]');
     if (!cards.length) return [];
@@ -1299,9 +1318,12 @@
             rg.selectNodeContents(n);
             var rs = rg.getClientRects();
             var achou = false;
+            var vis = recorteVisivel(pai, f);
+            if (!vis) continue;
             for (var k = 0; k < rs.length; k++) {
-              if (rs[k].width < 0.5) continue;
-              x0 = Math.min(x0, rs[k].left); x1 = Math.max(x1, rs[k].right);
+              var l = Math.max(rs[k].left, vis.l), r = Math.min(rs[k].right, vis.r);
+              if (r - l < 0.5 || Math.min(rs[k].bottom, vis.b) <= Math.max(rs[k].top, vis.t)) continue;
+              x0 = Math.min(x0, l); x1 = Math.max(x1, r);
               achou = true;
             }
             if (!achou) continue;
@@ -1311,7 +1333,7 @@
               y0 = Math.min(y0, rc.top + pad.topo / escala); y1 = Math.max(y1, rc.bottom - pad.base / escala);
             } else {
               var rb = cb.getBoundingClientRect();
-              y0 = Math.min(y0, rb.top); y1 = Math.max(y1, rb.bottom);
+              y0 = Math.min(y0, Math.max(rb.top, vis.t)); y1 = Math.max(y1, Math.min(rb.bottom, vis.b));
             }
           }
         });

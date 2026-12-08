@@ -148,6 +148,16 @@ describe('QA texto-na-borda nos blocos (Chrome do motor)', { skip: FALTA ? `${FA
     }
   });
 
+  it('integração V21–V30: numero-gigante com tarja mede só os algarismos à vista (a fita que rola fica fora)', async () => {
+    const b = porId.get('numero-gigante')!;
+    for (const troca of [{ fundo: 'tarja' }, { fundo: 'tarja', valor: 987654, rotulo: 'pessoas' }]) {
+      const qs = await medir(html(b), exemplo(b, 3, troca));
+      assert.ok(qs.filter((q) => q.cards?.length).length > 30, JSON.stringify(troca));
+      const r = analisarTextoNaBorda(qs, 30);
+      assert.equal(r[0]!.estado, 'ok', `${JSON.stringify(troca)}: ${r[0]!.mensagem}`);
+    }
+  });
+
   it('negativo: com a correção do card de número revertida (largura medida só no valor final), o QA reprova no meio da contagem', async () => {
     const b = porId.get('card-numero')!;
     const atual = html(b);

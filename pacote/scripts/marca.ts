@@ -44,7 +44,19 @@ export type DadosMarca = {
   logo?: string | null;
   cores?: Partial<Record<string, string | null>>;
   fontes?: Partial<Record<string, string | null>>;
+  /**
+   * Integração V21–V30: a credencial dos estilos regulados (Prontuário, Autos, Pregão...). Mesmas chaves
+   * do perfil.md (`conselho: CRM-SP`, `uf`, `registro`, `especialidade`, `rqe`); o perfil.ts valida.
+   */
+  conselho?: string | null;
+  uf?: string | null;
+  registro?: string | null;
+  especialidade?: string | null;
+  rqe?: string | null;
 };
+
+/** As chaves da credencial que o `perfil salvar` grava (integração V21–V30). */
+export const CHAVES_CREDENCIAL = ['conselho', 'uf', 'registro', 'especialidade', 'rqe'] as const;
 
 const MODELO_PERFIL = `# Perfil
 
@@ -58,6 +70,7 @@ Este arquivo guarda os fatos da sua marca. O Seu Editor lê a seção **Marca** 
 - \`cor_<nome>\`: troca uma cor do estilo. Nomes: \`fundo\`, \`superficie\`, \`texto\`, \`texto_suave\`, \`acento\` (a cor principal), \`acento_2\` (a secundária), \`sobre_acento\`, \`contorno\`, \`sucesso\`, \`alerta\`. Use hexadecimal (\`#FF5A36\`).
 - \`fonte_<papel>\`: troca uma fonte do estilo. Papéis: \`display\` (títulos e destaques), \`corpo\` (textos) e \`legenda\`. Só fontes do Google Fonts. Os pesos entre parênteses são opcionais.
 - \`estilo\`: o estilo escolhido (id de \`seueditor estilo listar\`). Padrão: \`dinamico-creator\`.
+- \`conselho\`, \`registro\`, \`especialidade\`, \`rqe\`: a credencial profissional (saúde, direito, finanças...), ex.: \`conselho: CRM-SP\`, \`registro: 123456\`. Aparece na assinatura dos estilos regulados.
 - A marca troca só cores, fontes e logo. O ritmo, os movimentos, os cortes e o som continuam os do estilo.
 
 ## Notas
@@ -65,7 +78,7 @@ Este arquivo guarda os fatos da sua marca. O Seu Editor lê a seção **Marca** 
 
 /** Ordem das chaves na seção Marca. */
 function ordemChave(chave: string): number {
-  const fixas = ['nome', 'arroba', 'nicho', 'logo', 'estilo'];
+  const fixas = ['nome', 'arroba', 'nicho', 'logo', 'estilo', ...CHAVES_CREDENCIAL];
   const i = fixas.indexOf(chave);
   if (i >= 0) return i;
   if (chave.startsWith('cor_')) {
@@ -162,6 +175,10 @@ export function salvarPerfil(arquivo: string, dados: DadosMarca): ResultadoSalva
       });
     }
     itens.estilo = estiloId || null;
+  }
+  for (const k of CHAVES_CREDENCIAL) {
+    const v = texto(dados[k]);
+    if (v !== undefined) itens[k] = v || null;
   }
   const arroba = texto(dados.arroba);
   if (arroba !== undefined) itens.arroba = arroba ? (arroba.startsWith('@') ? arroba : `@${arroba}`).replace(/\s+/g, '') : null;

@@ -148,14 +148,15 @@ export function analisarPerfil(texto: string, opcoes: { arquivo?: string; pastaB
     if (chave === 'nome' || chave === 'nicho') {
       marca[chave] = valor;
     } else if (chave === 'conselho') {
-      // "CRM-SP", "CRM/SP", "CRM SP" ou só "CRM" (com `uf` à parte).
-      const m = /^([A-Za-z]{2,8})(?:\s*[-/ ]\s*([A-Za-z]{2}))?$/.exec(valor);
+      // "CRM-SP", "CRM/SP", "CRM SP" ou só "CRM" (com `uf` à parte). Integração: os conselhos com
+      // região numerada (CREFITO-3, CREF-4) guardam o número no lugar da UF.
+      const m = /^([A-Za-z]{2,8})(?:\s*[-/ ]\s*([A-Za-z]{2}|[0-9]{1,2}))?$/.exec(valor);
       if (!m) erros.push(`linha ${n}: \`conselho\` deve ser a sigla do conselho, com ou sem a UF, ex.: CRM-SP (recebido: "${valor}").`);
       else {
         const sigla = CONSELHOS.find((c) => c.toLowerCase() === m[1]!.toLowerCase()) ?? m[1]!.toUpperCase();
         marca.credencial = { ...marca.credencial, conselho: sigla, ...(m[2] ? { uf: m[2].toUpperCase() } : {}) };
         if (!(CONSELHOS as readonly string[]).includes(sigla)) avisos.push({ codigo: 'perfil-conselho-desconhecido', mensagem: `O ${onde} (linha ${n}) usa o conselho "${sigla}", que o Seu Editor não conhece; confira a sigla.` });
-        if (m[2] && !UFS.has(m[2].toUpperCase())) erros.push(`linha ${n}: a UF "${m[2]}" do \`conselho\` não existe.`);
+        if (m[2] && !/^[0-9]+$/.test(m[2]) && !UFS.has(m[2].toUpperCase())) erros.push(`linha ${n}: a UF "${m[2]}" do \`conselho\` não existe.`);
       }
     } else if (chave === 'uf') {
       if (!UFS.has(valor.toUpperCase())) erros.push(`linha ${n}: \`uf\` deve ser a sigla de um estado, ex.: SP (recebido: "${valor}").`);
