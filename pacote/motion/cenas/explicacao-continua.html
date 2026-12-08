@@ -1,0 +1,257 @@
+<!--
+  Padrão de cena (V19): explicação contínua. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando uma sequência de frases fala de UM assunto (o mesmo imóvel, o mesmo procedimento) e a
+  explicação pode ser "montada em tempo real": um painel fica fixo na área livre do layout e se
+  transforma a cada frase, sem sair da tela (o prédio vira o mapa, o mapa vira a planta, a planta
+  vira a etiqueta do preço; o rosto inteiro aproxima até a testa e até as sobrancelhas).
+  O evento tem `etapas[]` (até 8), cada uma com `fala`, `inicio` e `estado`; o `seueditor cena criar`
+  cola aqui as ilustrações das etapas (motion/ilustracoes/) e calcula o quadro da âncora de cada
+  etapa (`marcas`); o compor passa as etapas no parâmetro `etapas` (JSON). O `cena validar` recusa
+  etapa sem fala, fala que não se ouve e rótulo/título que não está na fala da etapa.
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: o quadro da âncora de cada etapa.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .painel {
+      position: absolute;
+      box-sizing: border-box;
+      overflow: hidden;
+      background:
+        radial-gradient(90% 60% at 50% 30%, color-mix(in srgb, var(--cor-acento, #FFE14D) 8%, transparent), transparent 70%),
+        var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .titulo {
+      position: absolute;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-titulo, 120px) * 0.56);
+      line-height: 1.08;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .vista {
+      position: absolute;
+      overflow: hidden;
+      border-radius: var(--raio-pequeno, 12px);
+    }
+    #__BLOCO__ .ilustracao {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #__BLOCO__ .ilustracao .desenho {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: hidden;
+    }
+    #__BLOCO__ .texto-desenho {
+      position: absolute;
+      translate: -50% -50%;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 30px;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .linhas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .rotulos {
+      position: absolute;
+      inset: 0;
+    }
+    #__BLOCO__ .rotulo {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 22px 12px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo .principal {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(40px, var(--tamanho-rotulo, 40px));
+      line-height: 1.1;
+    }
+    #__BLOCO__ .rotulo .detalhe {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: max(30px, calc(var(--tamanho-rotulo, 34px) * 0.9));
+      line-height: 1.15;
+      opacity: 0.85;
+    }
+    #__BLOCO__ .contador {
+      position: absolute;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0;
+      padding: 10px 22px 14px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 88%, transparent);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      text-align: right;
+      opacity: 0;
+    }
+    #__BLOCO__ .contador .num {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-numero, 260px) * 0.4);
+      line-height: 1;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #__BLOCO__ .contador .un {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 34px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .contador .det {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 32px;
+      line-height: 1.15;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .etiqueta {
+      position: absolute;
+      opacity: 0;
+    }
+    #__BLOCO__ .etiqueta svg {
+      position: absolute;
+      left: -2px;
+      overflow: visible;
+    }
+    #__BLOCO__ .etiqueta .texto {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+    #__BLOCO__ .etiqueta .det {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 34px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .etiqueta .num {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-numero, 260px) * 0.44);
+      line-height: 1;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #__BLOCO__ .selo {
+      position: absolute;
+      box-sizing: border-box;
+      height: 50px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      border-radius: var(--raio-pilula, 999px);
+      border: 2px solid color-mix(in srgb, var(--cor-texto-suave, #C9CCD6) 45%, transparent);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 80%, transparent);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 30px;
+      letter-spacing: 0.04em;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-explicacao-continua"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":12,"min":4,"max":20},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"area-livre"},
+      {"id":"etapas","type":"string","label":"Etapas (JSON [{t, estado}], o compor passa a partir das etapas do evento)","default":"[]"},
+      {"id":"ilustrativo","type":"string","label":"Selo ilustrativo (auto, sim, nao)","default":"auto","options":[{"value":"auto"},{"value":"sim"},{"value":"nao"}]},
+      {"id":"marcas","type":"string","label":"Quadro da âncora de cada etapa (s desde o começo da cena, um por linha)","default":""}
+    ]'
+  >
+    <div id="__BLOCO__-painel" class="painel" data-qa-card data-qa-caixa="grafico">
+      <div id="__BLOCO__-titulo" class="titulo"></div>
+      <div id="__BLOCO__-vista" class="vista">
+        <svg id="__BLOCO__-linhas" class="linhas" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="__BLOCO__-rotulos" class="rotulos"></div>
+        <div id="__BLOCO__-etiqueta" class="etiqueta">
+          <svg id="__BLOCO__-etq-forma" xmlns="http://www.w3.org/2000/svg">
+            <path id="__BLOCO__-etq-corpo" stroke-opacity="0.15" stroke-width="3" stroke-linejoin="round"></path>
+            <circle id="__BLOCO__-etq-furo" r="14" stroke-opacity="0.35" stroke-width="3"></circle>
+            <path id="__BLOCO__-etq-fio" fill="none" stroke-width="4" stroke-linecap="round"></path>
+          </svg>
+          <div id="__BLOCO__-etq-texto" class="texto"><div id="__BLOCO__-etq-det" class="det"></div><div id="__BLOCO__-etq-num" class="num"></div></div>
+        </div>
+        <div id="__BLOCO__-contador" class="contador"><div id="__BLOCO__-num" class="num"></div><div id="__BLOCO__-un" class="un"></div><div id="__BLOCO__-det" class="det"></div></div>
+        <div id="__BLOCO__-selo" class="selo"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      /*@ilustracoes*/
+      var tl = gsap.timeline({ paused: true });
+      if (typeof SEUEDITOR_ILUSTRACOES === 'undefined' || !SEUEDITOR_ILUSTRACOES.continua) {
+        SE.qa.aviso({ instancia: ID, codigo: 'sem-ilustracao', mensagem: 'A cena não tem o código das ilustrações: crie com `seueditor cena criar <projeto> <evento>`.' });
+      } else {
+        SEUEDITOR_ILUSTRACOES.continua({ SE: SE, ID: ID, raiz: raiz, v: v, tl: tl });
+      }
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

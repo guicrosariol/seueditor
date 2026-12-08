@@ -2,11 +2,12 @@
  * (os músculos da mímica por cima da pele, com as fibras), que acendem um a um; as linhas de
  * expressão (testa, "11", pés de galinha) se desenham quando a fala chega nelas.
  * Partes: musculo[frontal|corrugador|procero|orbicular-olho|zigomatico|masseter|orbicular-boca|temporal],
- * linhas[testa|11|pes-de-galinha], regiao[testa|olhos|boca|mandibula].
+ * linhas[testa|11|pes-de-galinha], regiao[testa|olhos|boca|mandibula], musculos (V19: com
+ * "musculos" pedida, o rosto entra só em traço e os músculos aparecem quando a parte acende).
  */
 B.registrar('rosto-anatomia', {
   vb: [-20, 70, 740, 820],
-  partes: ['musculo[frontal]', 'musculo[corrugador]', 'musculo[procero]', 'musculo[orbicular-olho]', 'musculo[zigomatico]', 'musculo[masseter]', 'musculo[orbicular-boca]', 'musculo[temporal]', 'linhas[testa]', 'linhas[11]', 'linhas[pes-de-galinha]', 'regiao[testa]', 'regiao[olhos]', 'regiao[boca]', 'regiao[mandibula]'],
+  partes: ['musculo[frontal]', 'musculo[corrugador]', 'musculo[procero]', 'musculo[orbicular-olho]', 'musculo[zigomatico]', 'musculo[masseter]', 'musculo[orbicular-boca]', 'musculo[temporal]', 'linhas[testa]', 'linhas[11]', 'linhas[pes-de-galinha]', 'regiao[testa]', 'regiao[olhos]', 'regiao[boca]', 'regiao[mandibula]', 'musculos'],
   ilustrativo: true,
   selo: 'Imagem ilustrativa',
   contador: false,
@@ -127,10 +128,21 @@ B.registrar('rosto-anatomia', {
     var pontosRegiao = { testa: [350, 250, 'dir'], olhos: [470, 432, 'dir'], boca: [350, 640, 'baixo'], mandibula: [470, 640, 'dir'] };
     function chave(id) { return String(id || '').replace(/í/g, 'i').replace(/ó/g, 'o').replace(/\s+/g, '-'); }
 
+    // V19: com a parte "musculos" pedida, o rosto entra só em traço (contorno e feições) e os
+    // músculos aparecem quando a parte acende ("o músculo que faz a ruga").
+    var soTraco = (ctx.partes || []).some(function (n) { return B.nomeParte(n).tipo === 'musculos'; });
+    function mostrarMusculos(tl, t, d) {
+      var ids = Object.keys(musculos);
+      ids.forEach(function (id, i) {
+        tl.fromTo(musculos[id].g, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, t + (i / ids.length) * d);
+      });
+    }
+
     return {
       parte: function (nome) {
         var p = B.nomeParte(nome);
         var id = chave(p.id);
+        if (p.tipo === 'musculos') return { alvos: [gMusculos], ponto: [438, 230], lado: 'dir' };
         if (p.tipo === 'musculo' && musculos[id]) { var q = pontos[id]; return { alvos: musculos[id].formas, ponto: [q[0], q[1]], lado: q[2] }; }
         if (p.tipo === 'linhas' && expressao[id]) { var l = pontosLinhas[id]; return { alvos: expressao[id].tracos, ponto: [l[0], l[1]], lado: l[2] }; }
         if (p.tipo === 'regiao' && regioes[id]) { var r = pontosRegiao[id]; return { alvos: [regioes[id]], ponto: [r[0], r[1]], lado: r[2] }; }
@@ -140,14 +152,19 @@ B.registrar('rosto-anatomia', {
         tl.fromTo(contornoCabeca, { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: d * 0.8, ease: 'power2.inOut', immediateRender: false }, t);
         tl.fromTo(corpo, { opacity: 0 }, { opacity: 1, duration: d * 0.5, immediateRender: false }, t + d * 0.25);
         tl.fromTo(feicoes, { opacity: 0 }, { opacity: 1, duration: d * 0.4, immediateRender: false }, t + d * 0.45);
-        var ids = Object.keys(musculos);
-        ids.forEach(function (id, i) {
-          tl.fromTo(musculos[id].g, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, t + d * 0.4 + (i / ids.length) * d * 0.5);
-        });
+        if (soTraco) {
+          Object.keys(musculos).forEach(function (id) { tl.set(musculos[id].g, { opacity: 0 }, 0); });
+          return;
+        }
+        mostrarMusculos(tl, t + d * 0.4, d * 0.5);
       },
       destacar: function (tl, nome, t) {
         var p = B.nomeParte(nome);
         var id = chave(p.id);
+        if (p.tipo === 'musculos') {
+          mostrarMusculos(tl, t, 0.6);
+          return;
+        }
         if (p.tipo === 'musculo' && musculos[id]) {
           var m = musculos[id];
           // Os outros músculos recuam; este acende (forma no acento, fibras na cor sobre o acento).

@@ -4,6 +4,7 @@
 // SFX), o áudio (medido de novo no arquivo) e, com --final, o MP4. Gera folhas
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
+import { analisarCenasContinuas, ehCenaContinua, medirCenaContinua } from '../explicacao-continua.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Comando, Mensagem } from '../cli.ts';
@@ -437,6 +438,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const eventos: EventoRitmo[] = [
     ...plano.eventos.map((e) => {
       const funcao = e.bloco ? catalogo.get(e.bloco)?.funcao ?? 'cena' : 'cena';
+      // V19: a explicação contínua que cumpre a regra (até 20 s, etapa com fala, mudança a cada 3 s) não é "motion pesado seguido".
+      if (ehCenaContinua(e) && medirCenaContinua(e).cumpre) return { id: e.id, inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps, pesado: false, tipo: 'explicacao-continua' };
       return { id: e.id, inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps, pesado: e.camadaFinal !== 'camera' && !LEVES.has(funcao), tipo: funcao };
     }),
     ...plano.extras.map((x) => ({ id: x.id, inicio: x.quadros[0] / fps, fim: x.quadros[1] / fps, pesado: true, tipo: `extra-${x.tipo}` })),
@@ -450,6 +453,16 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       maxMotionSeguidoS: ritmoEstilo?.max_motion_seguido_s ?? null,
       intervaloCorteMaxS: ritmoEstilo?.intervalo_corte_s?.[1] ?? null,
     }),
+  );
+  // V19: explicação contínua (teto de 20 s, 2 por ~60 s, respiro depois, etapa sem fala, parado dentro da cena).
+  itens.push(
+    ...analisarCenasContinuas(plano.eventos, [
+      ...plano.eventos.map((e) => {
+        const funcao = e.bloco ? catalogo.get(e.bloco)?.funcao ?? 'cena' : 'cena';
+        return { id: e.id, inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps, telaCheia: e.camadaFinal === 'tela_cheia' || e.zonaFinal === 'tela-cheia', leve: e.camadaFinal === 'camera' || LEVES.has(funcao) };
+      }),
+      ...plano.extras.map((x) => ({ id: x.id, inicio: x.quadros[0] / fps, fim: x.quadros[1] / fps, telaCheia: x.modo === 'tela_cheia', leve: false })),
+    ]),
   );
   // Densidade (V11): eventos/min, trechos parados e poluídos, repetição, lugar, respiro e motivo.
   const layoutEstilo = LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null;

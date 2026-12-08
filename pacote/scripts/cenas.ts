@@ -37,7 +37,10 @@ import { FPS_QA, medirComposicao } from './qa-medicao.ts';
 import { amostraEm, type ArquivoRosto } from './rastreamento.ts';
 import { renderHf } from './saida.ts';
 import { gravarJson } from './transcricao.ts';
-import { conferirRotulosNaFala, htmlComIlustracao, ilustracaoDaCena, lerIlustracoes, PADROES_COM_ILUSTRACAO, textosDaCena } from './ilustracoes.ts';
+import { variaveisCss } from './estilo.ts';
+import { estadoDoLayout } from './layout.ts';
+import { conferirRotulosNaFala, htmlComIlustracao, htmlComIlustracoes, ilustracaoDaCena, ilustracoesDaCena, ilustracoesDasEtapas, lerIlustracoes, PADROES_COM_ILUSTRACAO, textosDaCena, textosDaEtapa } from './ilustracoes.ts';
+import { ehCenaContinua, fimDaEtapa, marcasDasEtapas, tempoDasEtapas, type EtapaPlano } from './explicacao-continua.ts';
 
 const FPS = 30;
 const Q = 1 / FPS;
@@ -79,6 +82,8 @@ export const LIMITES_CENA = {
   fonteMinPx: 30,
   fonteMinS: 0.3,
   ocupacaoMin: 0.55,
+  /** V19: contraste mínimo do texto contra o fundo próprio na explicação contínua (texto grande, WCAG AA). */
+  contrasteMin: 3,
 } as const;
 
 export type CustoCena = {
@@ -129,6 +134,8 @@ export type PadraoCena = {
   estilos?: string[];
   /** V18: o padrão leva uma ilustração (`--ilustracao <id>`, motion/ilustracoes/) e os rótulos têm de estar na fala. */
   ilustracao?: boolean;
+  /** V19: explicação contínua (o evento tem `etapas[]`; o `cena criar` cola as ilustrações de todas as etapas). */
+  continua?: boolean;
 };
 
 export function lerPadroes(): PadraoCena[] {
@@ -337,6 +344,7 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
 
   // V18: a ilustração (--ilustracao ou parametros.ilustracao) vai colada dentro da cena.
   let idIlustracao: string | null = null;
+  let idsContinua: string[] | null = null;
   if (padrao.ilustracao) {
     const ilustracoes = lerIlustracoes();
     idIlustracao = opcoes.ilustracao ?? (typeof ev.parametros?.ilustracao === 'string' ? (ev.parametros.ilustracao as string) : null);
@@ -344,7 +352,15 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
     const il = ilustracoes.find((i) => i.id === idIlustracao);
     if (!il) throw new ErroUso('ilustracao-desconhecida', `Ilustração desconhecida: "${idIlustracao}".`, { dica: `Ilustrações: ${ilustracoes.map((i) => i.id).join(', ')}.` });
     if (padrao.id === 'ilustracao-contador' && !il.contador) throw new ErroUso('ilustracao-sem-contador', `A ilustração "${il.id}" não muda com um número; use o padrão ilustracao-rotulada.`, { dica: `Com contador: ${ilustracoes.filter((i) => i.contador).map((i) => i.id).join(', ')}.` });
-  } else if (opcoes.ilustracao) {
+  } else if (padrao.continua) {
+    // V19: explicação contínua: as ilustrações de todas as etapas vão coladas juntas.
+    if (!ehCenaContinua(ev)) throw new ErroUso('etapas-ausentes', `O padrão "${padrao.id}" precisa de "etapas" no evento "${ev.id}" (até 8, cada uma com fala, inicio e estado).`, { dica: 'Veja references/cena-sob-medida.md (Explicação contínua).' });
+    if (opcoes.ilustracao) throw new ErroUso('ilustracao-sem-padrao', `No padrão "${padrao.id}" a ilustração vem do "estado" de cada etapa, não de --ilustracao.`);
+    const conhecidas = lerIlustracoes().map((i) => i.id);
+    idsContinua = ilustracoesDasEtapas(ev.etapas as EtapaPlano[]);
+    const desconhecidas = idsContinua.filter((id) => !conhecidas.includes(id));
+    if (desconhecidas.length) throw new ErroUso('ilustracao-desconhecida', `Ilustração desconhecida nas etapas: ${desconhecidas.map((x) => `"${x}"`).join(', ')}.`, { dica: `Ilustrações: ${conhecidas.join(', ')}.` });
+} else if (opcoes.ilustracao) {
     throw new ErroUso('ilustracao-sem-padrao', `--ilustracao só vale nos padrões ${PADROES_COM_ILUSTRACAO.join(' e ')}.`);
   }
 
@@ -352,18 +368,25 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
   const arqCena = isAbsolute(relCena) ? relCena : resolve(pasta, relCena);
   let escrito = false;
   const trocouIlustracao = !!(idIlustracao && existsSync(arqCena) && ilustracaoDaCena(readFileSync(arqCena, 'utf8')) !== idIlustracao);
-  if (trocouIlustracao && !opcoes.forcar) {
+  const htmlAtual = idsContinua && existsSync(arqCena) ? readFileSync(arqCena, 'utf8') : null;
+  const trocouContinua = !!(idsContinua && htmlAtual !== null && (ilustracoesDaCena(htmlAtual) ?? []).join(',') !== idsContinua.join(','));
+  if (trocouContinua && !opcoes.forcar) {
+    // Outras ilustrações nas etapas: troca só o código colado.
+    writeFileSync(arqCena, htmlComIlustracoes(htmlAtual!, idsContinua!));
+    escrito = true;
+  } else if (trocouIlustracao && !opcoes.forcar) {
     // Outra ilustração: troca só o código colado, mantém o resto da cena.
     writeFileSync(arqCena, htmlComIlustracao(readFileSync(arqCena, 'utf8'), idIlustracao!));
     escrito = true;
   } else if (!existsSync(arqCena) || opcoes.forcar) {
     let origem = readFileSync(join(PASTA_PADROES_CENA, padrao.arquivo), 'utf8');
     if (idIlustracao) origem = htmlComIlustracao(origem, idIlustracao);
+    if (idsContinua) origem = htmlComIlustracoes(origem, idsContinua);
     const cab = `<!--\n  Cena sob medida de ${ev.id} (V10), do padrão ${padrao.id}.\n  Fala: "${String(ev.fala).replace(/--/g, '-')}"\n  Motivo: ${String(ev.nota).replace(/--/g, '-')}\n  Os textos e as marcas vêm de "parametros" no decupagem.json; mexa aqui só no desenho.\n-->\n`;
     mkdirSync(dirname(arqCena), { recursive: true });
     writeFileSync(arqCena, cab + origem);
     escrito = true;
-  } else if (!trocouIlustracao) {
+  } else if (!trocouIlustracao && !trocouContinua) {
     avisos.push({ codigo: 'cena-existente', mensagem: `${relative(pasta, arqCena)} já existe; mantive o arquivo e só recalculei as marcas.`, dica: 'Use --forcar para copiar o padrão de novo (perde as mudanças no HTML).' });
   }
 
@@ -373,7 +396,15 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
   const palavras = tl.transcricao.palavras;
   const params = { ...(ev.parametros ?? {}) };
   let r: ResultadoAncoras | null = null;
-  if (padrao.id === 'citacao' && typeof params.texto === 'string') r = marcasDaCitacao(params.texto, palavras, ev.inicio, ev.fim);
+  if (idsContinua) {
+    // V19: uma marca por etapa, no quadro da âncora dela (a palavra da `ancora` ou a 1ª significativa da fala).
+    const m = marcasDasEtapas({ id: ev.id, inicio: ev.inicio, fim: ev.fim, nivel: ev.nivel, etapas: ev.etapas as EtapaPlano[], parametros: params }, palavras, ANTECIPA_MARCA_S);
+    r = { marcas: m.marcas, faltando: m.faltando, achadas: m.achadas.map((a) => ({ ancora: a.ancora, palavra: a.palavra, t: a.t })) };
+    (ev.etapas as EtapaPlano[]).forEach((et, k) => {
+      const conf = conferirRotulosNaFala(textosDaEtapa(et.estado), String(et.fala ?? ''));
+      if (!conf.ok) avisos.push({ codigo: 'rotulo-fora-da-fala', mensagem: `Etapa ${k + 1}: texto que não está na fala da etapa: ${conf.fora.map((f) => `"${f.texto}" (${f.faltando.join(', ')})`).join('; ')}.`, dica: 'Cada etapa só escreve o que a pessoa diz nela; o `cena validar` reprova.' });
+    });
+  } else if (padrao.id === 'citacao' && typeof params.texto === 'string') r = marcasDaCitacao(params.texto, palavras, ev.inicio, ev.fim);
   else if (Array.isArray(params.ancoras) && params.ancoras.length) r = resolverAncoras(params.ancoras.map(String), palavras, ev.inicio, ev.fim);
   else avisos.push({ codigo: 'sem-ancoras', mensagem: `"${ev.id}" não tem parametros.ancoras: as marcas ficam distribuídas pela duração, fora do ritmo da fala.`, dica: 'Ponha em "ancoras" as palavras da fala em que cada item da cena entra, na ordem.' });
   if (r?.faltando.length) avisos.push({ codigo: 'ancora-nao-ouvida', mensagem: `Não ouvi ${r.faltando.map((x) => `"${x}"`).join(', ')} na fala de ${ev.inicio}s a ${ev.fim}s.`, dica: 'Use palavras como estão na transcrição (seueditor transcricao) ou ajuste o intervalo do evento.' });
@@ -458,6 +489,11 @@ async function montarCena(pasta: string, eventoId: string): Promise<Montagem> {
   const quadros = e.quadros[1] - e.quadros[0];
   const duracao = quadros / FPS;
   writeFileSync(join(comp, 'blocos', eventoId, 'bloco.html'), html.replaceAll('__BLOCO__', eventoId));
+  // V19: a área livre do layout que vale na cena (o trecho do plano ou o que a cena contínua abre),
+  // para a zona "area-livre" ficar onde fica no vídeo. Sem trecho, a cena vê a tela cheia.
+  const trechoLayout = (v.plano.layout?.trechos ?? []).find((t) => t.quadros[0] <= e.quadros[0] && e.quadros[0] < t.quadros[1]);
+  const tkCena = new Map(variaveisCss(estilo.estilo, estilo.marca).map((x) => [x.nome, x.valor]));
+  const layoutCena = trechoLayout && trechoLayout.layout !== 'tela-cheia' ? { versao: 1, padrao: 'tela-cheia', ativo: true, segmentos: [{ q0: 0, q1: quadros, origem: 'plano', estado: estadoDoLayout(trechoLayout, tkCena, null), transicaoQ: 0, enquadramento: null }] } : null;
   const valores = valoresDaInstancia(padroesDaCena(e.origemHtml), e.parametros, { duracao_s: Number(duracao.toFixed(6)), inicio_s: Number(inicio.toFixed(6)), zona: e.zonaFinal });
 
   // Vídeo por baixo: o trecho do vídeo base da composição do projeto, se já existe.
@@ -478,7 +514,7 @@ async function montarCena(pasta: string, eventoId: string): Promise<Montagem> {
     <script src="assets/gsap.min.js"></script>
     <script src="assets/seueditor-bloco.js"></script>
     <script type="application/json" id="seueditor-rosto">${rosto ? jsonScript(rosto) : 'null'}</script>
-    <style>html,body{margin:0;background:#000}#main{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--cor-fundo,#0A0A0F)}</style>
+${layoutCena ? `    <script type="application/json" id="seueditor-layout">${jsonScript(layoutCena)}</script>\n` : ''}    <style>html,body{margin:0;background:#000}#main{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--cor-fundo,#0A0A0F)}</style>
   </head>
   <body>
     <div id="main" data-composition-id="main" data-start="0" data-duration="${d}" data-width="1080" data-height="1920" data-fps="${FPS}">
@@ -575,6 +611,51 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
     });
   }
 
+  // V19: explicação contínua: cada etapa tem fala própria, ouvida no trecho dela, e só escreve o que diz.
+  if (ehCenaContinua(e)) {
+    const etapas = (e as unknown as { etapas: EtapaPlano[] }).etapas;
+    const pal = m.tl.transcricao.palavras;
+    const coladas = ilustracoesDaCena(m.html);
+    const pedidas = ilustracoesDasEtapas(etapas);
+    const faltam = pedidas.filter((id) => !(coladas ?? []).includes(id));
+    add({
+      regra: 'ilustracao',
+      estado: coladas && !faltam.length ? 'ok' : 'falha',
+      mensagem: !coladas ? 'A cena não tem o código das ilustrações colado.' : faltam.length ? `As etapas pedem ${faltam.map((x) => `"${x}"`).join(', ')}, que não estão coladas na cena (${coladas.join(', ') || 'nenhuma'}).` : `Ilustrações coladas: ${coladas.join(', ') || 'nenhuma'} (vetoriais, sem rede).`,
+      ...(coladas && !faltam.length ? {} : { dica: `Rode \`seueditor cena criar ${basename(pasta)} ${e.id}\`.` }),
+    });
+    etapas.forEach((et, k) => {
+      const fim = fimDaEtapa(e as never, k);
+      if (!String(et.fala ?? '').trim()) {
+        add({ regra: 'etapa-fala', estado: 'falha', mensagem: `cena-continua-sem-fala: a etapa ${k + 1} não tem "fala".`, dica: 'Toda etapa nasce de uma frase, como está na transcrição.' }, { inicio: et.inicio, fim });
+        return;
+      }
+      const fe = conferirFala(String(et.fala), pal, et.inicio, fim);
+      const ok = fe.fracao >= FALA_MIN_FRACAO;
+      add({
+        regra: 'etapa-fala',
+        estado: ok ? 'ok' : 'falha',
+        mensagem: ok ? `Etapa ${k + 1} entra na frase dela: "${et.fala}" (${Math.round(fe.fracao * 100)}% ouvido).` : `Etapa ${k + 1}: a fala "${et.fala}" não é a que se ouve de ${et.inicio.toFixed(2)} s a ${fim.toFixed(2)} s ("${fe.ouvido}").`,
+      }, { inicio: et.inicio, fim });
+      const conf = conferirRotulosNaFala(textosDaEtapa(et.estado), String(et.fala));
+      add({
+        regra: 'rotulos-fala',
+        estado: conf.ok ? 'ok' : 'falha',
+        mensagem: conf.ok ? `Etapa ${k + 1}: todo texto está na fala da etapa.` : `Etapa ${k + 1}: texto que não está na fala: ${conf.fora.map((f) => `"${f.texto}" (falta ${f.faltando.join(', ')})`).join('; ')}.`,
+        ...(conf.ok ? {} : { dica: 'A etapa só escreve o que a pessoa diz nela (números em algarismos valem).' }),
+      });
+    });
+    const r = marcasDasEtapas(e as never, pal, ANTECIPA_MARCA_S);
+    const atuais = (Array.isArray(params.marcas) ? params.marcas : String(params.marcas ?? '').split('\n')).map(Number).filter(Number.isFinite);
+    const iguais = atuais.length === r.marcas.length && atuais.every((x, i) => Math.abs(x - r.marcas[i]!) < 0.02);
+    add({
+      regra: 'marcas',
+      estado: r.faltando.length || !iguais ? 'aviso' : 'ok',
+      mensagem: !iguais ? `As marcas da cena não batem com as âncoras das etapas (esperado ${r.marcas.join(', ')}; está ${atuais.join(', ') || 'vazio'}).` : r.faltando.length ? `Âncoras não ouvidas: ${r.faltando.join(', ')}.` : `Cada etapa entra na palavra dela (${r.achadas.map((a) => `${a.etapa + 1}: ${a.palavra} ${(e.inicio + a.t).toFixed(2)} s`).join(', ')}).`,
+      ...(!iguais || r.faltando.length ? { dica: `Rode \`seueditor cena criar ${basename(pasta)} ${e.id}\` para recalcular as marcas.` } : {}),
+    });
+  }
+
   // 2. HTML e parâmetros (estático).
   for (const x of conferirHtmlCena(m.html)) add(x);
   if (m.vars) add(conferirParametros(m.vars, params));
@@ -591,6 +672,10 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
   let sobrepostos: { a: string; b: string; q: number }[] = [];
   const telaCheiaCena = e.camadaFinal === 'tela_cheia';
   const tempos: { com: number[]; sem: number[] } = { com: [], sem: [] };
+  const continua = ehCenaContinua(e);
+  const quadrosEtapas = continua ? tempoDasEtapas(e as never).map((t) => Math.round(t * FPS)) : [];
+  const etapasNoQuadro: { etapa: number; q: number; antes: string | null; no: string | null }[] = [];
+  const contrastesEtapas: { texto: string; razao: number; etapa: string }[] = [];
   const pastaQa = join(m.comp, 'qa');
   const medicao = await medirComposicao(m.comp, pastaQa, {
     quadros: m.quadros,
@@ -619,8 +704,42 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
       // Transbordo: no quadro em que tudo já entrou (o último antes da saída), nenhum texto vaza da
       // própria caixa nem sai da safe area. Ocupação (tela cheia): altura do conteúdo / altura da área.
       const qCheio = Math.max(0, m.quadros - Math.round(0.4 * FPS));
-      const r = await p.evaluate<{ transbordo: { texto: string; motivo: string }[] }>(`(function () {
-        window.__qaMedir(${qCheio}, ${qCheio + 1}, ${FPS_QA});
+      // V19: na explicação contínua, também no quadro assentado de cada etapa (cada estado é uma tela).
+      const quadrosTransbordo: { q: number; rotulo: string }[] = [
+        ...quadrosEtapas.map((q0, k) => ({ q: Math.min(m.quadros - 1, quadrosEtapas[k + 1] !== undefined ? Math.max(q0, quadrosEtapas[k + 1]! - 2) : qCheio, q0 + Math.round(0.9 * FPS)), rotulo: `etapa ${k + 1}: ` })),
+        { q: qCheio, rotulo: '' },
+      ];
+      transbordo = [];
+      for (const { q: qT, rotulo } of quadrosTransbordo) {
+      const r = await p.evaluate<{ transbordo: { texto: string; motivo: string }[]; contrastes: { texto: string; razao: number }[] }>(`(function () {
+        window.__qaMedir(${qT}, ${qT + 1}, ${FPS_QA});
+        var contrastes = [];
+        // V19: contraste do texto contra o fundo próprio (as camadas com cor de fundo, compostas de cima para baixo).
+        function rgba(str) {
+          var m = /rgba?\\(([^)]+)\\)/.exec(str || '');
+          if (m) { var p = m[1].split(/[\\s,\\/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+          m = /^#([0-9a-f]{6})$/i.exec(String(str || '').trim());
+          if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16), 1];
+          m = /color\\(srgb ([^)]+)\\)/.exec(str || '');
+          if (m) { var q = m[1].split(/[\\s\\/]+/).filter(Boolean).map(parseFloat); return [q[0] * 255, q[1] * 255, q[2] * 255, q.length > 3 ? q[3] : 1]; }
+          return null;
+        }
+        function lum(c) {
+          var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+          return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+        }
+        function fundoDe(el) {
+          var camadas = [], a = el;
+          while (a && a !== document.body) {
+            var c = a.getAttribute('data-qa-fundo-cor') ? rgba(a.getAttribute('data-qa-fundo-cor')) : rgba(getComputedStyle(a).backgroundColor);
+            if (c && c[3] > 0) { camadas.push(c); if (c[3] >= 0.999) break; }
+            a = a.parentElement;
+          }
+          if (!camadas.length || camadas[camadas.length - 1][3] < 0.999) return null;
+          var out = camadas.pop().slice(0, 3);
+          while (camadas.length) { var t = camadas.pop(); out = [0, 1, 2].map(function (i) { return t[i] * t[3] + out[i] * (1 - t[3]); }); }
+          return out;
+        }
         var host = document.getElementById(${JSON.stringify(e.id + '--qa-host')});
         var out = [];
         var s = { topo: ${m.safe.topo}, base: ${m.safe.base}, esq: ${m.safe.esquerda}, dir: ${m.safe.direita} };
@@ -637,12 +756,31 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
           var r = el.getBoundingClientRect();
           if (r.width < 1 || r.height < 1) return;
           var t = el.textContent.trim().slice(0, 30);
+          var cor = rgba(cs.color), fundo = fundoDe(el);
+          if (cor && fundo) {
+            var l1 = lum(cor), l2 = lum(fundo);
+            contrastes.push({ texto: t, razao: Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100 });
+          }
           if (el.scrollWidth > el.clientWidth + 2 && cs.overflow !== 'visible' && el.clientWidth > 0) out.push({ texto: t, motivo: 'cortado na própria caixa' });
           if (r.left < s.esq - 2 || r.right > 1080 - s.dir + 2 || r.top < s.topo - 2 || r.bottom > 1920 - s.base + 2) out.push({ texto: t, motivo: 'fora da safe area (' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + '×' + Math.round(r.height) + ')' });
         });
-        return { transbordo: out };
+        return { transbordo: out, contrastes: contrastes };
       })()`);
-      transbordo = r.transbordo;
+      for (const x of r.transbordo) if (!transbordo.some((y) => y.texto === x.texto && y.motivo === x.motivo)) transbordo.push({ texto: rotulo + x.texto, motivo: x.motivo });
+      for (const x of r.contrastes) contrastesEtapas.push({ ...x, etapa: rotulo ? rotulo.replace(/[^0-9]/g, '') : 'fim' });
+      }
+      // V19: cada estado entra no quadro da âncora da etapa (o painel marca data-etapa).
+      for (let k = 0; k < quadrosEtapas.length; k++) {
+        const qa = quadrosEtapas[k]!;
+        const lido = await p.evaluate<[string | null, string | null]>(`(function () {
+          var el = document.getElementById(${JSON.stringify(e.id + '-painel')});
+          window.__qaMedir(${Math.max(0, qa - 1)}, ${Math.max(0, qa - 1) + 1}, ${FPS_QA});
+          var antes = el ? el.getAttribute('data-etapa') : null;
+          window.__qaMedir(${qa}, ${qa + 1}, ${FPS_QA});
+          return [antes, el ? el.getAttribute('data-etapa') : null];
+        })()`);
+        etapasNoQuadro.push({ etapa: k + 1, q: qa, antes: lido[0], no: lido[1] });
+      }
       // Ocupação (tela cheia): no fim do primeiro terço da cena (pega a área "esperando" o resto
       // entrar) e no quadro em que tudo já entrou; vale a menor.
       if (telaCheiaCena) {
@@ -792,7 +930,28 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
     mensagem: transbordo.length ? `Texto vazando: ${transbordo.slice(0, 3).map((x) => `"${x.texto}" ${x.motivo}`).join('; ')}.` : 'Nenhum texto vaza da caixa nem da safe area com tudo na tela.',
     ...(transbordo.length ? { dica: 'Encurte o texto ou troque de zona.' } : {}),
   });
-  if (m.evento.padrao && (PADROES_COM_ILUSTRACAO as readonly string[]).includes(m.evento.padrao)) {
+  if (continua) {
+    // Contraste do texto contra o fundo próprio, no quadro assentado de cada etapa (texto grande: 3:1).
+    const baixos = contrastesEtapas.filter((x) => x.razao < LIMITES_CENA.contrasteMin);
+    const menorC = contrastesEtapas.reduce((a, x) => Math.min(a, x.razao), Infinity);
+    add({
+      regra: 'contraste-etapas',
+      estado: baixos.length ? 'falha' : 'ok',
+      mensagem: baixos.length
+        ? `Texto com pouco contraste: ${baixos.slice(0, 3).map((x) => `"${x.texto}" ${x.razao}:1 (etapa ${x.etapa})`).join('; ')} (mínimo ${LIMITES_CENA.contrasteMin}:1).`
+        : `Todo texto da cena tem contraste de pelo menos ${LIMITES_CENA.contrasteMin}:1 contra o fundo em cada etapa (o menor: ${Number.isFinite(menorC) ? menorC : '—'}:1).`,
+      ...(baixos.length ? { dica: 'Use as cores de texto do estilo sobre a superfície do painel (tokens), sem texto suave sobre o acento.' } : {}),
+    });
+    const erradas = etapasNoQuadro.filter((x) => x.no !== String(x.etapa) || (x.etapa > 1 && x.antes === String(x.etapa)));
+    add({
+      regra: 'etapas-no-quadro',
+      estado: erradas.length ? 'falha' : 'ok',
+      mensagem: erradas.length
+        ? `Etapa fora do quadro da âncora: ${erradas.map((x) => `${x.etapa} (no quadro ${x.q}: ${x.no ?? '—'}; antes: ${x.antes ?? '—'})`).join('; ')}.`
+        : `Cada etapa entra no quadro da âncora dela (${etapasNoQuadro.map((x) => `${x.etapa}: ${(m.inicio + x.q / FPS).toFixed(2)} s`).join(', ')}).`,
+    });
+  }
+  if (continua || (m.evento.padrao && (PADROES_COM_ILUSTRACAO as readonly string[]).includes(m.evento.padrao))) {
     add({
       regra: 'rotulos-sobrepostos',
       estado: sobrepostos.length ? 'falha' : 'ok',

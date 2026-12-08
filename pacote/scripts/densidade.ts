@@ -16,6 +16,7 @@
 // trecho de look. Os cortes da edição não contam (são da fala, não do plano),
 // nem o que o estilo abre sozinho (o `layout_padrao`).
 
+import { ehCenaContinua, tempoDasEtapas } from './explicacao-continua.ts';
 import type { CatalogoMotion } from './catalogo.ts';
 import type { PlanoResolvido } from './decupagem.ts';
 import { BLOCOS_V07 } from './efeitos-mascara.ts';
@@ -133,6 +134,7 @@ const CAMADA_POR_BLOCO: Record<string, CamadaDensidade> = { 'barra-progresso': '
 const FPS = 30;
 const s = (q: number) => q / FPS;
 
+
 /** As `marcas` de uma cena (s desde o começo dela, número ou lista "0.1, 2.4") no tempo editado, dentro do evento. */
 function batidasDaCena(parametros: Record<string, unknown>, inicio: number, fim: number): number[] {
   const m = parametros.marcas;
@@ -184,6 +186,28 @@ export function eventosDensidade(
     else if (e.camadaFinal === 'camera') camada = 'camera';
     else camada = CAMADA_POR_BLOCO[def.id] ?? CAMADA_POR_FUNCAO[def.funcao] ?? 'texto';
     const telaCheia = e.camadaFinal === 'tela_cheia' || e.zonaFinal === 'tela-cheia';
+    // V19: explicação contínua: cada etapa é um evento visual (entra na âncora dela, vai até a próxima).
+    if (e.nivel === 3 && ehCenaContinua(e)) {
+      const ts = tempoDasEtapas(e);
+      const q0 = s(e.quadros[0]);
+      const q1 = s(e.quadros[1]);
+      (e.etapas ?? []).forEach((et, k) => {
+        out.push({
+          id: `${e.id}#${k + 1}`,
+          origem: 'evento',
+          camada: 'ui-cena',
+          chave: `cena:${e.padrao ?? 'explicacao-continua'}/${e.id}#${k + 1}`,
+          inicio: Math.min(q1, q0 + ts[k]!),
+          fim: k + 1 < ts.length ? Math.min(q1, q0 + ts[k + 1]!) : q1,
+          lugar: telaCheia ? 'tela-cheia' : 'area-livre',
+          grafico: true,
+          virada: false,
+          fala: et.fala?.trim() || null,
+          nota: et.nota?.trim() || e.nota?.trim() || null,
+        });
+      });
+      continue;
+    }
     out.push({
       id: e.id,
       origem: 'evento',

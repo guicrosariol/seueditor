@@ -16,6 +16,10 @@ export const PASTA_ILUSTRACOES = join(PASTA_MOTION, 'ilustracoes');
 export const MARCADOR_ILUSTRACAO = '/*@ilustracao*/';
 /** Padrões de cena que levam uma ilustração (e cujos rótulos têm de estar na fala). */
 export const PADROES_COM_ILUSTRACAO = ['ilustracao-rotulada', 'ilustracao-contador'] as const;
+/** V19: o padrão da explicação contínua (várias ilustrações, uma etapa por frase). */
+export const PADRAO_CONTINUO = 'explicacao-continua';
+export const MARCADOR_ILUSTRACOES = '/*@ilustracoes*/';
+const FIM_ILUSTRACOES = '/* fim das ilustracoes */';
 
 export type Ilustracao = {
   id: string;
@@ -71,6 +75,78 @@ export function htmlComIlustracao(html: string, id: string): string {
 export function ilustracaoDaCena(html: string): string | null {
   const m = /\/\* ilustracao: ([\w-]+) /.exec(html);
   return m ? m[1]! : null;
+}
+
+// ------------------------------------------------------------ V19: várias ilustrações (explicação contínua)
+
+/** As ilustrações pedidas pelas etapas, na ordem em que aparecem (sem repetir). */
+export function ilustracoesDasEtapas(etapas: readonly { estado?: Record<string, unknown> | null }[]): string[] {
+  const out: string[] = [];
+  for (const e of etapas) {
+    const id = e?.estado?.ilustracao;
+    if (typeof id === 'string' && id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/**
+ * O código da explicação contínua: base.js + continua.js + cada ilustração, embrulhados numa função
+ * que define `SEUEDITOR_ILUSTRACOES` = { ids, continua(cfg) }. Termina num comentário fixo, para a
+ * troca achar o fim (o base.js também termina em "})();").
+ */
+export function codigoIlustracoes(ids: readonly string[]): string {
+  const unicos = [...new Set(ids)];
+  const defs = unicos.map((id) => {
+    const il = ilustracaoPorId(id);
+    if (!il) throw new Error(`Ilustração desconhecida: ${id}`);
+    return il;
+  });
+  const ler = (f: string) => readFileSync(join(PASTA_ILUSTRACOES, f), 'utf8');
+  return [
+    `/* ilustracoes: ${unicos.join(',')} (V19; motion/ilustracoes/, coladas pelo seueditor cena criar) */`,
+    'var SEUEDITOR_ILUSTRACOES = (function () {',
+    ler('base.js'),
+    ler('continua.js'),
+    ...defs.map((il) => ler(il.arquivo)),
+    `return { ids: ${JSON.stringify(unicos)}, continua: function (cfg) { return B.continua(cfg); } };`,
+    '})();',
+    FIM_ILUSTRACOES,
+  ].join('\n');
+}
+
+/** O padrão contínuo com as ilustrações coladas no marcador (ou trocadas, se a cena já tem um bloco colado). */
+export function htmlComIlustracoes(html: string, ids: readonly string[]): string {
+  const codigo = codigoIlustracoes(ids);
+  if (html.includes(MARCADOR_ILUSTRACOES)) return html.replace(MARCADOR_ILUSTRACOES, () => codigo);
+  const ini = html.indexOf('/* ilustracoes: ');
+  const fim = html.indexOf(FIM_ILUSTRACOES);
+  if (ini >= 0 && fim > ini) return html.slice(0, ini) + codigo + html.slice(fim + FIM_ILUSTRACOES.length);
+  throw new Error('A cena não tem o marcador das ilustrações (/*@ilustracoes*/).');
+}
+
+/** As ilustrações coladas numa cena contínua (pelo comentário de `codigoIlustracoes`), ou null. */
+export function ilustracoesDaCena(html: string): string[] | null {
+  const m = /\/\* ilustracoes: ([\w,-]*) /.exec(html);
+  return m ? m[1]!.split(',').filter(Boolean) : null;
+}
+
+/** Os textos que uma etapa escreve na tela (título, rótulos, contador): têm de estar na fala da etapa. O selo não conta (é aviso, não conteúdo). */
+export function textosDaEtapa(estado: Readonly<Record<string, unknown>> | null | undefined): string[] {
+  if (!estado) return [];
+  const out: string[] = [];
+  if (typeof estado.titulo === 'string') out.push(estado.titulo);
+  if (Array.isArray(estado.rotulos)) {
+    for (const r of estado.rotulos as { texto?: unknown; detalhe?: unknown }[]) {
+      if (typeof r?.texto === 'string') out.push(r.texto);
+      if (typeof r?.detalhe === 'string') out.push(r.detalhe);
+    }
+  }
+  const c = estado.contador as { rotulo?: unknown; detalhe?: unknown } | null | undefined;
+  if (c && typeof c === 'object') {
+    if (typeof c.rotulo === 'string') out.push(c.rotulo);
+    if (typeof c.detalhe === 'string') out.push(c.detalhe);
+  }
+  return out.filter((x) => x.trim());
 }
 
 // ------------------------------------------------------------ rótulo × fala
