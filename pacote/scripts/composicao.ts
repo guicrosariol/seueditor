@@ -21,7 +21,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, copyFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { extname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mensagem } from './cli.ts';
 import type { ValorAprendizado } from './aprendizado.ts';
@@ -518,7 +518,7 @@ export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
  * `TEXTO_DO_BLOCO_COM_FUNDO`, para a comparação com a fala) mas têm o reforço `fundo` que o
  * compor resolve como os de `TEXTO_DO_BLOCO`. V16: o número gigante (sem card).
  */
-export const REFORCO_SEM_FUNDO: ReadonlySet<string> = new Set(['numero-gigante']);
+export const REFORCO_SEM_FUNDO: ReadonlySet<string> = new Set(['numero-gigante', 'valor-brilho']);
 
 /**
  * Blocos com fundo próprio que mostram a fala (lista, card de número, CTA) e os parâmetros
@@ -546,7 +546,19 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'fitas-cruzadas': ['texto', 'texto_2'],
   'card-vidro': ['titulo', 'texto'],
   'pilula-morph': ['titulo', 'texto', 'botao'],
+  // V21 (Estúdio Noir): o valor com brilho (sem card, reforço como o número gigante) e as telas cheias claras.
+  'valor-brilho': ['valor', 'complemento'],
+  prancheta: ['titulo', 'complemento', 'complemento_troca'],
+  'quadro-emoldurado': ['titulo', 'legenda'],
 };
+
+/**
+ * V21: telas cheias claras em que a legenda branca do estilo não se lê e o próprio bloco escreve a fala
+ * (título e complemento): a legenda some enquanto elas estão na tela (`legenda: "auto"` vira `ocultar`).
+ */
+export const OCULTAM_LEGENDA: ReadonlySet<string> = new Set(['prancheta', 'quadro-emoldurado']);
+/** V21: blocos com o parâmetro `imagem` (extra do usuário), ligado pelo `compor` em assets/imagens/. */
+export const BLOCOS_COM_IMAGEM: ReadonlySet<string> = new Set(['prancheta', 'quadro-emoldurado']);
 
 /** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */
 function numeroBr(valor: number, casas: number): string {
@@ -595,9 +607,10 @@ export function blocosTextoDoPlano(
   const out: BlocoTexto[] = [];
   for (const e of eventos) {
     const texto = textoQueRepete(e.bloco, e.parametros);
-    if (texto === null && (e.legenda ?? 'auto') === 'auto') continue;
+    if (texto === null && (e.legenda ?? 'auto') === 'auto' && !(e.bloco && OCULTAM_LEGENDA.has(e.bloco))) continue;
     const soFrases = !!e.bloco && e.bloco in TEXTO_DO_BLOCO_COM_FUNDO;
-    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo: e.legenda ?? 'auto', ...(soFrases ? { soFrases } : {}) });
+    const modo = (e.legenda ?? 'auto') === 'auto' && !!e.bloco && OCULTAM_LEGENDA.has(e.bloco) ? 'ocultar' : (e.legenda ?? 'auto');
+    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo, ...(soFrases ? { soFrases } : {}) });
   }
   for (const x of extras) {
     const texto = x.tipo === 'print' && x.descricao ? x.descricao : null;
@@ -1443,6 +1456,29 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       }
       if (Object.keys(extra).length) e.parametros = { ...e.parametros, ...extra };
     }
+  }
+
+  // V21: a imagem do usuário nos blocos que levam uma (prancheta, quadro emoldurado): caminho absoluto ou
+  // relativo ao projeto, ligada em assets/imagens/<evento>.<ext>; o parâmetro passa a apontar para lá.
+  {
+    const pastaImagens = join(assets, 'imagens');
+    const vivas = new Set<string>();
+    for (const e of plano.eventos) {
+      if (!e.bloco || !BLOCOS_COM_IMAGEM.has(e.bloco)) continue;
+      const bruto = typeof e.parametros.imagem === 'string' ? e.parametros.imagem.trim() : '';
+      if (!bruto || bruto.startsWith('assets/')) continue;
+      const arq = isAbsolute(bruto) ? bruto : resolve(pasta, bruto);
+      if (!existsSync(arq)) {
+        avisos.push({ codigo: 'imagem-inexistente', mensagem: `${e.id}: não achei a imagem "${bruto}"; o bloco sai sem ela.`, dica: 'Use o caminho do arquivo em recebidos/ (absoluto ou relativo à pasta do projeto).' });
+        e.parametros = { ...e.parametros, imagem: '' };
+        continue;
+      }
+      const nome = `${e.id}${extname(arq).toLowerCase()}`;
+      vivas.add(nome);
+      ligarArquivo(arq, join(pastaImagens, nome));
+      e.parametros = { ...e.parametros, imagem: `assets/imagens/${nome}` };
+    }
+    if (existsSync(pastaImagens)) for (const f of readdirSync(pastaImagens)) if (!vivas.has(f)) rmSync(join(pastaImagens, f), { force: true });
   }
 
   // Texto preso ao cenário (V20): os cantos precisam formar um quadrilátero e a câmera precisa estar

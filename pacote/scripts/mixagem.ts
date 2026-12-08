@@ -34,6 +34,8 @@ import { ehModoColagem, sfxDaColagem } from './colagem.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { carregarEstiloEfetivo, type AjusteAplicado } from './aprendizado.ts';
 import { ESTILO_PADRAO, type Estilo } from './estilo.ts';
+import { passaAltaNosTrechos, trechosAmbiencia } from './ambiencia-noir.ts';
+import { ID_ESTUDIO_NOIR } from './qa-estudio-noir.ts';
 import { ADIANTO_S, FPS } from './montagem.ts';
 import { executarBinario } from './motor.ts';
 import { interpretarEbur128, type Ebur128 } from './musica.ts';
@@ -1091,6 +1093,8 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       };
       const ganhoBase = lufsBase === null ? 0 : arred(limitar(vozLufs - lufsBase, -40, 30), 2);
       aplicarEnvoltoria(base, amostrarEnvoltoria(env), PASSO_ENVOLTORIA_S, ganhoBase);
+      // V21: corte de ambiência do Estúdio Noir (a trilha sem graves no primeiro segundo de cada prancheta).
+      if (estilo.id === ID_ESTUDIO_NOIR && plano) passaAltaNosTrechos(base, trechosAmbiencia(plano.eventos, FPS), TAXA);
       trilhaPcm = base;
       for (let i = 0; i < mix.length; i++) mix[i] = mix[i]! + base[i]!;
       if (pt.segmentos.at(-1)!.editIni + (pt.segmentos.at(-1)!.faixaFim - pt.segmentos.at(-1)!.faixaIni) < D - 0.05) {

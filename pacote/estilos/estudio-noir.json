@@ -1,0 +1,162 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "estudio-noir",
+  "nome": "Estúdio Noir",
+  "descricao": "Estúdio escuro com legenda branca em Urbanist que pousa palavra a palavra em escada, no peito, e um único vermelho com brilho reservado para dinheiro e emoção (manuscrita de pincel). Cortes secos para uma prancheta clara em preto e branco (grade técnica, sombra de janela, objeto com sombra de contato) que explica a ideia com calma. Movimento suave, entradas que saem do desfoque, objetos que caem com uma única quicada, trilha escura e baixa.",
+  "quando_usar": "Sugira para histórias pessoais com virada (\"eu larguei\", \"eu perdi\", \"eu decidi\"), negócios digitais, renda online, mentalidade, carreira, confissões e bastidores de empreendedor. Tom confessional e sério, com ritmo; público adulto jovem. Evite em humor e react (aí é o Dinâmico/Creator), em conteúdo leve e colorido (aí é o Pop/Cor) e quando o criador grava em ambiente claro sem controle de luz: o estilo depende do contraste do fundo escuro (aí é o Editorial).",
+  "nichos": ["negocios", "historia-pessoal", "carreira", "mentalidade"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#0B0B0C",
+      "superficie": "#E3E3E1",
+      "texto": "#FFFFFF",
+      "texto_suave": "#5E5E5E",
+      "acento": "#FF2A2A",
+      "acento_2": "#BDBDBD",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#000000",
+      "sucesso": "#E9E9E9",
+      "alerta": "#FF2A2A"
+    },
+    "fontes": {
+      "display": { "familia": "Urbanist", "pesos": [600, 800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "corpo": { "familia": "Urbanist", "pesos": [500, 700], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Urbanist", "pesos": [600], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "manuscrita": { "familia": "Kaushan Script", "pesos": [400], "fallback": "'Brush Script MT', cursive" },
+      "numeros": { "familia": "Urbanist", "pesos": [800], "fallback": "'Helvetica Neue', Arial, sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 112,
+      "titulo": 92,
+      "destaque": 140,
+      "numero": 210,
+      "corpo": 46,
+      "rotulo": 34
+    },
+    "raios": { "pequeno": 10, "medio": 22, "grande": 28, "pilula": 999 },
+    "sombras": {
+      "texto": "0 0 18px rgba(255, 255, 255, 0.18), 0 2px 12px rgba(0, 0, 0, 0.55)",
+      "card": "0 24px 40px rgba(0, 0, 0, 0.28), 0 6px 10px rgba(0, 0, 0, 0.18)",
+      "brilho": "0 0 28px color-mix(in srgb, var(--cor-acento) 60%, transparent)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "prancheta",
+    "ornamento": "nenhum",
+    "ilustracoes": { "render": "pb-sombra" },
+    "icones": "linha",
+    "tipografia": {
+      "contorno_titulo_px": 0,
+      "destaque": "manuscrita",
+      "caixa_destaque": "original",
+      "brilho_destaque": { "cor": "acento", "raio_px": 28, "intensidade": 0.85 }
+    },
+    "reforco_texto": { "cor": "fundo", "opacidade": 0.62, "modo": "auto" }
+  },
+  "movimento": {
+    "personalidade": "suave",
+    "easings": {
+      "entrada": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      "saida": "cubic-bezier(0.5, 0, 0.75, 0)",
+      "enfase": "cubic-bezier(0.25, 1.25, 0.5, 1)",
+      "padrao": "cubic-bezier(0.45, 0, 0.25, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 200,
+      "saida": 160,
+      "enfase": 260,
+      "transicao": 80,
+      "stagger": 90,
+      "permanencia_min": 800
+    },
+    "mola": { "rigidez": 380, "amortecimento": 18, "massa": 1, "overshoot": 0.08 },
+    "desfoque_entrada_px": 10,
+    "punch_in": { "escala": 1.08, "duracao_ms": 0, "modo": "seco" },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [2, 4],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 6,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 600,
+      "tamanho_px": 58,
+      "caixa": "original",
+      "cor_ativa": "texto",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "contorno", "largura_px": 3 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 62,
+      "max_palavras_por_linha": 3,
+      "max_linhas": 3,
+      "max_chars_por_linha": 16,
+      "tipo": "composicao",
+      "entrada_palavra": "fantasma",
+      "disposicao": "escada",
+      "ancora": "peito",
+      "composicao": {
+        "ligacao": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original" },
+        "normal": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original" },
+        "chave": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original" },
+        "virada": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original", "italico": false },
+        "emocao": { "fonte": "manuscrita", "peso": 400, "tamanho_pct": 150, "caixa": "original", "cor": "acento", "brilho": true, "linha_propria": true },
+        "max_palavras": 6
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "tela-cheia",
+    "looks": { "sugeridos": ["pb"] }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["tenso", "misterioso", "lo-fi"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -15,
+      "fade_entrada_ms": 400,
+      "fade_saida_ms": 1500
+    },
+    "ducking": { "ativo": true, "ataque_ms": 80, "liberacao_ms": 400 },
+    "sfx": {
+      "volume_db": -18,
+      "intensidade": "moderada",
+      "familias": ["pop-seco", "impacto-grave", "tick-sutil", "whoosh-curto"],
+      "intervalo_min_ms": 450
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 120,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 800
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave num cômodo escuro: parede escura ou um canto sem luz atrás de você (o estilo depende do contraste).",
+      "Use uma luz-chave lateral (janela de lado ou um painel a 45°) e deixe o outro lado do rosto cair na sombra.",
+      "Deixe uma luz prática visível no fundo (um tubo de LED, um abajur, uma fita de luz): é o que dá profundidade ao preto.",
+      "Roupa escura ou neutra; nada de branco chapado no peito (a legenda mora ali)."
+    ],
+    "planos_extra": [
+      "Mãos digitando no notebook no escuro, só a tela acesa",
+      "A luz prática do estúdio de perto (tubo ou abajur acendendo)",
+      "Objeto da história sobre uma mesa clara (o print, a foto, o caderno)"
+    ],
+    "fundo_max_luminancia": 0.35
+  }
+}

@@ -7,6 +7,7 @@
 // problema (com tempo, camada a corrigir e instância).
 
 import type { Caixa, Zonas } from './rastreamento.ts';
+import { BLOCOS_PRANCHETA } from './qa-estudio-noir.ts';
 
 // ------------------------------------------------------------ tipos
 
@@ -344,7 +345,10 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
 
   for (const q of m.quadros) {
     const t = q.q / fps;
-    const caixas = normalizarCaixas(m, q, fps).filter((c) => c.papel !== 'tela-cheia');
+    const todas = normalizarCaixas(m, q, fps);
+    const caixas = todas.filter((c) => c.papel !== 'tela-cheia');
+    // V21: uma tela cheia opaca que tira a pessoa (prancheta do Estúdio Noir) esconde o rosto: nada a proteger.
+    const semPessoa = todas.some((c) => c.papel === 'tela-cheia' && c.opacidade >= 0.95 && !!c.bloco && BLOCOS_PRANCHETA.has(c.bloco));
     const frase = e.fraseEm?.(t) ?? null;
     if (t < L.ganchoS && (q.camera || caixas.some((c) => !ehLegenda(c)))) ganchoQuadros++;
 
@@ -373,7 +377,7 @@ export function analisarVisual(e: EntradaVisual): ItemQa[] {
 
     // Rosto: olhos e boca (com a câmera). Legenda pela tinta (linhas, sem a folga);
     // texto atrás da pessoa (com o recorte) fica atrás dela e não conta.
-    const z = e.zonasEm(t);
+    const z = semPessoa ? null : e.zonasEm(t);
     if (z) {
       const zonas = { olhos: zonaNaTela(z.olhos, q.camera), boca: zonaNaTela(z.boca, q.camera), rosto: zonaNaTela(z.rosto, q.camera) };
       for (const c of caixas) {

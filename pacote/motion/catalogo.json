@@ -5487,6 +5487,408 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
+    },
+    {
+      "id": "prancheta",
+      "nome": "Prancheta (Estúdio Noir)",
+      "funcao": "broll_grafico",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        4.5
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Corte seco para uma prancheta clara em P&B, em tela cheia (a pessoa sai): fundo superficie com a textura do estilo (luz de janela e sombras de persiana), uma grade técnica quadrada no centro (78% da largura, malha fina, malha grossa e cruzetas), o título acima da grade e o complemento abaixo dela, palavra a palavra (cada palavra sai do desfoque e assenta), em grafite. Sobre a grade, um objeto ou um grupo de até 3: ícones em relevo (placas claras com o ícone preto e a sombra de contato) ou o extra do usuário (`imagem`: print, foto, logo) dessaturado num card com sombra. Os objetos caem com a mola do estilo (uma quicada), 90 ms entre eles; um arco largo cinza se desenha atrás da grade em 400 ms. Variante troca: os objetos saem e outros caem no lugar, com o título mantido. Palavras entre *asteriscos* no complemento saem na manuscrita. A legenda some enquanto a prancheta está na tela (o título e o complemento são a fala).",
+      "quando_usar": "Estúdio Noir: na frase que cita uma coisa concreta (ferramenta, número, objeto, lugar) e pede explicação calma (\"vendendo produto digital\", \"trabalhava 12 horas por dia\"). Uma ideia por prancheta (um título, um objeto ou grupo de até 3, um complemento); pelo menos 2 s de estúdio entre duas pranchetas. Opinião e emoção ficam no estúdio.",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Acima da grade, palavra a palavra (o começo da frase, como se ouve).",
+          "obrigatorio": true,
+          "max_chars": 28,
+          "exemplo": "Vendendo produto"
+        },
+        "complemento": {
+          "tipo": "string",
+          "rotulo": "Complemento",
+          "descricao": "Abaixo da grade, depois dos objetos. Palavras entre *asteriscos* saem na manuscrita. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "*digital*"
+        },
+        "objetos": {
+          "tipo": "string_list",
+          "rotulo": "Objetos",
+          "descricao": "De 1 a 3 ícones sobre a grade: relogio, dinheiro, notebook, celular, cofre, foguete, cafe, alvo, cadeado, maleta, lampada, mudo, tesoura ou um ícone do SeuEditor (chat, video, camera, documento, grafico, musica, edicao, ia, loja, calendario, enviar, coracao, sino, casa, pasta, pessoa, ajustes, check, lupa). Ignorado com `imagem`.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "max_itens": 3,
+          "exemplo": [
+            "celular",
+            "notebook",
+            "dinheiro"
+          ],
+          "padrao": [
+            "documento"
+          ]
+        },
+        "imagem": {
+          "tipo": "string",
+          "rotulo": "Imagem",
+          "descricao": "Extra do usuário (print, foto, logo) no lugar dos ícones: caminho absoluto do arquivo (ex.: o que está em recebidos/). Sai dessaturado num card com sombra. Vazio usa os ícones.",
+          "obrigatorio": false,
+          "max_chars": 300,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "arco": {
+          "tipo": "boolean",
+          "rotulo": "Arco",
+          "descricao": "Arco largo cinza que se desenha atrás da grade.",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        },
+        "troca": {
+          "tipo": "string_list",
+          "rotulo": "Objetos da troca",
+          "descricao": "Variante troca: os objetos que entram no lugar dos primeiros no instante troca_s (o título fica). Vazio: sem troca.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "max_itens": 3,
+          "exemplo": [
+            "relogio"
+          ],
+          "padrao": []
+        },
+        "troca_s": {
+          "tipo": "number",
+          "rotulo": "Instante da troca (s)",
+          "descricao": "Segundos desde o começo do bloco (a palavra da fala que traz o novo objeto). 0 = no meio.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 8,
+          "padrao": 0,
+          "exemplo": 1.6
+        },
+        "complemento_troca": {
+          "tipo": "string",
+          "rotulo": "Complemento da troca",
+          "descricao": "Complemento que entra na troca, no lugar do primeiro. Vazio mantém o primeiro.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "10 a 12 horas *por dia*"
+        },
+        "complemento_s": {
+          "tipo": "number",
+          "rotulo": "Entrada do complemento (s)",
+          "descricao": "Segundos desde o começo do bloco em que o complemento começa a entrar (a palavra da fala). 0 = automático, depois do título.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 8,
+          "padrao": 0,
+          "exemplo": 1.1
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -24
+        }
+      ],
+      "estilos": [
+        "estudio-noir"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-texto-suave",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--tamanho-titulo",
+        "--fonte-manuscrita",
+        "--peso-manuscrita-normal",
+        "--sombra-card",
+        "--raio-pequeno",
+        "--safe-topo",
+        "--safe-base",
+        "--cor-acento-2",
+        "--desfoque-entrada",
+        "--stagger",
+        "--mola-rigidez",
+        "--mola-amortecimento",
+        "--mola-massa",
+        "--easing-padrao",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/prancheta",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V21 (Estúdio Noir), a partir da referência R6 (só a ideia; nenhum código de fora)."
+      }
+    },
+    {
+      "id": "arco-desenhado",
+      "nome": "Arco desenhado (Estúdio Noir)",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.8,
+        8
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Arco largo cinza (acento_2, 90 px de traço) que se desenha em 400 ms no lugar da grade da prancheta (78% da largura, no meio da área útil), por cima ou por baixo dela, e fica até o fim. Pintado em multiply: sobre a prancheta clara parece estar atrás da grade e dos objetos. Sem caixa de QA.",
+      "quando_usar": "Só dentro de uma prancheta (a cena prancheta de nível 3, ou uma cena em tela cheia com a textura prancheta). O bloco prancheta já tem o dele (arco: true).",
+      "parametros": {
+        "abertura": {
+          "tipo": "enum",
+          "rotulo": "Abertura",
+          "descricao": "cima: o arco passa por cima da grade; baixo: por baixo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "cima",
+            "baixo"
+          ],
+          "padrao": "cima",
+          "exemplo": "cima"
+        },
+        "espessura": {
+          "tipo": "number",
+          "rotulo": "Espessura (px)",
+          "descricao": "Largura do traço.",
+          "obrigatorio": false,
+          "min": 30,
+          "max": 140,
+          "padrao": 90,
+          "exemplo": 90
+        }
+      },
+      "sfx": [],
+      "estilos": [
+        "estudio-noir"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--safe-topo",
+        "--safe-base",
+        "--cor-acento-2",
+        "--easing-padrao"
+      ],
+      "caminho": "blocos/arco-desenhado",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V21 (Estúdio Noir), a partir da referência R6 (só a ideia; nenhum código de fora)."
+      }
+    },
+    {
+      "id": "valor-brilho",
+      "nome": "Valor com brilho (Estúdio Noir)",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        3.5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "O valor (\"R$ 30 mil\", \"10x\", \"55%\") na fonte de números, peso forte, na cor de acento com o brilho do destaque do estilo (núcleo + halos), entra desfocado e um pouco maior e assenta; o complemento em manuscrita branca com o brilho fraco do texto cola embaixo, um stagger depois. Sem card nem contador. Sai desfocando. Reforço automático (tarja escura) quando o vídeo é claro.",
+      "quando_usar": "Estúdio Noir: no instante em que a fala diz o valor ou o número que é a virada (dinheiro, resultado). É a versão do estilo para o card-numero. Conta como a palavra vermelha do trecho (no máximo 1 a cada ~6 s).",
+      "parametros": {
+        "valor": {
+          "tipo": "string",
+          "rotulo": "Valor",
+          "descricao": "Como aparece na tela, curto (\"R$ 30 mil\", \"55%\").",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "R$ 30 mil"
+        },
+        "complemento": {
+          "tipo": "string",
+          "rotulo": "Complemento",
+          "descricao": "Em manuscrita embaixo do valor (\"de faturamento\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "de faturamento"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "auto (padrão): o compor mede o fundo e liga a tarja se o contraste ficar baixo. tarja: placa escura translúcida atrás. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "impacto-grave",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "estudio-noir"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--fonte-numeros",
+        "--fonte-display",
+        "--peso-numeros-forte",
+        "--tamanho-numero",
+        "--cor-acento",
+        "--brilho-destaque",
+        "--fonte-manuscrita",
+        "--peso-manuscrita-normal",
+        "--tamanho-titulo",
+        "--cor-texto",
+        "--sombra-texto",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--stagger",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/valor-brilho",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V21 (Estúdio Noir), a partir da referência R6 (só a ideia; nenhum código de fora)."
+      }
+    },
+    {
+      "id": "quadro-emoldurado",
+      "nome": "Quadro emoldurado (Estúdio Noir)",
+      "funcao": "broll_grafico",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        4.5
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Em tela cheia, como a prancheta: fundo claro com a textura do estilo e a grade técnica; sobre ela, o extra do usuário (uma foto) em P&B numa moldura preta fina com passe-partout claro, pendurado por um fio num prego. O quadro cai com a mola do estilo e balança uma vez até parar. Título acima da grade e legenda curta abaixo, palavra a palavra, em grafite. Sem foto, uma silhueta neutra (e um aviso). A legenda do vídeo some enquanto o quadro está na tela.",
+      "quando_usar": "Estúdio Noir: \"eu era assim\", \"o meu primeiro escritório\", \"essa foto é de 2019\": a frase que mostra uma foto do passado. Uma por vídeo, no máximo duas.",
+      "parametros": {
+        "imagem": {
+          "tipo": "string",
+          "rotulo": "Foto",
+          "descricao": "Caminho absoluto da foto do usuário (ex.: o arquivo em recebidos/). Sai em P&B.",
+          "obrigatorio": false,
+          "max_chars": 300,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Acima da grade, palavra a palavra. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "Eu era assim"
+        },
+        "legenda": {
+          "tipo": "string",
+          "rotulo": "Legenda",
+          "descricao": "Abaixo da grade (*asteriscos* = manuscrita). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "cansado de *tudo*"
+        },
+        "formato": {
+          "tipo": "enum",
+          "rotulo": "Formato",
+          "descricao": "Proporção do quadro.",
+          "obrigatorio": false,
+          "opcoes": [
+            "retrato",
+            "quadrado",
+            "paisagem"
+          ],
+          "padrao": "retrato",
+          "exemplo": "retrato"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -24
+        }
+      ],
+      "estilos": [
+        "estudio-noir"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-texto-suave",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--tamanho-titulo",
+        "--fonte-manuscrita",
+        "--peso-manuscrita-normal",
+        "--cor-contorno",
+        "--sombra-card",
+        "--safe-topo",
+        "--safe-base",
+        "--desfoque-entrada",
+        "--stagger",
+        "--mola-rigidez",
+        "--mola-amortecimento",
+        "--mola-massa",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/quadro-emoldurado",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V21 (Estúdio Noir), a partir da referência R6 (só a ideia; nenhum código de fora)."
+      }
     }
   ]
 }

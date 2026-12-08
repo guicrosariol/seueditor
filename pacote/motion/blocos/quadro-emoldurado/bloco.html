@@ -1,0 +1,291 @@
+<!--
+  V21 (Estúdio Noir): quadro emoldurado. Escrito do zero a partir da referência R6 (o quadro P&B
+  pendurado sobre a grade; só a ideia). Em tela cheia, como a prancheta: corte seco para o fundo
+  `superficie` com a textura do estilo e a grade técnica no centro; sobre ela, o extra do usuário
+  (`imagem`: uma foto) em P&B, numa moldura preta fina com passe-partout claro, pendurado por um fio
+  num prego. O quadro cai com a mola do estilo (uma quicada) e balança uma vez até parar. Título acima
+  da grade e legenda curta abaixo, palavra a palavra, em grafite. Sem imagem (ou se ela não abrir),
+  o passe-partout mostra uma silhueta neutra e o bloco avisa.
+  Pico (catálogo): t = 0 (o corte, whoosh-curto baixo). Sem pop no pouso (o quadro já se move antes).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .tela {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background-color: var(--cor-superficie, #E3E3E1);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      opacity: 0;
+    }
+    #__BLOCO__ svg.grade {
+      position: absolute;
+      overflow: visible;
+    }
+    #__BLOCO__ .texto {
+      position: absolute;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-content: center;
+      column-gap: 0.24em;
+      text-align: center;
+      color: var(--cor-texto-suave, #5E5E5E);
+      font-family: var(--fonte-display, "Urbanist", sans-serif);
+      font-weight: var(--peso-display-normal, 600);
+      line-height: 1.08;
+    }
+    #__BLOCO__ .titulo { font-size: calc(var(--tamanho-titulo, 92px) * 0.9); }
+    #__BLOCO__ .legenda { font-size: calc(var(--tamanho-titulo, 92px) * 0.8); }
+    #__BLOCO__ .palavra {
+      display: inline-block;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .palavra.mao {
+      font-family: var(--fonte-manuscrita, "Kaushan Script", cursive);
+      font-weight: var(--peso-manuscrita-normal, 400);
+      font-size: 1.12em;
+    }
+    #__BLOCO__ .pendurado {
+      position: absolute;
+      opacity: 0;
+    }
+    #__BLOCO__ .fio {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .moldura {
+      position: absolute;
+      box-sizing: border-box;
+      background: var(--cor-contorno, #000000);
+      padding: 12px;
+      box-shadow: var(--sombra-card, 0 24px 40px rgba(0, 0, 0, 0.28), 0 6px 10px rgba(0, 0, 0, 0.18));
+    }
+    #__BLOCO__ .passe {
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      background: #F3F3F1;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+    #__BLOCO__ .foto {
+      position: absolute;
+      overflow: hidden;
+      background: #CFCFCD;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    }
+    #__BLOCO__ .foto img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.08);
+    }
+    #__BLOCO__ .foto svg {
+      position: absolute;
+      left: 18%;
+      top: 14%;
+      width: 64%;
+      height: 86%;
+      fill: #9A9A98;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="quadro-emoldurado"
+    data-width="1080"
+    data-height="1920"
+    data-qa-caixa="tela-cheia"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":2,"max":4.5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"imagem","type":"string","label":"Foto (extra do usuário)","default":"","maxLength":300},
+      {"id":"titulo","type":"string","label":"Título (acima da grade)","default":"","maxLength":28},
+      {"id":"legenda","type":"string","label":"Legenda (abaixo da grade)","default":"","maxLength":32},
+      {"id":"formato","type":"enum","label":"Formato do quadro","default":"retrato","options":[{"value":"retrato","label":"Retrato (3:4)"},{"value":"quadrado","label":"Quadrado"},{"value":"paisagem","label":"Paisagem (4:3)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-tela" class="tela">
+      <svg id="__BLOCO__-grade" class="grade" aria-hidden="true"></svg>
+      <div id="__BLOCO__-pendurado" class="pendurado" data-qa-caixa="grafico">
+        <svg id="__BLOCO__-fio" class="fio" aria-hidden="true"></svg>
+        <div id="__BLOCO__-moldura" class="moldura">
+          <div class="passe"><div id="__BLOCO__-foto" class="foto"></div></div>
+        </div>
+      </div>
+      <div id="__BLOCO__-titulo" class="texto titulo" data-qa-caixa="texto"></div>
+      <div id="__BLOCO__-legenda" class="texto legenda" data-qa-caixa="texto"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Math.max(1, Number(v.duracao_s) || 3);
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+      var NS = document.getElementById(ID + '-grade').namespaceURI; // o namespace do SVG, sem URL no bloco
+      var tl = gsap.timeline({ paused: true });
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var add = function (pai, tag, at) {
+        var e = document.createElementNS(NS, tag);
+        for (var k in at) e.setAttribute(k, String(at[k]));
+        pai.appendChild(e);
+        return e;
+      };
+
+      // Geometria igual à da prancheta (a grade 78% da largura, no meio da área útil).
+      var topo = SE.numero('--safe-topo', 240), base = SE.numero('--safe-base', 440);
+      var lado = Math.round(1080 * 0.78);
+      var meioY = Math.round((topo + (1920 - base)) / 2);
+      var G = { x: Math.round((1080 - lado) / 2), y: Math.round(meioY - lado / 2), w: lado, h: lado };
+      var grade = $('grade');
+      grade.setAttribute('width', String(G.w));
+      grade.setAttribute('height', String(G.h));
+      grade.setAttribute('viewBox', '0 0 ' + G.w + ' ' + G.h);
+      grade.style.left = G.x + 'px';
+      grade.style.top = G.y + 'px';
+      var cel = 16, passo = G.w / cel, d = '', dg = '', cruz = '';
+      for (var i = 0; i <= cel; i++) {
+        var p = (i * passo).toFixed(1);
+        if (i % 4 === 0) dg += 'M' + p + ' 0V' + G.h + 'M0 ' + p + 'H' + G.w;
+        else d += 'M' + p + ' 0V' + G.h + 'M0 ' + p + 'H' + G.w;
+      }
+      for (var a = 4; a < cel; a += 4) {
+        for (var b = 4; b < cel; b += 4) {
+          var cx = a * passo, cy = b * passo, r = 16;
+          cruz += 'M' + (cx - r).toFixed(1) + ' ' + cy.toFixed(1) + 'H' + (cx + r).toFixed(1) + 'M' + cx.toFixed(1) + ' ' + (cy - r).toFixed(1) + 'V' + (cy + r).toFixed(1);
+        }
+      }
+      add(grade, 'path', { d: d, stroke: 'rgba(0,0,0,0.075)', 'stroke-width': 1.2, fill: 'none' });
+      add(grade, 'path', { d: dg, stroke: 'rgba(0,0,0,0.16)', 'stroke-width': 2, fill: 'none' });
+      add(grade, 'rect', { x: 1, y: 1, width: G.w - 2, height: G.h - 2, stroke: 'rgba(0,0,0,0.22)', 'stroke-width': 2, fill: 'none' });
+      add(grade, 'path', { d: cruz, stroke: 'rgba(0,0,0,0.42)', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'square' });
+
+      // O quadro: moldura preta fina, passe-partout e a foto em P&B (proporção pelo formato).
+      var prop = v.formato === 'quadrado' ? 1 : v.formato === 'paisagem' ? 0.75 : 4 / 3;
+      var hMax = G.h * 0.74, wMax = G.w * 0.7;
+      var w = Math.min(wMax, hMax / prop), h = w * prop;
+      var gancho = 70;
+      var pend = $('pendurado');
+      pend.style.left = Math.round(540 - w / 2) + 'px';
+      pend.style.top = Math.round(G.y + (G.h - h) / 2 + gancho / 2 - gancho) + 'px';
+      pend.style.width = Math.round(w) + 'px';
+      pend.style.height = Math.round(h + gancho) + 'px';
+      var mold = $('moldura');
+      mold.style.left = '0px';
+      mold.style.top = gancho + 'px';
+      mold.style.width = Math.round(w) + 'px';
+      mold.style.height = Math.round(h) + 'px';
+      var foto = $('foto');
+      var margem = Math.round(w * 0.11);
+      foto.style.left = margem + 'px';
+      foto.style.top = margem + 'px';
+      foto.style.right = margem + 'px';
+      foto.style.bottom = Math.round(margem * 1.25) + 'px';
+      var fio = $('fio');
+      fio.setAttribute('width', String(Math.round(w)));
+      fio.setAttribute('height', String(gancho + 6));
+      add(fio, 'path', { d: 'M' + (w * 0.2).toFixed(1) + ' ' + (gancho + 4) + ' L' + (w / 2).toFixed(1) + ' 8 L' + (w * 0.8).toFixed(1) + ' ' + (gancho + 4), stroke: '#2A2A2A', 'stroke-width': 2.4, fill: 'none', 'stroke-linejoin': 'round' });
+      add(fio, 'circle', { cx: (w / 2).toFixed(1), cy: 7, r: 7, fill: '#1A1A1A' });
+      var semFoto = function () {
+        foto.innerHTML = '<svg viewBox="0 0 24 28" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M1 28c0-7 5-11.5 11-11.5S23 21 23 28z"/></svg>';
+      };
+      var src = String(v.imagem || '').trim();
+      if (src) {
+        var img = document.createElement('img');
+        img.src = /^\//.test(src) ? 'file://' + src : src;
+        img.onerror = function () {
+          semFoto();
+          SE.qa.aviso({ instancia: ID, codigo: 'imagem-ilegivel', mensagem: 'O quadro emoldurado não abriu a foto "' + src + '"; ficou a silhueta.' });
+        };
+        foto.appendChild(img);
+      } else {
+        semFoto();
+        SE.qa.aviso({ instancia: ID, codigo: 'quadro-sem-foto', mensagem: 'O quadro emoldurado está sem foto (parâmetro imagem); ficou a silhueta.' });
+      }
+
+      // Textos (título acima da grade, legenda abaixo), palavra a palavra.
+      var folga = 28;
+      // Dentro da safe dos lados, com a mesma margem nos dois (centrados no quadro).
+      var mx = Math.max(SE.numero('--safe-esquerda', 64), SE.numero('--safe-direita', 150));
+      var montarTexto = function (el, area, texto) {
+        el.style.left = area.x + 'px';
+        el.style.top = area.y + 'px';
+        el.style.width = area.w + 'px';
+        el.style.height = area.h + 'px';
+        var ps = [], mao = false;
+        String(texto || '').trim().split(/\s+/).filter(Boolean).forEach(function (wd, k) {
+          if (/^\*/.test(wd)) mao = true;
+          var s = document.createElement('span');
+          s.id = el.id + '-p' + k;
+          s.className = 'palavra' + (mao ? ' mao' : '');
+          s.textContent = wd.replace(/\*/g, '');
+          el.appendChild(s);
+          ps.push(s);
+          if (/\*[.,!?;:]*$/.test(wd)) mao = false;
+        });
+        if (!ps.length) el.removeAttribute('data-qa-caixa');
+        SE.caber(el, area.w, area.h, 40);
+        return ps;
+      };
+      var pTit = montarTexto($('titulo'), { x: mx, y: topo, w: 1080 - 2 * mx, h: Math.max(120, G.y - topo - folga) }, v.titulo);
+      var yb = G.y + G.h + folga;
+      var pLeg = montarTexto($('legenda'), { x: mx, y: yb, w: 1080 - 2 * mx, h: Math.max(120, 1920 - base - yb) }, v.legenda);
+      var desf = Math.max(6, SE.numero('--desfoque-entrada', 10));
+      var stagger = SE.segundos('--stagger', 0.09);
+      var entrar = function (ps, t0) {
+        ps.forEach(function (s, k) {
+          var t = noQuadro(t0 + k * stagger);
+          tl.set(s, { opacity: 0.4 }, t);
+          tl.fromTo(s, { opacity: 0.4, scale: 1.12, y: 10, filter: 'blur(' + desf + 'px)' }, { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 0.22, ease: 'power2.out', immediateRender: false }, t);
+        });
+        return t0 + Math.max(0, ps.length - 1) * stagger + 0.22;
+      };
+
+      // Mola do estilo para a queda e um balanço amortecido até parar.
+      var k = SE.numero('--mola-rigidez', 380), c = SE.numero('--mola-amortecimento', 18), m = Math.max(0.1, SE.numero('--mola-massa', 1));
+      var w0 = Math.sqrt(k / m), zeta = Math.min(0.95, c / (2 * Math.sqrt(k * m))), wd2 = w0 * Math.sqrt(1 - zeta * zeta);
+      var DUR = 0.75;
+      var mola = function (u) {
+        if (u >= 1) return 1;
+        var t = u * DUR;
+        return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd2 * t) + ((zeta * w0) / wd2) * Math.sin(wd2 * t));
+      };
+      gsap.set($('tela'), { opacity: 1 });
+      var fimTit = entrar(pTit, 0.06);
+      tl.set(pend, { opacity: 1 }, 0.16);
+      tl.fromTo(pend, { y: -300 }, { y: 0, duration: DUR, ease: mola, immediateRender: false }, 0.16);
+      // Balanço (rotação no prego): 3° que somem em ~1 s.
+      gsap.set(pend, { transformOrigin: '50% 0%' });
+      var balanco = function (u) {
+        var t = u * 1.1;
+        return 1 - Math.exp(-3.2 * t) * Math.sin(9 * t);
+      };
+      tl.fromTo(pend, { rotation: 3 }, { rotation: 0, duration: 1.1, ease: balanco, immediateRender: false }, 0.4);
+      entrar(pLeg, noQuadro(Math.max(fimTit + 0.25, Math.min(1.1, dur * 0.4))));
+      void dur;
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

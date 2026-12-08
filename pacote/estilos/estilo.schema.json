@@ -512,7 +512,9 @@
                     "tamanho_pct": { "type": "number", "minimum": 30, "maximum": 250, "description": "Tamanho em relação a `tamanho_px`." },
                     "caixa": { "enum": ["alta", "baixa", "original"] },
                     "italico": { "type": "boolean" },
-                    "cor": { "$ref": "#/$defs/ref_cor" }
+                    "cor": { "$ref": "#/$defs/ref_cor" },
+                    "brilho": { "type": "boolean", "description": "Opcional (V21). A palavra de emoção ganha o brilho de `tokens.tipografia.brilho_destaque` (núcleo + halo). Padrão: false." },
+                    "linha_propria": { "type": "boolean", "description": "Opcional (V21). A palavra de emoção quebra a linha: fica sozinha na linha dela. Padrão: false." }
                   }
                 },
                 "virada": {
