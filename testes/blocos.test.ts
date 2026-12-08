@@ -92,15 +92,23 @@ const ESPERADOS: [string, string, string, string | null][] = [
   // V20: texto preso ao cenário (testado em plano-cenario.test.ts).
   ['texto-no-cenario', 'enfase_palavra', 'sobreposto', null],
   ['assinatura-profissional', 'cta', 'sobreposto', null],
+  // V24 (estilo Autos; testados também em estilo-autos.test.ts).
+  ['artigo-de-lei', 'prova_social', 'sobreposto', null],
+  ['carimbo-decisao', 'enfase_palavra', 'sobreposto', null],
+  ['prazo-calendario', 'numero_dado', 'sobreposto', null],
+  ['folha-dos-autos', 'overlay_ambiente', 'sobreposto', null],
+  ['folha-passando', 'transicao', 'tela_cheia', null],
+  ['quesitos', 'lista_passos', 'sobreposto', null],
+  ['assinatura-oab', 'cta', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 59 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16 e 2 do V20) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 66 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20 e 7 do V24) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 59);
+    assert.equal(cat.blocos.length, 66);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -184,7 +192,7 @@ describe('blocos base (T14): catálogo', () => {
       }
     }
     // Ambientes, câmera, legenda e texturas (V04) não têm picos; os demais declaram pelo menos um.
-    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta'];
+    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'folha-dos-autos'];
     for (const b of cat.blocos) {
       if (semPicos.includes(b.id)) assert.equal(b.sfx.length, 0, b.id);
       else assert.ok(b.sfx.length >= 1, b.id);

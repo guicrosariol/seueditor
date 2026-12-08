@@ -40,6 +40,7 @@ import { interpretarEbur128, type Ebur128 } from './musica.ts';
 import { lerProjeto } from './projeto.ts';
 import { gravarJson } from './transcricao.ts';
 import { lerPadroes } from './cenas.ts';
+import { disparosTeclaLegenda } from './autos.ts';
 import { eventosDensidade, metaDensidade, type NivelDensidade } from './densidade.ts';
 import {
   COBERTURA_MIN_INTENSO,
@@ -1042,6 +1043,22 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
     const planoSfx = planejarSfx({ eventos: eventosSom, transicoes: transicoesDoProjeto(tl, plano), catalogo: catalogo.sfx, estilo: som.sfx, semente, duracaoS: D, regras: regrasSom, regioesFala: regioes });
     const duracaoSfx = new Map(catalogo.sfx.map((x) => [x.id, x.duracao_s]));
     const ducksSfx = ducksDosSfx(planoSfx.disparos, planoSfx.disparos.map((d) => duracaoSfx.get(d.sfx) ?? 0), regrasSom);
+    // Estilo Autos (V24): na legenda datilografada, uma tecla por palavra a −30 dB (fora do ducking).
+    const arqIndexComp = join(pasta, 'composicao', 'index.html');
+    if (som.sfx.familias.includes('tecla-ui') && existsSync(arqIndexComp)) {
+      const m = /<script type="application\/json" id="seueditor-legenda">([\s\S]*?)<\/script>/.exec(readFileSync(arqIndexComp, 'utf8'));
+      let legendaComp: Parameters<typeof disparosTeclaLegenda>[0] = null;
+      try {
+        legendaComp = m ? (JSON.parse(m[1]!) as Parameters<typeof disparosTeclaLegenda>[0]) : null;
+      } catch {
+        legendaComp = null;
+      }
+      const teclas = disparosTeclaLegenda<FamiliaSfx>(legendaComp, som.sfx.familias, catalogo.sfx, D);
+      if (teclas.length) {
+        planoSfx.disparos.push(...teclas);
+        planoSfx.disparos.sort((a, b) => a.t - b.t);
+      }
+    }
     if (!escolhida) {
       avisos.push({
         codigo: 'sem-trilha',

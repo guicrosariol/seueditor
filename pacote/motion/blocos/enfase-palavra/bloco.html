@@ -78,6 +78,14 @@
       text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
       opacity: 0;
     }
+    /* Marca-texto (V20/V24, `--marca-texto: 1`): borda irregular, translúcida, levemente torta. */
+    #__BLOCO__ .posicao.marca .marca-texto {
+      top: 40%;
+      bottom: 2%;
+      border-radius: 0.06em 0.2em 0.08em 0.24em / 0.22em 0.08em 0.24em 0.06em;
+      box-shadow: none;
+      mix-blend-mode: multiply;
+    }
     /* Destaque em itálico (V02): só com a classe .italico na posição. */
     #__BLOCO__ .posicao.italico .marca-texto {
       top: auto;
@@ -143,6 +151,9 @@
       var pos = document.getElementById(ID + '-posicao');
       // V02: fio e apoio em itálico (Editorial) em vez do marca-texto (Dinâmico/Creator).
       if (SE.token('--destaque-estilo', 'tarja') === 'italico') pos.classList.add('italico');
+      // V20/V24: marca-texto (só com --marca-texto: 1; os estilos sem o campo não mudam).
+      var marcaTexto = !pos.classList.contains('italico') && SE.numero('--marca-texto', 0) === 1;
+      if (marcaTexto) pos.classList.add('marca');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
       pos.style.width = z.w + 'px';
@@ -209,8 +220,14 @@
       tl.fromTo(palavra, { scale: function () { return Math.max(1, Math.min(1.55, (z.w - 8) / Math.max(1, palavra.offsetWidth))); } }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, palavra, 0, enfase + 0.06, eEntrada);
       // t = 0,10: o marca-texto corre da esquerda para a direita, por trás da palavra.
-      tl.set(marca, { opacity: 1 }, 0.1);
-      tl.fromTo(marca, { scaleX: 0 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
+      if (marcaTexto) {
+        // Marca-texto: 85%, torto, 240 ms da esquerda para a direita, em velocidade constante.
+        tl.set(marca, { opacity: 0.85, rotation: -1.2 }, 0.1);
+        tl.fromTo(marca, { scaleX: 0 }, { scaleX: 1, duration: 0.24, ease: 'none', immediateRender: false }, 0.1);
+      } else {
+        tl.set(marca, { opacity: 1 }, 0.1);
+        tl.fromTo(marca, { scaleX: 0 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
+      }
       // t = 0,17: a frase de apoio entra descendo.
       tl.set(apoio, { opacity: 1 }, 0.17);
       tl.fromTo(apoio, { y: 18 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0.17);

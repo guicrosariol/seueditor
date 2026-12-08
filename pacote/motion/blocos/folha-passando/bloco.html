@@ -1,0 +1,112 @@
+<!--
+  V24 (Autos): transição "folha passando" (camada "tela_cheia"), par do `folha-dos-autos`.
+  Escrito do zero segundo motion/CONTRATO.md. Monte o bloco começando no quadro do corte: o 1º
+  quadro é a folha inteira (papel do estilo com a textura, o número "fls. NN" no canto e, se houver,
+  o título da seção na fonte display); a folha sobe e revela a cena seguinte embaixo, com uma
+  sombra na borda de baixo, em ~0,45 s.
+  Pico (catálogo): t = 0 (a folha no corte, papel).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .folha {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45), 0 4px 0 rgba(0, 0, 0, 0.18);
+      opacity: 0;
+    }
+    #__BLOCO__ .fls {
+      position: absolute;
+      top: calc(var(--safe-topo, 240px) - 8px);
+      right: var(--safe-direita, 150px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 1.2);
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .rubrica {
+      position: absolute;
+      top: calc(var(--safe-topo, 240px) + 40px);
+      right: var(--safe-direita, 150px);
+      font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
+      font-size: calc(var(--tamanho-rotulo, 34px) * 1.6);
+      color: var(--cor-acento-2, #5AD2FF);
+      transform: rotate(-8deg);
+    }
+    #__BLOCO__ .titulo {
+      position: absolute;
+      left: var(--safe-direita, 150px);
+      right: var(--safe-direita, 150px);
+      top: 40%;
+      text-align: center;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-size: var(--tamanho-titulo, 120px);
+      line-height: 1.05;
+      color: var(--cor-texto, #FFFFFF);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="folha-passando"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":0.6,"min":0.4,"max":1.2},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"folha","type":"number","label":"Número da folha","default":2,"min":1,"max":99},
+      {"id":"titulo","type":"string","label":"Título da seção","default":"","maxLength":20}
+    ]'
+  >
+    <div id="__BLOCO__-folha" class="folha">
+      <span id="__BLOCO__-fls" class="fls"></span>
+      <span id="__BLOCO__-rubrica" class="rubrica"></span>
+      <span id="__BLOCO__-titulo" class="titulo"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+      raiz.setAttribute('data-qa-caixa', 'tela-cheia');
+
+      var folha = document.getElementById(ID + '-folha');
+      var n = Math.max(1, Math.min(99, Math.round(Number(v.folha) || 1)));
+      document.getElementById(ID + '-fls').textContent = 'fls. ' + (n < 10 ? '0' + n : String(n));
+      document.getElementById(ID + '-rubrica').textContent = SE.token('--marca-nome', '').replace(/^"|"$/g, '').split(' ').map(function (p) { return p.charAt(0); }).join('') || 'Ass.';
+      var titulo = document.getElementById(ID + '-titulo');
+      titulo.textContent = String(v.titulo || '');
+      SE.caber(titulo, 780, 600, 48);
+
+      // t = 0 (corte): a folha cobre a tela; segura 2 quadros e sobe (revela a cena de baixo).
+      var segura = 2 * Q;
+      var sobe = Math.max(0.2, Math.min(0.45, dur - segura - Q));
+      tl.set(folha, { opacity: 1, y: 0 }, 0);
+      tl.fromTo(folha, { y: 0, rotation: 0 }, { y: -2040, rotation: -2.5, duration: sobe, ease: SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)'), immediateRender: false }, segura);
+      tl.set(folha, { opacity: 0 }, Math.min(dur - Q, segura + sobe));
+    })();
+  </script>
+</template>

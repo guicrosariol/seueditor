@@ -52,6 +52,10 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   'Inter Tight': 'OFL-1.1',
   'JetBrains Mono': 'OFL-1.1',
   Archivo: 'OFL-1.1',
+  // V24 (Autos)
+  'Libre Caslon Text': 'OFL-1.1',
+  'Courier Prime': 'OFL-1.1',
+  'Mrs Saint Delafield': 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

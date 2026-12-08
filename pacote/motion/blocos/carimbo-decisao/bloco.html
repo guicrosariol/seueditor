@@ -1,0 +1,151 @@
+<!--
+  V24 (Autos): carimbo de decisão. Escrito do zero segundo motion/CONTRATO.md.
+  DEFERIDO (azul, --cor-sucesso), INDEFERIDO, URGENTE, PRAZO, NULO, GOLPE (vermelho, --cor-alerta) ou
+  um texto curto (até 12 caracteres): moldura dupla com o texto em caixa alta, levemente torto, com
+  falhas de tinta (filtro do ornamento `carimbo` do V20, semente fixa). Em t = 0,20 o carimbo bate:
+  escala 1,25 → 1 em 90 ms e um tremor de 2 quadros na tela inteira (o vídeo da pessoa e o bloco).
+  Picos (catálogo): t = 0,20 (a batida, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .carimbo {
+      position: relative;
+      display: inline-block;
+      box-sizing: border-box;
+      padding: 0.16em 0.42em;
+      border: 0.09em solid currentColor;
+      border-radius: var(--raio-medio, 20px);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-destaque, 168px) * 0.62);
+      line-height: 1.05;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--cor-alerta, #FF4D4D);
+      opacity: 0;
+    }
+    #__BLOCO__ .carimbo::before {
+      content: '';
+      position: absolute;
+      inset: 0.07em;
+      border: 0.03em solid currentColor;
+      border-radius: var(--raio-pequeno, 12px);
+    }
+    #__BLOCO__ .papel {
+      position: absolute;
+      inset: -0.18em -0.22em;
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 78%, transparent);
+      border-radius: var(--raio-pequeno, 12px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="carimbo-decisao"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":1.6,"min":0.8,"max":4},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"centro","options":[{"value":"centro","label":"Centro"},{"value":"terco-superior","label":"Terço superior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto do carimbo","default":"DEFERIDO","maxLength":12},
+      {"id":"cor","type":"enum","label":"Cor","default":"auto","options":[{"value":"auto","label":"Automática (DEFERIDO azul, o resto vermelho)"},{"value":"azul","label":"Azul (sucesso)"},{"value":"vermelho","label":"Vermelho (alerta)"}]},
+      {"id":"papel","type":"boolean","label":"Papel atrás","default":true}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-grupo" style="position: relative">
+        <span id="__BLOCO__-papel" class="papel"></span>
+        <span id="__BLOCO__-carimbo" class="carimbo" data-qa-caixa="texto" data-qa-fundo="0"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var grupo = document.getElementById(ID + '-grupo');
+      var carimbo = document.getElementById(ID + '-carimbo');
+      var papel = document.getElementById(ID + '-papel');
+      var texto = Array.from(String(v.texto || 'DEFERIDO').trim()).slice(0, 12).join('');
+      carimbo.textContent = texto;
+      var norm = texto.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      var azul = v.cor === 'azul' || (v.cor !== 'vermelho' && /^(DEFERIDO|APROVADO|PAGO|CONFIRMADO|VALIDO|OK)$/.test(norm));
+      carimbo.style.color = azul ? SE.token('--cor-sucesso', '#3DDC84') : SE.token('--cor-alerta', '#FF4D4D');
+      // Papel atrás: o carimbo bate numa tira de papel (contraste sobre qualquer vídeo).
+      var comPapel = v.papel !== false && v.papel !== 'false';
+      if (!comPapel) papel.style.display = 'none';
+      else carimbo.setAttribute('data-qa-fundo', '0.78');
+      // Tinta com falhas: o filtro do ornamento `carimbo` (SE.traco), com semente fixa.
+      var ORN = SE.traco();
+      if (ORN.filtro === 'carimbo') {
+        // Cria os filtros do traço (uma vez por documento) pelo caminho de um svg vazio.
+        var vazio = document.createElement('div');
+        vazio.innerHTML = '<svg></svg>';
+        SE.aplicarTraco(vazio.firstChild);
+        carimbo.style.filter = 'url(#se-traco-carimbo)';
+      }
+      var ajustar = function () { SE.caber(carimbo, z.w * 0.86, z.h * 0.8, 40); };
+      ajustar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustar, function () {});
+
+      var fimSaida = dur - Q;
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var inicioSaida = Math.max(0.6, fimSaida - saida - Q);
+      var bate = 0.2;
+      var giro = -7;
+      // Antes da batida: a sombra do carimbo descendo (grande, transparente).
+      // Escala máxima que ainda cabe na zona (com o giro), para a sombra e a batida não saírem da safe.
+      var limite = function (graus) {
+        var r = Math.abs(graus) * Math.PI / 180;
+        var w = carimbo.offsetWidth * Math.cos(r) + carimbo.offsetHeight * Math.sin(r);
+        var h = carimbo.offsetWidth * Math.sin(r) + carimbo.offsetHeight * Math.cos(r);
+        return Math.max(1, Math.min(z.w * 0.98 / Math.max(w, 1), z.h * 0.98 / Math.max(h, 1)));
+      };
+      tl.set(carimbo, { opacity: 0.18, scale: function () { return Math.min(1.6, limite(giro - 4)); }, rotation: giro - 4 }, 0.1);
+      // t = 0,20: bate (1,25 → 1 em 90 ms) com tremor de 2 quadros na tela inteira.
+      tl.set(carimbo, { opacity: 0.94, scale: function () { return Math.min(1.25, limite(giro)); }, rotation: giro }, bate);
+      tl.to(carimbo, { scale: 1, duration: 0.09, ease: 'power2.out' }, bate);
+      if (comPapel) {
+        tl.set(papel, { opacity: 1, rotation: giro * 0.4 }, bate);
+      }
+      var alvos = [grupo].concat(SE.camera());
+      tl.set(alvos, { x: 7, y: -5 }, bate);
+      tl.set(alvos, { x: -5, y: 4 }, bate + Q);
+      tl.set(alvos, { x: 0, y: 0 }, bate + 2 * Q);
+      // Saída seca: some.
+      tl.fromTo([carimbo, papel], { opacity: function (i) { return i ? (comPapel ? 1 : 0) : 0.94; } }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

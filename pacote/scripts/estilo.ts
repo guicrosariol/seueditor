@@ -216,6 +216,8 @@ export type Estilo = {
     evitar_rosto: boolean;
     /** Layout preferido (V03; montado pelo V05). Ausente = `tela-cheia`. */
     layout_padrao?: 'tela-cheia' | 'dividida-grafico-em-cima' | 'janela-fundo-claro';
+    /** V24: o vídeo no layout `janela` como foto grampeada (padrão: cartão). */
+    moldura_janela?: 'cartao' | 'grampo';
     /** Looks de cor que o estilo sugere e as cores de tinta e flash (V06). Ausente = nenhuma sugestão, cores padrão. */
     looks?: { sugeridos?: ('pb' | 'tinta' | 'moody' | 'quente' | 'frio' | 'flash-cor')[]; cor_tinta?: string; cor_flash?: string; proteger?: 'pele' | 'comida' };
   };

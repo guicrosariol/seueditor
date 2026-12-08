@@ -21,6 +21,7 @@
 //   --roteiro v08       Roteiro com as interfaces recriadas do V08 (com 4 marcas, a vitrine sai em grade 2×2)
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
+//   --roteiro v24       Roteiro com os blocos do V24 (estilo Autos)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
@@ -155,6 +156,25 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+
+/**
+ * V24 (Autos): os blocos exclusivos do estilo na ordem da prova (direito de arrependimento), com o
+ * gancho e a ênfase no marca-texto e a assinatura com o aviso padrão.
+ */
+const ROTEIRO_V24: Cena[] = [
+  { bloco: 'gancho-cinetico', duracao: 2.4, extra: { texto: 'Comprou online e se arrependeu?', destaque: 'se arrependeu' } },
+  { bloco: 'folha-passando', duracao: 0.6, extra: { folha: 2, titulo: 'O prazo' }, nota: 'no corte' },
+  { bloco: 'artigo-de-lei', duracao: 5.0, extra: { marca_s: 3.0 }, nota: 'texto do roteiro' },
+  { bloco: 'artigo-de-lei', duracao: 3.0, extra: { texto: '', texto_fonte: 'nenhum', resumo: 'Sete dias para desistir da compra feita fora da loja.', trecho: 'Sete dias' }, nota: 'sem fonte: resumo' },
+  { bloco: 'prazo-calendario', duracao: 3.4 },
+  { bloco: 'enfase-palavra', duracao: 1.6, extra: { palavra: 'sem motivo' } },
+  { bloco: 'quesitos', duracao: 3.2 },
+  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'DEFERIDO' } },
+  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'GOLPE', papel: true }, nota: 'vermelho, com papel' },
+  { bloco: 'folha-dos-autos', duracao: 3.0, extra: { folha_inicial: 3, trocas: '1.5' }, nota: 'troca em 1,5 s' },
+  { bloco: 'assinatura-oab', duracao: 3.0, extra: { nome: 'Ana Ribeiro', credencial: 'OAB/SP 123.456', rubrica: 'Ana Ribeiro' } },
+  { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -560,7 +580,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v24' ? ROTEIRO_V24 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

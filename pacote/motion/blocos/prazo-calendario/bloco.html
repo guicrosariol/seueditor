@@ -1,0 +1,254 @@
+<!--
+  V24 (Autos): prazo no calendário de mesa. Escrito do zero segundo motion/CONTRATO.md.
+  Um bloco de calendário (espiral em cima, folhas de papel) que perde as folhas dia a dia até o prazo:
+  cada folha mostra o dia da semana, o número do dia do prazo e, na última, o rótulo ("para desistir").
+  Com `dias_uteis`, os sábados e domingos aparecem riscados ("não conta") e não avançam a contagem.
+  As folhas caem (sobem girando e somem) em ritmo fixo a partir de 0,40 s; a última fica com um
+  círculo de caneta (acento 2) em volta do número.
+  Picos (catálogo): t = 0 (o calendário entra, papel), t = 0,40 (a primeira folha cai, papel).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .bloco {
+      position: relative;
+      width: var(--_w, 420px);
+      height: var(--_h, 440px);
+      opacity: 0;
+    }
+    #__BLOCO__ .cal-fundo {
+      position: absolute;
+      left: 4%;
+      right: -2%;
+      top: 7%;
+      bottom: -3%;
+      border-radius: var(--raio-medio, 20px);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 82%, var(--cor-texto, #FFFFFF));
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+    }
+    #__BLOCO__ .folha {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 6%;
+      bottom: 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--raio-medio, 20px);
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+      border-top: 0.11em solid var(--cor-alerta, #FF4D4D);
+      color: var(--cor-texto, #FFFFFF);
+      font-size: var(--_w, 420px);
+      transform-origin: 50% 0%;
+    }
+    #__BLOCO__ .semana {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 0.085em;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #B8B8C8);
+    }
+    #__BLOCO__ .num-caixa {
+      position: relative;
+      display: inline-block;
+      font-size: 0.42em;
+      line-height: 1;
+    }
+    #__BLOCO__ .numero {
+      position: relative;
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, 700);
+      font-size: 1em;
+      line-height: 1;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .rotulo {
+      max-width: 90%;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 0.075em;
+      line-height: 1.15;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .fds .numero,
+    #__BLOCO__ .fds .semana {
+      color: var(--cor-texto-suave, #B8B8C8);
+    }
+    #__BLOCO__ .risco {
+      position: absolute;
+      inset: 18% 14%;
+      overflow: visible;
+    }
+    #__BLOCO__ .risco path {
+      fill: none;
+      stroke: var(--cor-alerta, #FF4D4D);
+      stroke-width: 10;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .circulo {
+      position: absolute;
+      left: -22%;
+      top: -12%;
+      width: 144%;
+      height: 124%;
+      overflow: visible;
+    }
+    #__BLOCO__ .circulo path {
+      fill: none;
+      stroke: var(--cor-acento-2, #5AD2FF);
+      stroke-width: 7;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .espiral {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 0;
+      height: 12%;
+      display: flex;
+      justify-content: space-between;
+      z-index: 50;
+    }
+    #__BLOCO__ .espiral span {
+      width: 4%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6E6E73, #D8D8DC 45%, #6E6E73);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="prazo-calendario"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.6,"min":2,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"}]},
+      {"id":"dias","type":"number","label":"Prazo (dias)","default":7,"min":1,"max":30},
+      {"id":"dias_uteis","type":"boolean","label":"Dias úteis","default":false},
+      {"id":"comeca_em","type":"enum","label":"Primeiro dia","default":"seg","options":[{"value":"seg","label":"Segunda"},{"value":"ter","label":"Terça"},{"value":"qua","label":"Quarta"},{"value":"qui","label":"Quinta"},{"value":"sex","label":"Sexta"},{"value":"sab","label":"Sábado"},{"value":"dom","label":"Domingo"}]},
+      {"id":"rotulo","type":"string","label":"Rótulo do último dia","default":"último dia","maxLength":24}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-bloco" class="bloco" data-qa-caixa="card">
+        <span class="cal-fundo"></span>
+        <div id="__BLOCO__-folhas"></div>
+        <div class="espiral"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var q = function (t) { return Math.round(t * 30) / 30; };
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var bloco = document.getElementById(ID + '-bloco');
+      var h = Math.min(z.h * 0.94, 520);
+      var w = Math.min(z.w * 0.8, h * 0.95);
+      bloco.style.setProperty('--_w', Math.round(w) + 'px');
+      bloco.style.setProperty('--_h', Math.round(h) + 'px');
+
+      // Dias do calendário: com dias úteis, o fim de semana entra riscado e não conta.
+      var SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+      var NOMES = { dom: 'domingo', seg: 'segunda', ter: 'terça', qua: 'quarta', qui: 'quinta', sex: 'sexta', sab: 'sábado' };
+      var dias = Math.max(1, Math.min(30, Math.round(Number(v.dias) || 7)));
+      var uteis = v.dias_uteis === true || v.dias_uteis === 'true';
+      var d0 = Math.max(0, SEMANA.indexOf(v.comeca_em));
+      var folhasDados = [];
+      for (var k = 0, conta = 0; conta < dias && k < 60; k++) {
+        var sem = SEMANA[(d0 + k) % 7];
+        var fds = uteis && (sem === 'sab' || sem === 'dom');
+        if (!fds) conta++;
+        folhasDados.push({ sem: sem, fds: fds, n: conta });
+      }
+      // Muitas folhas: as do meio passam de duas em duas (o ritmo cabe na duração).
+      var caixa = document.getElementById(ID + '-folhas');
+      var els = folhasDados.map(function (f, i) {
+        var el = document.createElement('div');
+        el.className = 'folha' + (f.fds ? ' fds' : '');
+        el.style.zIndex = String(100 - i);
+        var ultimo = i === folhasDados.length - 1;
+        el.innerHTML =
+          '<span class="semana"></span><span class="num-caixa"><span class="numero"></span></span>' + (ultimo ? '<span class="rotulo"></span>' : '');
+        el.querySelector('.semana').textContent = NOMES[f.sem];
+        el.querySelector('.numero').textContent = f.fds ? '—' : String(f.n) + 'º';
+        if (ultimo) el.querySelector('.rotulo').textContent = String(v.rotulo || '');
+        if (f.fds) {
+          el.insertAdjacentHTML('beforeend', '<svg class="risco" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M6 8 L94 92"/><path d="M94 10 L8 90"/></svg>');
+          el.querySelector('.semana').textContent = NOMES[f.sem] + ' · não conta';
+        }
+        if (ultimo) {
+          el.querySelector('.num-caixa').insertAdjacentHTML('beforeend', '<svg class="circulo" viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="100" d="M52 6 C 82 4, 98 26, 96 52 C 94 80, 70 96, 46 94 C 18 92, 2 72, 4 48 C 6 22, 28 6, 58 8"/></svg>');
+        }
+        caixa.appendChild(el);
+        return el;
+      });
+      var circulo = bloco.querySelector('.circulo path');
+      if (circulo) SE.aplicarTraco(circulo.parentNode);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1, fimSaida - saida - Q);
+      // t = 0: o calendário entra (pico: papel).
+      tl.set(bloco, { opacity: 1 }, 0);
+      tl.fromTo(bloco, { y: 50 }, { y: 0, duration: Math.min(entrada, 0.3), ease: eEntrada, immediateRender: false }, 0);
+      // t = 0,40: as folhas começam a cair; a última cai até 60% da duração (o resto, parada no prazo).
+      var n = els.length - 1;
+      var fimQueda = Math.max(0.5, Math.min(dur * 0.6, inicioSaida - 0.6));
+      var passo = n > 0 ? Math.max(Q * 2, (fimQueda - 0.4) / n) : 0;
+      els.forEach(function (el, i) {
+        if (i === n) return;
+        var t = q(0.4 + i * passo);
+        var d = Math.min(0.3, passo * 1.6);
+        // A folha arranca seca no quadro (o ataque do SFX) e sobe girando.
+        tl.fromTo(el, { yPercent: -12, rotation: i % 2 ? 2 : -2.5, opacity: 1 }, { yPercent: -70, rotation: i % 2 ? 8 : -10, opacity: 0, duration: d, ease: 'power1.in', immediateRender: false }, t);
+      });
+      if (circulo) {
+        var tc = q(0.4 + n * passo + 0.1);
+        tl.fromTo(circulo, { strokeDasharray: 100, strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.35, ease: 'power1.inOut' }, tc);
+      }
+      tl.fromTo(bloco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

@@ -4,13 +4,6 @@ import { describe, it } from 'node:test';
 import { carregarEstilo, listarEstilos } from '../pacote/scripts/estilo.ts';
 import { sugerirEstilo, type EstiloCandidato } from '../pacote/scripts/escolha-estilo.ts';
 
-/** Os 4 estilos do pacote (com os nichos de verdade) e os 10 do V21–V30 (nichos dos tickets). */
-const BASE: EstiloCandidato[] = listarEstilos()
-  .filter((e) => e.origem === 'base')
-  .map(({ id }) => {
-    const e = carregarEstilo(id).estilo;
-    return { id, nome: e.nome, nichos: e.nichos ?? [] };
-  });
 const NOVOS: EstiloCandidato[] = [
   { id: 'estudio-noir', nome: 'Estúdio Noir', nichos: ['negocios', 'historia-pessoal', 'carreira', 'mentalidade'] },
   { id: 'diario-de-cinema', nome: 'Diário de Cinema', nichos: ['historia-pessoal', 'vlog', 'motivacao', 'criadores', 'viagem'] },
@@ -23,6 +16,14 @@ const NOVOS: EstiloCandidato[] = [
   { id: 'lousa', nome: 'Lousa', nichos: ['educacao', 'concursos', 'idiomas', 'vestibular'] },
   { id: 'sessao', nome: 'Sessão', nichos: ['psicologia', 'bem-estar', 'relacionamentos', 'meditacao'] },
 ];
+/** Os 4 estilos do pacote (com os nichos de verdade) e os 10 do V21–V30 (nichos dos tickets). */
+const BASE: EstiloCandidato[] = listarEstilos()
+  // V24+: os estilos de nicho já entregues ficam com os NOVOS (mesmos nichos do ticket).
+  .filter((e) => e.origem === 'base' && !NOVOS.some((n) => n.id === e.id))
+  .map(({ id }) => {
+    const e = carregarEstilo(id).estilo;
+    return { id, nome: e.nome, nichos: e.nichos ?? [] };
+  });
 const TODOS = [...BASE, ...NOVOS];
 
 const CASOS: [string, string][] = [

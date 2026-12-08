@@ -629,10 +629,15 @@ function estiloCopia(c: JanelaVideo): { css: string; gsap: Record<string, string
   };
 }
 
-function estiloCartao(c: JanelaVideo): { css: string; gsap: Record<string, string | number> } {
+/** V24 (Autos): borda de papel da foto grampeada em volta do vídeo (`moldura_janela: grampo`). */
+export const BORDA_FOTO_GRAMPO = 20;
+
+function estiloCartao(c: JanelaVideo, borda = 0): { css: string; gsap: Record<string, string | number> } {
+  const t = { x: c.tela.x - borda, y: c.tela.y - borda, w: c.tela.w + 2 * borda, h: c.tela.h + 2 * borda };
+  const raio = borda ? Math.min(c.raio, 4) : c.raio;
   return {
-    css: `left: ${px(c.tela.x)}; top: ${px(c.tela.y)}; width: ${px(c.tela.w)}; height: ${px(c.tela.h)}; border-radius: ${px(c.raio)}`,
-    gsap: { left: px(c.tela.x), top: px(c.tela.y), width: px(c.tela.w), height: px(c.tela.h), borderRadius: px(c.raio) },
+    css: `left: ${px(t.x)}; top: ${px(t.y)}; width: ${px(t.w)}; height: ${px(t.h)}; border-radius: ${px(raio)}`,
+    gsap: { left: px(t.x), top: px(t.y), width: px(t.w), height: px(t.h), borderRadius: px(raio) },
   };
 }
 
@@ -657,7 +662,19 @@ export type HtmlLayout = {
  * no 1º quadro de cada segmento e em cada quadro da transição (meio milissegundo antes, como
  * a legenda), então o render, a prévia e o QA veem a mesma geometria de `quadroLayout`.
  */
-export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotulos: number; adiantoS: number; /** Cor do look `tinta` na grade (hex; padrão do looks.ts). */ corTinta?: string | null }): HtmlLayout {
+export function htmlLayout(
+  plano: PlanoLayout,
+  tk: Tokens,
+  opcoes: {
+    trilhaRotulos: number;
+    adiantoS: number;
+    /** Cor do look `tinta` na grade (hex; padrão do looks.ts). */ corTinta?: string | null;
+    /** V24 (`moldura_janela: grampo`): na janela, o vídeo vira uma foto com borda de papel grampeada numa folha. */
+    grampo?: boolean;
+  },
+): HtmlLayout {
+  // Só a janela ganha o papel e o grampo (PIP e grade continuam cartões).
+  const borda = (g: { layout: NomeLayout }) => (opcoes.grampo && g.layout === 'janela' ? BORDA_FOTO_GRAMPO : 0);
   const filtro = (l: Look) => filtroCss(l, l === 'tinta' ? opcoes.corTinta ?? null : null);
   const ease = easingLayout(tk);
   const n = maxCopias(plano);
@@ -676,7 +693,7 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
       } else {
         anim.push(`tl.set('#layout-v${i}', ${JSON.stringify({ ...v, zIndex: g.z })}, ${quando(q)});`);
       }
-      const k = estiloCartao(c);
+      const k = estiloCartao(c, borda(g.segmento.estado));
       // Cartões: o estado do quadro 0 já vai no CSS (um set no 0 não pinta com a agulha parada no 0).
       if (q > 0) anim.push(`tl.set('#layout-cartao${i}', ${JSON.stringify({ ...k.gsap, display: c.visivel && g.sombra ? 'block' : 'none', zIndex: g.z })}, ${quando(q)});`);
     });
@@ -692,7 +709,11 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
   const cssCopia = (i: number) => `${estiloCopia(ini(i)).css}; filter: ${filtro(ini(i).look)}; display: ${ini(i).visivel ? 'block' : 'none'}`;
   const antes = [
     `      <div id="layout-fundo" class="layout-fundo" aria-hidden="true"></div>`,
-    ...Array.from({ length: n }, (_, i) => `      <div id="layout-cartao${i}" class="layout-cartao" aria-hidden="true" style="z-index: ${g0.z}; ${estiloCartao(ini(i)).css}; display: ${ini(i).visivel && g0.sombra ? 'block' : 'none'}"></div>`),
+    ...Array.from(
+      { length: n },
+      (_, i) =>
+        `      <div id="layout-cartao${i}" class="layout-cartao${opcoes.grampo ? ' layout-foto-grampo' : ''}" aria-hidden="true" style="z-index: ${g0.z}; ${estiloCartao(ini(i), borda(g0.segmento.estado)).css}; display: ${ini(i).visivel && g0.sombra ? 'block' : 'none'}">${opcoes.grampo && i === 0 ? '<span class="layout-grampo"></span>' : ''}</div>`,
+    ),
   ];
   const embrulhar = (video: string, id: string, z: number) =>
     `      <div id="${id}" class="layout-v layout-v-0" style="z-index: ${id === 'layout-v0' ? g0.z : z}; ${cssCopia(0)}">\n  ${video}\n      </div>`;
@@ -727,6 +748,14 @@ export function htmlLayout(plano: PlanoLayout, tk: Tokens, opcoes: { trilhaRotul
   const textura = declaracaoTextura((tk.get('--textura') ?? '').trim());
   const css = [
     `      .layout-fundo { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 0; background-color: var(--cor-fundo, #0A0A0F);${textura} }`,
+    // V24: a folha (papel do estilo) atrás da foto grampeada; o grampo atravessa a borda de cima.
+    ...(opcoes.grampo
+      ? [
+          `      .layout-fundo { background-color: var(--cor-superficie, #F3EEE2); }`,
+          `      .layout-cartao.layout-foto-grampo { background-color: var(--cor-superficie, #F3EEE2);${textura} }`,
+          `      .layout-grampo { position: absolute; left: 44px; top: -7px; width: 110px; height: 16px; border-radius: 3px; rotate: -12deg; background: linear-gradient(180deg, #F4F4F6 0%, #A9ABB3 45%, #6C6F78 100%); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.2); }`,
+        ]
+      : []),
     `      .layout-cartao { position: absolute; box-sizing: border-box; background: var(--cor-fundo, #0A0A0F); box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45)); }`,
     `      .layout-v { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0px 0px; }`,
     `      .layout-rotulo { position: absolute; padding: 10px 18px; border-radius: var(--raio-pequeno, 12px); background: var(--legenda-caixa-cor, #0A0A0F); color: var(--legenda-cor-inativa, #FFFFFF);`,

@@ -80,8 +80,8 @@ export type ExtraPlano = {
   movimento?: 'leve' | 'nenhum';
   /** Pilha e feed (V09): as outras mídias, na ordem de entrada, depois do `arquivo`. */
   mais_arquivos?: string[];
-  /** Dispositivo (V09): moldura genérica de celular (padrão) ou de navegador. Janela (V20, desenhada no V24): `grampo`. */
-  moldura?: 'celular' | 'navegador' | 'grampo';
+  /** Dispositivo (V09): moldura genérica de celular (padrão) ou de navegador. Janela (V24): `grampo` (foto grampeada) ou `clipe` (print preso por clipe). */
+  moldura?: 'celular' | 'navegador' | 'grampo' | 'clipe';
   /** V20 (mixado no V22): volume do som original do B-roll, filtrado. Sem ele, mudo (D16). */
   manter_ambiencia_db?: number;
   /** Janela, dispositivo e zoom-em-detalhe (V09): células da grade do T10 (ex.: "C5:F8") do destaque ou do zoom. */
@@ -481,9 +481,8 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
         if (!tipo) add(`${c}.mais_arquivos[${k}]`, 'formato', `\`${c}.mais_arquivos[${k}]\` deve ser imagem (${EXTENSOES_PRINT.join(', ')}) ou vídeo (${EXTENSOES_BROLL.join(', ')}).`);
         else mais.push({ caminho: cam, tipo });
       });
-      if (x.moldura === 'grampo') {
-        if (modo !== 'janela') add(`${c}.moldura`, 'valor', `\`${c}\`: a moldura "grampo" só vale no modo "janela".`);
-        else avisos.push({ codigo: 'recurso-ainda-sem-efeito', mensagem: `${x.id}: a moldura "grampo" ainda não é desenhada (chega com o estilo Autos, V24); a janela sai sem grampo.`, detalhes: { extra: x.id, campo: 'moldura' } });
+      if (x.moldura === 'grampo' || x.moldura === 'clipe') {
+        if (modo !== 'janela') add(`${c}.moldura`, 'valor', `\`${c}\`: a moldura "${x.moldura}" só vale no modo "janela".`);
       } else if (x.moldura !== undefined && modo !== 'dispositivo') add(`${c}.moldura`, 'valor', `\`${c}\`: "moldura" só vale no modo "dispositivo".`);
       if (x.regiao !== undefined && !['janela', 'dispositivo', 'zoom-em-detalhe'].includes(modo)) add(`${c}.regiao`, 'valor', `\`${c}\`: "regiao" só vale na janela, no dispositivo e no zoom-em-detalhe.`);
       if (x.regiao !== undefined && !lerRegiao(x.regiao)) add(`${c}.regiao`, 'formato', `\`${c}.regiao\` deve ser uma célula ou um intervalo da grade do T10, ex.: "C5" ou "C5:F8" (recebido: "${x.regiao}").`);

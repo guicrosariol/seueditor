@@ -83,6 +83,11 @@ const PAD_LEGENDA = 14;
 const SOBRA_MAX = 0.2;
 /** Margem interna da caixa (px), para a sombra do cartão (a dura do Pop/Cor desloca 10 px). */
 const MARGEM = 16;
+/** V24 (Autos): borda de papel em volta da mídia presa (grampo, clipe) e o giro da folha. */
+export const BORDA_PAPEL = 22;
+export const BORDA_PAPEL_CLIPE = 46;
+export const GIRO_GRAMPO = -1.6;
+export const GIRO_CLIPE = 1.2;
 /** Rótulo (pílula) acima da colagem: altura e vão (px). */
 const ROTULO_H = 64;
 const ROTULO_VAO = 24;
@@ -398,7 +403,8 @@ export type EntradaColagem = {
   itens: MidiaColagem[];
   /** Região (células da grade) do destaque ou do zoom. */
   regiao?: string | null;
-  moldura?: 'celular' | 'navegador';
+  /** Dispositivo: celular (padrão) ou navegador. Janela (V24, Autos): `grampo` ou `clipe` (folha de papel presa). */
+  moldura?: 'celular' | 'navegador' | 'grampo' | 'clipe';
   rotulo?: string | null;
   /** Movimento lento depois da entrada (padrão: leve). */
   movimento?: 'leve' | 'nenhum';
@@ -431,12 +437,14 @@ export type ItemColagem = {
   /** Moldura do dispositivo, relativa ao quadro: a tela do celular (com raio e ilha) ou a barra do navegador. */
   celular?: { tela: Caixa; raio: number; raioExterno: number; ilha: { w: number; h: number; topo: number } };
   barra?: number;
+  /** V24: janela com borda de papel e o prendedor (`grampo` ou `clipe`), relativa ao quadro. */
+  papel?: { prendedor: 'grampo' | 'clipe'; borda: number };
 };
 
 export type PlanoColagem = {
   id: string;
   modo: ModoColagem;
-  moldura: 'celular' | 'navegador' | null;
+  moldura: 'celular' | 'navegador' | 'grampo' | 'clipe' | null;
   cobre: boolean;
   inicioS: number;
   duracaoS: number;
@@ -510,7 +518,8 @@ export function planejarColagem(e: EntradaColagem, tk: Tokens): PlanoColagem {
   const itens: ItemColagem[] = [];
   let zoom: PlanoColagem['zoom'] = null;
   let destaque: PlanoColagem['destaque'] = null;
-  const moldura = e.modo === 'dispositivo' ? e.moldura ?? 'celular' : null;
+  const papel = e.modo === 'janela' && (e.moldura === 'grampo' || e.moldura === 'clipe') ? e.moldura : null;
+  const moldura = e.modo === 'dispositivo' ? (e.moldura === 'navegador' ? 'navegador' : 'celular') : papel;
   const base = (m: MidiaColagem, k: number) => ({ src: m.src, tipo: m.tipo, midiaInicio: m.midiaInicio ?? 0, largura: m.largura, altura: m.altura, entradaS: crono.entradas[k] ?? 0, giro: 0 });
 
   if (e.modo === 'janela' || e.modo === 'zoom-em-detalhe' || e.modo === 'dispositivo') {
@@ -537,6 +546,11 @@ export function planejarColagem(e: EntradaColagem, tk: Tokens): PlanoColagem {
       // Janela, zoom e navegador: a mídia inteira; se ela deixaria faixas vazias grandes (mídia
       // deitada numa caixa alta), a janela ocupa a caixa toda e as faixas mostram a mídia desfocada.
       // No zoom-em-detalhe, a janela é sempre a caixa toda (o zoom preenche a janela).
+      // V24: com papel (grampo ou clipe), a mídia fica dentro de uma borda de papel; o clipe pede mais em cima.
+      const bp = papel ? BORDA_PAPEL : 0;
+      const bt = papel === 'clipe' ? BORDA_PAPEL_CLIPE : bp;
+      const K0 = K;
+      if (papel) K = { x: K.x + bp, y: K.y + bt, w: K.w - 2 * bp, h: K.h - bt - bp };
       const hb = moldura === 'navegador' ? barraNavegador(K.w) : 0;
       const util = { x: K.x, y: K.y + hb, w: K.w, h: K.h - hb };
       const contida = encaixar(util, prop);
@@ -554,6 +568,12 @@ export function planejarColagem(e: EntradaColagem, tk: Tokens): PlanoColagem {
       const hbq = moldura === 'navegador' ? barraNavegador(quadro.w) : 0;
       vista = { x: 0, y: hbq, w: quadro.w, h: quadro.h - hbq };
       if (moldura === 'navegador') extra = { barra: r1(hbq) };
+      if (papel) {
+        quadro = { x: quadro.x - bp, y: quadro.y - bt, w: quadro.w + 2 * bp, h: quadro.h + bt + bp };
+        vista = { x: bp, y: bt, w: quadro.w - 2 * bp, h: quadro.h - bt - bp };
+        extra = { papel: { prendedor: papel, borda: bp } };
+        K = K0;
+      }
     }
     const vistaAbs = { x: quadro.x + vista.x, y: quadro.y + vista.y, w: vista.w, h: vista.h };
     const tela = encaixar(vistaAbs, prop);
@@ -567,6 +587,8 @@ export function planejarColagem(e: EntradaColagem, tk: Tokens): PlanoColagem {
       encaixe: 'contain',
       leitura: leituraDe(m, tela.w),
       ...extra,
+      // V24: a folha presa entra levemente torta.
+      ...(papel ? { giro: papel === 'grampo' ? GIRO_GRAMPO : GIRO_CLIPE } : {}),
     };
     itens.push(item);
     if (e.regiao) {
@@ -810,9 +832,21 @@ export function htmlColagem(p: PlanoColagem, opcoes: { z: number; trilha: number
     } else {
       dentro += `<div id="${idMidia}" class="colagem-midia" style="${pos(rel)}">${midia(it, k, idMidia)}</div>`;
     }
-    if (p.destaque && k === 0) dentro += `<div id="${p.id}-destaque" class="colagem-destaque" style="${pos(p.destaque.caixa)}"></div>`;
+    // V24: na folha presa (grampo, clipe), o destaque é um marca-texto sob a linha citada.
+    if (p.destaque && k === 0) dentro += `<div id="${p.id}-destaque" class="colagem-destaque${it.papel ? ' colagem-marca' : ''}" style="${pos(p.destaque.caixa)}"></div>`;
+    if (it.papel) dentro += prendedor(it);
     const classe =
-      p.modo === 'dispositivo' ? (p.moldura === 'celular' ? 'colagem-celular' : 'colagem-navegador') : p.modo === 'pilha' ? 'colagem-cartao colagem-pilha' : p.modo === 'feed' ? 'colagem-ladrilho' : 'colagem-cartao';
+      p.modo === 'dispositivo'
+        ? p.moldura === 'celular'
+          ? 'colagem-celular'
+          : 'colagem-navegador'
+        : p.modo === 'pilha'
+          ? 'colagem-cartao colagem-pilha'
+          : p.modo === 'feed'
+            ? 'colagem-ladrilho'
+            : it.papel
+              ? 'colagem-cartao colagem-papel'
+              : 'colagem-cartao';
     linhas.push(`        <div id="${idItem}" class="colagem-item ${classe}" data-qa-caixa="colagem" style="${pos(it.quadro)}${raioQuadro}; z-index: ${k + 1}">${dentro}</div>`);
 
     // Entrada de cada item (no quadro do cronograma) e o movimento lento depois dela.
@@ -824,6 +858,9 @@ export function htmlColagem(p: PlanoColagem, opcoes: { z: number; trilha: number
       anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: ${easeE} }, ${f4(t0)});`);
     } else if (p.modo === 'pilha') {
       anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 60, scale: 0.88, rotation: ${r1(it.giro * 1.8)} }, { opacity: 1, y: 0, scale: 1, rotation: ${it.giro}, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
+    } else if (it.giro) {
+      // V24: a folha presa entra já torta (o giro fica no GSAP: o lint recusa transform no CSS).
+      anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 70, scale: 0.92, rotation: ${r1(it.giro * 2.5)} }, { opacity: 1, y: 0, scale: 1, rotation: ${it.giro}, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
     } else {
       anim.push(`tl.fromTo(${sel(idItem)}, { opacity: ${op0}, y: 70, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: ${dEntrada}, ease: ${easeE} }, ${f4(t0)});`);
     }
@@ -835,7 +872,10 @@ export function htmlColagem(p: PlanoColagem, opcoes: { z: number; trilha: number
   if (p.zoom) {
     anim.push(`tl.fromTo('#${p.id}-m0', { x: 0, y: 0, scale: 1 }, { x: ${p.zoom.x}, y: ${p.zoom.y}, scale: ${p.zoom.escala}, duration: ${p.zoom.duracaoS}, ease: ${easeP} }, ${f4(ini + p.zoom.inicioS)});`);
   }
-  if (p.destaque) {
+  if (p.destaque && p.itens[0]?.papel) {
+    // V24: o marca-texto passa da esquerda para a direita em 240 ms.
+    anim.push(`tl.fromTo('#${p.id}-destaque', { opacity: 0.85, scaleX: 0, transformOrigin: '0% 50%' }, { opacity: 0.85, scaleX: 1, transformOrigin: '0% 50%', duration: 0.24, ease: 'none' }, ${f4(ini + p.destaque.inicioS)});`);
+  } else if (p.destaque) {
     anim.push(`tl.fromTo('#${p.id}-destaque', { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.25, ease: ${easeE} }, ${f4(ini + p.destaque.inicioS)});`);
   }
   if (p.rotulo) {
@@ -854,6 +894,30 @@ export function htmlColagem(p: PlanoColagem, opcoes: { z: number; trilha: number
   anim.push(`tl.set('#${p.id}-cena', { autoAlpha: 0 }, ${quando(fim)});`);
   const cena = `      <div id="${p.id}-cena" class="colagem-cena" data-colagem="${escAttr(p.modo)}" style="z-index: ${opcoes.z + 1}">\n${linhas.join('\n')}\n      </div>`;
   return { html: `${host}\n${cena}`, anim, z: opcoes.z, trilhas: trilha - opcoes.trilha };
+}
+
+/**
+ * Prendedor da folha (V24): o grampo atravessa a borda de papel no canto de cima à esquerda (duas
+ * pernas e a coroa, em metal); o clipe é um clipe de papel desenhado em SVG no meio da borda de cima,
+ * por cima da mídia. Dentro do quadro (o item recorta o que passa dele).
+ */
+function prendedor(it: ItemColagem): string {
+  const b = it.papel!.borda;
+  if (it.papel!.prendedor === 'grampo') {
+    return `<span class="colagem-grampo" style="left: ${px(b + 18)}; top: ${px(b - 9)}"></span>`;
+  }
+  const w = 54;
+  const h = 128;
+  return (
+    `<svg class="colagem-clipe" viewBox="0 0 54 128" style="left: ${px(it.quadro.w * 0.42 - w / 2)}; top: ${px(4)}; width: ${px(w)}; height: ${px(h)}" aria-hidden="true">` +
+    `<path d="M14 40 L14 106 A13 13 0 0 0 40 106 L40 18 A13 13 0 0 0 14 18 L14 30 M24 30 L24 98 A3 3 0 0 0 30 98 L30 40"/></svg>`
+  );
+}
+
+/** A textura do estilo também no papel da folha presa (só as texturas de papel do V20). */
+function declaracaoTexturaPapel(tk: Tokens): string {
+  const t = (tk.get('--textura') ?? '').trim();
+  return t === 'papel-oficio' || t === 'papel-pautado' || t === 'papel-manteiga' || t === 'linho' ? declaracaoTextura(t) : '';
 }
 
 /** CSS da colagem (entra no `index.html` só quando há colagem). */
@@ -881,6 +945,12 @@ export function cssColagem(tk: Tokens): string {
     `      .colagem-midia > img, .colagem-midia > video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }`,
     `      .colagem-destaque { position: absolute; box-sizing: border-box; border: 6px solid var(--cor-acento, #FFE14D); border-radius: var(--raio-pequeno, 12px); box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.38); opacity: 0; }`,
     `      .colagem-rotulo-linha { position: absolute; text-align: center; }`,
+    // V24 (Autos): folha presa por grampo ou clipe; o destaque vira marca-texto.
+    `      .colagem-papel { border-radius: var(--raio-pequeno, 12px); background-color: var(--cor-superficie, #111114);${declaracaoTexturaPapel(tk)} }`,
+    `      .colagem-grampo { position: absolute; width: 104px; height: 16px; z-index: 5; border-radius: 3px; rotate: -16deg; background: linear-gradient(180deg, #F4F4F6 0%, #A9ABB3 45%, #6C6F78 100%); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.2); }`,
+    `      .colagem-clipe { position: absolute; z-index: 5; overflow: visible; }`,
+    `      .colagem-clipe path { fill: none; stroke: #9EA1AA; stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }`,
+    `      .colagem-destaque.colagem-marca { border: 0; border-radius: 3px 9px 4px 11px / 9px 4px 10px 3px; background: var(--cor-acento, #FFE14D); mix-blend-mode: multiply; box-shadow: none; }`,
     `      .colagem-rotulo { display: inline-block; padding: 12px 26px; border-radius: var(--raio-pilula, 999px); background: var(--legenda-caixa-cor, var(--cor-superficie, #111114));`,
     `        color: var(--legenda-cor-inativa, var(--cor-texto, #FFFFFF)); font-family: var(--fonte-corpo, sans-serif); font-weight: 800; font-size: 34px; line-height: 40px; white-space: nowrap; opacity: 0; }`,
   ].join('\n');

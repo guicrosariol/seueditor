@@ -85,6 +85,30 @@
       "contador": "valor: as pilhas de moedas e de notas crescem com o número",
       "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
+    },
+    {
+      "id": "balanca",
+      "arquivo": "balanca.js",
+      "nome": "Balança da justiça",
+      "quando": "A frase pesa dois lados de um direito ou de uma decisão (\"de um lado o consumidor, do outro a loja\", \"quem tem razão\"). Estilo Autos (V24): balança em traço de gravura; o prato acendido pende.",
+      "partes": ["prato[esquerdo]", "prato[direito]", "fiel", "haste", "base", "peso"],
+      "opcoes": { "pende": "nenhum, esquerdo ou direito: o lado que pesa logo na entrada, padrão nenhum" },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": ["autos"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "De um lado o consumidor, do outro a loja: a lei protege o consumidor.", "parametros": { "ilustracao": "balanca", "partes": ["prato[esquerdo]", "prato[direito]"], "rotulos": ["Consumidor", "Loja"], "ancoras": ["consumidor", "loja"] } }
+    },
+    {
+      "id": "documento",
+      "arquivo": "documento.js",
+      "nome": "Documento",
+      "quando": "A frase fala de um contrato, uma petição, uma cláusula ou uma assinatura (\"leia a cláusula de cancelamento\", \"antes de assinar\"). Estilo Autos (V24): folha datilografada com marca-texto, rubrica e carimbo.",
+      "partes": ["documento", "clausula[n]", "assinatura", "carimbo"],
+      "opcoes": { "clausulas": "quantas cláusulas na folha (2 a 5), padrão 4", "carimbo": "texto do carimbo (até 12 letras; tem de estar na fala), padrão vazio (só o aro)" },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": ["autos"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Antes de assinar o contrato, leia a cláusula de cancelamento.", "parametros": { "ilustracao": "documento", "partes": ["clausula[3]", "assinatura"], "rotulos": ["Cancelamento", "Assinar"], "ancoras": ["cancelamento", "assinar"] } }
     }
   ]
 }
