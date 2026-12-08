@@ -1,0 +1,275 @@
+<!--
+  V30 (Sessão): pergunta para você. Escrito do zero segundo motion/CONTRATO.md.
+  Uma pergunta reflexiva em display itálico (Literata no Sessão), grande, sozinha numa tela de linho
+  (--cor-fundo + --textura-fundo) com uma forma orgânica que respira atrás dela. Entra devagar, linha a
+  linha (sobe 10 px e sai do desfoque, --stagger × 3 entre as linhas), e fica parada 2 a 4 s depois de
+  o criador terminar de falar, para o espectador responder por dentro.
+  - `pessoa: "janela"` (padrão): o linho tem uma janela redonda onde está o rosto; a pergunta fica embaixo.
+  - `pessoa: "sai"`: a pergunta no centro da área.
+  `apoio` (opcional, vazio por padrão): uma linha curta acima da pergunta, em corpo, só se for dita.
+  Pico (catálogo): t = 0 (o linho e a 1ª linha aparecem; ding-positivo, no lugar da taça até o acervo
+  ganhar a família, V20-proposta-sfx.md).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .linho {
+      position: absolute;
+      inset: 0;
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      opacity: 0;
+    }
+    #__BLOCO__ .anel-janela {
+      position: absolute;
+      border-radius: 50%;
+      border: 4px solid var(--cor-acento, #FFE14D);
+      box-sizing: border-box;
+      opacity: 0;
+    }
+    #__BLOCO__ svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .apoio {
+      max-width: 100%;
+      font-family: var(--fonte-corpo, "Montserrat", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 32px);
+      letter-spacing: 0.06em;
+      color: var(--cor-acento, #FFE14D);
+      text-align: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .pergunta {
+      max-width: 100%;
+      box-sizing: border-box;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-style: italic;
+      font-size: var(--tamanho-titulo, 96px);
+      line-height: 1.16;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .linha {
+      display: block;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="pergunta-para-voce"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4.5,"min":2.4,"max":9},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"pergunta","type":"string","label":"Pergunta","default":"O que você faria se não tivesse medo?","maxLength":72},
+      {"id":"apoio","type":"string","label":"Linha de apoio (opcional)","default":"","maxLength":28},
+      {"id":"pessoa","type":"enum","label":"A pessoa","default":"janela","options":[{"value":"janela","label":"Numa janela redonda, no lugar do rosto"},{"value":"sai","label":"Sai (só a pergunta)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-linho" class="linho"></div>
+    <div id="__BLOCO__-anel" class="anel-janela"></div>
+    <svg id="__BLOCO__-svg" viewBox="0 0 1080 1920"></svg>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-apoio" class="apoio" data-qa-caixa="texto"></div>
+      <div id="__BLOCO__-pergunta" class="pergunta" data-qa-caixa="texto"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var NS = document.getElementById(ID + '-svg').namespaceURI;
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var janela = v.pessoa !== 'sai';
+
+      var entrada = Math.max(0.3, SE.segundos('--duracao-entrada', 0.26));
+      var saida = Math.max(0.25, SE.segundos('--duracao-saida', 0.16));
+      var stagger = SE.segundos('--stagger', 0.05);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+
+      var z = SE.zona('cena-tela-cheia', inicio) || { x: 64, y: 240, w: 866, h: 1100 };
+      var rosto = null;
+      if (janela) {
+        rosto = SE.trajetoria(inicio, dur, function (a) {
+          if (!a || !a.caixa) return null;
+          return { x: (a.caixa.x + a.caixa.w / 2) * 1080, y: (a.caixa.y + a.caixa.h / 2) * 1920, r: Math.max(a.caixa.w * 1080, a.caixa.h * 1920) * 0.72 };
+        }, 0.6);
+        if (!rosto || !rosto.length) janela = false;
+      }
+      // Área do texto: do lado da janela que tiver mais espaço (embaixo ou em cima, com folga), ou a
+      // área toda. A janela tem no máximo 24% da altura da área de raio, para sobrar lugar à pergunta;
+      // se mesmo assim não sobrarem 300 px, a pessoa sai.
+      var area = { x: z.x, y: z.y, w: z.w, h: z.h };
+      if (janela) {
+        var rMax = z.h * 0.24;
+        rosto.forEach(function (p) { p.r = Math.min(p.r, rMax); });
+        var cima = Infinity, baixo = 0;
+        rosto.forEach(function (p) { cima = Math.min(cima, p.y - p.r); baixo = Math.max(baixo, p.y + p.r); });
+        var FOLGA = 60;
+        var espacoBaixo = z.y + z.h - (baixo + FOLGA), espacoCima = cima - FOLGA - z.y;
+        if (Math.max(espacoBaixo, espacoCima) < 300) janela = false;
+        else if (espacoBaixo >= espacoCima) area = { x: z.x, y: baixo + FOLGA, w: z.w, h: espacoBaixo };
+        else area = { x: z.x, y: z.y, w: z.w, h: espacoCima };
+      }
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = area.x + 'px';
+      pos.style.top = area.y + 'px';
+      pos.style.width = area.w + 'px';
+      pos.style.height = area.h + 'px';
+
+      var apoio = document.getElementById(ID + '-apoio');
+      var txtApoio = String(v.apoio || '').trim();
+      if (txtApoio) apoio.textContent = txtApoio;
+      else { apoio.style.display = 'none'; apoio.removeAttribute('data-qa-caixa'); }
+
+      // A pergunta em linhas equilibradas (até 4), cada uma um bloco que entra sozinho.
+      var pergunta = document.getElementById(ID + '-pergunta');
+      var texto = String(v.pergunta || '').trim();
+      var palavras = texto.split(/\s+/).filter(Boolean);
+      pergunta.style.width = area.w + 'px';
+      pergunta.style.padding = '0 ' + SE.numero('--espaco-sm', 16) + 'px';
+      var linhas = [];
+      function montarLinhas() {
+        pergunta.innerHTML = '';
+        linhas = [];
+        // Quebra gulosa pela largura medida, depois equilibra a última linha puxando palavras.
+        var util = area.w - 2 * SE.numero('--espaco-sm', 16);
+        var medidor = document.createElement('span');
+        medidor.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+        pergunta.appendChild(medidor);
+        var grupos = [[]];
+        palavras.forEach(function (p) {
+          var g = grupos[grupos.length - 1];
+          medidor.textContent = g.concat(p).join(' ');
+          if (g.length && medidor.offsetWidth > util * 0.9) grupos.push([p]);
+          else g.push(p);
+        });
+        if (grupos.length > 1) {
+          var ult = grupos[grupos.length - 1], pen = grupos[grupos.length - 2];
+          while (pen.length > 1) {
+            medidor.textContent = [pen[pen.length - 1]].concat(ult).join(' ');
+            var largUlt = medidor.offsetWidth;
+            medidor.textContent = pen.slice(0, -1).join(' ');
+            if (largUlt > medidor.offsetWidth || largUlt > util * 0.9) break;
+            ult.unshift(pen.pop());
+          }
+        }
+        pergunta.removeChild(medidor);
+        grupos.forEach(function (g, k) {
+          var l = document.createElement('span');
+          l.id = ID + '-l' + k;
+          l.className = 'linha';
+          l.textContent = g.join(' ');
+          pergunta.appendChild(l);
+          linhas.push(l);
+        });
+      }
+      montarLinhas();
+      // As linhas ficam as da montagem (a timeline aponta para elas); quando a fonte carrega, só o
+      // tamanho se ajusta (uma linha que passar da largura quebra sozinha).
+      SE.caber(pergunta, area.w + 1, area.h * 0.82, 44);
+
+      // Linho com a janela do rosto.
+      var linho = document.getElementById(ID + '-linho');
+      var anel = document.getElementById(ID + '-anel');
+      if (!janela) anel.style.display = 'none';
+      function janelaEm(t) {
+        if (!janela) return;
+        var k = Math.max(0, Math.min(rosto.length - 1, Math.round(t * 30)));
+        var p = rosto[k];
+        var m = 'radial-gradient(circle ' + Math.round(p.r) + 'px at ' + Math.round(p.x) + 'px ' + Math.round(p.y) + 'px, transparent 97%, #000 100%)';
+        linho.style.webkitMaskImage = m;
+        linho.style.maskImage = m;
+        anel.style.left = Math.round(p.x - p.r - 2) + 'px';
+        anel.style.top = Math.round(p.y - p.r - 2) + 'px';
+        anel.style.width = anel.style.height = Math.round(2 * p.r + 4) + 'px';
+      }
+      // Uma forma orgânica atrás da pergunta (argila clara) e outra pequena num canto (sálvia).
+      var svg = document.getElementById(ID + '-svg');
+      var r = SE.respiracao();
+      var cy = area.y + area.h / 2;
+      var formas = [
+        { cor: SE.token('--cor-acento', '#FFE14D'), op: 0.22, lg: [540, cy, Math.min(420, area.h * 0.62)], s: 17 },
+        { cor: SE.token('--cor-acento-2', '#FF3D7F'), op: 0.4, lg: [1000, Math.max(300, area.y - 120), 170], s: 53 },
+      ].map(function (f) {
+        var p = document.createElementNS(NS, 'path');
+        p.setAttribute('fill', f.cor);
+        p.setAttribute('fill-opacity', String(f.op));
+        svg.appendChild(p);
+        f.el = p;
+        return f;
+      });
+      function formasEm(t) {
+        var tc = inicio + t;
+        var resp = 1 + 0.03 * SE.respirar(tc, r);
+        formas.forEach(function (f) {
+          f.el.setAttribute('d', SE.formaOrganica(f.lg[0], f.lg[1], f.lg[2] * resp, f.s, tc, { amplitude: 0.12, velocidade: 1 }));
+        });
+      }
+      var estado = { t: 0 };
+
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(estado, { t: 0 }, { t: dur, duration: dur, ease: 'none', immediateRender: false, onUpdate: function () { formasEm(estado.t); janelaEm(estado.t); } }, 0);
+      // t = 0: o linho cobre o vídeo (menos a janela) e a 1ª linha começa a subir (pico: ding-positivo).
+      tl.set([linho, svg], { opacity: 1 }, 0);
+      if (janela) tl.set(anel, { opacity: 0.85 }, 0);
+      var passo = Math.max(4 * Q, Math.round(3 * stagger * 30) * Q);
+      var t = 0;
+      if (txtApoio) {
+        tl.set(apoio, { opacity: 0.35 }, 0);
+        tl.fromTo(apoio, { opacity: 0.35, y: 10 }, { opacity: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+        t += passo;
+      }
+      linhas.forEach(function (l, k) {
+        var tk = Math.round((t + k * passo) * 30) / 30;
+        tl.set(l, { opacity: 0.35 }, tk);
+        tl.fromTo(l, { opacity: 0.35, y: 10 }, { opacity: 1, y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, tk);
+        SE.entrarDesfocado(tl, [l], tk, entrada, eEntrada);
+      });
+      // Saída lenta: tudo se desfaz junto.
+      var durSaida = Math.min(dur / 3, Math.max(saida, 0.4));
+      var iniSaida = fimSaida - durSaida;
+      var tudo = [linho, svg].concat(linhas, txtApoio ? [apoio] : [], janela ? [anel] : []);
+      tl.to(tudo, { opacity: 0, duration: durSaida, ease: ePadrao }, iniSaida);
+      formasEm(0);
+      janelaEm(0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

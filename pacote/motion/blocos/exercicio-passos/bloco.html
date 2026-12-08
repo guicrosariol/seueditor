@@ -1,0 +1,228 @@
+<!--
+  V30 (Sessão): exercício guiado em passos. Escrito do zero segundo motion/CONTRATO.md.
+  Um card na cor de superfície, de cantos grandes e sombra suave, com o título opcional em cima e
+  um passo por vez: o número grande num círculo de acento, o texto do passo e, se houver, o tempo
+  dele (ex.: "5 coisas que você vê", "30 s"). Os passos trocam por dissolução no mesmo card, nos
+  instantes de `marcas_s` (desde o início do bloco, para seguir a fala) ou divididos por igual; o
+  card não muda de tamanho (mede o maior passo). Pontos de progresso embaixo (o passo atual aceso).
+  Picos (catálogo): t = 0 (o card entra, papel). As trocas são dissoluções sem ataque (sem SFX).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      box-sizing: border-box;
+      max-width: 100%;
+      max-height: 100%;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 48px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 32px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 600);
+      font-size: calc(var(--tamanho-rotulo, 32px) * 1.1);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .palco {
+      display: grid;
+      justify-items: center;
+      align-items: center;
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.35);
+    }
+    #__BLOCO__ .passo {
+      grid-area: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4em;
+      opacity: 0;
+    }
+    #__BLOCO__ .num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.4em;
+      height: 2.4em;
+      border-radius: 50%;
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 1.3em;
+      line-height: 1;
+    }
+    #__BLOCO__ .texto {
+      max-width: 15em;
+      text-align: center;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 400);
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+      text-wrap: balance;
+    }
+    #__BLOCO__ .tempo {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-style: italic;
+      font-size: 0.8em;
+      line-height: 1.1;
+      color: var(--cor-acento-2, #FF3D7F);
+    }
+    #__BLOCO__ .pontos {
+      display: flex;
+      gap: 14px;
+    }
+    #__BLOCO__ .ponto {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cor-texto-suave, #C9CCD6);
+      opacity: 0.35;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="exercicio-passos"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":7.5,"min":3,"max":40},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"titulo","type":"string","label":"Título","default":"","maxLength":28},
+      {"id":"passos","type":"string","label":"Passos (um por linha)","default":"Pare e note o corpo\nNomeie o que sente\nSolte o ar devagar","maxLength":134},
+      {"id":"tempos","type":"string","label":"Tempo de cada passo (um por linha)","default":"","maxLength":54},
+      {"id":"marcas_s","type":"string","label":"Instantes de cada passo (s, separados por espaço)","default":"","maxLength":40}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <div id="__BLOCO__-titulo" class="titulo"></div>
+        <div id="__BLOCO__-palco" class="palco"></div>
+        <div id="__BLOCO__-pontos" class="pontos"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var passos = SE.lista(v.passos).slice(0, 5);
+      if (!passos.length) passos = ['…'];
+      var tempos = SE.lista(v.tempos);
+
+      var card = document.getElementById(ID + '-card');
+      var titulo = document.getElementById(ID + '-titulo');
+      var palco = document.getElementById(ID + '-palco');
+      var pontosEl = document.getElementById(ID + '-pontos');
+      titulo.textContent = v.titulo || '';
+      if (!v.titulo) titulo.style.display = 'none';
+      var els = passos.map(function (texto, i) {
+        var p = document.createElement('div');
+        p.className = 'passo';
+        p.id = ID + '-passo' + i;
+        var num = document.createElement('div');
+        num.className = 'num';
+        num.textContent = String(i + 1);
+        var t = document.createElement('div');
+        t.className = 'texto';
+        t.textContent = texto;
+        p.appendChild(num);
+        p.appendChild(t);
+        if (tempos[i]) {
+          var tp = document.createElement('div');
+          tp.className = 'tempo';
+          tp.textContent = tempos[i];
+          p.appendChild(tp);
+        }
+        palco.appendChild(p);
+        var ponto = document.createElement('div');
+        ponto.className = 'ponto';
+        ponto.id = ID + '-ponto' + i;
+        pontosEl.appendChild(ponto);
+        return { passo: p, num: num, ponto: ponto };
+      });
+      if (els.length < 2) pontosEl.style.display = 'none';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // O card mede o maior passo (todos no mesmo lugar da grade) e encolhe junto até caber.
+      var folgaX = 2 * 48, folgaY = 2 * 32;
+      SE.caber(titulo, z.w - folgaX, 0, 22);
+      var extra = (v.titulo ? titulo.offsetHeight + 16 : 0) + (els.length > 1 ? 14 + 16 : 0);
+      SE.caber(palco, z.w - folgaX, z.h - folgaY - extra, 22);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var transicao = SE.segundos('--duracao-transicao', 0.3);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var durSaida = Math.max(saida, 0.3);
+      var inicioSaida = Math.max(0.6, fimSaida - durSaida);
+
+      // Instantes de cada passo: os de `marcas_s` (o 1º é sempre 0) ou divididos por igual até a saída.
+      var marcas = String(v.marcas_s || '').trim().split(/[\s;]+/).map(function (x) { return Number(String(x).replace(',', '.')); }).filter(function (x) { return isFinite(x) && x >= 0; });
+      var T = els.map(function (_, i) {
+        if (i === 0) return 0;
+        var m = marcas[i];
+        var igual = (i * inicioSaida) / els.length;
+        var t = isFinite(m) ? m : igual;
+        return Math.round(Math.min(Math.max(t, 0.6 * i), inicioSaida - 0.6) * 30) / 30;
+      });
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o card entra devagar, subindo pouco, com o 1º passo (pico: papel).
+      var dEntrada = Math.max(entrada, 0.5);
+      tl.fromTo(card, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: dEntrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, dEntrada, eEntrada);
+      var dTroca = Math.max(transicao, 0.35);
+      els.forEach(function (e, i) {
+        var t = T[i];
+        if (i === 0) tl.set(e.passo, { opacity: 1 }, 0);
+        else {
+          tl.fromTo(els[i - 1].passo, { opacity: 1 }, { opacity: 0, duration: dTroca, ease: ePadrao, immediateRender: false }, t);
+          tl.fromTo(e.passo, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: dTroca, ease: eEntrada, immediateRender: false }, t);
+          tl.fromTo(els[i - 1].ponto, { opacity: 1 }, { opacity: 0.35, duration: dTroca, ease: ePadrao, immediateRender: false }, t);
+        }
+        tl.fromTo(e.ponto, { opacity: 0.35, backgroundColor: SE.token('--cor-texto-suave', '#C9CCD6') }, { opacity: 1, backgroundColor: SE.token('--cor-acento', '#FFE14D'), duration: dTroca, ease: ePadrao, immediateRender: false }, t);
+      });
+      // Saída: some descendo pouco, um quadro antes do fim.
+      tl.fromTo(card, { y: 0, opacity: 1 }, { y: 24, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -81,13 +81,37 @@ var B = (function () {
       sucesso: SE.token('--cor-sucesso', '#2BE38B'),
       alerta: SE.token('--cor-alerta', '#FF4545'),
     };
+    // V21: o render do estilo (`tokens.ilustracoes.render`) pode trocar as cores antes das derivadas.
+    var r = render();
+    if (r && r.paleta) r.paleta(p, SE);
     p.escuro = luz(p.sup) < 0.35;
     /** superfície → tinta */
     p.tom = function (f) { return mix(p.sup, p.tinta, f); };
     /** superfície → acento */
     p.ac = function (f) { return mix(p.sup, p.acento, f); };
     p.traco = p.tom(p.escuro ? 0.42 : 0.55);
+    if (r && r.traco) p.traco = r.traco(p);
     return p;
+  }
+
+  // ------------------------------------------------------------ render do estilo (V21)
+
+  /**
+   * Ponto de extensão do `tokens.ilustracoes.render` (V20/V21). Cada modo mora em
+   * `render-<modo>.js` e se registra com B.registrarRender(nome, { paleta(P, SE), traco(P), desenho(ctx) });
+   * o `seueditor cena criar` cola o arquivo do modo do estilo e chama B.usarRender(nome).
+   * Sem render (ou `chapado`), nada muda.
+   */
+  var renders = {};
+  var renderAtivo = null;
+  function registrarRender(nome, def) {
+    renders[nome] = def;
+  }
+  function usarRender(nome) {
+    renderAtivo = renders[nome] ? nome : null;
+  }
+  function render() {
+    return renderAtivo ? renders[renderAtivo] : null;
   }
 
   // ------------------------------------------------------------ geometria
@@ -242,5 +266,8 @@ var B = (function () {
     escalar: escalar,
     registrar: registrar,
     obter: obter,
+    registrarRender: registrarRender,
+    usarRender: usarRender,
+    render: render,
   };
 })();

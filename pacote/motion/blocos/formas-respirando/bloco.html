@@ -1,0 +1,155 @@
+<!--
+  V30 (Sessão): formas orgânicas que respiram. Escrito do zero segundo motion/CONTRATO.md.
+  Duas ou três formas arredondadas (blobs) em argila, sálvia e lavanda (--cor-acento, --cor-acento-2
+  e a sálvia girada para o lilás), a 40–60% de opacidade, que mudam de forma muito devagar (ruído de
+  semente fixa, SeuEditor.formaOrganica) e respiram no relógio do estilo (movimento.respiracao:
+  1,00 → 1,03 ao inspirar, volta ao expirar; SeuEditor.respirar). Sem a respiração no estilo, elas
+  só mudam de forma.
+  - `posicao: "bordas"` (padrão): as formas ficam nas bordas e nos cantos, longe do rosto, por cima do
+    vídeo (ambiente).
+  - `posicao: "fundo"`: a tela cheia de linho (--cor-fundo + --textura-fundo) com as formas grandes
+    atrás do centro, para receber um card ou uma cena (a pessoa sai).
+  Sem SFX (ambiente) e sem caixa de QA nas bordas (não ocupa a área do texto); no `fundo`, a raiz
+  é a tela cheia.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .linho {
+      position: absolute;
+      inset: 0;
+      display: none;
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      opacity: 0;
+    }
+    #__BLOCO__ svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="formas-respirando"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":10,"min":2,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"posicao","type":"enum","label":"Onde ficam as formas","default":"bordas","options":[{"value":"bordas","label":"Nas bordas, sobre o vídeo"},{"value":"fundo","label":"Fundo de linho, atrás do centro (a pessoa sai)"}]},
+      {"id":"formas","type":"number","label":"Quantas formas","default":3,"min":2,"max":3},
+      {"id":"semente","type":"number","label":"Semente do desenho","default":7,"min":1,"max":999}
+    ]'
+  >
+    <div id="__BLOCO__-linho" class="linho"></div>
+    <svg id="__BLOCO__-svg" viewBox="0 0 1080 1920"></svg>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var NS = document.getElementById(ID + '-svg').namespaceURI;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var fundo = v.posicao === 'fundo';
+      var n = Math.max(2, Math.min(3, Math.round(Number(v.formas) || 3)));
+      var semente = Math.max(1, Math.round(Number(v.semente) || 7));
+
+      // Lavanda: a sálvia do estilo girada para o lilás (a terceira forma, sem cor escrita à mão).
+      function girarMatiz(hex, graus) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+        if (!m) return hex;
+        var x = parseInt(m[1], 16), r = ((x >> 16) & 255) / 255, g = ((x >> 8) & 255) / 255, b = (x & 255) / 255;
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, s = 0;
+        if (d > 0) {
+          s = d / (1 - Math.abs(2 * l - 1));
+          h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+          h *= 60;
+        }
+        h = (((h + graus) % 360) + 360) % 360;
+        s = Math.min(1, s * 1.5);
+        var c = (1 - Math.abs(2 * l - 1)) * s, xx = c * (1 - Math.abs(((h / 60) % 2) - 1)), mm = l - c / 2;
+        var rgb = h < 60 ? [c, xx, 0] : h < 120 ? [xx, c, 0] : h < 180 ? [0, c, xx] : h < 240 ? [0, xx, c] : h < 300 ? [xx, 0, c] : [c, 0, xx];
+        return 'rgb(' + rgb.map(function (k) { return Math.round((k + mm) * 255); }).join(',') + ')';
+      }
+      var cores = [SE.token('--cor-acento', '#FFE14D'), SE.token('--cor-acento-2', '#FF3D7F'), girarMatiz(SE.token('--cor-acento-2', '#FF3D7F'), 140)];
+
+      // Onde ficam: nas bordas (longe do rosto, que mora no terço de cima, e da faixa da legenda no
+      // centro de baixo) ou grandes atrás do centro.
+      var LUGARES = fundo
+        ? [[300, 720, 420], [800, 1140, 400], [560, 940, 300]]
+        : [[30, 1500, 240], [1060, 420, 210], [1020, 1660, 170]];
+      var OPACIDADES = [0.55, 0.5, 0.42];
+      var svg = document.getElementById(ID + '-svg');
+      var formas = [];
+      for (var k = 0; k < n; k++) {
+        var p = document.createElementNS(NS, 'path');
+        p.setAttribute('id', ID + '-forma' + k);
+        p.setAttribute('fill', cores[k]);
+        p.setAttribute('fill-opacity', String(OPACIDADES[k]));
+        // Contorno suave: a mesma cor, mais escura e fina, como um traço de lápis aquarelado.
+        p.setAttribute('stroke', cores[k]);
+        p.setAttribute('stroke-width', '3');
+        p.setAttribute('stroke-opacity', '0.55');
+        svg.appendChild(p);
+        formas.push({ el: p, lugar: LUGARES[k], semente: semente * 31 + k * 101 });
+      }
+      var linho = document.getElementById(ID + '-linho');
+      if (fundo) {
+        linho.style.display = 'block';
+        raiz.setAttribute('data-qa-caixa', 'tela-cheia');
+      }
+
+      var r = SE.respiracao();
+      var inicio = Number(v.inicio_s) || 0;
+      // O desenho é função do tempo da composição (inicio_s + t): a mesma forma no mesmo instante,
+      // em qualquer execução, e sem salto entre duas instâncias seguidas.
+      function desenhar(t) {
+        var tc = inicio + t;
+        var resp = 1 + 0.03 * SE.respirar(tc, r);
+        formas.forEach(function (f, k) {
+          var lg = f.lugar;
+          f.el.setAttribute('d', SE.formaOrganica(lg[0], lg[1], lg[2] * resp, f.semente, tc + k * 7, { pontos: 7, amplitude: 0.16, velocidade: 1.2 }));
+        });
+      }
+      var estado = { t: 0 };
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var durEntrada = Math.min(dur / 3, Math.max(0.6, 2 * entrada));
+      var durSaida = Math.min(dur / 3, Math.max(0.5, 2 * saida));
+      var inicioSaida = Math.max(durEntrada, fimSaida - durSaida);
+
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(estado, { t: 0 }, { t: dur, duration: dur, ease: 'none', immediateRender: false, onUpdate: function () { desenhar(estado.t); } }, 0);
+      tl.fromTo(svg, { opacity: 0 }, { opacity: 1, duration: durEntrada, ease: ePadrao, immediateRender: false }, 0);
+      tl.fromTo(svg, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: ePadrao, immediateRender: false }, inicioSaida);
+      if (fundo) {
+        tl.fromTo(linho, { opacity: 0 }, { opacity: 1, duration: durEntrada, ease: ePadrao, immediateRender: false }, 0);
+        tl.fromTo(linho, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: ePadrao, immediateRender: false }, inicioSaida);
+      }
+      desenhar(0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

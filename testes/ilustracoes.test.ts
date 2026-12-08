@@ -35,12 +35,13 @@ const htmlPadrao = (id: string) => readFileSync(join(PASTA_PADROES_CENA, padroes
 const lista = (x: unknown) => (Array.isArray(x) ? x.join('\n') : x);
 
 describe('biblioteca de ilustrações (V18)', () => {
-  it('tem as 7 ilustrações pedidas, cada uma com arquivo, partes, exemplo e afinidade com os 4 estilos', () => {
-    assert.deepEqual(ilustracoes.map((i) => i.id).sort(), ['corpo', 'grafico-objeto', 'mapa', 'planta', 'predio', 'produto', 'rosto-anatomia']);
+  it('tem as 7 ilustrações pedidas (e a roda de emoções do V30), cada uma com arquivo, partes, exemplo e afinidade com os 4 estilos', () => {
+    assert.deepEqual(ilustracoes.map((i) => i.id).sort(), ['corpo', 'grafico-objeto', 'mapa', 'planta', 'predio', 'produto', 'roda-emocoes', 'rosto-anatomia']);
     for (const i of ilustracoes) {
       assert.ok(existsSync(join(PASTA_ILUSTRACOES, i.arquivo)), i.arquivo);
       assert.ok(i.partes.length > 0, i.id);
-      assert.deepEqual([...i.estilos].sort(), ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono'], i.id);
+      // Os 4 estilos de base; os de nicho (V21+) acrescentam o id deles nas ilustrações que usam.
+      for (const e of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) assert.ok(i.estilos.includes(e), `${i.id}: ${e}`);
       assert.ok(['ilustracao-rotulada', 'ilustracao-contador'].includes(i.exemplo.padrao), i.id);
       // O exemplo do catálogo respeita a própria regra: os rótulos saem da fala.
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, i.id);

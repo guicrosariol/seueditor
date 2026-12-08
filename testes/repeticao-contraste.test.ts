@@ -133,14 +133,14 @@ describe('legenda: bloco de texto que repete a fala', () => {
     assert.ok(REFORCO_SEM_FUNDO.has('numero-gigante') && lerCatalogoMotion().blocos.find((x) => x.id === 'numero-gigante')!.parametros.fundo);
     // V04: os blocos de texto novos entram nas duas listas.
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO).sort(), [
-      'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'frase-reorganiza', 'gancho-cartaz', 'gancho-cinetico', 'logo-revelacao',
+      'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'frase-reorganiza', 'gancho-cartaz', 'gancho-cinetico', 'linha-calma', 'logo-revelacao',
       'palavra-pendulo', 'palavra-por-batida', 'palavra-riscada', 'palavra-rolante', 'seta-desenhada', 'sublinhado-desenhado',
       'texto-atras-pessoa', 'texto-contorno', 'texto-decodifica', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
     ]);
     // V08: as interfaces que mostram a fala entram na lista com fundo próprio (a timeline não).
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), [
-      'card-app', 'card-numero', 'card-vidro', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'fitas-cruzadas', 'lista-progressiva',
-      'menu-lateral', 'moldura-tracejada', 'notificacao', 'numero-gigante', 'numero-pontos', 'palavra-roleta', 'pilula-morph',
+      'card-app', 'card-numero', 'card-vidro', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'exercicio-passos', 'fitas-cruzadas', 'lista-progressiva',
+      'menu-lateral', 'moldura-tracejada', 'nomeando-emocao', 'notificacao', 'numero-gigante', 'numero-pontos', 'palavra-roleta', 'pergunta-para-voce', 'pilula-morph',
       'prompt-digitando', 'rotulo-pilula',
     ]);
     // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.

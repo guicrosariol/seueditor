@@ -90,6 +90,8 @@ export type ConfigLegenda = {
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   /** V20: legenda `composicao`: no máximo `maxPalavras` por frase e o desenho de cada papel. */
   composicao?: { maxPalavras: number; papeis: Record<PapelPalavra, PapelComposicao> };
+  /** V30: na `caixa-progressiva`, o desenho da palavra de emoção marcada no plano (`legenda.papeis`, papel `emocao`); só com `legenda.composicao.emocao` no estilo. */
+  emocaoMarcada?: PapelComposicao;
 };
 
 /** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
@@ -167,6 +169,8 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
+  // V30 (Sessão): a palavra de emoção marcada troca de fonte também na caixa progressiva.
+  if (tipo === 'caixa-progressiva' && leg.composicao?.emocao) v20.emocaoMarcada = papeisComposicao(estilo).emocao;
   if (tipo === 'composicao') {
     // Composição (R7): poucas palavras por linha, a frase em até 3 linhas e espaço para a chave (1,6×).
     const papeis = papeisComposicao(estilo);
@@ -457,6 +461,8 @@ export type PlanoLegenda = {
   disposicao?: 'escada' | 'pilha';
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   composicao?: Record<PapelPalavra, PapelComposicao>;
+  /** V30: desenho da palavra de emoção marcada na `caixa-progressiva` (ausente = sem troca). */
+  emocao?: PapelComposicao;
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
@@ -973,10 +979,12 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   const quadros = Math.round(e.duracaoS * fps);
   const avisos: PlanoLegenda['avisos'] = [];
   const palavras = redistribuirTempos(e.palavras, cfg.minPalavraS);
-  const marcados = cfg.composicao && e.papeis?.length ? marcarPapeis(palavras, e.papeis) : new Map<number, PapelPalavra>();
-  if (cfg.composicao) {
+  // V30: na caixa progressiva, só o papel `emocao` vale (o resto dos papéis é da `composicao`).
+  const papeisPedidos = cfg.composicao ? e.papeis ?? [] : cfg.emocaoMarcada ? (e.papeis ?? []).filter((m) => m.papel === 'emocao') : [];
+  const marcados = papeisPedidos.length ? marcarPapeis(palavras, papeisPedidos) : new Map<number, PapelPalavra>();
+  if (cfg.composicao || cfg.emocaoMarcada) {
     const achadas = new Set(palavras.map((p) => normalizarPalavra(p.texto)));
-    for (const m of e.papeis ?? []) {
+    for (const m of papeisPedidos) {
       if (!achadas.has(normalizarPalavra(m.palavra))) avisos.push({ codigo: 'papel-sem-palavra', mensagem: `O papel ${m.papel} de "${m.palavra}" (legenda.papeis) não achou essa palavra na fala.` });
     }
   }
@@ -1141,6 +1149,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       };
       if (p.ajustada) w.ajustada = true;
       if (papeis) w.papel = papeis[n]!;
+      else if (cfg.emocaoMarcada && marcados.get(k) === 'emocao') w.papel = 'emocao';
       return w;
     });
     frases.push({
@@ -1176,6 +1185,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     ...(cfg.disposicao ? { disposicao: cfg.disposicao } : {}),
     ...(cfg.ancora ? { ancora: cfg.ancora } : {}),
     ...(cfg.composicao ? { composicao: cfg.composicao.papeis } : {}),
+    ...(cfg.emocaoMarcada ? { emocao: cfg.emocaoMarcada } : {}),
     frases,
     ...(ocultas.length ? { ocultas } : {}),
     avisos,

@@ -5487,6 +5487,572 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
+    },
+    {
+      "id": "formas-respirando",
+      "nome": "Formas orgânicas que respiram",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        60
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Duas ou três formas arredondadas em argila, sálvia e lavanda, a 40–60% de opacidade, que mudam de forma muito devagar (semente fixa) e respiram no relógio do estilo (movimento.respiracao). Nas bordas, sobre o vídeo, longe do rosto e da legenda; ou grandes, num fundo de linho, para receber um card (a pessoa sai). Sem SFX.",
+      "quando_usar": "Ambiente do Sessão: nos trechos de fala sem outro bloco, para a tela não ficar parada sem acelerar o ritmo. O fundo de linho serve de palco para um card ou uma cena. Feito para o Sessão.",
+      "parametros": {
+        "posicao": {
+          "tipo": "enum",
+          "rotulo": "Onde ficam as formas",
+          "descricao": "bordas (padrão): nas bordas e nos cantos, sobre o vídeo. fundo: tela cheia de linho com as formas grandes atrás do centro (a pessoa sai).",
+          "obrigatorio": false,
+          "opcoes": [
+            "bordas",
+            "fundo"
+          ],
+          "padrao": "bordas",
+          "exemplo": "bordas"
+        },
+        "formas": {
+          "tipo": "number",
+          "rotulo": "Quantas formas",
+          "descricao": "2 ou 3.",
+          "obrigatorio": false,
+          "min": 2,
+          "max": 3,
+          "padrao": 3,
+          "exemplo": 3
+        },
+        "semente": {
+          "tipo": "number",
+          "rotulo": "Semente do desenho",
+          "descricao": "Muda o desenho das formas (o mesmo número dá sempre o mesmo desenho).",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 999,
+          "padrao": 7,
+          "exemplo": 7
+        }
+      },
+      "sfx": [],
+      "usa_rastreamento": null,
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Bloco próprio do V30 (Sessão): blobs com SeuEditor.formaOrganica (Catmull-Rom, semente fixa) e SeuEditor.respirar."
+      },
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-acento",
+        "--cor-acento-2",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-padrao",
+        "--respiracao-inspirar",
+        "--respiracao-expirar"
+      ],
+      "caminho": "blocos/formas-respirando",
+      "estilos": [
+        "sessao"
+      ]
+    },
+    {
+      "id": "respire-comigo",
+      "nome": "Respire comigo",
+      "funcao": "broll_grafico",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        11.2,
+        32
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Tela de linho com um círculo que cresce ao inspirar e diminui ao expirar, no relógio do estilo (4 s e 6 s no Sessão), com a palavra no centro trocando devagar e um contador discreto de ciclos (\"1 de 3\"). Faz de 1 a 3 ciclos inteiros, os que cabem na duração. A pessoa fica numa janela redonda (ou sai). O compor esconde a legenda e o QA reprova corte no trecho.",
+      "quando_usar": "Quando o criador conduz uma respiração na fala (\"inspira comigo... solta\"). Ponha o bloco sobre um trecho sem cortes, do início da condução ao fim do último ciclo. As palavras devem ser as que o criador usa. Feito para o Sessão.",
+      "parametros": {
+        "texto_inspirar": {
+          "tipo": "string",
+          "rotulo": "Palavra ao inspirar",
+          "descricao": "A palavra no centro enquanto o círculo cresce (a que o criador diz).",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "inspire",
+          "exemplo": "inspire"
+        },
+        "texto_expirar": {
+          "tipo": "string",
+          "rotulo": "Palavra ao expirar",
+          "descricao": "A palavra no centro enquanto o círculo diminui.",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "expire",
+          "exemplo": "expire"
+        },
+        "contador": {
+          "tipo": "boolean",
+          "rotulo": "Contador de ciclos",
+          "descricao": "Mostra \"1 de 3\" embaixo do círculo.",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        },
+        "pessoa": {
+          "tipo": "enum",
+          "rotulo": "A pessoa",
+          "descricao": "janela (padrão): o linho tem uma janela redonda no lugar do rosto (a pessoa continua na tela). sai: só o círculo, no centro.",
+          "obrigatorio": false,
+          "opcoes": [
+            "janela",
+            "sai"
+          ],
+          "padrao": "janela",
+          "exemplo": "janela"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "ding-positivo",
+          "ganho_db": -24
+        }
+      ],
+      "usa_rastreamento": "rosto",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Bloco próprio do V30 (Sessão). O SFX de entrada (ding-positivo) fica no lugar da tigela tibetana até o acervo ganhar a família (V20-proposta-sfx.md)."
+      },
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-acento",
+        "--cor-acento-2",
+        "--cor-superficie",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--cor-texto",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--tamanho-rotulo",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-padrao",
+        "--easing-entrada",
+        "--respiracao-inspirar",
+        "--respiracao-expirar",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/respire-comigo",
+      "estilos": [
+        "sessao"
+      ]
+    },
+    {
+      "id": "pergunta-para-voce",
+      "nome": "Pergunta para você",
+      "funcao": "gancho",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        9
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Uma pergunta reflexiva em display itálico, grande, numa tela de linho com uma forma orgânica que respira atrás. Entra devagar, linha a linha, e fica parada depois que o criador termina de falar, para o espectador responder por dentro. A pessoa fica numa janela redonda (ou sai).",
+      "quando_usar": "Para uma pergunta dita direto ao espectador (\"Qual desses você acreditava?\"), no fim ou num respiro do vídeo. Estique a duração 2 a 4 s além da fala. Feito para o Sessão.",
+      "parametros": {
+        "pergunta": {
+          "tipo": "string",
+          "rotulo": "Pergunta",
+          "descricao": "A pergunta, como foi dita.",
+          "obrigatorio": true,
+          "max_chars": 72,
+          "exemplo": "O que você faria se não tivesse medo?"
+        },
+        "apoio": {
+          "tipo": "string",
+          "rotulo": "Linha de apoio",
+          "descricao": "Linha curta acima da pergunta, só se for dita. Vazio: sem apoio.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "pessoa": {
+          "tipo": "enum",
+          "rotulo": "A pessoa",
+          "descricao": "janela (padrão): o linho tem uma janela redonda no lugar do rosto (a pessoa continua na tela). sai: só a pergunta, no centro da área.",
+          "obrigatorio": false,
+          "opcoes": [
+            "janela",
+            "sai"
+          ],
+          "padrao": "janela",
+          "exemplo": "janela"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "ding-positivo",
+          "ganho_db": -24
+        }
+      ],
+      "usa_rastreamento": "rosto",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Bloco próprio do V30 (Sessão). O SFX de entrada (ding-positivo) fica no lugar da taça até o acervo ganhar a família (V20-proposta-sfx.md)."
+      },
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-acento",
+        "--espaco-sm",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--tamanho-titulo",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--stagger",
+        "--easing-entrada",
+        "--easing-padrao",
+        "--cor-acento-2",
+        "--respiracao-inspirar",
+        "--respiracao-expirar",
+        "--desfoque-entrada"
+      ],
+      "caminho": "blocos/pergunta-para-voce",
+      "estilos": [
+        "sessao"
+      ]
+    },
+    {
+      "id": "nomeando-emocao",
+      "nome": "Nomeando a emoção",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        7
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A palavra de emoção dita, em display itálico, grande, no meio de uma forma orgânica clara que respira, com um halo suave na cor da família dela na roda de emoções. Embaixo, numa linha, mais apagadas, até 3 emoções vizinhas (só as ditas).",
+      "quando_usar": "Quando o criador nomeia o que sente ou o que o espectador sente (\"isso é culpa\"). A família sai da palavra (auto) ou é escolhida. Feito para o Sessão.",
+      "parametros": {
+        "emocao": {
+          "tipo": "string",
+          "rotulo": "Emoção",
+          "descricao": "A palavra de emoção, como foi dita.",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "culpa"
+        },
+        "familia": {
+          "tipo": "enum",
+          "rotulo": "Família na roda de emoções",
+          "descricao": "Cor do halo. auto (padrão): acha pela palavra (mapa em references/estilos/sessao.md); sem achar, a cor de acento.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "alegria",
+            "confianca",
+            "medo",
+            "surpresa",
+            "tristeza",
+            "aversao",
+            "raiva",
+            "expectativa"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        },
+        "vizinhas": {
+          "tipo": "string_list",
+          "rotulo": "Emoções vizinhas",
+          "descricao": "Até 3 emoções numa linha embaixo, mais apagadas, só se forem ditas. Vazio: só a principal.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "max_itens": 3,
+          "padrao": [],
+          "exemplo": [
+            "medo",
+            "vergonha"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -24
+        }
+      ],
+      "usa_rastreamento": null,
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Bloco próprio do V30 (Sessão): card orgânico com SeuEditor.formaOrganica; cores da roda de emoções (Plutchik) em tons terrosos."
+      },
+      "tokens_consumidos": [
+        "--fonte-display",
+        "--peso-display-normal",
+        "--tamanho-destaque",
+        "--cor-texto",
+        "--tamanho-rotulo",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--cor-texto-suave",
+        "--cor-acento",
+        "--cor-superficie",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--stagger",
+        "--easing-entrada",
+        "--easing-padrao",
+        "--respiracao-inspirar",
+        "--respiracao-expirar",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/nomeando-emocao",
+      "estilos": [
+        "sessao"
+      ]
+    },
+    {
+      "id": "linha-calma",
+      "nome": "Linha calma",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.2,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma linha ondulada fina, na cor de acento, que se desenha devagar (~1,6 s, sem batida) sob uma frase curta em display itálico, ou sozinha, separando duas partes do vídeo. Ondula de leve no relógio da respiração. Sem SFX.",
+      "quando_usar": "No Sessão, no lugar do sublinhado e das setas: marca uma frase dita sem apontar, ou separa seções (sem frase). Feito para o Sessão.",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "Frase curta (até 2 linhas), como foi dita. Vazio: só a linha, como separador.",
+          "obrigatorio": false,
+          "max_chars": 36,
+          "padrao": "",
+          "exemplo": "Sentir não é fraqueza"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [],
+      "usa_rastreamento": null,
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Bloco próprio do V30 (Sessão): onda com envelope seno desenhada por stroke-dashoffset (pathLength 100)."
+      },
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-xs",
+        "--espaco-sm",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--tamanho-titulo",
+        "--destaque-caixa",
+        "--cor-texto",
+        "--sombra-texto",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--ornamento",
+        "--respiracao-inspirar",
+        "--respiracao-expirar",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/linha-calma",
+      "estilos": [
+        "sessao"
+      ]
+    },
+    {
+      "id": "exercicio-passos",
+      "nome": "Exercício em passos",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        3,
+        40
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Um card suave com um passo por vez: número grande num círculo de acento, o texto do passo e, se houver, o tempo dele. Os passos trocam por dissolução no mesmo card, nos instantes da fala (marcas_s) ou divididos por igual; pontos de progresso embaixo. O card não muda de tamanho.",
+      "quando_usar": "Para um exercício guiado ou uma sequência numerada dita (técnica 5-4-3-2-1, \"1, 2, 3\"). Ponha em marcas_s o instante (desde o início do bloco) em que cada passo é dito. Feito para o Sessão.",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Linha pequena em cima (ex.: o nome do exercício), só se for dito. Vazio: sem título.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "Técnica 5-4-3-2-1"
+        },
+        "passos": {
+          "tipo": "string_list",
+          "rotulo": "Passos",
+          "descricao": "De 1 a 5 passos, na ordem, como foram ditos.",
+          "obrigatorio": true,
+          "max_chars": 26,
+          "max_itens": 5,
+          "exemplo": [
+            "5 coisas que você vê",
+            "4 que você toca",
+            "3 que você ouve"
+          ]
+        },
+        "tempos": {
+          "tipo": "string_list",
+          "rotulo": "Tempo de cada passo",
+          "descricao": "Opcional: o tempo ou a quantidade de cada passo (ex.: \"30 s\"), na mesma ordem, só se for dito.",
+          "obrigatorio": false,
+          "max_chars": 10,
+          "max_itens": 5,
+          "padrao": [],
+          "exemplo": [
+            "30 s",
+            "30 s",
+            "30 s"
+          ]
+        },
+        "marcas_s": {
+          "tipo": "string",
+          "rotulo": "Instantes dos passos",
+          "descricao": "Instante (s, desde o início do bloco) em que cada passo começa, separados por espaço (o 1º é sempre 0). Vazio: divididos por igual.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": "0 2.4 4.8"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -22
+        }
+      ],
+      "usa_rastreamento": null,
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Bloco próprio do V30 (Sessão)."
+      },
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-superficie",
+        "--raio-grande",
+        "--sombra-card",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--cor-texto-suave",
+        "--tamanho-corpo",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--peso-corpo-normal",
+        "--cor-texto",
+        "--cor-acento-2",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--duracao-transicao",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-padrao",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/exercicio-passos",
+      "estilos": [
+        "sessao"
+      ]
     }
   ]
 }

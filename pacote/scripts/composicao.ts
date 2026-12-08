@@ -121,6 +121,7 @@ import {
   type ContornoTrecho,
 } from './efeitos-mascara.ts';
 import { faixaHorizontal, LARGURA_QUADRO } from './faixa.ts';
+import { animDeriva, LEGENDA_OCULTA_POR_PADRAO, pausasPreservadas, trechosDeriva } from './sessao.ts';
 
 export const PASTA_COMPOSICAO = 'composicao';
 export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
@@ -511,6 +512,8 @@ export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
   'texto-decodifica': 'texto',
   'frase-reorganiza': 'depois',
   'logo-revelacao': 'nome',
+  // V30: a linha calma do Sessão (a frase, quando há).
+  'linha-calma': 'frase',
 };
 
 /**
@@ -546,6 +549,10 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'fitas-cruzadas': ['texto', 'texto_2'],
   'card-vidro': ['titulo', 'texto'],
   'pilula-morph': ['titulo', 'texto', 'botao'],
+  // V30: exclusivos do Sessão que mostram a fala.
+  'pergunta-para-voce': ['pergunta', 'apoio'],
+  'nomeando-emocao': ['emocao', 'vizinhas'],
+  'exercicio-passos': ['titulo', 'passos', 'tempos'],
 };
 
 /** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */
@@ -595,9 +602,11 @@ export function blocosTextoDoPlano(
   const out: BlocoTexto[] = [];
   for (const e of eventos) {
     const texto = textoQueRepete(e.bloco, e.parametros);
-    if (texto === null && (e.legenda ?? 'auto') === 'auto') continue;
+    // V30: blocos que escondem a legenda por padrão (o respire-comigo do Sessão).
+    const modo = e.legenda ?? (e.bloco && LEGENDA_OCULTA_POR_PADRAO.has(e.bloco) ? 'ocultar' : 'auto');
+    if (texto === null && modo === 'auto') continue;
     const soFrases = !!e.bloco && e.bloco in TEXTO_DO_BLOCO_COM_FUNDO;
-    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo: e.legenda ?? 'auto', ...(soFrases ? { soFrases } : {}) });
+    out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo, ...(soFrases ? { soFrases } : {}) });
   }
   for (const x of extras) {
     const texto = x.tipo === 'print' && x.descricao ? x.descricao : null;
@@ -1147,9 +1156,12 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     eventosDensidade(plano, catalogo, {
       layoutEstilo: layoutDoEstilo,
       descartados: planoLayout.ativo ? foraDaTela : undefined,
+      movimento: estilo.estilo.movimento,
     }),
     tl.duracaoS,
     metaDensidade(estilo.estilo.movimento.ritmo.densidade, plano.ritmo),
+    // V30: as pausas que o corte manteve não são "parado" (só com `movimento.respiracao`).
+    { pausas: pausasPreservadas(estilo.estilo.movimento, tl.transcricao.palavras, estilo.estilo.cortes.silencio_min_ms) },
   );
   for (const i of densidade.itens.filter((x) => x.estado !== 'ok')) {
     avisos.push({ codigo: i.regra, mensagem: i.mensagem, ...(i.dica ? { dica: i.dica } : {}), detalhes: { estado: i.estado, ...(i.instancia ? { evento: i.instancia } : {}) } });
@@ -1649,6 +1661,13 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Extras.
   const extras: string[] = [];
   const animExtras: string[] = [];
+  // V30: `punch_in.modo: "deriva"` (Sessão): zoom lento em cada trecho, fora dos efeitos de câmera e das telas cheias.
+  animExtras.push(
+    ...animDeriva(
+      estilo.estilo.movimento,
+      trechosDeriva(tl.trechos, plano.eventos.filter((e) => e.camadaFinal === 'camera' || e.camadaFinal === 'tela_cheia').map((e): [number, number] => [e.quadros[0] / FPS, e.quadros[1] / FPS])),
+    ),
+  );
   const pastaExtras = join(assets, 'extras');
   mkdirSync(pastaExtras, { recursive: true });
   const vivosExtras = new Set<string>();
