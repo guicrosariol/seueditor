@@ -287,7 +287,8 @@ export function montarPaginaQa(comp: string, pastaQa: string, htmlIndex?: string
   // Vídeo e áudio sem src: a página não decodifica mídia (só a câmera importa).
   let html = index.replace(/<(video|audio)([^>]*?)\ssrc="[^"]*"/g, '<$1$2 data-qa-src=""');
   const json = JSON.stringify(blocos).replace(/</g, '\\u003c');
-  html = html.replace('</body>', `<script type="application/json" id="qa-blocos">${json}</script>\n<script>${SCRIPT_PAGINA}</script>\n</body>`);
+  // Função na troca: o JSON dos blocos pode ter `$&`, `$'`... (o three.js minificado tem `$&&`), que a troca por texto interpretaria.
+  html = html.replace('</body>', () => `<script type="application/json" id="qa-blocos">${json}</script>\n<script>${SCRIPT_PAGINA}</script>\n</body>`);
   const arquivo = join(pastaQa, 'qa.html');
   writeFileSync(arquivo, html);
   return arquivo;
