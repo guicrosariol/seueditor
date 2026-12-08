@@ -8,6 +8,7 @@ import type { Comando, Contexto } from '../cli.ts';
 import { criarCena, lerPadroes, LIMITES_CUSTO, previaCena, validarCena } from '../cenas.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { exigirProjeto } from '../projeto.ts';
+import { lerIlustracoes } from '../ilustracoes.ts';
 
 function projetoEEvento(ctx: Contexto): { pasta: string; evento: string } {
   const ref = (typeof ctx.opcoes.projeto === 'string' ? ctx.opcoes.projeto : ctx.args[0] ?? '').trim();
@@ -28,11 +29,12 @@ const criar: Comando = {
   opcoes: [
     opProjeto,
     { nome: 'padrao', descricao: `Padrão de cena (padrão: o "padrao" do evento). Um de: ${lerPadroes().map((p) => p.id).join(', ')}.`, tipo: 'texto' },
+    { nome: 'ilustracao', descricao: `Ilustração dos padrões ilustracao-rotulada e ilustracao-contador (V18). Uma de: ${lerIlustracoes().map((i) => i.id).join(', ')}.`, tipo: 'texto' },
     { nome: 'forcar', descricao: 'Copia o padrão de novo mesmo se a cena já existe (perde as mudanças no HTML).' },
   ],
   executar(ctx) {
     const { pasta, evento } = projetoEEvento(ctx);
-    const r = criarCena(pasta, evento, { padrao: typeof ctx.opcoes.padrao === 'string' ? ctx.opcoes.padrao : undefined, forcar: !!ctx.opcoes.forcar });
+    const r = criarCena(pasta, evento, { padrao: typeof ctx.opcoes.padrao === 'string' ? ctx.opcoes.padrao : undefined, forcar: !!ctx.opcoes.forcar, ilustracao: typeof ctx.opcoes.ilustracao === 'string' ? ctx.opcoes.ilustracao : undefined });
     const d = r.dados;
     const linhas = [
       `Cena ${d.evento} (${d.padrao}): ${d.arquivo}${d.escrito ? ' (criada)' : ' (mantida)'}`,

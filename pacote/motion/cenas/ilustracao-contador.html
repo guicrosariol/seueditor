@@ -1,0 +1,218 @@
+<!--
+  Padrão de cena (V18): ilustração com contador. Esqueleto parametrizável de nível 3 (motion/cenas/LEIAME.md).
+  Use quando a frase dá um número sobre um objeto e o desenho pode mudar com ele:
+  "18 andares subindo em Pinheiros" (o prédio sobe andar por andar), "72 metros quadrados"
+  (os cômodos aparecem), "a partir de 1 milhão e 100" (as pilhas de dinheiro crescem).
+  Um desenho vetorial do assunto (motion/ilustracoes/, `--ilustracao <id>`) entra; na primeira marca
+  o número acende e conta de `de` até `ate`, até a segunda marca, e o desenho muda a cada passo.
+  O `seueditor cena criar --ilustracao <id>` cola o código da ilustração no lugar do marcador abaixo;
+  o `cena validar` recusa `rotulo`/`detalhe` que não estão na `fala`.
+  Só tokens do estilo (motion/CONTRATO.md 2.2). Picos: as marcas.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(90% 45% at 50% 40%, color-mix(in srgb, var(--cor-acento, #FFE14D) 10%, transparent), transparent 70%),
+        var(--cor-superficie, #1A1A24);
+    }
+    #__BLOCO__ .fundo .arte {
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    #__BLOCO__ .card {
+      position: absolute;
+      box-sizing: border-box;
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-grande, 40px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .desenho {
+      position: absolute;
+      overflow: visible;
+      opacity: 0;
+    }
+    #__BLOCO__ .linhas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .rotulos {
+      position: absolute;
+      inset: 0;
+    }
+    #__BLOCO__ .rotulo {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 22px 12px;
+      border-radius: var(--raio-pequeno, 12px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo .principal {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(40px, var(--tamanho-rotulo, 40px));
+      line-height: 1.1;
+    }
+    #__BLOCO__ .rotulo .detalhe {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: max(30px, calc(var(--tamanho-rotulo, 34px) * 0.9));
+      line-height: 1.15;
+      opacity: 0.85;
+    }
+    #__BLOCO__ .titulo {
+      position: absolute;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-titulo, 120px) * 0.62);
+      line-height: 1.05;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .cabeca {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .cabeca .num {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-numero, 260px) * 0.72);
+      line-height: 0.95;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #__BLOCO__ .cabeca .un {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: max(44px, var(--tamanho-corpo, 44px));
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .cabeca .det {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: max(36px, var(--tamanho-rotulo, 36px));
+      line-height: 1.15;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .cabeca.compacta .num {
+      font-size: calc(var(--tamanho-numero, 260px) * 0.42);
+    }
+    #__BLOCO__ .cabeca.compacta .un {
+      font-size: 36px;
+    }
+    #__BLOCO__ .texto-desenho {
+      position: absolute;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 30px;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .selo {
+      position: absolute;
+      box-sizing: border-box;
+      height: 52px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      border-radius: var(--raio-pilula, 999px);
+      border: 2px solid color-mix(in srgb, var(--cor-texto-suave, #C9CCD6) 45%, transparent);
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 72%, transparent);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 30px;
+      letter-spacing: 0.04em;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cena-ilustracao-contador"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.2,"min":1.6,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"string","label":"Zona","default":"tela-cheia"},
+      {"id":"ilustracao","type":"string","label":"Ilustração (motion/ilustracoes: predio, mapa, planta, rosto-anatomia, corpo, produto, grafico-objeto)","default":"","maxLength":20},
+      {"id":"de","type":"number","label":"Contagem: de (0 = automático, ~20% do valor; nunca mostra zero; no V19, o valor da etapa anterior)","default":0},
+      {"id":"ate","type":"number","label":"Contagem: até (o número da fala)","default":10},
+      {"id":"casas_decimais","type":"number","label":"Casas decimais","default":0,"min":0,"max":2},
+      {"id":"prefixo","type":"string","label":"Prefixo do número (ex.: R$)","default":"","maxLength":4},
+      {"id":"sufixo","type":"string","label":"Sufixo do número (ex.: m², mi, %)","default":"","maxLength":6},
+      {"id":"rotulo","type":"string","label":"Palavra junto do número (tem de estar na fala: andares, minutos...)","default":"","maxLength":16},
+      {"id":"detalhe","type":"string","label":"Linha de baixo (opcional; tem de estar na fala)","default":"","maxLength":26},
+      {"id":"partes","type":"string","label":"Partes acesas depois da contagem (opcional, uma por marca a partir da 3ª)","default":"","maxItems":2,"maxLength":32},
+      {"id":"opcoes","type":"string","label":"Opções da ilustração (chave=valor, uma por linha; listas com ;)","default":""},
+      {"id":"ilustrativo","type":"string","label":"Selo ilustrativo (auto, sim, nao)","default":"auto","options":[{"value":"auto"},{"value":"sim"},{"value":"nao"}]},
+      {"id":"selo","type":"string","label":"Texto do selo (opcional)","default":"","maxLength":24},
+      {"id":"marcas","type":"string","label":"Começo e fim da contagem (s desde o começo da cena, um por linha); depois, as partes","default":""}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-card" class="card"></div>
+    <svg id="__BLOCO__-desenho" class="desenho" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="__BLOCO__-linhas" class="linhas" xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+    <div id="__BLOCO__-rotulos" class="rotulos"></div>
+    <div id="__BLOCO__-titulo" class="titulo"></div>
+    <div id="__BLOCO__-cabeca" class="cabeca"><div id="__BLOCO__-num" class="num"></div><div id="__BLOCO__-un" class="un"></div><div id="__BLOCO__-det" class="det"></div></div>
+    <div id="__BLOCO__-selo" class="selo"></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      /*@ilustracao*/
+      var tl = gsap.timeline({ paused: true });
+      if (typeof SEUEDITOR_ILUSTRACAO === 'undefined' || !SEUEDITOR_ILUSTRACAO.def) {
+        SE.qa.aviso({ instancia: ID, codigo: 'sem-ilustracao', mensagem: 'A cena não tem o código da ilustração: crie com `seueditor cena criar <projeto> <evento> --ilustracao <id>`.' });
+      } else {
+        SEUEDITOR_ILUSTRACAO.cena({ SE: SE, ID: ID, raiz: raiz, v: v, tl: tl, modo: 'contador' });
+      }
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

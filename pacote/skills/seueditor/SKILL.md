@@ -143,6 +143,8 @@ Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`;
 
 Para cada evento de nível 3, antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
 
+Quando a frase fala de uma coisa que se vê (prédio, endereço, planta, músculo do rosto, região do corpo, produto, dinheiro), a cena pode desenhar a coisa: padrões `ilustracao-rotulada` e `ilustracao-contador` com `cena criar ... --ilustracao <id>` (seção "Ilustração temática" de `references/cena-sob-medida.md`). Os rótulos saem só da fala.
+
 ### 9. Compor, mixar e compor
 
 ```sh

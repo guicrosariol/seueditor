@@ -11,6 +11,8 @@ Esqueletos de cena sob medida (nível 3). O agente não edita estes arquivos: o 
 | `citacao` | é uma declaração para guardar | uma por palavra do `texto` |
 | `pergunta-resposta` | pergunta e responde logo em seguida | a pergunta e a resposta |
 | `marca-no-rosto` | fala de uma parte do rosto da pessoa | o card e o traço |
+| `ilustracao-rotulada` (V18) | fala de uma coisa que se pode desenhar (prédio, mapa, planta, músculo, região do corpo, produto) e nomeia partes dela | uma por parte (`partes`, com `rotulos`) |
+| `ilustracao-contador` (V18) | dá um número sobre essa coisa (18 andares, R$ 1,1 mi) | o começo e o fim da contagem |
 
 `padroes.json` traz, para cada padrão: o arquivo, quando usar, o `tipo_momento`, as camadas aceitas (`sobreposto`, `tela_cheia`), a zona padrão, a duração recomendada, o que as `marcas` marcam, o parâmetro com um item por marca e um exemplo (com as `ancoras`).
 
@@ -24,5 +26,7 @@ Estrutura comum:
 - Só tokens do estilo, fontes do estilo, sem rede, timeline pausada e determinística. Funcionam nos 4 estilos (testado em `testes/cenas.test.ts`).
 - `marca-no-rosto` segue os olhos do rastreamento (`SeuEditor.trajetoria`); com rastreamento fraco no trecho, mostra só o card e avisa (`fallback`).
   A linha guia e o traço têm caixas `data-qa-caixa="marca-rosto"` (o QA mede a colisão com a legenda; a legenda desvia até abaixo do traço). O "11" tem metade da distância entre os olhos de altura e espessura proporcional ao rosto.
+
+Os dois padrões de ilustração levam o desenho colado de `../ilustracoes/` (`cena criar --ilustracao <id>`); ver `../ilustracoes/LEIAME.md`. Todo rótulo, título ou detalhe tem de sair da fala: o `cena validar` reprova o que não se ouve (`cena-rotulos-fala`).
 
 Para olhar de perto, sem render: `SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/cenas/quadros.ts` (folhas em `testes/saidas/v10/padroes/`).

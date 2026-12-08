@@ -37,6 +37,7 @@ import { FPS_QA, medirComposicao } from './qa-medicao.ts';
 import { amostraEm, type ArquivoRosto } from './rastreamento.ts';
 import { renderHf } from './saida.ts';
 import { gravarJson } from './transcricao.ts';
+import { conferirRotulosNaFala, htmlComIlustracao, ilustracaoDaCena, lerIlustracoes, PADROES_COM_ILUSTRACAO, textosDaCena } from './ilustracoes.ts';
 
 const FPS = 30;
 const Q = 1 / FPS;
@@ -124,6 +125,10 @@ export type PadraoCena = {
   lateral?: boolean;
   /** V12: SFX da entrada e de cada marca (o `mixar` usa; sem o campo, o genérico de `sfx-denso.ts`). */
   sfx?: SfxPadraoCena;
+  /** V18: estilos em que o padrão combina (afinidade); sem o campo, todos. */
+  estilos?: string[];
+  /** V18: o padrão leva uma ilustração (`--ilustracao <id>`, motion/ilustracoes/) e os rótulos têm de estar na fala. */
+  ilustracao?: boolean;
 };
 
 export function lerPadroes(): PadraoCena[] {
@@ -318,7 +323,7 @@ export type ResultadoCriar = {
  * Cria a cena do evento a partir de um padrão (ou só recalcula as marcas, se a cena já existe e
  * não há `forcar`). Atualiza no decupagem.json: `cena` (se faltar), `padrao` e `parametros.marcas`.
  */
-export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: string; forcar?: boolean } = {}): { dados: ResultadoCriar; avisos: Mensagem[] } {
+export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: string; forcar?: boolean; ilustracao?: string } = {}): { dados: ResultadoCriar; avisos: Mensagem[] } {
   const avisos: Mensagem[] = [];
   const { dec, ev, arquivo: arqDec } = lerEventoBruto(pasta, eventoId);
   exigirFalaENota(ev);
@@ -330,16 +335,35 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
   const camada = (ev.camada ?? 'sobreposto') as 'sobreposto' | 'tela_cheia';
   if (!padrao.camadas.includes(camada)) throw new ErroUso('padrao-camada', `O padrão "${padrao.id}" não vai em camada "${camada}" (só ${padrao.camadas.join(', ')}).`);
 
+  // V18: a ilustração (--ilustracao ou parametros.ilustracao) vai colada dentro da cena.
+  let idIlustracao: string | null = null;
+  if (padrao.ilustracao) {
+    const ilustracoes = lerIlustracoes();
+    idIlustracao = opcoes.ilustracao ?? (typeof ev.parametros?.ilustracao === 'string' ? (ev.parametros.ilustracao as string) : null);
+    if (!idIlustracao) throw new ErroUso('ilustracao-ausente', `O padrão "${padrao.id}" precisa de uma ilustração (--ilustracao <id> ou parametros.ilustracao).`, { dica: `Ilustrações: ${ilustracoes.map((i) => i.id).join(', ')}.` });
+    const il = ilustracoes.find((i) => i.id === idIlustracao);
+    if (!il) throw new ErroUso('ilustracao-desconhecida', `Ilustração desconhecida: "${idIlustracao}".`, { dica: `Ilustrações: ${ilustracoes.map((i) => i.id).join(', ')}.` });
+    if (padrao.id === 'ilustracao-contador' && !il.contador) throw new ErroUso('ilustracao-sem-contador', `A ilustração "${il.id}" não muda com um número; use o padrão ilustracao-rotulada.`, { dica: `Com contador: ${ilustracoes.filter((i) => i.contador).map((i) => i.id).join(', ')}.` });
+  } else if (opcoes.ilustracao) {
+    throw new ErroUso('ilustracao-sem-padrao', `--ilustracao só vale nos padrões ${PADROES_COM_ILUSTRACAO.join(' e ')}.`);
+  }
+
   const relCena = ev.cena ?? `${PASTA_CENAS_PROJETO}/${ev.id}.html`;
   const arqCena = isAbsolute(relCena) ? relCena : resolve(pasta, relCena);
   let escrito = false;
-  if (!existsSync(arqCena) || opcoes.forcar) {
-    const origem = readFileSync(join(PASTA_PADROES_CENA, padrao.arquivo), 'utf8');
+  const trocouIlustracao = !!(idIlustracao && existsSync(arqCena) && ilustracaoDaCena(readFileSync(arqCena, 'utf8')) !== idIlustracao);
+  if (trocouIlustracao && !opcoes.forcar) {
+    // Outra ilustração: troca só o código colado, mantém o resto da cena.
+    writeFileSync(arqCena, htmlComIlustracao(readFileSync(arqCena, 'utf8'), idIlustracao!));
+    escrito = true;
+  } else if (!existsSync(arqCena) || opcoes.forcar) {
+    let origem = readFileSync(join(PASTA_PADROES_CENA, padrao.arquivo), 'utf8');
+    if (idIlustracao) origem = htmlComIlustracao(origem, idIlustracao);
     const cab = `<!--\n  Cena sob medida de ${ev.id} (V10), do padrão ${padrao.id}.\n  Fala: "${String(ev.fala).replace(/--/g, '-')}"\n  Motivo: ${String(ev.nota).replace(/--/g, '-')}\n  Os textos e as marcas vêm de "parametros" no decupagem.json; mexa aqui só no desenho.\n-->\n`;
     mkdirSync(dirname(arqCena), { recursive: true });
     writeFileSync(arqCena, cab + origem);
     escrito = true;
-  } else {
+  } else if (!trocouIlustracao) {
     avisos.push({ codigo: 'cena-existente', mensagem: `${relative(pasta, arqCena)} já existe; mantive o arquivo e só recalculei as marcas.`, dica: 'Use --forcar para copiar o padrão de novo (perde as mudanças no HTML).' });
   }
 
@@ -354,9 +378,15 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
   else avisos.push({ codigo: 'sem-ancoras', mensagem: `"${ev.id}" não tem parametros.ancoras: as marcas ficam distribuídas pela duração, fora do ritmo da fala.`, dica: 'Ponha em "ancoras" as palavras da fala em que cada item da cena entra, na ordem.' });
   if (r?.faltando.length) avisos.push({ codigo: 'ancora-nao-ouvida', mensagem: `Não ouvi ${r.faltando.map((x) => `"${x}"`).join(', ')} na fala de ${ev.inicio}s a ${ev.fim}s.`, dica: 'Use palavras como estão na transcrição (seueditor transcricao) ou ajuste o intervalo do evento.' });
 
+  // V18: todo texto que a cena escreve sai da fala (aviso já aqui; o `cena validar` reprova).
+  if (padrao.ilustracao) {
+    const conf = conferirRotulosNaFala(textosDaCena(padrao.id, params), String(ev.fala ?? ''));
+    if (!conf.ok) avisos.push({ codigo: 'rotulo-fora-da-fala', mensagem: `Rótulo que não está na fala: ${conf.fora.map((f) => `"${f.texto}" (${f.faltando.join(', ')})`).join('; ')}.`, dica: 'Use as palavras da frase; o `cena validar` reprova o rótulo fora da fala.' });
+  }
   const antes = JSON.stringify(ev);
   if (!ev.cena) ev.cena = relCena;
   ev.padrao = padrao.id;
+  if (idIlustracao) params.ilustracao = idIlustracao;
   if (r) params.marcas = r.marcas.map((t) => Number(t.toFixed(3)));
   ev.parametros = params;
   const mudou = JSON.stringify(ev) !== antes;
@@ -525,6 +555,26 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
     });
   }
 
+  // V18: cena com ilustração: a ilustração colada é a do plano e todo rótulo sai da fala.
+  const padraoDef = e.padrao ? lerPadroes().find((p) => p.id === e.padrao) : undefined;
+  if (padraoDef?.ilustracao || ilustracaoDaCena(m.html)) {
+    const colada = ilustracaoDaCena(m.html);
+    const pedida = typeof params.ilustracao === 'string' ? params.ilustracao : null;
+    add({
+      regra: 'ilustracao',
+      estado: colada && (!pedida || pedida === colada) ? 'ok' : 'falha',
+      mensagem: !colada ? 'A cena não tem o código da ilustração colado.' : pedida && pedida !== colada ? `O plano pede a ilustração "${pedida}", mas a cena tem "${colada}".` : `Ilustração "${colada}" colada na cena (vetorial, sem rede).`,
+      ...(colada && (!pedida || pedida === colada) ? {} : { dica: `Rode \`seueditor cena criar ${basename(pasta)} ${e.id} --ilustracao <id>\`.` }),
+    });
+    const conf = conferirRotulosNaFala(textosDaCena(e.padrao ?? '', params), e.fala ?? '');
+    add({
+      regra: 'rotulos-fala',
+      estado: conf.ok ? 'ok' : 'falha',
+      mensagem: conf.ok ? 'Todo rótulo da cena está na fala.' : `Rótulo que não está na fala: ${conf.fora.map((f) => `"${f.texto}" (falta ${f.faltando.join(', ')})`).join('; ')}.`,
+      ...(conf.ok ? {} : { dica: 'A cena só escreve o que a pessoa diz: troque o rótulo pelas palavras da frase (números em algarismos valem).' }),
+    });
+  }
+
   // 2. HTML e parâmetros (estático).
   for (const x of conferirHtmlCena(m.html)) add(x);
   if (m.vars) add(conferirParametros(m.vars, params));
@@ -538,6 +588,7 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
   type Ocupacao = { fracao: number; conteudoPx: number; areaPx: number };
   let ocupacao: (Ocupacao & { terco: Ocupacao & { t: number }; pico: Ocupacao & { t: number } }) | null = null;
   let fontesPequenas: { texto: string; px: number; q0: number; q1: number }[] = [];
+  let sobrepostos: { a: string; b: string; q: number }[] = [];
   const telaCheiaCena = e.camadaFinal === 'tela_cheia';
   const tempos: { com: number[]; sem: number[] } = { com: [], sem: [] };
   const pastaQa = join(m.comp, 'qa');
@@ -663,6 +714,33 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
         Object.keys(abertos).forEach(function (k) { fechar(k, fim); });
         return out;
       })()`);
+      // V18: rótulos (data-qa-caixa="rotulo") não se cruzam em nenhum quadro, nem na entrada.
+      sobrepostos = await p.evaluate<{ a: string; b: string; q: number }[]>(`(function () {
+        var host = document.getElementById(${JSON.stringify(e.id + '--qa-host')});
+        if (!host) return [];
+        var rotulos = Array.prototype.slice.call(host.querySelectorAll('[data-qa-caixa="rotulo"]'));
+        if (rotulos.length < 2) return [];
+        function opacidade(el) {
+          var op = 1, a = el;
+          while (a && a !== host) { op *= parseFloat(getComputedStyle(a).opacity) || 0; a = a.parentElement; }
+          return op;
+        }
+        var out = [], vistos = {};
+        for (var q = 0; q < ${m.quadros}; q++) {
+          window.__qaMedir(q, q + 1, ${FPS_QA});
+          var cx = rotulos.map(function (el) {
+            if (getComputedStyle(el).display === 'none' || opacidade(el) < 0.05) return null;
+            return el.getBoundingClientRect();
+          });
+          for (var i = 0; i < cx.length; i++) for (var j = i + 1; j < cx.length; j++) {
+            var a = cx[i], b = cx[j];
+            if (!a || !b) continue;
+            var dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (dx > 2 && dy > 2 && !vistos[i + '-' + j]) { vistos[i + '-' + j] = true; out.push({ a: rotulos[i].textContent.trim().slice(0, 30), b: rotulos[j].textContent.trim().slice(0, 30), q: q }); }
+          }
+        }
+        return out;
+      })()`);
       // Tempo por quadro: seek + captura, com a cena e sem ela (o mesmo quadro).
       await p.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
       const n = Math.min(LIMITES_CUSTO.amostras, m.quadros);
@@ -714,6 +792,16 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
     mensagem: transbordo.length ? `Texto vazando: ${transbordo.slice(0, 3).map((x) => `"${x.texto}" ${x.motivo}`).join('; ')}.` : 'Nenhum texto vaza da caixa nem da safe area com tudo na tela.',
     ...(transbordo.length ? { dica: 'Encurte o texto ou troque de zona.' } : {}),
   });
+  if (m.evento.padrao && (PADROES_COM_ILUSTRACAO as readonly string[]).includes(m.evento.padrao)) {
+    add({
+      regra: 'rotulos-sobrepostos',
+      estado: sobrepostos.length ? 'falha' : 'ok',
+      mensagem: sobrepostos.length
+        ? `Rótulos que se cruzam: ${sobrepostos.slice(0, 3).map((x) => `"${x.a}" e "${x.b}" em ${(m.inicio + x.q / FPS).toFixed(2)} s`).join('; ')}.`
+        : 'Nenhum rótulo cruza outro, em nenhum quadro (entrada incluída).',
+      ...(sobrepostos.length ? { dica: 'Encurte um dos rótulos, troque o lado da parte ou divida a frase em duas cenas.' } : {}),
+    });
+  }
   // Legibilidade no celular: fonte mínima efetiva.
   const menor = fontesPequenas.slice().sort((a, b) => a.px - b.px);
   add({

@@ -31,6 +31,7 @@ import type { AmostraRosto } from '../pacote/scripts/rastreamento.ts';
 import { validarDecupagem } from '../pacote/scripts/decupagem.ts';
 import { ErroSeuEditor } from '../pacote/scripts/erros.ts';
 import { variaveisDeclaradas } from '../pacote/scripts/montagem.ts';
+import { htmlComIlustracao } from '../pacote/scripts/ilustracoes.ts';
 import { abrirChrome, binarioDisponivel, pastaMotor, type NavegadorChrome, type PaginaChrome } from '../pacote/scripts/motor.ts';
 import { gravarAssets, MARCAS, RAIZ } from '../ferramentas/vitrine/montagem.ts';
 
@@ -421,7 +422,9 @@ describe('padrões nos 4 estilos (Chrome do motor)', { skip: PULAR }, () => {
         for (const camada of padrao.camadas) {
           const dur = padrao.duracao_recomendada_s[1];
           const v = { ...valores, duracao_s: dur, inicio_s: 0, zona: camada === 'tela_cheia' ? 'tela-cheia' : padrao.zona_padrao === 'tela-cheia' ? 'terco-superior' : padrao.zona_padrao };
-          const ok = await p.evaluate<boolean>(`window.montar(${JSON.stringify(htmlPadrao(padrao.arquivo))}, 'inst', ${JSON.stringify(v)})`);
+          // V18: os padrões com ilustração levam o código dela colado (o do exemplo).
+          const html = padrao.ilustracao ? htmlComIlustracao(htmlPadrao(padrao.arquivo), String((padrao.exemplo as { ilustracao: string }).ilustracao)) : htmlPadrao(padrao.arquivo);
+          const ok = await p.evaluate<boolean>(`window.montar(${JSON.stringify(html)}, 'inst', ${JSON.stringify(v)})`);
           if (!ok) {
             falhas.push(`${padrao.id}/${camada}: sem timeline`);
             continue;

@@ -1,0 +1,27 @@
+# Ilustrações temáticas (V18)
+
+Desenhos vetoriais (SVG + GSAP) que uma cena sob medida usa para **mostrar a coisa de que a pessoa fala**: o prédio que sobe andar por andar, o mapa com a rota até o metrô, a planta com a suíte acesa, o rosto com o músculo que faz a ruga. Cada ilustração tem **partes com nome**, e a cena acende, rotula e anima cada parte na palavra da fala (as `ancoras`).
+
+O agente não edita estes arquivos. O `seueditor cena criar <projeto> <evento> --padrao ilustracao-rotulada --ilustracao <id>` copia o padrão e **cola** o código da ilustração dentro da cena (`projetos/<p>/cenas/<evento>.html`), porque a cena não pode carregar script de fora. Como usar: `skills/seueditor/references/cena-sob-medida.md` (seção "Ilustração temática").
+
+| Ilustração | Para a frase que fala de… | Partes | Contador (o desenho muda com o número) | Selo "ilustrativo" |
+|---|---|---|---|---|
+| `predio` | prédio, andares, lançamento, construção | `predio`, `andar[n]`, `topo`, `entrada`, `skyline`, `regua` | andares sobem até o número | não |
+| `mapa` | localização, distância a pé, bairro | `pino`, `rota`, `destino`, `parque`, `rua[n]` | a rota anda com o número | sim |
+| `planta` | metragem, cômodos, suíte, varanda | `planta`, `comodo[suite1\|banho1\|banho2\|suite2\|cozinha\|sala\|varanda]` | os cômodos acendem pela área | sim |
+| `rosto-anatomia` | músculos do rosto, rugas, Botox | `musculo[frontal\|temporal\|orbicular-olho\|corrugador\|procero\|zigomatico\|masseter\|orbicular-boca]`, `linhas[testa\|11\|pes-de-galinha]`, `regiao[testa\|olhos\|boca\|mandibula]` | — | sim |
+| `corpo` | dor, treino, postura, uma região do corpo | `corpo`, `regiao[coluna\|joelho\|abdomen\|ombro\|lombar\|quadril\|pescoco\|peito\|tornozelo\|punho]` | — | sim |
+| `produto` | um produto (sérum, pote, caixa) | `produto`, `tampa`, `rotulo`, `conteudo`, `caixa` | o líquido sobe | não |
+| `grafico-objeto` | preço, dinheiro, faturamento | `moedas`, `notas`, `cofre`, `pilha[n]` | moedas e notas empilham | não |
+
+`ilustracoes.json` traz, para cada uma: o arquivo, quando usar, as partes, as opções (`parametros.opcoes`, uma `chave=valor` por linha, listas com `;`), o selo, se aceita contador, a afinidade com os estilos e um exemplo completo (fala, partes, rótulos e âncoras).
+
+Estrutura:
+
+- `base.js`: utilitários comuns (`B`): cores derivadas só dos tokens do estilo (`B.paleta`), projeção isométrica e caixas 3D (`B.iso`, `B.caixaIso`), gradientes e brilhos, sementes fixas (`B.semente`, nunca `Math.random`), traço desenhado com `pathLength="100"` (`B.traco100`) e escala por atributo (`B.escalar`, o render do HyperFrames não aplica `transform-origin` em SVG).
+- `cena.js`: a montagem comum (`B.cena`): zona (tela cheia ou card), fundo de ponta a ponta, selo, cabeçalho do contador (a contagem parte do `de` ou de ~20% do valor, nunca de zero), área do desenho, rótulos com linha de chamada (do lado da parte, quebrados em duas linhas ou acima/abaixo dela; nunca se cruzam nem cobrem o ponto de outra parte) e o tempo de cada parte na marca dela.
+- `<id>.js`: o desenho, registrado com `B.registrar(id, { vb, partes, ilustrativo, contador, opcoes, criar(ctx) })`. O `criar` devolve `parte(nome)` (alvos, ponto de chamada e lado), `entrar`, `destacar`, e opcionalmente `contar`, `vida` e `fundo`.
+
+Regras (as mesmas das cenas): só tokens do estilo (cores derivadas por mistura, fontes por `var(--fonte-…)`), sem rede, sem relógio nem acaso, timeline pausada. Funcionam nos 4 estilos (testado em `testes/ilustracoes.test.ts`).
+
+Para olhar de perto, sem render: `SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/v18/quadros.ts` (folhas em `testes/saidas/v18/folhas/`).

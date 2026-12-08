@@ -30,6 +30,8 @@ Crie uma cena quando a frase tem uma estrutura que um bloco só aproxima:
 | é uma declaração para guardar (depoimento, regra) | `citacao` | "eu só gravei e a IA editou tudo" |
 | pergunta e responde logo em seguida | `pergunta-resposta` | "E o preço? A partir de 1 milhão e 100" |
 | fala de uma parte do rosto da pessoa | `marca-no-rosto` | "o corrugador faz o famoso 11" |
+| fala de uma coisa que se pode desenhar e nomeia partes dela | `ilustracao-rotulada` + ilustração | "72 metros quadrados da suíte e varandas gourmet" (planta) |
+| dá um número sobre essa coisa | `ilustracao-contador` + ilustração | "18 andares subindo em Pinheiros" (prédio) |
 
 A lista completa, com as camadas, a zona e a duração de cada um: `$MOTOR/motion/cenas/padroes.json`.
 
@@ -40,6 +42,49 @@ Quando **não** criar:
 - a cena repetiria a legenda palavra por palavra sem acrescentar estrutura (a `citacao` é a exceção, e nela use `"legenda": "ocultar"`).
 
 Não há um número máximo de cenas por vídeo (DV4). O que limita é o ritmo e o custo: o motion pesado seguido (seção "Ritmo" abaixo) e o limite de custo de render por vídeo.
+
+## Ilustração temática (V18)
+
+Quando a frase fala de **uma coisa que se vê** (um prédio, um endereço, uma planta, um músculo, uma região do corpo, um produto, dinheiro), a cena mostra a coisa, e não só o texto. Há 7 ilustrações vetoriais prontas, com partes que têm nome (`$MOTOR/motion/ilustracoes/ilustracoes.json`):
+
+| A frase fala de… | Ilustração | Partes mais usadas |
+|---|---|---|
+| prédio, andares, lançamento | `predio` | `andar[n]`, `topo`, `entrada` |
+| onde fica, distância a pé | `mapa` | `pino`, `rota`, `destino` |
+| metragem, cômodos | `planta` | `planta`, `comodo[suite1]`, `comodo[varanda]` |
+| músculos do rosto, rugas, Botox | `rosto-anatomia` | `musculo[frontal]`, `musculo[corrugador]`, `linhas[testa]`, `linhas[11]` |
+| dor, treino, postura | `corpo` | `regiao[joelho]`, `regiao[lombar]` |
+| um produto (sérum, pote, caixa) | `produto` | `conteudo`, `tampa`, `rotulo` |
+| preço, dinheiro | `grafico-objeto` | `moedas`, `notas`, `pilha[n]` |
+
+Dois padrões usam a ilustração:
+
+- `ilustracao-rotulada`: cada parte acende e ganha um rótulo com linha de chamada **na palavra dela**. `partes` e `rotulos` na mesma ordem das `ancoras` (até 4); rótulo `-` acende a parte sem texto (ex.: o pino do mapa no "fica").
+- `ilustracao-contador`: o número conta de `de` até `ate` entre as duas âncoras, e o desenho muda junto (os andares sobem, a rota anda, as moedas empilham). `rotulo` e `detalhe` curtos. **A contagem nunca passa por zero**: sem `de` (ou com `de` 0), começa em ~20% do valor, como o `card-numero`; dê um `de` quando a frase parte de um valor ("de 54 para 72 m²") ou quando a cena continua a anterior (11 → 18 andares).
+
+```json
+{ "id": "c02-planta", "tipo_momento": "explicacao", "inicio": 30.3, "fim": 34.0,
+  "bloco": null, "nivel": 3, "camada": "tela_cheia", "zona": "tela-cheia", "padrao": "ilustracao-rotulada",
+  "parametros": { "ilustracao": "planta", "partes": ["planta", "comodo[suite1]", "comodo[varanda]"],
+                  "rotulos": ["72 m²", "Suíte", "Varanda gourmet"], "ancoras": ["72", "suíte", "varandas"] },
+  "fala": "Por dentro, 72 metros quadrados da suíte e varandas gourmet.",
+  "nota": "A planta mostra o que ele descreve: a área inteira no 72, a suíte e a varanda acendem quando ele fala." }
+```
+
+Depois: `seueditor cena criar <projeto> c02-planta --ilustracao planta` (o código do desenho vai colado na cena) e `seueditor cena validar <projeto> c02-planta`.
+
+- **Rótulos não se cruzam.** A cena põe cada rótulo do lado da parte, quebrado em duas linhas se precisar, ou acima/abaixo dela, sem cobrir outra parte. O `cena validar` reprova rótulos que se cruzam em qualquer quadro, entrada incluída (`cena-rotulos-sobrepostos`): encurte o rótulo ou use menos partes.
+- **Rótulo só com o que se ouve.** Todo rótulo, título e detalhe sai da fala (mesmo radical: "Varanda" vale para "varandas"; números em algarismo ou por extenso; unidades por símbolo como m², R$ e min são livres). O `cena validar` reprova o rótulo que não está na fala (`cena-rotulos-fala`). Nome de rua no mapa é cenário (não é rótulo): use nomes genéricos ou os que a pessoa disse.
+- **Selo "ilustrativo".** O mapa, a planta e a anatomia mostram um selo pequeno ("Mapa ilustrativo", "Planta ilustrativa", "Imagem ilustrativa") no canto de cima da cena, fora da área dos botões. `parametros.ilustrativo`: `auto` (padrão da ilustração), `sim` ou `nao`; `selo` troca o texto. Não desligue no imóvel real: o desenho não é a planta dele.
+- **Tela cheia ou card.** Em tela cheia o desenho ocupa a área e a pessoa some: use quando a coisa é o assunto da frase. No card (`camada: "sobreposto"`, zona `terco-superior`) a pessoa continua no quadro: bom para o contador de preço logo depois de uma sequência em tela cheia.
+- **Sequência de ilustrações.** Prédio, mapa e planta seguidos contam como motion pesado seguido: abra um respiro de 1 s (só a pessoa e a legenda) entre eles quando a soma passa do máximo do estilo (seção "Ritmo e custo").
+
+Quando **não** ilustrar:
+
+- opinião, história, conexão pessoal ou chamada: é respiro, a pessoa fala com quem assiste;
+- a coisa não aparece na frase ("isso muda tudo" não é um prédio);
+- a frase só tem um número sem a coisa: `card-numero` resolve;
+- a mesma ilustração já apareceu há pouco: não repita o desenho, varie (contador no card, só a pessoa).
 
 ## Como fazer
 

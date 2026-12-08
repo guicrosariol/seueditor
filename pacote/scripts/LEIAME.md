@@ -707,6 +707,7 @@ seueditor estilo listar [--json]
 ## Cenas sob medida (V10)
 
 `cenas.ts` + `comandos/cena.ts`: `seueditor cena criar|validar|previa <projeto> <evento>`.
+`ilustracoes.ts` (V18): o catálogo de `motion/ilustracoes/`, o código da ilustração colado na cena (`cena criar --ilustracao <id>`) e a conferência de que os rótulos saem da fala (`cena validar`, regra `cena-rotulos-fala`).
 
 - `criar`: copia um padrão de `motion/cenas/` para `projetos/<p>/cenas/<evento>.html` e grava no evento `cena`, `padrao` e `parametros.marcas` (das `ancoras` da fala, pela transcrição da timeline). Recusa evento sem `fala` ou `nota` (`cena-sem-fala`). Não sobrescreve a cena sem `--forcar`.
 - `validar`: composição mínima em `trabalho/cenas/<evento>/` medida pelo `medirComposicao` (com os ganchos `aoAbrir`, para ouvir a rede, e `depois`, para fontes, transbordo, fonte mínima, ocupação em tela cheia e o tempo por quadro) e pelas regras do `qa.ts`. Limites de legibilidade e ocupação em `LIMITES_CENA`. Relatório em `trabalho/cenas/<evento>.validacao.json`; com falha, sai `cena-reprovada` (código 1).

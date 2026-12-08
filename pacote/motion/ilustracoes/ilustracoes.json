@@ -1,0 +1,90 @@
+{
+  "versao": 1,
+  "descricao": "Ilustrações temáticas (V18): desenhos vetoriais feitos em código (SVG + GSAP), só com os tokens do estilo, determinísticos e sem rede (DV6: nada de imagem gerada por IA). Usadas pelos padrões de cena `ilustracao-rotulada` e `ilustracao-contador` (motion/cenas/). `partes`: os nomes que a cena acende/rotula (\"[n]\" = número, \"[id]\" = um dos ids listados em `opcoes`). `opcoes`: o que o parâmetro `opcoes` da cena aceita (chave=valor, uma por linha). `ilustrativo`: selo \"ilustrativo\" ligado por padrão. `contador`: o que o número do `ilustracao-contador` muda no desenho (null = só rotulada). `estilos`: afinidade (os 4 estilos do pacote).",
+  "ilustracoes": [
+    {
+      "id": "predio",
+      "arquivo": "predio.js",
+      "nome": "Prédio",
+      "quando": "A frase fala de um prédio, um lançamento, andares, altura (\"18 andares subindo em Pinheiros\"). Cidade ao fundo, à noite nos estilos escuros.",
+      "partes": ["predio", "andar[n]", "topo", "entrada", "skyline", "regua"],
+      "opcoes": { "andares": "quantos andares (na rotulada; no contador vale o `ate`), padrão 12", "janelas": "janelas por andar (3 a 7), padrão 5", "semente": "muda o desenho das janelas e da cidade, padrão 7" },
+      "ilustrativo": false,
+      "contador": "andares: cada passo do contador sobe um andar",
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-contador", "fala": "18 andares subindo em Pinheiros.", "parametros": { "ilustracao": "predio", "de": 11, "ate": 18, "rotulo": "andares", "detalhe": "em Pinheiros", "ancoras": ["18", "Pinheiros"] } }
+    },
+    {
+      "id": "mapa",
+      "arquivo": "mapa.js",
+      "nome": "Mapa",
+      "quando": "A frase diz onde fica e quanto tempo leva até um lugar (\"a 4 minutos a pé do metrô\", \"do lado da praia\"). Ruas com nome, pino, rota desenhada e o destino.",
+      "partes": ["pino", "rota", "destino", "rua[n]", "parque"],
+      "opcoes": { "ruas": "nomes das ruas (até 4, separados por ;), de cenário: use nomes genéricos ou os da região", "destino": "metro, escola, praia, parque, hospital, mercado (ícone do destino), padrão metro", "semente": "muda as quadras e os prédios, padrão 3" },
+      "ilustrativo": true,
+      "contador": "minutos: a rota se desenha e o ponto anda até o destino",
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Olha onde ele fica. A 4 minutos a pé do metrô.", "parametros": { "ilustracao": "mapa", "partes": ["pino", "rota", "destino"], "rotulos": ["-", "4 minutos a pé", "Metrô"], "ancoras": ["fica", "minutos", "metrô"] } }
+    },
+    {
+      "id": "planta",
+      "arquivo": "planta.js",
+      "nome": "Planta isométrica",
+      "quando": "A frase descreve um imóvel por dentro: metragem, cômodos, varanda (\"72 metros quadrados, suíte e varanda gourmet\").",
+      "partes": ["planta", "comodo[suite1]", "comodo[suite2]", "comodo[sala]", "comodo[cozinha]", "comodo[varanda]", "comodo[banho1]", "comodo[banho2]"],
+      "opcoes": { "area": "metragem total (só no texto do agente; o desenho tem a mesma divisão), padrão 72", "semente": "padrão 1" },
+      "ilustrativo": true,
+      "contador": "m²: os cômodos aparecem um a um até a metragem",
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Por dentro, 72 metros quadrados da suíte e varandas gourmet.", "parametros": { "ilustracao": "planta", "partes": ["planta", "comodo[suite1]", "comodo[varanda]"], "rotulos": ["72 m²", "Suíte", "Varanda gourmet"], "ancoras": ["72", "suíte", "varandas"] } }
+    },
+    {
+      "id": "rosto-anatomia",
+      "arquivo": "rosto-anatomia.js",
+      "nome": "Rosto anatômico",
+      "quando": "A frase fala de músculos ou regiões do rosto (\"o frontal faz a linha horizontal\", \"o corrugador faz o famoso 11\"). Estética, dermatologia, odontologia.",
+      "partes": ["musculo[frontal]", "musculo[corrugador]", "musculo[procero]", "musculo[orbicular-olho]", "musculo[zigomatico]", "musculo[masseter]", "musculo[orbicular-boca]", "musculo[temporal]", "linhas[testa]", "linhas[11]", "linhas[pes-de-galinha]", "regiao[testa]", "regiao[olhos]", "regiao[boca]", "regiao[mandibula]"],
+      "opcoes": {},
+      "ilustrativo": true,
+      "contador": null,
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Na testa, o frontal faz a linha horizontal. O corrugador faz o famoso 11.", "parametros": { "ilustracao": "rosto-anatomia", "partes": ["musculo[frontal]", "linhas[testa]", "musculo[corrugador]", "linhas[11]"], "rotulos": ["Frontal", "Linha horizontal", "Corrugador", "O famoso 11"], "ancoras": ["frontal", "horizontal", "corrugador", "11"] } }
+    },
+    {
+      "id": "corpo",
+      "arquivo": "corpo.js",
+      "nome": "Corpo",
+      "quando": "A frase fala de uma parte do corpo (\"a dor no joelho\", \"a coluna\", \"o abdômen\"). Fisioterapia, treino, saúde.",
+      "partes": ["regiao[coluna]", "regiao[joelho]", "regiao[abdomen]", "regiao[ombro]", "regiao[lombar]", "regiao[quadril]", "regiao[pescoco]", "regiao[peito]", "regiao[tornozelo]", "regiao[punho]", "corpo"],
+      "opcoes": {},
+      "ilustrativo": true,
+      "contador": null,
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Quem sente dor no joelho quase sempre tem a lombar fraca.", "parametros": { "ilustracao": "corpo", "partes": ["regiao[joelho]", "regiao[lombar]"], "rotulos": ["Joelho", "Lombar"], "ancoras": ["joelho", "lombar"] } }
+    },
+    {
+      "id": "produto",
+      "arquivo": "produto.js",
+      "nome": "Produto",
+      "quando": "A frase fala de um produto genérico (frasco, pote, caixa): o ativo, a tampa, quanto vem (\"o sérum tem 30 ml\"). Loja, estética, cosméticos. Sem marca.",
+      "partes": ["produto", "tampa", "rotulo", "conteudo", "caixa"],
+      "opcoes": { "tipo": "frasco, pote ou caixa, padrão frasco", "texto": "texto no rótulo do produto (opcional; tem de estar na fala)", "nivel": "quanto do frasco está cheio (0 a 1), padrão 0.75" },
+      "ilustrativo": false,
+      "contador": "o nível do conteúdo sobe junto com o número (ml, %)",
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Esse sérum tem vitamina C e vem com conta-gotas.", "parametros": { "ilustracao": "produto", "partes": ["conteudo", "tampa"], "rotulos": ["Vitamina C", "Conta-gotas"], "ancoras": ["vitamina", "conta-gotas"] } }
+    },
+    {
+      "id": "grafico-objeto",
+      "arquivo": "grafico-objeto.js",
+      "nome": "Dinheiro (moedas, notas, cofre)",
+      "quando": "A frase fala de preço, economia, investimento ou dívida (\"a partir de 1 milhão e 100\", \"guardei 500 por mês\"). Finanças, imóveis, vendas.",
+      "partes": ["moedas", "notas", "cofre", "pilha[n]"],
+      "opcoes": { "objetos": "o que aparece: moedas;notas;cofre (lista com ;), padrão os três", "semente": "padrão 5" },
+      "ilustrativo": false,
+      "contador": "valor: as pilhas de moedas e de notas crescem com o número",
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
+    }
+  ]
+}

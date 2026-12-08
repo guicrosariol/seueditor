@@ -146,4 +146,4 @@ async function principal(): Promise<void> {
   if (existsSync(temp)) rmSync(temp, { recursive: true, force: true });
 }
 
-await principal();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await principal();

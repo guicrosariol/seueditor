@@ -188,7 +188,8 @@ export function eventosDensidade(
       id: e.id,
       origem: 'evento',
       camada,
-      chave: def ? `bloco:${def.id}` : `cena:${e.padrao ?? e.cena ?? e.id}`,
+      // V18: nas cenas com ilustração, o recurso é o desenho (prédio, mapa e planta seguidos não se repetem).
+      chave: def ? `bloco:${def.id}` : `cena:${e.padrao ?? e.cena ?? e.id}${typeof e.parametros?.ilustracao === 'string' ? `/${e.parametros.ilustracao}` : ''}`,
       inicio: s(e.quadros[0]),
       fim: s(e.quadros[1]),
       lugar: camada === 'camera' || camada === 'cor' ? null : telaCheia ? 'tela-cheia' : lugarFinal(e.zonaFinal, e.quadros[0], e.camadaFinal === 'sobreposto' && e.usaRastreamento !== 'mascara' && e.bloco !== 'barra-progresso', e.parametros),
