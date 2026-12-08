@@ -444,6 +444,10 @@
                   "$ref": "#/$defs/ref_cor",
                   "description": "Cor de uma linha fina por dentro da caixa (a 55% de opacidade), a moldura de revista. Padrão: sem filete."
                 },
+                "cor_futura": {
+                  "$ref": "#/$defs/ref_cor",
+                  "description": "Opcional (V25). Cor das palavras ainda não ditas (o \"LED apagado\" do Pregão), desenhadas a 100% de opacidade; a palavra acende por cima no quadro dela. Sem ela: a cor do texto com `opacidade_futura`."
+                },
                 "filete_lado": {
                   "enum": ["todo", "esquerda"],
                   "description": "Opcional (V20). `todo` (padrão): o filete contorna a caixa por dentro. `esquerda`: uma barra vertical na borda esquerda."
@@ -453,6 +457,14 @@
             "entrada_palavra": {
               "enum": ["seca", "fantasma", "acender", "datilografia", "led", "giz", "tinta", "brisa"],
               "description": "Opcional (V20). Como cada palavra aparece: seca (padrão, como na v1), fantasma (maior, translúcida, deslocada e desfocada, assenta), acender (translúcida → acesa, sem movimento), datilografia (letra a letra com cursor), led (pontos acendem em varredura), giz (traço revelado com pó), tinta (borrada e escura, seca), brisa (fade lento com leve subida)."
+            },
+            "numeros_destaque": {
+              "type": "boolean",
+              "description": "Opcional (V25). Números e porcentagens da fala trocam para a fonte `numeros` na cor de acento (no mínimo o `min_px` dela). Padrão: false."
+            },
+            "setas_mercado": {
+              "type": "boolean",
+              "description": "Opcional (V25). Palavras de alta e queda (\"subiu\", \"caiu\", \"lucro\", \"prejuízo\"...; lista em `scripts/mercado.ts`) ganham ▲ verde (`sucesso`) ou ▼ vermelho (`alerta`) no quadro da palavra. Padrão: false."
             },
             "disposicao": {
               "enum": ["linha", "escada", "pilha"],
@@ -704,7 +716,13 @@
           "x-formato": "etiqueta de 4 letras do eixo no Google Fonts → valor, ex.: { \"SOFT\": 100, \"opsz\": 144 }",
           "description": "Opcional (V20; o `estilo fontes` passa a baixar e o CSS a aplicar no V26). Eixos de fonte variável fixados num valor (ex.: Fraunces com SOFT 100). Os pesos continuam em `pesos`; não use `wght` aqui. Sem ele, o padrão da família."
         },
-        "fallback": { "type": "string", "minLength": 1, "description": "Pilha CSS de reserva, ex.: Impact, sans-serif." }
+        "fallback": { "type": "string", "minLength": 1, "description": "Pilha CSS de reserva, ex.: Impact, sans-serif." },
+        "min_px": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 400,
+          "description": "Opcional (V25). Menor tamanho na tela (px em 1080×1920) em que esta família fica legível (Doto, a matriz de pontos do Pregão, pede 64). O QA reprova texto dela menor que isso por 0,3 s ou mais (`fonte-minima-familia`)."
+        }
       }
     },
     "peso": { "type": "integer", "minimum": 100, "maximum": 900 },

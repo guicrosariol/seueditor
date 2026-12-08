@@ -62,6 +62,10 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   'Libre Caslon Text': 'OFL-1.1',
   'Courier Prime': 'OFL-1.1',
   'Mrs Saint Delafield': 'OFL-1.1',
+  // V25 (Pregão)
+  Chivo: 'OFL-1.1',
+  'Chivo Mono': 'OFL-1.1',
+  Doto: 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

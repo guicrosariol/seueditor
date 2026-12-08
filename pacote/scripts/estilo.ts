@@ -29,7 +29,7 @@ export type Easing = string;
 
 /** `italico`: o cache baixa também as faces itálicas dos pesos (destaque e legenda em fonte mista, V02). */
 /** `eixos` (V20, aplicados no V26): eixos de fonte variável fixados num valor, ex.: `{ SOFT: 100 }`. */
-export type Fonte = { familia: string; pesos: number[]; italico?: boolean; eixos?: Record<string, number>; fallback: string };
+export type Fonte = { familia: string; pesos: number[]; italico?: boolean; eixos?: Record<string, number>; fallback: string; /** V25: menor tamanho legível na tela (px); o QA reprova abaixo. */ min_px?: number };
 
 /** Papéis de fonte opcionais do estilo (V20): sem eles, `manuscrita` e `numeros` caem na display e `extra` no corpo. */
 export type PapelFonteOpcional = 'manuscrita' | 'numeros' | 'extra';
@@ -208,6 +208,10 @@ export type Estilo = {
       progressiva?: ProgressivaEstilo;
       /** V20: como cada palavra aparece. Ausente = `seca`. */
       entrada_palavra?: EntradaPalavra;
+      /** V25: números da fala na fonte `numeros`, cor de acento. */
+      numeros_destaque?: boolean;
+      /** V25: ▲/▼ nas palavras de alta e queda. */
+      setas_mercado?: boolean;
       /** V20: arranjo das linhas. Ausente = `linha`. */
       disposicao?: 'linha' | 'escada' | 'pilha';
       /** V20: onde a legenda mora. Ausente = `safe`. */
@@ -361,10 +365,12 @@ export type ProgressivaEstilo = {
   filete?: RefCor;
   /** V20: `todo` (padrão, contorna por dentro) ou `esquerda` (barra vertical na borda esquerda). */
   filete_lado?: 'todo' | 'esquerda';
+  /** V25: cor das palavras ainda não ditas (LED apagado), a 100%. */
+  cor_futura?: RefCor;
 };
 
 /** `caixa-progressiva` com os padrões preenchidos (os de um estilo sem o objeto `progressiva`, como o Creator). */
-export type Progressiva = Required<Omit<ProgressivaEstilo, 'filete'>> & { filete: RefCor | null };
+export type Progressiva = Required<Omit<ProgressivaEstilo, 'filete' | 'cor_futura'>> & { filete: RefCor | null; cor_futura: RefCor | null };
 /** Opacidade do filete da caixa progressiva. */
 export const OPACIDADE_FILETE = 0.55;
 
@@ -404,6 +410,7 @@ export function progressivaEfetiva(leg: Legenda): Progressiva {
     padding_y_px: p.padding_y_px ?? Math.round(PADDING_CAIXA_PADRAO.y * leg.tamanho_px),
     filete: p.filete ?? null,
     filete_lado: p.filete_lado ?? 'todo',
+    cor_futura: p.cor_futura ?? null,
   };
 }
 
@@ -435,6 +442,7 @@ function validarSemantica(e: Estilo): Problema[] {
     ['camera_e_legenda.legenda.contorno.cor', leg.contorno.cor],
     ['camera_e_legenda.legenda.progressiva.fundo', leg.progressiva?.fundo],
     ['camera_e_legenda.legenda.progressiva.filete', leg.progressiva?.filete],
+    ['camera_e_legenda.legenda.progressiva.cor_futura', leg.progressiva?.cor_futura],
     ['tokens.reforco_texto.cor', e.tokens.reforco_texto?.cor],
     ['camera_e_legenda.looks.cor_tinta', e.camera_e_legenda.looks?.cor_tinta],
     ['camera_e_legenda.looks.cor_flash', e.camera_e_legenda.looks?.cor_flash],
@@ -689,7 +697,7 @@ const familiaCss = (f: Fonte) => `${textoCss(f.familia)}, ${f.fallback}`;
 export const REFORCO_TEXTO_OPACIDADE = 0.7;
 /** Contorno padrão das palavras grandes da ênfase (`tokens.tipografia.contorno_titulo_px`), o do Dinâmico/Creator. */
 export const CONTORNO_TITULO_PX = 6;
-const refCor = (v: string) => (ehHex(v) ? v.toUpperCase() : `var(--cor-${kebab(v)})`);
+export const refCor = (v: string) => (ehHex(v) ? v.toUpperCase() : `var(--cor-${kebab(v)})`);
 const CAIXA: Record<Estilo['camera_e_legenda']['legenda']['caixa'], string> = {
   alta: 'uppercase',
   baixa: 'lowercase',

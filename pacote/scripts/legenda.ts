@@ -18,6 +18,7 @@ import {
   fonteDoPapel,
   papelEfetivo,
   progressivaEfetiva,
+  refCor,
   tipoLegenda,
   type AncoraLegenda,
   type EntradaPalavra,
@@ -28,6 +29,7 @@ import {
 import { linear, luminanciaComVeu, razaoContraste } from './qa.ts';
 import { amostraEm, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { faixaHorizontal } from './faixa.ts';
+import { setaDaPalavra } from './mercado.ts';
 
 export const VERSAO_LEGENDA = 1;
 
@@ -92,7 +94,12 @@ export type ConfigLegenda = {
   composicao?: { maxPalavras: number; papeis: Record<PapelPalavra, PapelComposicao> };
   /** V24: o estilo tem `tokens.tipografia.marca_texto`: as palavras marcadas como `chave` no plano ganham o marca-texto. */
   marcaTexto?: true;
+  /** V25 (Pregão): números na fonte `numeros`, setas de alta e queda e a cor das palavras futuras (LED apagado). */
+  mercado?: PlanoMercado;
 };
+
+/** V25: o que a legenda do Pregão acrescenta (cores já em CSS, ex.: `var(--cor-led-apagado)`). */
+export type PlanoMercado = { numeros: boolean; setas: boolean; corFutura: string | null };
 
 /** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
 export type PapelComposicao = {
@@ -205,6 +212,11 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
   if (leg.disposicao && leg.disposicao !== 'linha') v20.disposicao = leg.disposicao;
   if (leg.ancora && leg.ancora !== 'safe' && leg.ancora !== 'cenario') v20.ancora = leg.ancora;
   if (estilo.tokens.tipografia?.marca_texto === true) v20.marcaTexto = true;
+  // V25: números, setas e LED apagado só entram quando o estilo pede (os de antes não mudam).
+  const corFutura = tipo === 'caixa-progressiva' ? (leg.progressiva?.cor_futura ?? null) : null;
+  if (leg.numeros_destaque || leg.setas_mercado || corFutura) {
+    v20.mercado = { numeros: !!leg.numeros_destaque, setas: !!leg.setas_mercado, corFutura: corFutura ? refCor(corFutura) : null };
+  }
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
@@ -398,6 +410,8 @@ export type PalavraPlano = {
   papel?: PapelPalavra;
   /** V24: palavra-chave marcada no plano (`legenda.papeis`, papel `chave`) num estilo com marca-texto. */
   marca?: true;
+  /** V25: palavra de alta ou de queda (▲/▼, com `mercado.setas`). */
+  seta?: 'alta' | 'queda';
 };
 
 // ------------------------------------------------------------ papéis da composição (V20)
@@ -500,6 +514,8 @@ export type PlanoLegenda = {
   disposicao?: 'escada' | 'pilha';
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   composicao?: Record<PapelPalavra, PapelComposicao>;
+  /** V25: legenda do Pregão (só quando o estilo pede). */
+  mercado?: PlanoMercado;
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
@@ -1194,6 +1210,10 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       if (p.ajustada) w.ajustada = true;
       if (papeis) w.papel = papeis[n]!;
       else if (cfg.marcaTexto && marcados.get(k) === 'chave') w.marca = true;
+      if (cfg.mercado?.setas) {
+        const seta = setaDaPalavra(p.texto);
+        if (seta) w.seta = seta;
+      }
       return w;
     });
     frases.push({
@@ -1229,6 +1249,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     ...(cfg.disposicao ? { disposicao: cfg.disposicao } : {}),
     ...(cfg.ancora ? { ancora: cfg.ancora } : {}),
     ...(cfg.composicao ? { composicao: cfg.composicao.papeis } : {}),
+    ...(cfg.mercado ? { mercado: cfg.mercado } : {}),
     frases,
     ...(ocultas.length ? { ocultas } : {}),
     avisos,

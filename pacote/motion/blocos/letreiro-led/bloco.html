@@ -1,0 +1,242 @@
+<!--
+  V25 (Pregão): letreiro de LED. Escrito do zero.
+  Uma frase curta ou um número numa matriz de pontos, como o painel da bolsa: cada letra é uma fonte
+  5 × 7 desenhada aqui (com acentos e cedilha; sem fonte da rede, idêntica em qualquer máquina), os
+  pontos acesos na cor de acento com brilho e os apagados visíveis atrás (o acento misturado ao
+  fundo). Até 12 letras numa linha; mais que isso quebra em duas no espaço mais perto do meio.
+  Entrada `varredura` (padrão; também a transição de seção do estilo): o painel acende linha a linha,
+  de cima para baixo, em 6 quadros. Entrada `letreiro`: o texto entra pela direita andando uma coluna
+  de pontos por quadro e para no lugar. Ao chegar, os pontos piscam uma vez mais fortes. Sai apagando
+  de baixo para cima em 4 quadros. Desenhado num <canvas> a cada quadro (função do tempo).
+  Picos (catálogo): t = 0 (o painel acende, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .painel {
+      position: relative;
+      background: var(--cor-fundo, #0A0A0A);
+      border-radius: var(--raio-medio, 6px);
+      box-shadow: var(--sombra-card, inset 0 0 0 1px #262626);
+      opacity: 0;
+    }
+    #__BLOCO__ canvas {
+      display: block;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="letreiro-led"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.2,"min":1.0,"max":6.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto","default":"R$ 500 POR MÊS","maxLength":24},
+      {"id":"entrada","type":"enum","label":"Entrada","default":"varredura","options":[{"value":"varredura","label":"Varredura (linha a linha)"},{"value":"letreiro","label":"Letreiro (entra pela direita)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-painel" class="painel" data-qa-caixa="card">
+        <canvas id="__BLOCO__-tela"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+
+      // Fonte 5 × 7 ('#' aceso). Acentos em 2 linhas acima; cedilha e vírgula na linha de baixo.
+      var G = {
+        'A': [' ### ', '#   #', '#   #', '#####', '#   #', '#   #', '#   #'],
+        'B': ['#### ', '#   #', '#   #', '#### ', '#   #', '#   #', '#### '],
+        'C': [' ### ', '#   #', '#    ', '#    ', '#    ', '#   #', ' ### '],
+        'D': ['#### ', '#   #', '#   #', '#   #', '#   #', '#   #', '#### '],
+        'E': ['#####', '#    ', '#    ', '#### ', '#    ', '#    ', '#####'],
+        'F': ['#####', '#    ', '#    ', '#### ', '#    ', '#    ', '#    '],
+        'G': [' ### ', '#   #', '#    ', '# ###', '#   #', '#   #', ' ####'],
+        'H': ['#   #', '#   #', '#   #', '#####', '#   #', '#   #', '#   #'],
+        'I': [' ### ', '  #  ', '  #  ', '  #  ', '  #  ', '  #  ', ' ### '],
+        'J': ['  ###', '   # ', '   # ', '   # ', '   # ', '#  # ', ' ##  '],
+        'K': ['#   #', '#  # ', '# #  ', '##   ', '# #  ', '#  # ', '#   #'],
+        'L': ['#    ', '#    ', '#    ', '#    ', '#    ', '#    ', '#####'],
+        'M': ['#   #', '## ##', '# # #', '# # #', '#   #', '#   #', '#   #'],
+        'N': ['#   #', '#   #', '##  #', '# # #', '#  ##', '#   #', '#   #'],
+        'O': [' ### ', '#   #', '#   #', '#   #', '#   #', '#   #', ' ### '],
+        'P': ['#### ', '#   #', '#   #', '#### ', '#    ', '#    ', '#    '],
+        'Q': [' ### ', '#   #', '#   #', '#   #', '# # #', '#  # ', ' ## #'],
+        'R': ['#### ', '#   #', '#   #', '#### ', '# #  ', '#  # ', '#   #'],
+        'S': [' ####', '#    ', '#    ', ' ### ', '    #', '    #', '#### '],
+        'T': ['#####', '  #  ', '  #  ', '  #  ', '  #  ', '  #  ', '  #  '],
+        'U': ['#   #', '#   #', '#   #', '#   #', '#   #', '#   #', ' ### '],
+        'V': ['#   #', '#   #', '#   #', '#   #', '#   #', ' # # ', '  #  '],
+        'W': ['#   #', '#   #', '#   #', '# # #', '# # #', '# # #', ' # # '],
+        'X': ['#   #', '#   #', ' # # ', '  #  ', ' # # ', '#   #', '#   #'],
+        'Y': ['#   #', '#   #', ' # # ', '  #  ', '  #  ', '  #  ', '  #  '],
+        'Z': ['#####', '    #', '   # ', '  #  ', ' #   ', '#    ', '#####'],
+        '0': [' ### ', '#   #', '#  ##', '# # #', '##  #', '#   #', ' ### '],
+        '1': ['  #  ', ' ##  ', '  #  ', '  #  ', '  #  ', '  #  ', ' ### '],
+        '2': [' ### ', '#   #', '    #', '   # ', '  #  ', ' #   ', '#####'],
+        '3': ['#####', '   # ', '  #  ', '   # ', '    #', '#   #', ' ### '],
+        '4': ['   # ', '  ## ', ' # # ', '#  # ', '#####', '   # ', '   # '],
+        '5': ['#####', '#    ', '#### ', '    #', '    #', '#   #', ' ### '],
+        '6': ['  ## ', ' #   ', '#    ', '#### ', '#   #', '#   #', ' ### '],
+        '7': ['#####', '    #', '   # ', '  #  ', ' #   ', ' #   ', ' #   '],
+        '8': [' ### ', '#   #', '#   #', ' ### ', '#   #', '#   #', ' ### '],
+        '9': [' ### ', '#   #', '#   #', ' ####', '    #', '   # ', ' ##  '],
+        ' ': ['     ', '     ', '     ', '     ', '     ', '     ', '     '],
+        '.': ['     ', '     ', '     ', '     ', '     ', ' ##  ', ' ##  '],
+        ',': ['     ', '     ', '     ', '     ', '     ', ' ##  ', ' ##  '],
+        ':': ['     ', ' ##  ', ' ##  ', '     ', ' ##  ', ' ##  ', '     '],
+        '!': ['  #  ', '  #  ', '  #  ', '  #  ', '  #  ', '     ', '  #  '],
+        '?': [' ### ', '#   #', '    #', '   # ', '  #  ', '     ', '  #  '],
+        '%': ['##   ', '##  #', '   # ', '  #  ', ' #   ', '#  ##', '   ##'],
+        '$': ['  #  ', ' ####', '# #  ', ' ### ', '  # #', '#### ', '  #  '],
+        '-': ['     ', '     ', '     ', '#####', '     ', '     ', '     '],
+        '+': ['     ', '  #  ', '  #  ', '#####', '  #  ', '  #  ', '     '],
+        '/': ['     ', '    #', '   # ', '  #  ', ' #   ', '#    ', '     '],
+        '(': ['   # ', '  #  ', ' #   ', ' #   ', ' #   ', '  #  ', '   # '],
+        ')': [' #   ', '  #  ', '   # ', '   # ', '   # ', '  #  ', ' #   '],
+        '▲': ['     ', '  #  ', ' ### ', '#####', '#####', '     ', '     '],
+        '▼': ['     ', '     ', '#####', '#####', ' ### ', '  #  ', '     '],
+        "'": ['  #  ', '  #  ', '     ', '     ', '     ', '     ', '     '],
+        '"': [' # # ', ' # # ', '     ', '     ', '     ', '     ', '     '],
+        '=': ['     ', '     ', '#####', '     ', '#####', '     ', '     '],
+        '·': ['     ', '     ', '     ', ' ##  ', ' ##  ', '     ', '     '],
+      };
+      var ACENTOS = {
+        '́': ['   # ', '  #  '], // agudo
+        '̀': [' #   ', '  #  '], // grave
+        '̂': ['  #  ', ' # # '], // circunflexo
+        '̃': [' ## #', '#  # '], // til
+        '̈': [' # # ', '     '], // trema
+      };
+      // Uma letra: 10 linhas (2 de acento, 7 da letra, 1 da cedilha/vírgula).
+      function glifo(ch) {
+        var d = ch.normalize('NFD');
+        var base = d[0];
+        var marcas = d.slice(1);
+        var g = G[base] || G[' '];
+        var linhas = ['     ', '     '].concat(g).concat(['     ']);
+        for (var k = 0; k < marcas.length; k++) {
+          var m = marcas[k];
+          if (ACENTOS[m]) { linhas[0] = ACENTOS[m][0]; linhas[1] = ACENTOS[m][1]; }
+          if (m === '̧') linhas[9] = '  #  ';
+        }
+        if (base === ',') linhas[9] = ' #   ';
+        return linhas;
+      }
+
+      // Texto em até 2 linhas (quebra no espaço mais perto do meio, se passar de 12 letras).
+      var texto = String(v.texto || '').toUpperCase().trim().slice(0, 24);
+      var linhasTexto = [texto];
+      if (texto.length > 12) {
+        var meio = texto.length / 2, melhor = -1;
+        for (var k = 0; k < texto.length; k++) if (texto[k] === ' ' && (melhor < 0 || Math.abs(k - meio) < Math.abs(melhor - meio))) melhor = k;
+        if (melhor > 0) linhasTexto = [texto.slice(0, melhor), texto.slice(melhor + 1)];
+      }
+      var largLetras = Math.max.apply(null, linhasTexto.map(function (l) { return l.length; }));
+      var MX = 2, MY = 1;
+      var COLS = Math.max(1, largLetras * 6 - 1) + 2 * MX;
+      var ROWS = linhasTexto.length * 10 + (linhasTexto.length - 1) + 2 * MY;
+      // Mapa dos pontos acesos (texto centrado em cada linha).
+      var aceso = [];
+      for (var r = 0; r < ROWS; r++) { aceso.push([]); for (var c = 0; c < COLS; c++) aceso[r].push(0); }
+      linhasTexto.forEach(function (l, li) {
+        var x0 = MX + Math.floor(((largLetras - l.length) * 6) / 2);
+        var y0 = MY + li * 11;
+        Array.from(l).forEach(function (ch, ci) {
+          var gl = glifo(ch);
+          for (var gy = 0; gy < 10; gy++) for (var gx = 0; gx < 5; gx++) if (gl[gy][gx] === '#') aceso[y0 + gy][x0 + ci * 6 + gx] = 1;
+        });
+      });
+
+      var passo = Math.floor(Math.min((z.w - 8) / COLS, (z.h - 8) / ROWS) * 10) / 10;
+      var W = Math.round(COLS * passo), H = Math.round(ROWS * passo);
+      var painel = document.getElementById(ID + '-painel');
+      var tela = document.getElementById(ID + '-tela');
+      tela.width = W;
+      tela.height = H;
+      tela.style.width = W + 'px';
+      tela.style.height = H + 'px';
+      var ctx = tela.getContext('2d');
+      function hex(c, padrao) {
+        var m = /^#([0-9a-f]{6})$/i.exec(String(c).trim());
+        var h = m ? m[1] : padrao;
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+      }
+      var ac = hex(SE.token('--cor-acento', '#FFB000'), 'FFB000');
+      var fu = hex(SE.token('--cor-fundo', '#0A0A0A'), '0A0A0A');
+      var rgb = function (a) { return 'rgb(' + a.map(Math.round).join(',') + ')'; };
+      var apagado = rgb(ac.map(function (x, i) { return x * 0.14 + fu[i] * 0.86; }));
+      var corAcesa = rgb(ac);
+      var raio = passo * 0.38;
+
+      var T_VARRE = 6 * Q;
+      var modo = v.entrada === 'letreiro' ? 'letreiro' : 'varredura';
+      var T_CHEGA = modo === 'letreiro' ? Math.min(0.9, Math.max(0.3, COLS * Q * 0.5)) : T_VARRE;
+      var T_SAI = 4 * Q;
+      var fim = dur - Q;
+      var estado = { t: 0 };
+      function desenhar() {
+        var t = estado.t;
+        ctx.clearRect(0, 0, W, H);
+        // Linhas do painel ligadas (varredura na entrada, de cima; desligam de baixo para cima na saída).
+        var ligadas = ROWS;
+        if (modo === 'varredura') ligadas = Math.min(ROWS, Math.floor((t / T_VARRE) * ROWS + 1e-6) + 1);
+        if (t > fim - T_SAI) ligadas = Math.min(ligadas, Math.max(0, Math.ceil(((fim - t) / T_SAI) * ROWS)));
+        // Letreiro: o texto anda uma coluna por quadro até o lugar.
+        var desl = 0;
+        if (modo === 'letreiro' && t < T_CHEGA) desl = Math.ceil((1 - t / T_CHEGA) * COLS);
+        var pisca = t >= T_CHEGA && t < T_CHEGA + 3 * Q;
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = apagado;
+        for (var r = 0; r < ligadas; r++) for (var c = 0; c < COLS; c++) {
+          var cs = c - desl;
+          if (!(cs >= 0 && cs < COLS && aceso[r][cs])) { ctx.beginPath(); ctx.arc((c + 0.5) * passo, (r + 0.5) * passo, raio, 0, 2 * Math.PI); ctx.fill(); }
+        }
+        ctx.fillStyle = corAcesa;
+        ctx.shadowColor = corAcesa;
+        ctx.shadowBlur = passo * (pisca ? 1.6 : 0.9);
+        for (var r2 = 0; r2 < ligadas; r2++) for (var c2 = 0; c2 < COLS; c2++) {
+          var cs2 = c2 - desl;
+          if (cs2 >= 0 && cs2 < COLS && aceso[r2][cs2]) { ctx.beginPath(); ctx.arc((c2 + 0.5) * passo, (r2 + 0.5) * passo, raio * (pisca ? 1.12 : 1), 0, 2 * Math.PI); ctx.fill(); }
+        }
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      tl.set(painel, { opacity: 1 }, 0);
+      tl.set(painel, { opacity: 0 }, dur - Q / 2);
+      tl.fromTo(estado, { t: 0 }, { t: dur, duration: dur, ease: 'none', immediateRender: false, onUpdate: desenhar }, 0);
+      desenhar();
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

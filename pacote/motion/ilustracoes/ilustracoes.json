@@ -83,7 +83,7 @@
       "opcoes": { "objetos": "o que aparece: moedas;notas;cofre (lista com ;), padrão os três", "semente": "padrão 5" },
       "ilustrativo": false,
       "contador": "valor: as pilhas de moedas e de notas crescem com o número",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario", "pregao"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
     },
     {"id": "coracao", "arquivo": "coracao.js", "nome": "Coração", "quando": "A frase fala do coração, de uma câmara ou de um vaso (\"o ventrículo esquerdo bombeia para a aorta\", \"a coronária entupida\"). Cardiologia, check-up, pressão, infarto. O coração bate devagar enquanto está na tela.", "partes": ["coracao", "camara[atrio-direito]", "camara[atrio-esquerdo]", "camara[ventriculo-direito]", "camara[ventriculo-esquerdo]", "vaso[aorta]", "vaso[pulmonar]", "vaso[cava-superior]", "vaso[cava-inferior]", "vaso[coronaria]"], "opcoes": {}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "O ventrículo esquerdo bombeia o sangue para a aorta.", "parametros": {"ilustracao": "coracao", "partes": ["camara[ventriculo-esquerdo]", "vaso[aorta]"], "rotulos": ["Ventrículo esquerdo", "Aorta"], "ancoras": ["ventrículo", "aorta"]}}},
@@ -112,6 +112,18 @@
       "contador": null,
       "estilos": ["autos"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Antes de assinar o contrato, leia a cláusula de cancelamento.", "parametros": { "ilustracao": "documento", "partes": ["clausula[3]", "assinatura"], "rotulos": ["Cancelamento", "Assinar"], "ancoras": ["cancelamento", "assinar"] } }
+    },
+    {
+      "id": "termometro-mercado",
+      "arquivo": "termometro-mercado.js",
+      "nome": "Termômetro do mercado (medo ↔ ganância)",
+      "quando": "A frase fala do humor do mercado (\"o mercado está com medo\", \"ganância\", \"euforia\", \"pânico\") ou de um índice de 0 a 100. Finanças, investimentos, cripto.",
+      "partes": ["ponteiro", "medo", "neutro", "ganancia", "mostrador"],
+      "opcoes": { "valor": "onde o ponteiro para (0 = medo extremo, 100 = ganância extrema), padrão 72" },
+      "ilustrativo": false,
+      "contador": "o ponteiro anda com o número (índice de 0 a 100)",
+      "estilos": ["pregao"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Hoje o mercado saiu do medo e foi para a ganância.", "parametros": { "ilustracao": "termometro-mercado", "partes": ["medo", "ganancia"], "rotulos": ["Medo", "Ganância"], "opcoes": "valor=78", "ancoras": ["medo", "ganância"] } }
     }
   ]
 }

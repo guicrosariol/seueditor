@@ -26,6 +26,10 @@
   V24 (Autos): na `datilografia`, cada palavra é batida letra a letra de quadro em quadro, da 1ª letra no
   quadro da palavra à última no fim falado dela (`fim`), com um cursor ▍ que pisca na pausa; com
   `--marca-texto: 1`, as palavras marcadas `marca` no plano ganham um marca-texto que passa em 240 ms.
+  V25 (`plano.mercado`, só no Pregão): as palavras ainda não ditas ficam desenhadas na cor de LED
+  apagado (`corFutura`) e a palavra acende por cima delas; números e porcentagens na fonte `numeros`
+  na cor de acento (nunca abaixo de 64 px); palavras de alta e queda (`seta` no plano) com um
+  triângulo que acende verde (`--cor-sucesso`) ou vermelho (`--cor-alerta`) no quadro da palavra.
 -->
 <template>
   <style>
@@ -196,6 +200,47 @@
       transform-origin: 0% 50%;
       opacity: 0;
     }
+    /* V25 (mercado): LED apagado por baixo, números em matriz de pontos, setas de alta e queda. */
+    #__BLOCO__ .mercado .p {
+      position: relative;
+    }
+    #__BLOCO__ .mercado .p[data-fantasma]::before {
+      content: attr(data-fantasma);
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--_cor-futura, #333333);
+      white-space: pre;
+    }
+    #__BLOCO__ .mercado .p.num {
+      font-family: var(--fonte-numeros, var(--legenda-fonte, sans-serif));
+      font-weight: var(--peso-numeros-forte, 900);
+      font-size: max(64px, 1.25em);
+      line-height: 0;
+      color: var(--cor-acento, #FFB000);
+    }
+    #__BLOCO__ .mercado .p.num > .e {
+      text-shadow: 0 0 0.22em color-mix(in srgb, var(--cor-acento, #FFB000) 60%, transparent);
+    }
+    #__BLOCO__ .mercado .seta {
+      display: inline-block;
+      width: 0.56em;
+      height: 0.5em;
+      margin-left: 0.16em;
+      background: var(--_cor-futura, #333333);
+    }
+    #__BLOCO__ .mercado .seta[data-seta="alta"] {
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    #__BLOCO__ .mercado .seta[data-seta="queda"] {
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+    #__BLOCO__ .mercado .seta[data-seta="alta"][data-acesa="1"] {
+      background: var(--cor-sucesso, #22C55E);
+    }
+    #__BLOCO__ .mercado .seta[data-seta="queda"][data-acesa="1"] {
+      background: var(--cor-alerta, #EF4444);
+    }
     #__BLOCO__ .modo-sublinhado .p[data-ativa="1"] {
       text-decoration: underline;
       text-decoration-color: var(--legenda-cor-ativa, #FFE14D);
@@ -320,6 +365,16 @@
         });
       }
       var opFutura = SE.numero('--legenda-opacidade-futura', 0.4);
+      // V25: legenda do Pregão (LED apagado, números em pontos, setas). Desligada nos outros estilos.
+      var mercado = plano && plano.mercado ? plano.mercado : null;
+      if (mercado) {
+        frases.classList.add('mercado');
+        if (mercado.corFutura) {
+          frases.style.setProperty('--_cor-futura', mercado.corFutura);
+          if (progressiva) opFutura = 1;
+        }
+      }
+      var NUMERO = /^[+\-\u2212]?(R\$)?\d[\d.,]*%?$/;
       var transicao = SE.segundos('--legenda-transicao-palavra', 0.14);
       // Largura (em em da linha) da palavra nas duas formas, medida no tamanho atual da linha.
       var reservar = function (spans) {
@@ -452,6 +507,18 @@
               e.textContent = p.exibido;
               s.appendChild(e);
             } else s.textContent = p.exibido;
+            if (mercado) {
+              if (mercado.numeros && NUMERO.test(p.exibido)) s.classList.add('num');
+              if (mercado.corFutura && entrada !== 'seca') s.setAttribute('data-fantasma', p.exibido);
+              if (mercado.setas && p.seta) {
+                var seta = document.createElement('span');
+                seta.className = 'seta';
+                seta.id = s.id + '-seta';
+                seta.setAttribute('data-seta', p.seta);
+                seta.setAttribute('data-acesa', '0');
+                s.appendChild(seta);
+              }
+            }
             // Composição (V20): fonte, peso, tamanho (em em da linha), caixa, itálico e cor do papel.
             if (composicao && p.papel && composicao[p.papel]) {
               var c = composicao[p.papel];
@@ -549,6 +616,13 @@
             marcar(spans[n], { attr: { 'data-ativa': '1' } }, wa);
             marcar(spans[n], { attr: { 'data-ativa': '0' } }, wb);
           });
+          // V25: a seta acende no quadro da palavra e fica acesa até a frase sair.
+          if (mercado && mercado.setas) {
+            f.palavras.forEach(function (p, n) {
+              var seta = spans[n].querySelector('.seta');
+              if (seta) marcar(seta, { attr: { 'data-acesa': '1' } }, Math.max(p.quadro, q0));
+            });
+          }
           // Caixa progressiva: a palavra acende (opacidade futura → 1) no quadro dela, numa transição
           // curta, e fica acesa até a frase sair. A que já foi dita antes da instância começa acesa.
           if (progressiva) {

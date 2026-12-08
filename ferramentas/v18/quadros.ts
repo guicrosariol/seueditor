@@ -16,8 +16,7 @@ import { parseArgs } from 'node:util';
 import { PASTA_PADROES_CENA } from '../../pacote/scripts/cenas.ts';
 import { htmlComIlustracao } from '../../pacote/scripts/ilustracoes.ts';
 import { abrirChrome, executarBinario } from '../../pacote/scripts/motor.ts';
-import { gravarAssets, MARCAS, RAIZ, type Marca } from '../vitrine/montagem.ts';
-import { carregarEstilo } from '../../pacote/scripts/estilo.ts';
+import { estiloDaMarca, gravarAssets, MARCAS, RAIZ, type Marca } from '../vitrine/montagem.ts';
 
 const PROJETO = join(RAIZ, 'testes', 'saidas', 'v18', 'se', 'projetos', '2026-12-07-img-8415');
 const VIDEO = join(PROJETO, 'normalizados', 'clipe-01.mp4');
@@ -34,6 +33,9 @@ export const CASOS: CasoIlustracao[] = [
   { id: 'corpo', padrao: 'ilustracao-rotulada', ilustracao: 'corpo', dur: 3.6, t0: 9, valores: { partes: 'regiao[joelho]\nregiao[lombar]', rotulos: 'Joelho\nLombar', marcas: '0.4\n1.6' } },
   { id: 'produto', padrao: 'ilustracao-rotulada', ilustracao: 'produto', dur: 3.6, t0: 9, valores: { partes: 'conteudo\ntampa', rotulos: 'Vitamina C\nConta-gotas', marcas: '0.4\n1.6' } },
   { id: 'dinheiro-contador', padrao: 'ilustracao-contador', ilustracao: 'grafico-objeto', dur: 2.6, t0: 35, valores: { de: 0, ate: 1.1, casas_decimais: 1, prefixo: 'R$', sufixo: ' mi', detalhe: 'a partir de', marcas: '0.2\n1.6' } },
+  // V25 (Pregão): o termômetro do mercado (rotulado e no contador).
+  { id: 'termometro', padrao: 'ilustracao-rotulada', ilustracao: 'termometro-mercado', dur: 3.6, t0: 9, valores: { partes: 'medo\nganancia', rotulos: 'Medo\nGanância', opcoes: 'valor=78', marcas: '0.4\n1.6' } },
+  { id: 'termometro-contador', padrao: 'ilustracao-contador', ilustracao: 'termometro-mercado', dur: 2.6, t0: 9, valores: { de: 20, ate: 78, rotulo: 'ganância', marcas: '0.2\n1.6' } },
 ];
 
 const L = 1080;
@@ -81,6 +83,8 @@ async function principal(): Promise<void> {
       cenarios: { type: 'string', default: 'cheia' },
       grande: { type: 'string', default: '' },
       instantes: { type: 'string', default: '' },
+      // V25: estilos do pacote (ids) como marcas sem perfil, com o render de ilustração de cada um.
+      estilos: { type: 'string', default: '' },
     },
   });
   const saida = values.saida!;
@@ -90,8 +94,10 @@ async function principal(): Promise<void> {
   mkdirSync(temp, { recursive: true });
   const rosto = existsSync(ROSTO) ? readFileSync(ROSTO, 'utf8').replace(/</g, '\\u003c') : 'null';
   const casos = values.casos ? CASOS.filter((c) => values.casos!.split(',').includes(c.id)) : CASOS;
-  // V21: qualquer id de estilo também vale como marca (com o render de ilustração dele).
-  const marcas: Marca[] = values.marcas!.split(',').map((id) => MARCAS.find((m) => m.id === id) ?? { id, nome: id, perfil: null, estilo: id });
+  // V21: qualquer id de estilo também vale como marca; V25: `--estilos` (ids) como marcas sem perfil. Cada um com o render de ilustração dele.
+  const marcas: Marca[] = values.estilos
+    ? values.estilos.split(',').map((id) => ({ id, nome: id, perfil: null, estilo: id }))
+    : values.marcas!.split(',').map((id) => MARCAS.find((m) => m.id === id) ?? { id, nome: id, perfil: null, estilo: id });
   const cenarios = values.cenarios!.split(',');
   const nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });
   const medidas: Record<string, unknown> = {};
@@ -103,7 +109,7 @@ async function principal(): Promise<void> {
       const pasta = join(temp, marca.id);
       mkdirSync(pasta, { recursive: true });
       gravarAssets(marca, join(pasta, 'assets'));
-      const render = carregarEstilo(marca.estilo ?? 'dinamico-creator').estilo.tokens.ilustracoes?.render ?? null;
+      const render = estiloDaMarca(marca).estilo.tokens.ilustracoes?.render ?? null;
       writeFileSync(join(pasta, 'pagina.html'), paginaMontagem(rosto));
       await p.goto(pathToFileURL(join(pasta, 'pagina.html')).href, { waitUntil: 'load' });
       for (const caso of casos) {

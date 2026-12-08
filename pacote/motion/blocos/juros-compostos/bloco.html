@@ -1,0 +1,310 @@
+<!--
+  V25 (Pregão): juros compostos calculados de verdade. Escrito do zero.
+  A curva do saldo ano a ano sai de aporte_inicial, aporte_mensal, taxa_anual (% a.a.) e anos: a taxa
+  mensal equivalente (1 + a)^(1/12) − 1, o aporte inicial rendendo desde o mês 1 e cada aporte mensal
+  no fim do mês (=VF da planilha). A conta fica entre os marcadores @calculo (a mesma de
+  scripts/mercado.ts; testes/estilo-pregao.test.ts roda este trecho e confere com a planilha).
+  Card na cor de superfície: no alto, o saldo final em matriz de pontos (fonte `numeros`, cor de
+  acento, nunca abaixo de 64 px) contando junto com a curva, e o rótulo; no meio, o gráfico: a área
+  do total investido (cinza) e, por cima, a curva do saldo em acento que se desenha da esquerda para
+  a direita (0,20 a 1,60 s); a faixa entre as duas, os juros sobre juros, acende em acento translúcido
+  quando a curva chega (1,60 s), com o valor dos juros. No pé, a fórmula em mono.
+  Picos (catálogo): t = 0 (o card entra, whoosh-curto) e t = 1,60 (o saldo chega, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-xs, 8px);
+      width: 100%;
+      height: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #151515);
+      border-radius: var(--raio-medio, 6px);
+      box-shadow: var(--sombra-card, inset 0 0 0 1px #262626);
+      opacity: 0;
+      overflow: hidden;
+    }
+    #__BLOCO__ .topo {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .saldo {
+      font-family: var(--fonte-numeros, var(--fonte-display, sans-serif));
+      font-weight: var(--peso-numeros-forte, 900);
+      font-size: max(64px, calc(var(--tamanho-numero, 220px) * 0.42));
+      line-height: 1;
+      color: var(--cor-acento, #FFB000);
+      text-shadow: var(--sombra-brilho, 0 0 18px rgba(255, 176, 0, 0.6));
+      white-space: nowrap;
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-forte, 500);
+      font-size: max(30px, var(--tamanho-rotulo, 34px));
+      line-height: 1.1;
+      color: var(--cor-texto-suave, #7A7A7A);
+      text-align: right;
+      text-transform: uppercase;
+      min-width: 0;
+    }
+    #__BLOCO__ .grafico {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 120px;
+    }
+    #__BLOCO__ .grafico svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #__BLOCO__ .juros {
+      position: absolute;
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-forte, 500);
+      font-size: max(30px, var(--tamanho-rotulo, 34px));
+      line-height: 1.1;
+      color: var(--cor-acento, #FFB000);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .formula {
+      font-family: var(--fonte-extra, var(--fonte-corpo, monospace));
+      font-weight: var(--peso-extra-normal, 500);
+      font-size: 30px;
+      line-height: 1.1;
+      color: var(--cor-texto-suave, #7A7A7A);
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="juros-compostos"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4.5,"min":3.0,"max":8.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"aporte_inicial","type":"number","label":"Aporte inicial (R$)","default":0,"min":0,"max":100000000},
+      {"id":"aporte_mensal","type":"number","label":"Aporte mensal (R$)","default":500,"min":0,"max":10000000},
+      {"id":"taxa_anual","type":"number","label":"Taxa ao ano (%)","default":10,"min":0,"max":100},
+      {"id":"anos","type":"number","label":"Anos","default":10,"min":1,"max":50},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":24}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card">
+        <div id="__BLOCO__-topo" class="topo">
+          <div id="__BLOCO__-saldo" class="saldo"></div>
+          <div id="__BLOCO__-rotulo" class="rotulo"></div>
+        </div>
+        <div id="__BLOCO__-grafico" class="grafico">
+          <svg id="__BLOCO__-svg" preserveAspectRatio="none">
+            <defs>
+              <clipPath id="__BLOCO__-corte"><rect id="__BLOCO__-corte-ret" x="0" y="-40" width="0" height="2000"></rect></clipPath>
+            </defs>
+            <g id="__BLOCO__-grade"></g>
+            <path id="__BLOCO__-investido" fill="currentColor"></path>
+            <path id="__BLOCO__-juros-area" fill="currentColor" opacity="0"></path>
+            <path id="__BLOCO__-curva" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#__BLOCO__-corte)"></path>
+            <circle id="__BLOCO__-ponta" r="9"></circle>
+          </svg>
+          <div id="__BLOCO__-juros" class="juros"></div>
+        </div>
+        <div id="__BLOCO__-formula" class="formula"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      // @calculo-inicio (V25: a mesma conta de scripts/mercado.ts; o teste roda este trecho)
+      function jurosCompostos(e) {
+        var p0 = Math.max(0, Number(e.aporte_inicial) || 0);
+        var pm = Math.max(0, Number(e.aporte_mensal) || 0);
+        var anos = Math.max(1, Math.min(60, Math.round(Number(e.anos) || 1)));
+        var i = Math.pow(1 + Math.max(-99, Number(e.taxa_anual) || 0) / 100, 1 / 12) - 1;
+        var cent = function (x) { return Math.round(x * 100) / 100; };
+        var saldo = p0;
+        var out = [{ ano: 0, saldo: cent(p0), investido: cent(p0), juros: 0 }];
+        for (var ano = 1; ano <= anos; ano++) {
+          for (var m = 0; m < 12; m++) saldo = saldo * (1 + i) + pm;
+          var investido = p0 + pm * 12 * ano;
+          out.push({ ano: ano, saldo: cent(saldo), investido: cent(investido), juros: cent(saldo - investido) });
+        }
+        var ult = out[out.length - 1];
+        return { taxaMensal: i, anos: out, saldoFinal: ult.saldo, investidoFinal: ult.investido, jurosFinal: ult.juros };
+      }
+      // "R$ 99.930" (casas = 0) ou "R$ 1.234,56" (casas = 2), no formato brasileiro.
+      function reais(x, casas) {
+        var neg = x < 0;
+        var c = Math.round(Math.abs(x) * Math.pow(10, casas));
+        var inteiro = String(Math.floor(c / Math.pow(10, casas)));
+        var dec = casas ? String(c % Math.pow(10, casas)) : '';
+        while (dec.length < casas) dec = '0' + dec;
+        inteiro = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return (neg ? '−' : '') + 'R$ ' + inteiro + (casas ? ',' + dec : '');
+      }
+      // @calculo-fim
+
+      var curva = jurosCompostos({ aporte_inicial: v.aporte_inicial, aporte_mensal: v.aporte_mensal, taxa_anual: v.taxa_anual, anos: v.anos });
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.16);
+      var enfase = SE.segundos('--duracao-enfase', 0.18);
+      var saida = SE.segundos('--duracao-saida', 0.12);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.2, 0.9, 0.25, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.25, 1.25, 0.5, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.6, 0, 0.9, 0.4)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(2.2, fimSaida - saida - Q);
+
+      var card = document.getElementById(ID + '-card');
+      var saldoEl = document.getElementById(ID + '-saldo');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var formula = document.getElementById(ID + '-formula');
+      var grafico = document.getElementById(ID + '-grafico');
+      var svg = document.getElementById(ID + '-svg');
+      var jurosEl = document.getElementById(ID + '-juros');
+      var acento = SE.token('--cor-acento', '#FFB000');
+      var suave = SE.token('--cor-texto-suave', '#7A7A7A');
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) rotulo.style.display = 'none';
+      formula.textContent = 'VF = P·(1+i)ⁿ + A·[(1+i)ⁿ−1]/i';
+      jurosEl.textContent = 'JUROS SOBRE JUROS ' + reais(curva.jurosFinal, 0);
+      saldoEl.textContent = reais(curva.saldoFinal, 0);
+      SE.caber(formula, z.w - 64, 0, 30);
+      SE.caber(jurosEl, z.w * 0.6, 0, 30);
+      var topoEl = document.getElementById(ID + '-topo');
+      // O saldo é medido com o texto final (a contagem troca o texto depois) e reserva a largura
+      // dele; o rótulo divide a linha com o saldo e quebra em até 2 linhas no que sobra.
+      function caberTopo() {
+        var antes = saldoEl.textContent;
+        saldoEl.textContent = reais(curva.saldoFinal, 0);
+        saldoEl.style.minWidth = '';
+        saldoEl.style.fontSize = '';
+        var tam = parseFloat(getComputedStyle(saldoEl).fontSize) || 92;
+        while (saldoEl.scrollWidth > z.w * 0.64 && tam > 64) {
+          tam = Math.max(64, tam - 2);
+          saldoEl.style.fontSize = tam + 'px';
+        }
+        saldoEl.style.minWidth = saldoEl.scrollWidth + 'px';
+        saldoEl.textContent = antes;
+        var livreRotulo = Math.max(160, topoEl.clientWidth - saldoEl.scrollWidth - 16);
+        rotulo.style.maxWidth = livreRotulo + 'px';
+        SE.caber(rotulo, livreRotulo, 0, 30);
+      }
+      caberTopo();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(caberTopo, function () {});
+
+      // Gráfico: x = ano, y = saldo (0 embaixo). Medido depois da diagramação do card.
+      var W = 600, H = 200, maxY = Math.max(1, curva.saldoFinal) * 1.06;
+      var n = curva.anos.length - 1;
+      function px(ano) { return (ano / n) * W; }
+      function py(val) { return H - (val / maxY) * H; }
+      function caminho(campo) {
+        return curva.anos.map(function (a, k) { return (k ? 'L' : 'M') + px(a.ano).toFixed(1) + ' ' + py(a[campo]).toFixed(1); }).join(' ');
+      }
+      var grade = document.getElementById(ID + '-grade');
+      var investido = document.getElementById(ID + '-investido');
+      var jurosArea = document.getElementById(ID + '-juros-area');
+      var linha = document.getElementById(ID + '-curva');
+      var ponta = document.getElementById(ID + '-ponta');
+      var corteRet = document.getElementById(ID + '-corte-ret');
+      function desenhar() {
+        W = Math.max(100, grafico.clientWidth);
+        H = Math.max(60, grafico.clientHeight);
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var g = '';
+        for (var k = 1; k <= 3; k++) g += '<line x1="0" x2="' + W + '" y1="' + ((H * k) / 4).toFixed(1) + '" y2="' + ((H * k) / 4).toFixed(1) + '" stroke="' + suave + '" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="2 10"/>';
+        grade.innerHTML = g;
+        investido.setAttribute('d', caminho('investido') + ' L' + W + ' ' + H + ' L0 ' + H + ' Z');
+        investido.style.color = suave;
+        investido.setAttribute('fill-opacity', '0.28');
+        var topo = caminho('saldo');
+        var volta = curva.anos.slice().reverse().map(function (a) { return 'L' + px(a.ano).toFixed(1) + ' ' + py(a.investido).toFixed(1); }).join(' ');
+        jurosArea.setAttribute('d', topo + ' ' + volta + ' Z');
+        jurosArea.style.color = acento;
+        linha.setAttribute('d', topo);
+        linha.setAttribute('stroke', acento);
+        linha.style.filter = 'drop-shadow(0 0 8px ' + acento + ')';
+        ponta.setAttribute('fill', acento);
+        // Rótulo dos juros: no canto de cima à esquerda do gráfico (a curva começa embaixo).
+        jurosEl.style.left = '0px';
+        jurosEl.style.top = '4px';
+        atualizar();
+      }
+
+      var estado = { p: 0 };
+      // Saldo no ponto da curva: interpolado entre os anos (o contador anda junto com o traço).
+      function saldoEm(p) {
+        var x = p * n;
+        var k = Math.min(n - 1, Math.floor(x));
+        var f = x - k;
+        return curva.anos[k].saldo + (curva.anos[k + 1].saldo - curva.anos[k].saldo) * f;
+      }
+      function atualizar() {
+        var p = estado.p;
+        corteRet.setAttribute('width', (p * W + 10).toFixed(1));
+        var val = p >= 1 ? curva.saldoFinal : saldoEm(p);
+        ponta.setAttribute('cx', (p * W).toFixed(1));
+        ponta.setAttribute('cy', py(val).toFixed(1));
+        // Placar: o número sobe em degraus de 1 quadro (nunca aparece pronto).
+        saldoEl.textContent = reais(val, 0);
+      }
+      desenhar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar, function () {});
+
+      var T_CONTA = 0.2, T_CHEGA = 1.6;
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o card entra seco (pico: whoosh-curto).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 60, scale: 0.96 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, card, 0, entrada, eEntrada);
+      // A curva se desenha e o saldo conta de 0,20 a 1,60 s (ritmo de placar: 1 passo por quadro).
+      tl.fromTo(estado, { p: 0 }, { p: 1, duration: T_CHEGA - T_CONTA, ease: 'none', immediateRender: false, onUpdate: atualizar }, T_CONTA);
+      // t = 1,60: chegou (pico: impacto-grave): o saldo bate e a faixa dos juros acende.
+      tl.fromTo(saldoEl, { scale: 1.18 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false, transformOrigin: '0% 70%' }, T_CHEGA);
+      tl.fromTo(jurosArea, { opacity: 0 }, { opacity: 0.32, duration: 0.2, ease: 'none', immediateRender: false }, T_CHEGA);
+      tl.fromTo(jurosEl, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none', immediateRender: false }, T_CHEGA + 0.1);
+      tl.fromTo(card, { y: 0, opacity: 1 }, { y: 40, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+      atualizar();
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

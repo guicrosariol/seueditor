@@ -1,0 +1,189 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "pregao",
+  "nome": "Pregão",
+  "descricao": "O telão da bolsa às três da tarde: fundo preto com pontos de LED apagados, números em matriz de pontos âmbar com brilho (Doto), tickers e datas em mono, alta em verde (▲) e queda em vermelho (▼). Gráfico de velas que se desenha, curva de juros compostos calculada de verdade, faixa de cotações com as palavras da fala, placas de letras que viram e extrato em mono. Entradas rápidas e secas, números que sempre contam como num placar, cortes secos e ritmo de notícia. A legenda é uma faixa preta em caixa alta: as palavras ainda não ditas ficam em LED apagado e acendem em varredura; números da fala trocam para os pontos âmbar.",
+  "quando_usar": "Sugira para finanças pessoais, investimentos, economia, notícias do mercado, cripto, renda fixa, aposentadoria e dívidas. Tom urgente e informado, de quem lê o mercado. Evite em finanças \"do dia a dia\" leve e colorida para iniciantes (aí é o Pop/Cor), em história pessoal de negócio (aí é o Estúdio Noir) e em contabilidade e impostos com foco legal (aí é o Autos).",
+  "nichos": ["financas", "investimentos", "economia", "cripto"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#0A0A0A",
+      "superficie": "#151515",
+      "texto": "#F2F2F2",
+      "texto_suave": "#7A7A7A",
+      "acento": "#FFB000",
+      "acento_2": "#38BDF8",
+      "sobre_acento": "#0A0A0A",
+      "contorno": "#000000",
+      "sucesso": "#22C55E",
+      "alerta": "#EF4444",
+      "led_apagado": "#2A2116"
+    },
+    "fontes": {
+      "display": { "familia": "Chivo", "pesos": [700, 900], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "corpo": { "familia": "Chivo", "pesos": [400, 700], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Chivo", "pesos": [800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "numeros": { "familia": "Doto", "pesos": [700, 900], "fallback": "'Courier New', monospace", "min_px": 64 },
+      "extra": { "familia": "Chivo Mono", "pesos": [500], "fallback": "'Courier New', monospace" }
+    },
+    "tamanhos": {
+      "gancho": 116,
+      "titulo": 96,
+      "destaque": 140,
+      "numero": 220,
+      "corpo": 44,
+      "rotulo": 34
+    },
+    "raios": { "pequeno": 2, "medio": 6, "grande": 10, "pilula": 999 },
+    "sombras": {
+      "texto": "0 2px 0 rgba(0, 0, 0, 0.6), 0 4px 18px rgba(0, 0, 0, 0.55)",
+      "card": "inset 0 0 0 1px #262626",
+      "brilho": "0 0 18px color-mix(in srgb, var(--cor-acento) 70%, transparent)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "led-escuro",
+    "ornamento": "nenhum",
+    "ilustracoes": { "render": "led" },
+    "tipografia": {
+      "contorno_titulo_px": 0,
+      "destaque": "cor",
+      "caixa_destaque": "alta",
+      "brilho_destaque": { "cor": "acento", "raio_px": 18, "intensidade": 0.7 }
+    },
+    "reforco_texto": { "cor": "fundo", "opacidade": 0.8, "modo": "auto" }
+  },
+  "movimento": {
+    "personalidade": "snappy",
+    "easings": {
+      "entrada": "cubic-bezier(0.2, 0.9, 0.25, 1)",
+      "saida": "cubic-bezier(0.6, 0, 0.9, 0.4)",
+      "enfase": "cubic-bezier(0.25, 1.25, 0.5, 1)",
+      "padrao": "cubic-bezier(0.55, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 160,
+      "saida": 120,
+      "enfase": 180,
+      "transicao": 200,
+      "stagger": 30,
+      "permanencia_min": 600
+    },
+    "mola": { "rigidez": 620, "amortecimento": 34, "massa": 1, "overshoot": 0.04 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.12, "duracao_ms": 0, "modo": "seco" },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [1.2, 3],
+      "densidade_motion": "alta",
+      "max_motion_seguido_s": 8,
+      "densidade": "intenso"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 800,
+      "tamanho_px": 52,
+      "caixa": "alta",
+      "cor_ativa": "texto",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "contorno", "largura_px": 0 },
+      "sombra": "nenhuma",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 4,
+      "max_linhas": 1,
+      "max_chars_por_linha": 20,
+      "tipo": "caixa-progressiva",
+      "entrada_palavra": "led",
+      "numeros_destaque": true,
+      "setas_mercado": true,
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 800,
+        "caixa": "alta",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.9,
+        "cor_futura": "led_apagado",
+        "transicao_ms": 60,
+        "fundo": "superficie",
+        "opacidade_fundo": 0.96,
+        "raio": "pequeno",
+        "padding_x_px": 24,
+        "padding_y_px": 12,
+        "filete": "acento",
+        "filete_lado": "esquerda"
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "dividida-grafico-em-cima",
+    "looks": { "sugeridos": ["frio", "pb", "flash-cor"], "cor_flash": "alerta" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["tenso", "minimal-tech", "lo-fi"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -14,
+      "fade_entrada_ms": 200,
+      "fade_saida_ms": 1000
+    },
+    "ducking": { "ativo": true, "ataque_ms": 50, "liberacao_ms": 280 },
+    "sfx": {
+      "volume_db": -17,
+      "intensidade": "moderada",
+      "familias": ["tick-sutil", "ding-positivo", "erro-seco", "click-ui", "tecla-ui", "whoosh-curto", "impacto-grave", "notificacao"],
+      "intervalo_min_ms": 350
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 350,
+    "respiro_ms": 100,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 600
+  },
+  "regras_conteudo": {
+    "conselho": "CVM",
+    "norma": "Resolução CVM nº 20/2021 (analista de valores mobiliários) e boas práticas de publicidade de investimento",
+    "proibidos": [
+      {
+        "id": "recomendacao",
+        "termos": ["compre", "comprem", "venda", "vendam", "vai subir", "vai explodir", "vai disparar", "ação que vai", "pode comprar", "hora de comprar", "hora de vender", "não venda", "eu recomendo"],
+        "mensagem": "Parece uma recomendação individual de compra ou venda (ou uma previsão de preço). Pela Resolução CVM nº 20/2021, recomendar ativo específico é atividade de analista credenciado (CNPI); fale de forma educativa ou mostre a credencial."
+      },
+      {
+        "id": "promessa",
+        "termos": ["rentabilidade garantida", "retorno garantido", "renda garantida", "renda passiva garantida", "lucro garantido", "fique rico", "ficar rico", "sem risco", "risco zero", "dinheiro fácil", "ganho certo", "nunca perde"],
+        "mensagem": "Promessa de ganho ou ausência de risco: todo investimento tem risco e rentabilidade passada não garante rentabilidade futura."
+      }
+    ],
+    "exigidos": ["aviso"],
+    "aviso_padrao": "Não é recomendação de investimento. Rentabilidade passada não garante rentabilidade futura."
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave com o rosto no terço de baixo do quadro: no Pregão o gráfico mora na metade de cima (tela dividida).",
+      "Fale os números em voz alta e completos (\"treze vírgula setenta e cinco por cento\", \"quinhentos reais por mês\"): a faixa de cotações e o extrato só mostram número que está na fala.",
+      "Diga o nome do ativo ou do indicador antes do número (\"a Selic está em...\", \"o dólar fechou em...\").",
+      "Evite \"compre\", \"venda\", \"garantido\" e \"sem risco\": o estilo avisa no QA e pede o aviso padrão no fim.",
+      "Fundo escuro ou neutro combina com o telão; uma parede muito clara apaga o brilho âmbar."
+    ],
+    "planos_extra": [
+      "Tela do app da corretora com o saldo (dados fictícios ou borrados).",
+      "Mão segurando moedas ou notas, de perto.",
+      "Plano detalhe de uma calculadora ou planilha."
+    ],
+    "fundo_max_luminancia": 0.72
+  }
+}

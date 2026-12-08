@@ -112,15 +112,22 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['folha-passando', 'transicao', 'tela_cheia', null],
   ['quesitos', 'lista_passos', 'sobreposto', null],
   ['assinatura-oab', 'cta', 'sobreposto', null],
+  // V25 (Pregão): exclusivos do estilo (testados em estilo-pregao.test.ts).
+  ['letreiro-led', 'enfase_palavra', 'sobreposto', null],
+  ['faixa-cotacoes', 'overlay_ambiente', 'sobreposto', null],
+  ['candle-grafico', 'broll_grafico', 'sobreposto', null],
+  ['juros-compostos', 'numero_dado', 'sobreposto', null],
+  ['placa-partida', 'enfase_palavra', 'sobreposto', null],
+  ['extrato', 'lista_passos', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 76 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23 e 7 do V24) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 82 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24 e 6 do V25) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 76);
+    assert.equal(cat.blocos.length, 82);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);

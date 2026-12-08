@@ -104,6 +104,7 @@ import { gravarJson } from './transcricao.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
 import { conferirArtigosDeLei, conferirTextosNaFala, credencialOab, preencherPausasFolhas } from './autos.ts';
+import { avisosNumerosForaDaFala, limparCotacoes } from './mercado.ts';
 import {
   AFASTAMENTO_PX,
   aparaParaTexto,
@@ -1507,6 +1508,10 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     }
     if (existsSync(pastaImagens)) for (const f of readdirSync(pastaImagens)) if (!vivas.has(f)) rmSync(join(pastaImagens, f), { force: true });
   }
+
+  // Faixa de cotações (V25): número que não está na fala nem em outro bloco do plano sai do item.
+  avisos.push(...limparCotacoes(plano.eventos, tl.transcricao.palavras));
+  avisos.push(...avisosNumerosForaDaFala(plano.eventos, tl.transcricao.palavras));
 
   // Texto preso ao cenário (V20): os cantos precisam formar um quadrilátero e a câmera precisa estar
   // parada no trecho (o texto não segue o cenário). Sem isso, o bloco sai sem texto (cantos vazios).
