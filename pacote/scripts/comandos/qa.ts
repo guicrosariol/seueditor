@@ -5,6 +5,7 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { analisarPlantaBaixa, ID_PLANTA_BAIXA } from '../qa-planta-baixa.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -505,6 +506,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     }
     itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
   }
+  // V28: direção do Planta Baixa (selo ilustrativo obrigatório, números da fala, carimbos em ordem).
+  if (estilo?.id === ID_PLANTA_BAIXA) itens.push(...analisarPlantaBaixa({ eventos: plano.eventos, palavras: palavrasDaTimeline(tl), fps }));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

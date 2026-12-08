@@ -1,0 +1,182 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "planta-baixa",
+  "nome": "Planta Baixa",
+  "descricao": "A prancha do arquiteto sobre a mesa: papel-manteiga com linhas de construção apagadas, a planta que se desenha traço a traço com a lapiseira, cotas com setas que medem os cômodos, a rosa dos ventos que gira até o norte e o carimbo de prancha no canto a cada seção. Jost geométrica e espaçada, anotações à mão de arquiteto, grafite com um único terracota (o projeto novo) e o verde-sálvia da área externa. Tudo o que é linha se desenha em vez de aparecer; movimento suave e trilha calma.",
+  "quando_usar": "Sugira para corretores, incorporadoras, arquitetos, designers de interiores, engenheiros, obra e reforma, decoração, tour pelo apartamento e \"quanto custa construir\". Tom de especialista que mostra com precisão e bom gosto. Evite em finanças e financiamento puro (aí é o Pregão), em decoração com tendência e humor (aí é o Pop/Cor) e em direito imobiliário com contrato e lei (aí é o Autos).",
+  "nichos": ["imoveis", "arquitetura", "decoracao", "obra"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#EDE6D6",
+      "superficie": "#F7F3EA",
+      "texto": "#2B2B2B",
+      "texto_suave": "#7C7666",
+      "acento": "#C65D3B",
+      "acento_2": "#8A9A5B",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#2B2B2B",
+      "sucesso": "#8A9A5B",
+      "alerta": "#B23A2A",
+      "azul_blueprint": "#1D3B6E"
+    },
+    "fontes": {
+      "display": { "familia": "Jost", "pesos": [300, 600], "fallback": "'Futura', sans-serif" },
+      "corpo": { "familia": "Jost", "pesos": [400, 500], "fallback": "'Futura', sans-serif" },
+      "legenda": { "familia": "Jost", "pesos": [500], "fallback": "'Futura', sans-serif" },
+      "manuscrita": { "familia": "Architects Daughter", "pesos": [400], "fallback": "cursive" },
+      "numeros": { "familia": "Jost", "pesos": [300], "fallback": "'Futura', sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 120,
+      "titulo": 96,
+      "destaque": 140,
+      "numero": 220,
+      "corpo": 40,
+      "rotulo": 30
+    },
+    "raios": { "pequeno": 0, "medio": 2, "grande": 4, "pilula": 999 },
+    "sombras": {
+      "texto": "0 0 2px rgba(247, 243, 234, 0.95), 0 0 14px rgba(247, 243, 234, 0.75)",
+      "card": "0 1px 2px rgba(43, 43, 43, 0.12), 0 16px 32px rgba(43, 43, 43, 0.10)",
+      "brilho": "0 0 18px rgba(198, 93, 59, 0.28)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "papel-manteiga",
+    "ornamento": "cota",
+    "ilustracoes": { "render": "traco-tecnico" },
+    "icones": "linha",
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "sublinhado", "caixa_destaque": "alta", "tracking_titulo": 0.08 },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.86 }
+  },
+  "movimento": {
+    "personalidade": "suave",
+    "easings": {
+      "entrada": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "saida": "cubic-bezier(0.55, 0, 0.75, 0.2)",
+      "enfase": "cubic-bezier(0.25, 1, 0.5, 1)",
+      "padrao": "cubic-bezier(0.45, 0, 0.25, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 320,
+      "saida": 240,
+      "enfase": 320,
+      "transicao": 180,
+      "stagger": 80,
+      "permanencia_min": 900
+    },
+    "mola": { "rigidez": 180, "amortecimento": 28, "massa": 1, "overshoot": 0 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.06, "duracao_ms": 240, "modo": "deriva" },
+    "ritmo": {
+      "transicao_padrao": "dissolver",
+      "intervalo_corte_s": [2, 4],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 14,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 500,
+      "tamanho_px": 44,
+      "caixa": "alta",
+      "cor_ativa": "texto",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "superficie", "largura_px": 0 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 70,
+      "max_palavras_por_linha": 5,
+      "max_linhas": 2,
+      "max_chars_por_linha": 26,
+      "tipo": "caixa-progressiva",
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 500,
+        "caixa": "alta",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.3,
+        "transicao_ms": 160,
+        "fundo": "superficie",
+        "opacidade_fundo": 0,
+        "raio": "pequeno",
+        "padding_x_px": 18,
+        "padding_y_px": 14,
+        "filete": "texto",
+        "filete_lado": "acima-abaixo"
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": false, "alternar": false, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "dividida-grafico-em-cima",
+    "looks": { "sugeridos": ["quente"], "cor_tinta": "alerta", "cor_flash": "superficie" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["calmo", "lo-fi", "pulso-leve"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -15,
+      "fade_entrada_ms": 600,
+      "fade_saida_ms": 1800
+    },
+    "ducking": { "ativo": true, "ataque_ms": 80, "liberacao_ms": 400 },
+    "sfx": {
+      "volume_db": -20,
+      "intensidade": "sutil",
+      "familias": ["papel", "tick-sutil", "whoosh-longo", "whoosh-curto", "click-ui"],
+      "intervalo_min_ms": 600
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 140,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 900
+  },
+  "regras_conteudo": {
+    "conselho": "CRECI (corretores) e CAU (arquitetos)",
+    "norma": "Lei 6.530/1978 e Resolução COFECI 1.504/2023 (anúncio de imóvel); Código de Ética e Disciplina do CAU/BR (Resolução CAU/BR 52/2013); Código de Defesa do Consumidor, art. 37 (publicidade enganosa)",
+    "proibidos": [
+      {
+        "id": "preco-a-partir-de",
+        "termos": ["a partir de"],
+        "mensagem": "A fala cita \"a partir de\": diga as condições (qual unidade, entrada, prazo) ou mostre só o que foi dito. Preço sem condição é o ponto mais fiscalizado em anúncio de imóvel."
+      },
+      {
+        "id": "garantia-valorizacao",
+        "termos": ["valorização garantida", "garantia de valorização", "vai valorizar com certeza", "retorno garantido"],
+        "mensagem": "Prometer valorização ou retorno é publicidade enganosa (CDC, art. 37) e fere o código do CRECI. Fale do histórico da região, sem garantir."
+      },
+      {
+        "id": "ultimas-unidades",
+        "termos": ["últimas unidades", "só restam", "última unidade"],
+        "mensagem": "\"Últimas unidades\" só com a informação verdadeira da incorporadora; senão, é pressão de venda enganosa."
+      }
+    ]
+  },
+  "gravacao": {
+    "dicas": [
+      "Mostre o lugar: grave o tour com o celular firme na altura do peito e ande devagar; pare 2 segundos em cada cômodo (é onde a cota e o nome do cômodo entram).",
+      "Luz de fim de tarde pela janela é a melhor do estilo; evite luz fria de teto.",
+      "Na fala, diga os números (metragem, quantos quartos, preço com as condições): o que não for dito não entra na tela.",
+      "Se tiver a planta do imóvel ou fotos de materiais, mande junto: viram o moodboard e o desenho fica fiel."
+    ],
+    "planos_extra": [
+      "Plano parado de uma parede ou bancada inteira (para a cota medir na imagem)",
+      "Detalhe de material de perto (piso, madeira, bancada)",
+      "A janela com a luz entrando (para a rosa dos ventos e o sol)"
+    ]
+  }
+}

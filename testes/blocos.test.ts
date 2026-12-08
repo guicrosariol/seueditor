@@ -92,15 +92,23 @@ const ESPERADOS: [string, string, string, string | null][] = [
   // V20: texto preso ao cenário (testado em plano-cenario.test.ts).
   ['texto-no-cenario', 'enfase_palavra', 'sobreposto', null],
   ['assinatura-profissional', 'cta', 'sobreposto', null],
+  // V28: blocos da Planta Baixa (estilo-planta-baixa.test.ts).
+  ['planta-desenhando', 'broll_grafico', 'sobreposto', null],
+  ['cota', 'numero_dado', 'sobreposto', null],
+  ['rosa-dos-ventos', 'broll_grafico', 'sobreposto', null],
+  ['carimbo-prancha', 'overlay_ambiente', 'sobreposto', null],
+  ['ficha-imovel', 'numero_dado', 'sobreposto', null],
+  ['traco-lapiseira', 'transicao', 'tela_cheia', null],
+  ['moodboard', 'broll_grafico', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 59 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16 e 2 do V20) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 66 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20 e 7 do V28) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 59);
+    assert.equal(cat.blocos.length, 66);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -148,7 +156,8 @@ describe('blocos base (T14): catálogo', () => {
           assert.equal(v.maxLength, p.max_itens! * (p.max_chars! + 1) - 1, `${b.id}.${id}: maxLength = itens × (max_chars + 1) − 1`);
         }
         if (p.tipo === 'enum') assert.deepEqual(v.options!.map((o) => o.value), p.opcoes, `${b.id}.${id}: opções`);
-        if (!p.obrigatorio) assert.equal(v.default, p.padrao, `${b.id}.${id}: padrão igual no HTML`);
+        // string_list vai ao HyperFrames como texto, um item por linha (V21: a primeira lista opcional).
+        if (!p.obrigatorio) assert.equal(v.default, p.tipo === 'string_list' ? (p.padrao as string[]).join('\n') : p.padrao, `${b.id}.${id}: padrão igual no HTML`);
       }
       // A zona padrão do catálogo é o padrão e uma das opções da variável zona.
       const zona = vars.get('zona')!;

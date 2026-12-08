@@ -1,0 +1,179 @@
+<!--
+  V28 (Planta Baixa): painel de materiais. Escrito do zero segundo motion/CONTRATO.md. Até 4 cards
+  com sombra (o `sombras.card` do estilo), levemente girados como amostras soltas sobre a prancha,
+  cada um com um rótulo à mão (manuscrita: "porcelanato 120×120", "freijó"). Cada card é uma imagem
+  do usuário (extra copiado para a composição: caminho relativo a ela) ou uma amostra desenhada
+  (madeira, porcelanato, concreto, marmore, linho, verde, terracota), em CSS, sem rede. Os cards
+  entram um a um (`marcas` ou em sequência), pousando com um ease suave.
+  Pico (catálogo): t = 0 (o primeiro card pousa, papel).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .painel {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      padding: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+    }
+    #__BLOCO__ .amostra {
+      position: relative;
+      width: 300px;
+      height: 220px;
+      box-sizing: border-box;
+      border: 10px solid var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-pequeno, 12px);
+      background-color: var(--cor-superficie, #1A1A24);
+      background-size: cover;
+      background-position: center;
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+    }
+    #__BLOCO__ .rotulo {
+      position: relative;
+      padding: 0.05em 0.35em;
+      font-family: var(--fonte-manuscrita, "Anton", sans-serif);
+      font-size: var(--tamanho-rotulo, 34px);
+      line-height: 1.15;
+      box-sizing: border-box;
+      text-align: center;
+      overflow-wrap: anywhere;
+      color: var(--cor-texto, #FFFFFF);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-pequeno, 12px);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="moodboard"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":2.4,"max":10},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"itens","type":"string","label":"Itens (rótulo|amostra ou imagem, um por linha)","default":"Piso único|porcelanato\nMarcenaria|madeira","maxLength":163},
+      {"id":"marcas","type":"string","label":"Marcas (segundos, uma por linha)","default":"","maxLength":23}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-painel" class="painel"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior', 0);
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var painel = document.getElementById(ID + '-painel');
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1, fimSaida - saida - Q);
+      var ACENTO = SE.token('--cor-acento', '#FFE14D');
+      var VERDE = SE.token('--cor-acento-2', '#FF3D7F');
+      function noQ(t) { return Math.round(t * 30) / 30; }
+
+      // Amostras desenhadas em CSS (camadas de gradiente; nada de imagem de fora).
+      var AMOSTRAS = {
+        madeira: 'repeating-linear-gradient(92deg, rgba(60,32,14,0.18) 0 3px, transparent 3px 11px, rgba(60,32,14,0.1) 11px 13px, transparent 13px 26px), linear-gradient(180deg, #B07A4F, #9A6640)',
+        porcelanato: 'linear-gradient(90deg, transparent 49.6%, rgba(255,255,255,0.55) 49.6% 50.4%, transparent 50.4%), linear-gradient(0deg, transparent 49.4%, rgba(255,255,255,0.55) 49.4% 50.6%, transparent 50.6%), radial-gradient(120% 80% at 30% 20%, #D3CCC0, #B8B0A2)',
+        concreto: 'radial-gradient(circle at 20% 30%, rgba(0,0,0,0.08) 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, rgba(0,0,0,0.07) 0 2px, transparent 3px), radial-gradient(circle at 45% 80%, rgba(255,255,255,0.18) 0 2px, transparent 3px), linear-gradient(160deg, #A7A39C, #8E8A83)',
+        marmore: 'linear-gradient(115deg, transparent 40%, rgba(120,120,120,0.35) 41%, transparent 43%), linear-gradient(60deg, transparent 62%, rgba(140,140,140,0.25) 63%, transparent 65%), linear-gradient(135deg, #F4F2EE, #E2DED6)',
+        linho: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 4px), linear-gradient(#DCD3C1, #D2C8B4)',
+        verde: 'linear-gradient(' + VERDE + ', ' + VERDE + ')',
+        terracota: 'linear-gradient(' + ACENTO + ', ' + ACENTO + ')',
+      };
+      var GIROS = [-2.5, 2, 1.5, -2];
+      var marcas = SE.lista(v.marcas).map(function (x) { return parseFloat(String(x).replace(',', '.')); });
+      var itens = SE.lista(v.itens).slice(0, 4).map(function (l, i) {
+        var p = l.split('|');
+        var rot = (p[0] || '').trim(), am = (p[1] || '').trim();
+        var item = document.createElement('div');
+        item.className = 'item';
+        var a = document.createElement('div');
+        a.className = 'amostra';
+        a.setAttribute('data-qa-caixa', 'imagem');
+        if (AMOSTRAS[am.toLowerCase()]) a.style.backgroundImage = AMOSTRAS[am.toLowerCase()];
+        else if (am) a.style.backgroundImage = 'url("' + am.replace(/"/g, '') + '")';
+        var r = document.createElement('div');
+        r.className = 'rotulo';
+        r.setAttribute('data-qa-caixa', 'card');
+        r.setAttribute('data-qa-card', '8 2');
+        r.textContent = rot;
+        if (!rot) r.style.display = 'none';
+        item.appendChild(a);
+        item.appendChild(r);
+        item.style.rotate = GIROS[i] + 'deg';
+        painel.appendChild(item);
+        return { el: item, amostra: a, rot: r };
+      });
+      // Zona baixa e larga (um terço): os cards ficam numa fileira só; zona alta: em 2 colunas.
+      var colunas = itens.length <= 1 ? 1 : z.w / z.h > 1.8 ? itens.length : 2;
+      painel.style.gridTemplateColumns = 'repeat(' + colunas + ', auto)';
+      // Cabe na zona: as amostras encolhem juntas.
+      function caber() {
+        // Começa grande (a área livre do layout comporta) e encolhe até caber na zona.
+        var w = 380, h = 280;
+        itens.forEach(function (it) { it.amostra.style.width = w + 'px'; it.amostra.style.height = h + 'px'; });
+        // Folga para o giro das amostras (o canto girado sai alguns px da caixa).
+        var folga = 64;
+        var maxRot = Math.floor((z.w - folga - 32 * colunas - 32) / colunas);
+        itens.forEach(function (it) { it.rot.style.maxWidth = maxRot + 'px'; });
+        for (var i = 0; i < 40 && (painel.offsetWidth > z.w - folga || painel.offsetHeight > z.h - folga); i++) {
+          w *= 0.95; h *= 0.95;
+          itens.forEach(function (it) { it.amostra.style.width = w + 'px'; it.amostra.style.height = h + 'px'; it.rot.style.fontSize = Math.max(26, Math.min(1, w / 300) * SE.numero('--tamanho-rotulo', 34)) + 'px'; });
+        }
+
+      }
+      caber();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(caber, function () {});
+
+      var tl = gsap.timeline({ paused: true });
+      var passo = Math.min(0.5, Math.max(0.15, (inicioSaida - 0.8) / Math.max(1, itens.length)));
+      itens.forEach(function (it, i) {
+        // t = 0: o primeiro card pousa (pico: papel).
+        var t = isFinite(marcas[i]) ? marcas[i] : i * passo;
+        t = noQ(Math.max(i * 0.1, Math.min(inicioSaida - 0.4, t)));
+        tl.set(it.el, { opacity: 1 }, t);
+        tl.fromTo(it.el, { y: -14, scale: 1.03 }, { y: 0, scale: 1, duration: entrada * 1.4, ease: eEntrada, immediateRender: false }, t);
+      });
+      tl.fromTo(painel, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

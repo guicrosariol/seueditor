@@ -40,7 +40,8 @@ describe('biblioteca de ilustrações (V18)', () => {
     for (const i of ilustracoes) {
       assert.ok(existsSync(join(PASTA_ILUSTRACOES, i.arquivo)), i.arquivo);
       assert.ok(i.partes.length > 0, i.id);
-      assert.deepEqual([...i.estilos].sort(), ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono'], i.id);
+      // Os 4 estilos de base; os de nicho (V21+) acrescentam o id deles nas ilustrações que usam.
+      for (const e of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) assert.ok(i.estilos.includes(e), `${i.id}: ${e}`);
       assert.ok(['ilustracao-rotulada', 'ilustracao-contador'].includes(i.exemplo.padrao), i.id);
       // O exemplo do catálogo respeita a própria regra: os rótulos saem da fala.
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, i.id);

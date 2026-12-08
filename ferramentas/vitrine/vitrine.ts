@@ -22,6 +22,7 @@
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
+//   --roteiro v28       Roteiro com os 7 blocos do Planta Baixa (V28), com valores de exemplo
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -155,6 +156,21 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+
+/**
+ * V28: os 7 blocos do Planta Baixa. Os valores são de exemplo (não saem de uma fala): metragem,
+ * orientação, ficha e materiais só para mostrar o bloco. A prova (fala real) está em testes/saidas/v28.
+ */
+const ROTEIRO_V28: Cena[] = [
+  { bloco: 'planta-desenhando', duracao: 7.0, extra: { etapas: ['0.2 cota 42 m²', '3.6 rotulo 1 Sala|18 m²', '4.2 rotulo 2 Cozinha', '4.8 demolir', '5.6 remover', '6.2 luz'].join('\n') }, nota: 'exemplo: etapas' },
+  { bloco: 'cota', duracao: 2.4, nota: 'exemplo' },
+  { bloco: 'rosa-dos-ventos', duracao: 3.0, nota: 'exemplo' },
+  { bloco: 'traco-lapiseira', duracao: 1.0 },
+  { bloco: 'carimbo-prancha', duracao: 2.6, extra: { projeto: 'Apartamento', prancha: 2, total: 4, escala: '1:50' }, nota: 'exemplo' },
+  { bloco: 'ficha-imovel', duracao: 3.6, nota: 'exemplo' },
+  { bloco: 'moodboard', duracao: 3.2, extra: { itens: ['Porcelanato|porcelanato', 'Freijó|madeira', 'Linho|linho', 'Sálvia|verde'].join('\n') }, nota: 'exemplo' },
+  { bloco: 'planta-desenhando', duracao: 4.4, extra: { variante: 'reforma', titulo: 'Reforma' }, nota: 'variante reforma (exemplo)' },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -560,7 +576,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v28' ? ROTEIRO_V28 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

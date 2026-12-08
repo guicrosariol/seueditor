@@ -175,6 +175,9 @@ B.cena = function (def, cfg) {
     fundo.appendChild(svgFundo);
     api.fundo(svgFundo, P);
   }
+  // V21: o render do estilo acaba o desenho (P&B com sombra de contato, traço...).
+  var rend = B.render();
+  if (rend && rend.desenho) rend.desenho({ svg: desenho, g: g, defs: defs, raiz: raiz, fundo: fundo, ID: ID, SE: SE, P: P, cheia: cheia });
 
   // ---------------------------------------------------------------- tempos
   var t0 = cheia ? noQuadro(Math.min(0.2, transicao)) : 0;

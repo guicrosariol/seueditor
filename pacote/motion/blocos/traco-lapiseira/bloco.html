@@ -1,0 +1,98 @@
+<!--
+  V28 (Planta Baixa): transição de seção. Escrito do zero segundo motion/CONTRATO.md. Uma linha de
+  lapiseira atravessa a tela na diagonal (do canto de cima à esquerda ao de baixo à direita) e, atrás
+  dela, o papel-manteiga do estilo cobre o quadro anterior; na volta, a mesma linha passa de novo e o
+  papel sai, revelando o próximo. Quadro a quadro (posições calculadas, sem acaso). Ponha no corte.
+  Pico (catálogo): t = 0 (a linha entra, whoosh-longo).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .folha {
+      position: absolute;
+      inset: 0;
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      clip-path: polygon(0 0, 0 0, 0 0);
+    }
+    #__BLOCO__ svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+    }
+    #__BLOCO__ .risco {
+      stroke: var(--cor-texto, #FFFFFF);
+      stroke-linecap: round;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="traco-lapiseira"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":0.9,"min":0.6,"max":1.4},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]}
+    ]'
+  >
+    <div id="__BLOCO__-folha" class="folha" data-qa-caixa="tela-cheia"></div>
+    <svg viewBox="0 0 1080 1920" aria-hidden="true">
+      <line id="__BLOCO__-risco" class="risco" stroke-width="5" />
+      <line id="__BLOCO__-risco2" class="risco" stroke-width="1.5" />
+    </svg>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var folha = document.getElementById(ID + '-folha');
+      var risco = document.getElementById(ID + '-risco');
+      var risco2 = document.getElementById(ID + '-risco2');
+      var W = 1080, H = 1920;
+      // Diagonal suave (a linha não é a 45°: inclinação da folha em pé): x * K + y = c.
+      var K = 1.6, DK = W * K + H;
+      var nQ = Math.max(4, Math.round(dur * 30));
+      var meio = Math.round(nQ / 2);
+      function ease(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a linha entra no canto (pico: whoosh-longo).
+      tl.set([risco, risco2], { opacity: 1 }, 0);
+      for (var q = 0; q <= nQ; q++) {
+        var t = q * Q;
+        var cobrir = q <= meio;
+        var u = cobrir ? q / meio : (q - meio) / Math.max(1, nQ - meio);
+        var c = -40 + (DK + 80) * ease(Math.min(1, u));
+        // Fase 1: papel onde x*K + y < c. Fase 2: papel onde x*K + y > c.
+        var xTopo = c / K, xBase = (c - H) / K;
+        var poly = cobrir
+          ? 'polygon(-10px -10px, ' + xTopo.toFixed(1) + 'px -10px, ' + xBase.toFixed(1) + 'px ' + (H + 10) + 'px, -10px ' + (H + 10) + 'px)'
+          : 'polygon(' + xTopo.toFixed(1) + 'px -10px, ' + (W + 10) + 'px -10px, ' + (W + 10) + 'px ' + (H + 10) + 'px, ' + xBase.toFixed(1) + 'px ' + (H + 10) + 'px)';
+        tl.set(folha, { clipPath: poly }, t);
+        tl.set(risco, { attr: { x1: xTopo, y1: 0, x2: xBase, y2: H } }, t);
+        tl.set(risco2, { attr: { x1: xTopo + 14, y1: 0, x2: xBase + 14, y2: H } }, t);
+      }
+      tl.set([risco, risco2, folha], { opacity: 0 }, Math.max(Q, dur - Q));
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,569 @@
+<!--
+  V28 (Planta Baixa): a planta que se desenha traço a traço com a lapiseira. Escrito do zero segundo
+  motion/CONTRATO.md. Uma planta 2D técnica de 5 cômodos (1 sala, 2 cozinha, 3 quarto, 4 banheiro,
+  5 varanda): paredes com espessura e hachura, portas com o arco de abertura, janelas com 3 linhas,
+  móveis em traço suave. A lapiseira percorre as paredes (0,15 a ~2,2 s), a hachura assenta, portas,
+  janelas e móveis se desenham; a planta fica pronta em até 3,6 s (ou antes, nos blocos curtos).
+  Selo "Planta ilustrativa" sempre (regra do estilo: o desenho não é a planta do imóvel).
+
+  Explicação contínua (o V19 ainda não existe): a planta persiste pelo bloco inteiro (até 24 s) e muda
+  de estado na palavra da fala, pelas `etapas` (uma por linha, "<segundos> <ação> [texto]"):
+    titulo <texto>        troca o título da prancha
+    rotulo <n> <texto>    dá nome ao cômodo n (1 a 5); "Nome|m²" põe a área embaixo (ex.: "Sala|42 m²")
+    acender <n>           pinta o cômodo n de acento (o que a fala destaca)
+    demolir [texto]       a parede entre a sala e a cozinha fica vermelha tracejada, com a nota à mão
+                          (o texto da fala; sem texto, "demolir", a convenção de reforma)
+    remover               essa parede sai e o piso fica contínuo
+    nova                  a peça nova (marcenaria na parede da sala) se desenha em terracota
+    piso                  o piso único se desenha em todos os cômodos secos
+    luz                   a luz da janela da sala entra até a cozinha
+    cota <texto>          a cota de cima se desenha do centro para as pontas com o texto
+  Variante `reforma`: no fim do desenho, a parede a demolir já aparece vermelha tracejada e a peça nova
+  em terracota (convenção de reforma). Todo texto sai da fala (regra do V11).
+  Pico (catálogo): t = 0 (o papel entra, papel).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .cab {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--espaco-sm, 16px);
+      min-height: 1.2em;
+      font-size: var(--tamanho-rotulo, 34px);
+    }
+    #__BLOCO__ .titulo {
+      position: relative;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-rotulo, 34px);
+      letter-spacing: var(--tracking-titulo, 0em);
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+    #__BLOCO__ .titulo span {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+    }
+    #__BLOCO__ .selo {
+      position: relative;
+      flex: none;
+      font-family: var(--fonte-corpo, "Montserrat", sans-serif);
+      font-weight: var(--peso-corpo-normal, 600);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 0.62);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+      line-height: 1.15;
+      opacity: 0;
+    }
+    #__BLOCO__ .area {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+    #__BLOCO__ .area svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #__BLOCO__ .linha {
+      fill: none;
+      stroke: var(--cor-texto, #FFFFFF);
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+    }
+    #__BLOCO__ .suave {
+      fill: none;
+      stroke: var(--cor-texto-suave, #C9CCD6);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .rot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .rot-nome {
+      position: relative;
+      font-family: var(--fonte-corpo, "Montserrat", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 34px);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+      line-height: 1.1;
+    }
+    #__BLOCO__ .rot-area {
+      position: relative;
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-normal, 400);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 1.15);
+      color: var(--cor-acento, #FFE14D);
+      line-height: 1.1;
+    }
+    #__BLOCO__ .nota {
+      position: absolute;
+      transform: translate(-50%, -50%) rotate(-4deg);
+      font-family: var(--fonte-manuscrita, "Anton", sans-serif);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 0.95);
+      color: var(--cor-alerta, #FF4545);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .cota-txt {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 0 0.3em;
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-normal, 400);
+      font-size: calc(var(--tamanho-rotulo, 34px) * 1.1);
+      color: var(--cor-texto, #FFFFFF);
+      background: var(--cor-superficie, #1A1A24);
+      white-space: nowrap;
+      line-height: 1.1;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="planta-desenhando"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":6,"min":2.5,"max":24},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"titulo","type":"string","label":"Título da prancha","default":"","maxLength":26},
+      {"id":"variante","type":"enum","label":"Variante","default":"normal","options":[{"value":"normal","label":"Planta"},{"value":"reforma","label":"Reforma (demolir em vermelho, novo em terracota)"}]},
+      {"id":"etapas","type":"string","label":"Etapas (uma por linha: segundos ação texto)","default":"","maxLength":409}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <div id="__BLOCO__-cab" class="cab">
+          <div id="__BLOCO__-titulo" class="titulo"></div>
+          <div id="__BLOCO__-selo" class="selo">Planta ilustrativa</div>
+        </div>
+        <div id="__BLOCO__-area" class="area">
+          <svg id="__BLOCO__-svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior', 0);
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var card = document.getElementById(ID + '-card');
+      var area = document.getElementById(ID + '-area');
+      var svg = document.getElementById(ID + '-svg');
+      var NS = svg.namespaceURI;
+      var tituloEl = document.getElementById(ID + '-titulo');
+      var selo = document.getElementById(ID + '-selo');
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var TINTA = SE.token('--cor-texto', '#FFFFFF');
+      var SUAVE = SE.token('--cor-texto-suave', '#C9CCD6');
+      var ACENTO = SE.token('--cor-acento', '#FFE14D');
+      var VERDE = SE.token('--cor-acento-2', '#FF3D7F');
+      var ALERTA = SE.token('--cor-alerta', '#FF4545');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1, fimSaida - saida - Q);
+      function noQ(t) { return Math.round(t * 30) / 30; }
+
+      function el(tag, attrs, pai) {
+        var e = document.createElementNS(NS, tag);
+        Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+        (pai || svg).appendChild(e);
+        return e;
+      }
+      // Hachura das paredes (diagonal fina, a convenção de parede cortada).
+      var defs = el('defs');
+      var hach = el('pattern', { id: ID + '-hach', width: 10, height: 10, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+      el('line', { x1: 0, y1: 0, x2: 0, y2: 10, stroke: TINTA, 'stroke-width': 2.2 }, hach);
+      var pisoPad = el('pattern', { id: ID + '-piso', width: 40, height: 40, patternUnits: 'userSpaceOnUse' }, defs);
+      el('path', { d: 'M40 0H0V40', fill: 'none', stroke: SUAVE, 'stroke-width': 1, opacity: 0.55 }, pisoPad);
+
+      // ---------------------------------------------------------------- geometria (unidades do viewBox)
+      var X0 = 60, X1 = 940, Y0 = 110, YM = 380, Y1 = 760, XS = 560, XQ = 470, XB = 690;
+      var EE = 16, EI = 9;
+      var comodos = [
+        null,
+        { x: X0, y: YM, w: XS - X0, h: Y1 - YM },        // 1 sala
+        { x: XS, y: YM, w: X1 - XS, h: Y1 - YM },        // 2 cozinha
+        { x: X0, y: Y0, w: XQ - X0, h: YM - Y0 },        // 3 quarto
+        { x: XQ, y: Y0, w: XB - XQ, h: YM - Y0 },        // 4 banheiro
+        { x: XB, y: Y0, w: X1 - XB, h: YM - Y0 },        // 5 varanda
+      ];
+      // Paredes [x1, y1, x2, y2, espessura, tipo]; os vãos de porta e janela ficam fora.
+      var paredes = [
+        [X0, Y0, 190, Y0, EE], [350, Y0, XB, Y0, EE],                 // fachada de cima (janela do quarto)
+        [X0, Y0, X0, Y1, EE],                                          // esquerda
+        [X0, Y1, 130, Y1, EE], [220, Y1, 290, Y1, EE], [470, Y1, X1, Y1, EE], // de baixo (porta de entrada, janela da sala)
+        [X1, YM, X1, Y1, EE],                                          // direita (cozinha, sem janela)
+        [XQ, Y0, XQ, YM, EI], [XB, Y0, XB, YM, EI],                    // entre quarto, banheiro e varanda
+        [X0, YM, 330, YM, EI], [410, YM, 520, YM, EI], [600, YM, 720, YM, EI], [880, YM, X1, YM, EI],
+      ];
+      var demolida = [[XS, YM, XS, 640, EI], [XS, 720, XS, Y1, EI]]; // sala × cozinha (com a porta)
+      var gradis = [[XB, Y0, X1, Y0], [X1, Y0, X1, YM]];              // guarda-corpo da varanda
+      // Portas: dobradiça, largura, ângulo da folha fechada (graus) e sentido do arco.
+      var portas = [
+        { x: 130, y: Y1 - EE / 2, l: 90, a0: 0, a1: -90 },             // entrada
+        { x: 330, y: YM + EI / 2, l: 80, a0: 0, a1: 90 },              // quarto
+        { x: 520, y: YM + EI / 2, l: 80, a0: 180, a1: 90 },            // banheiro
+        { x: XS - EI / 2, y: 640, l: 80, a0: 90, a1: 180, cozinha: true }, // cozinha (sai com a parede)
+      ];
+      var janelas = [[190, Y0, 350, Y0], [290, Y1, 470, Y1]];
+      var vidro = [720, YM, 880, YM];                                  // porta de correr da varanda
+
+      // ---------------------------------------------------------------- desenho
+      var gPiso = el('g', { opacity: 0 });
+      var pisos = [];
+      [1, 2, 3, 5].forEach(function (n) {
+        var c = comodos[n];
+        pisos.push(el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, fill: 'url(#' + ID + '-piso)' }, gPiso));
+      });
+      var gTinta = el('g');
+      var tintas = [null];
+      for (var n = 1; n <= 5; n++) {
+        var c = comodos[n];
+        tintas.push(el('rect', { x: c.x + 4, y: c.y + 4, width: c.w - 8, height: c.h - 8, fill: n === 5 ? VERDE : ACENTO, opacity: n === 5 ? 0.14 : 0 }, gTinta));
+      }
+      var varandaTinta = tintas[5];
+      varandaTinta.setAttribute('opacity', '0');
+      var luz = el('polygon', { points: [300, Y1 - 10, 460, Y1 - 10, 860, YM + 30, 640, YM + 30].join(' '), fill: ACENTO, opacity: 0 });
+      var gMoveis = el('g');
+      var moveis = [
+        'M90 140h170v130H90z M90 175h170', // cama
+        'M400 140h55v55h-55z',             // criado
+        'M510 140h60v40h-60z M590 300a28 22 0 1 0 0.1 0', // pia e bacia
+        'M90 560h60v170H90z M150 560h40 M150 730h40', // sofá
+        'M270 600h140v90H270z',            // mesa de centro
+        'M880 420h44v300h-44z M880 470h44 M880 620h44', // bancada da cozinha
+        'M760 160a34 34 0 1 0 0.1 0 M860 250a26 26 0 1 0 0.1 0', // vasos da varanda
+      ].map(function (d) { return el('path', { d: d, class: 'suave', 'stroke-width': 2 }, gMoveis); });
+      function retParede(p) {
+        var e = p[4] / 2;
+        var x0 = Math.min(p[0], p[2]) - (p[1] === p[3] ? 0 : e), x1 = Math.max(p[0], p[2]) + (p[1] === p[3] ? 0 : e);
+        var y0 = Math.min(p[1], p[3]) - (p[1] === p[3] ? e : 0), y1 = Math.max(p[1], p[3]) + (p[1] === p[3] ? e : 0);
+        return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      }
+      var gPar = el('g');
+      function parede(p, pai) {
+        var r = retParede(p);
+        var hachura = el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'url(#' + ID + '-hach)', opacity: 0 }, pai);
+        var contorno = el('path', { d: 'M' + r.x + ' ' + r.y + 'h' + r.w + 'v' + r.h + 'h' + -r.w + 'z', class: 'linha', 'stroke-width': 2.4 }, pai);
+        return { p: p, r: r, hachura: hachura, contorno: contorno };
+      }
+      var lista = paredes.map(function (p) { return parede(p, gPar); });
+      var gDem = el('g');
+      var listaDem = demolida.map(function (p) { return parede(p, gDem); });
+      var tracejado = el('g', { opacity: 0 });
+      demolida.forEach(function (p) {
+        var r = retParede(p);
+        el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'none', stroke: ALERTA, 'stroke-width': 3, 'stroke-dasharray': '12 8' }, tracejado);
+      });
+      var gGradil = el('g');
+      var listaGradil = gradis.map(function (g) { return el('path', { d: 'M' + g[0] + ' ' + g[1] + 'L' + g[2] + ' ' + g[3], class: 'linha', 'stroke-width': 3 }, gGradil); });
+      var gAbert = el('g');
+      var abertos = [];
+      janelas.concat([vidro]).forEach(function (j, k) {
+        var hor = j[1] === j[3];
+        var e = (k === 2 ? EI : EE) / 2;
+        [-e, 0, e].forEach(function (o) {
+          var d = hor ? 'M' + j[0] + ' ' + (j[1] + o) + 'H' + j[2] : 'M' + (j[0] + o) + ' ' + j[1] + 'V' + j[3];
+          abertos.push(el('path', { d: d, class: 'linha', 'stroke-width': o === 0 ? 1.4 : 2 }, gAbert));
+        });
+      });
+      var portaCozinha = null;
+      portas.forEach(function (p) {
+        var r0 = (p.a0 * Math.PI) / 180, r1 = (p.a1 * Math.PI) / 180;
+        var fx = p.x + p.l * Math.cos(r1), fy = p.y + p.l * Math.sin(r1);
+        var ax = p.x + p.l * Math.cos(r0), ay = p.y + p.l * Math.sin(r0);
+        var sentido = ((p.a1 - p.a0 + 360) % 360) < 180 ? 1 : 0;
+        var g = el('g', null, gAbert);
+        var folha = el('path', { d: 'M' + p.x + ' ' + p.y + 'L' + fx.toFixed(1) + ' ' + fy.toFixed(1), class: 'linha', 'stroke-width': 2.4 }, g);
+        var arco = el('path', { d: 'M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'A' + p.l + ' ' + p.l + ' 0 0 ' + sentido + ' ' + fx.toFixed(1) + ' ' + fy.toFixed(1), class: 'suave', 'stroke-width': 1.6, 'stroke-dasharray': '6 5' }, g);
+        abertos.push(folha);
+        abertos.push(arco);
+        if (p.cozinha) portaCozinha = g;
+      });
+      // A peça nova (terracota): marcenaria até o teto na parede de cima da sala.
+      var nova = el('path', { d: 'M' + (X0 + 14) + ' ' + (YM + 18) + 'H' + 300 + 'V' + (YM + 48) + 'H' + (X0 + 14) + 'z', fill: 'none', stroke: ACENTO, 'stroke-width': 5, 'stroke-linejoin': 'miter' });
+      var novaHach = el('rect', { x: X0 + 14, y: YM + 18, width: 300 - X0 - 14, height: 30, fill: ACENTO, opacity: 0 });
+      // Cota de cima: linha, ticks a 45° e chamadas, do centro para as pontas.
+      var YC = 56;
+      var gCota = el('g');
+      var cotaE = el('path', { d: 'M500 ' + YC + 'H' + X0, class: 'linha', 'stroke-width': 1.6 }, gCota);
+      var cotaD = el('path', { d: 'M500 ' + YC + 'H' + X1, class: 'linha', 'stroke-width': 1.6 }, gCota);
+      var ticks = [X0, X1].map(function (x) {
+        return el('path', { d: 'M' + (x - 9) + ' ' + (YC + 9) + 'L' + (x + 9) + ' ' + (YC - 9) + 'M' + x + ' ' + (YC - 14) + 'V' + (Y0 - EE), class: 'linha', 'stroke-width': 1.6, opacity: 0 }, gCota);
+      });
+      // Lapiseira: corpo fino, ponteira e grafite (desenhada apontando para baixo-esquerda).
+      var lapis = el('g', { opacity: 0 });
+      var lapisCorpo = el('g', { transform: 'rotate(-35)' }, lapis);
+      el('path', { d: 'M0 0 L-6 -22 L6 -22 Z', fill: TINTA }, lapisCorpo);
+      el('rect', { x: -9, y: -150, width: 18, height: 128, fill: SUAVE, stroke: TINTA, 'stroke-width': 1.5 }, lapisCorpo);
+      el('rect', { x: -9, y: -150, width: 18, height: 22, fill: ACENTO }, lapisCorpo);
+
+      // ---------------------------------------------------------------- rótulos (HTML, em px)
+      var rotulos = [null];
+      for (var k = 1; k <= 5; k++) {
+        var d = document.createElement('div');
+        d.className = 'rot';
+        d.id = ID + '-rot' + k;
+        var nome = document.createElement('div');
+        nome.className = 'rot-nome';
+        var areaTxt = document.createElement('div');
+        areaTxt.className = 'rot-area';
+        d.appendChild(nome);
+        d.appendChild(areaTxt);
+        area.appendChild(d);
+        rotulos.push({ el: d, nome: nome, area: areaTxt });
+      }
+      var nota = document.createElement('div');
+      nota.className = 'nota';
+      nota.textContent = 'demolir';
+      area.appendChild(nota);
+      var cotaTxt = document.createElement('div');
+      cotaTxt.className = 'cota-txt';
+      area.appendChild(cotaTxt);
+
+      // Conversão viewBox → px da área (meet, centrado).
+      var esc = 1, ox = 0, oy = 0;
+      function medir() {
+        var w = area.clientWidth, h = area.clientHeight;
+        esc = Math.min(w / 1000, h / 800) || 1;
+        ox = (w - 1000 * esc) / 2;
+        oy = (h - 800 * esc) / 2;
+      }
+      function colocar(elx, x, y) {
+        elx.style.left = (ox + x * esc).toFixed(1) + 'px';
+        elx.style.top = (oy + y * esc).toFixed(1) + 'px';
+      }
+      // Tamanho dos rótulos: o do estilo, reduzido até caber no cômodo (mesmo tamanho para todos).
+      var baseRot = SE.numero('--tamanho-rotulo', 34);
+      function posicionar() {
+        medir();
+        var tam = Math.max(14, Math.min(baseRot, 300 * esc * 0.24));
+        for (var k = 1; k <= 5; k++) {
+          var c = comodos[k], r = rotulos[k];
+          r.nome.style.fontSize = tam + 'px';
+          r.area.style.fontSize = tam * 1.15 + 'px';
+          var cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+          if (k === 1) { cx = c.x + c.w * 0.62; cy = c.y + c.h * 0.42; }
+          if (k === 2) { cx = c.x + c.w * 0.42; cy = c.y + c.h * 0.5; }
+          colocar(r.el, cx, cy);
+          var maxW = c.w * esc * 0.92;
+          [r.nome, r.area].forEach(function (t) {
+            var f = parseFloat(t.style.fontSize);
+            while (t.scrollWidth > maxW && f > 12) { f -= 1; t.style.fontSize = f + 'px'; }
+          });
+        }
+        nota.style.fontSize = tam * 0.95 + 'px';
+        colocar(nota, XS + 70, YM + 70);
+        cotaTxt.style.fontSize = tam * 1.1 + 'px';
+        colocar(cotaTxt, 500, YC);
+        // Título: cabe na largura do cabeçalho ao lado do selo.
+        var cab = document.getElementById(ID + '-cab');
+        var maxT = cab.clientWidth - selo.offsetWidth - 16;
+        Array.prototype.forEach.call(tituloEl.children, function (s) {
+          s.style.fontSize = '';
+          var f = parseFloat(getComputedStyle(s).fontSize);
+          while (s.scrollWidth > maxT && f > 14) { f -= 1; s.style.fontSize = f + 'px'; }
+        });
+      }
+
+      // ---------------------------------------------------------------- etapas
+      var ACOES = ['titulo', 'rotulo', 'acender', 'demolir', 'remover', 'nova', 'piso', 'luz', 'cota'];
+      var etapas = SE.lista(v.etapas).map(function (linha) {
+        var m = /^\s*(\d+(?:[.,]\d+)?)\s+([a-z]+)\s*(.*)$/.exec(linha);
+        if (!m || ACOES.indexOf(m[2]) < 0) return null;
+        var e = { t: noQ(Math.max(0, Math.min(dur - 0.5, parseFloat(m[1].replace(',', '.'))))), acao: m[2], resto: m[3].trim() };
+        if (e.acao === 'rotulo' || e.acao === 'acender') {
+          var mm = /^([1-5])\s*(.*)$/.exec(e.resto);
+          if (!mm) return null;
+          e.n = Number(mm[1]);
+          e.resto = mm[2];
+        }
+        return e;
+      }).filter(Boolean).sort(function (a, b) { return a.t - b.t; });
+      if (v.variante === 'reforma' && !etapas.some(function (e) { return e.acao === 'demolir' || e.acao === 'nova'; })) {
+        var tr = noQ(Math.min(dur - 0.6, 3.6));
+        etapas.push({ t: tr, acao: 'demolir', resto: '' }, { t: noQ(tr + 0.4), acao: 'nova', resto: '' });
+      }
+      // Títulos: o inicial e os das etapas, empilhados (troca por dissolver).
+      var titulos = [];
+      function novoTitulo(txt) {
+        var s = document.createElement('span');
+        s.textContent = txt;
+        tituloEl.appendChild(s);
+        titulos.push(s);
+        return s;
+      }
+      var titulo0 = v.titulo ? novoTitulo(v.titulo) : null;
+      etapas.forEach(function (e) { if (e.acao === 'titulo' && e.resto) e.span = novoTitulo(e.resto); });
+      etapas.forEach(function (e) {
+        if (e.acao === 'rotulo') {
+          var partes = e.resto.split('|');
+          rotulos[e.n].nome.textContent = partes[0].trim();
+          rotulos[e.n].area.textContent = (partes[1] || '').trim();
+          if (!partes[1]) rotulos[e.n].area.style.display = 'none';
+        }
+        if (e.acao === 'cota') cotaTxt.textContent = e.resto;
+        if (e.acao === 'demolir' && e.resto) nota.textContent = e.resto;
+      });
+      posicionar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionar, function () {});
+
+      // ---------------------------------------------------------------- tempos do desenho
+      // Tudo pronto em até 3,6 s; nos blocos curtos, comprime (sempre antes da saída).
+      var k = Math.min(1, Math.max(0.45, (inicioSaida - 0.4) / 3.6));
+      function T(t) { return noQ(t * k); }
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o papel entra (pico: papel).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 24 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(card, { opacity: 0.35 }, { opacity: 1, duration: Math.min(entrada, 0.2), ease: 'none', immediateRender: false }, 0);
+      if (titulo0) tl.to(titulo0, { opacity: 1, duration: 0.2, ease: 'none' }, T(0.2));
+      tl.to(selo, { opacity: 1, duration: 0.2, ease: 'none' }, T(0.3));
+
+      function tracar(path, t, d) {
+        path.setAttribute('pathLength', '100');
+        path.style.strokeDasharray = '100 100';
+        path.style.strokeDashoffset = '100';
+        tl.fromTo(path, { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: d, ease: 'none', immediateRender: false }, t);
+      }
+      // Paredes uma a uma, com a lapiseira seguindo a ponta do traço.
+      var todas = lista.concat(listaDem);
+      var t0 = T(0.15), passo = (T(2.2) - t0) / todas.length;
+      tl.set(lapis, { opacity: 1 }, t0);
+      todas.forEach(function (w, i) {
+        var t = noQ(t0 + i * passo);
+        var d = Math.max(Q, passo * 0.9);
+        tracar(w.contorno, t, d);
+        var p = w.p;
+        tl.fromTo(lapis, { attr: { transform: 'translate(' + p[0] + ' ' + p[1] + ')' } }, { attr: { transform: 'translate(' + p[2] + ' ' + p[3] + ')' }, duration: d, ease: 'none', immediateRender: false }, t);
+        tl.to(w.hachura, { opacity: 0.55, duration: 0.3, ease: 'none' }, Math.max(t + d, T(2.1)));
+      });
+      listaGradil.forEach(function (g, i) { tracar(g, noQ(T(2.2) + i * T(0.12)), T(0.2)); });
+      tl.to(lapis, { opacity: 0, duration: 0.2, ease: 'none' }, T(2.5));
+      abertos.forEach(function (a, i) { tracar(a, noQ(T(2.3) + (i % 8) * T(0.06)), T(0.3)); });
+      gMoveis.childNodes.forEach(function (m, i) { tracar(m, noQ(T(2.8) + i * T(0.08)), T(0.4)); });
+      tl.to(varandaTinta, { opacity: 0.16, duration: 0.4, ease: 'none' }, T(3.1));
+      var pronto = T(3.6);
+
+      // ---------------------------------------------------------------- etapas na timeline
+      var tituloAtual = titulo0;
+      etapas.forEach(function (e) {
+        var t = Math.max(e.t, T(0.4));
+        switch (e.acao) {
+          case 'titulo':
+            if (!e.span) break;
+            if (tituloAtual) tl.to(tituloAtual, { opacity: 0, duration: 0.18, ease: 'none' }, t);
+            tl.to(e.span, { opacity: 1, duration: 0.22, ease: 'none' }, t);
+            tituloAtual = e.span;
+            break;
+          case 'rotulo':
+            tl.set(rotulos[e.n].el, { opacity: 1 }, t);
+            tl.fromTo(rotulos[e.n].el, { y: 10 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, t);
+            break;
+          case 'acender':
+            tl.to(tintas[e.n], { opacity: 0.22, duration: 0.3, ease: 'none' }, t);
+            break;
+          case 'demolir':
+            tl.to(gDem, { opacity: 0.25, duration: 0.2, ease: 'none' }, t);
+            tl.to(tracejado, { opacity: 1, duration: 0.2, ease: 'none' }, t);
+            tl.set(nota, { opacity: 1 }, t + 0.1);
+            tl.fromTo(nota, { scale: 1.15 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t + 0.1);
+            break;
+          case 'remover':
+            tl.to([gDem, tracejado, nota, portaCozinha], { opacity: 0, duration: 0.45, ease: ePadrao }, t);
+            tl.to(tintas[1], { opacity: 0.1, duration: 0.45, ease: 'none' }, t + 0.2);
+            tl.to(tintas[2], { opacity: 0.1, duration: 0.45, ease: 'none' }, t + 0.2);
+            break;
+          case 'nova':
+            tracar(nova, t, 0.6);
+            tl.to(novaHach, { opacity: 0.28, duration: 0.3, ease: 'none' }, t + 0.5);
+            break;
+          case 'piso':
+            tl.to(gPiso, { opacity: 1, duration: 0.6, ease: 'none' }, t);
+            pisos.forEach(function (p, i) { tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'none', immediateRender: false }, t + i * 0.1); });
+            break;
+          case 'luz':
+            tl.to(luz, { opacity: 0.2, duration: 0.6, ease: ePadrao }, t);
+            break;
+          case 'cota':
+            tracar(cotaE, t, 0.4);
+            tracar(cotaD, t, 0.4);
+            tl.to(ticks, { opacity: 1, duration: 0.15, ease: 'none' }, t + 0.35);
+            tl.set(cotaTxt, { opacity: 1 }, t + 0.1);
+            tl.fromTo(cotaTxt, { scale: 0.85 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, t + 0.1);
+            break;
+        }
+      });
+      void pronto;
+      tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

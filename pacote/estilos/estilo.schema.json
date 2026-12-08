@@ -445,8 +445,8 @@
                   "description": "Cor de uma linha fina por dentro da caixa (a 55% de opacidade), a moldura de revista. Padrão: sem filete."
                 },
                 "filete_lado": {
-                  "enum": ["todo", "esquerda"],
-                  "description": "Opcional (V20). `todo` (padrão): o filete contorna a caixa por dentro. `esquerda`: uma barra vertical na borda esquerda."
+                  "enum": ["todo", "esquerda", "acima-abaixo"],
+                  "description": "Opcional (V20). `todo` (padrão): o filete contorna a caixa por dentro. `esquerda`: uma barra vertical na borda esquerda. V28: `acima-abaixo`: um traço fino acima e outro abaixo da frase (a legenda de uma prancha)."
                 }
               }
             },

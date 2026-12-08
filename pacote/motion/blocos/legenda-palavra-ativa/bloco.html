@@ -150,6 +150,14 @@
       border-left: 0.09em solid var(--legenda-caixa-filete, transparent);
       border-radius: 0;
     }
+    /* V28: um traço fino acima e outro abaixo da frase (legenda de prancha, Planta Baixa). */
+    #__BLOCO__ .caixa-progressiva.filete-acima-abaixo .texto::after {
+      inset: 0 0.1em;
+      border: 0;
+      border-top: 1.5px solid var(--legenda-caixa-filete, transparent);
+      border-bottom: 1.5px solid var(--legenda-caixa-filete, transparent);
+      border-radius: 0;
+    }
     /* V20: composição (R7): o papel da palavra define fonte, peso e tamanho (JS, do plano). */
     #__BLOCO__ .composicao .texto {
       line-height: 0.98;
@@ -214,6 +222,7 @@
       if (progressiva) {
         frases.classList.add('caixa-progressiva');
         if (SE.token('--legenda-caixa-filete-lado', 'todo') === 'esquerda') frases.classList.add('filete-esquerda');
+        else if (SE.token('--legenda-caixa-filete-lado', 'todo') === 'acima-abaixo') frases.classList.add('filete-acima-abaixo');
       } else if (composicao) frases.classList.add('composicao');
       else {
         var modo = SE.token('--legenda-destaque-ativa', 'cor');

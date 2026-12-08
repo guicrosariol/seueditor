@@ -49,11 +49,14 @@
       var base = Math.max(1.01, SE.numero('--punch-in-escala', 1.12));
       var fator = { estilo: 1, leve: 0.6, forte: 1.6 }[v.intensidade] || 1;
       var S = 1 + (base - 1) * fator;
-      var seco = v.modo !== 'suave';
+      // V28: `punch_in.modo: deriva` do estilo: zoom lento e contínuo (1 → escala, linear) no bloco inteiro.
+      var deriva = SE.token('--punch-in-modo', 'seco') === 'deriva';
+      var seco = v.modo !== 'suave' && !deriva;
       var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
 
       // Escala no tempo local t.
       function escala(t) {
+        if (deriva) return 1 + (S - 1) * Math.min(1, t / Math.max(Q, dur - Q));
         if (seco) return S * (1 + 0.03 * Math.min(1, t / dur));
         return 1 + (S - 1) * ePadrao(Math.min(1, t / Math.max(Q, dur - Q)));
       }

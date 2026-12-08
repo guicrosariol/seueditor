@@ -22,6 +22,7 @@ import { BLOCOS_V07 } from './efeitos-mascara.ts';
 import { TRANSICOES_SO_TELA_CHEIA, type NomeLayout } from './layout.ts';
 import { arred, type ItemQa } from './qa.ts';
 import { criarImagem, desenharTexto, medirTexto, pintarRetangulo, type Cor, type ImagemRgb } from './texto-bitmap.ts';
+import { batidasDasEtapas } from './qa-planta-baixa.ts';
 
 export const NIVEIS_DENSIDADE = ['calmo', 'padrao', 'intenso'] as const;
 export type NivelDensidade = (typeof NIVEIS_DENSIDADE)[number];
@@ -198,6 +199,8 @@ export function eventosDensidade(
       fala: e.fala?.trim() || null,
       nota: e.nota?.trim() || null,
       ...(e.nivel === 3 ? { batidas: batidasDaCena(e.parametros, s(e.quadros[0]), s(e.quadros[1])) } : {}),
+      // V28: as etapas da planta (mudanças de estado na palavra) contam como as marcas de uma cena.
+      ...(def?.id === 'planta-desenhando' ? { batidas: batidasDasEtapas(e.parametros, s(e.quadros[0]), s(e.quadros[1])) } : {}),
     });
   }
   for (const x of plano.extras) {
