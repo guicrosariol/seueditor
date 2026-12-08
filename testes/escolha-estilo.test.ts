@@ -4,7 +4,6 @@ import { describe, it } from 'node:test';
 import { carregarEstilo, listarEstilos } from '../pacote/scripts/estilo.ts';
 import { sugerirEstilo, type EstiloCandidato } from '../pacote/scripts/escolha-estilo.ts';
 
-/** Os 4 estilos do pacote (com os nichos de verdade) e os 10 do V21–V30 (nichos dos tickets). */
 /** Os 4 estilos de antes do V21 (os de nicho, já no pacote ou não, ficam em NOVOS com os nichos do ticket). */
 const IDS_BASE = new Set(['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']);
 const BASE: EstiloCandidato[] = listarEstilos()

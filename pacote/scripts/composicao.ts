@@ -103,6 +103,7 @@ import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Cai
 import { gravarJson } from './transcricao.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
+import { conferirArtigosDeLei, conferirTextosNaFala, credencialOab, preencherPausasFolhas } from './autos.ts';
 import {
   AFASTAMENTO_PX,
   aparaParaTexto,
@@ -771,7 +772,8 @@ export function ocupaAreaLivre(e: Pick<EventoResolvido, 'camadaFinal' | 'zonaFin
   if (e.camadaFinal !== 'sobreposto') return false;
   if (e.zonaFinal === 'ancorado-rosto' || e.zonaFinal === 'tela-cheia') return false;
   if (e.usaRastreamento === 'mascara') return false;
-  return e.bloco !== 'barra-progresso';
+  // V24: o canto "fls. NN" da folha-dos-autos é ambiente, como a barra (não abre a janela).
+  return e.bloco !== 'barra-progresso' && e.bloco !== 'folha-dos-autos';
 }
 
 /** A colagem (V09) cobre a tela no quadro `q`? Sim com o vídeo em tela cheia ou em grade (layouts sem área livre). */
@@ -1286,7 +1288,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const corTinta = corDoLook('tinta', undefined, 'estilo');
   const usosGrade = planoLayout.ativo ? planoLayout.segmentos.flatMap((x) => x.estado.looks.map((look) => ({ look: look as Look, cor: look === 'tinta' ? corTinta : null }))) : [];
   const looksHtml: HtmlLooks | null = htmlLooks(trechosLook, quadros, { adiantoS: ADIANTO_S, usosGrade });
-  const layoutHtml: HtmlLayout | null = planoLayout.ativo ? htmlLayout(planoLayout, tk, { trilhaRotulos: 80, adiantoS: ADIANTO_S, corTinta }) : null;
+  const layoutHtml: HtmlLayout | null = planoLayout.ativo ? htmlLayout(planoLayout, tk, { trilhaRotulos: 80, adiantoS: ADIANTO_S, corTinta, grampo: estilo.estilo.camera_e_legenda.moldura_janela === 'grampo' }) : null;
 
   // Blocos com rastreamento: a mesma decisão do bloco no render (CONTRATO 2.13).
   const avaliacoes = new Map<string, ReturnType<typeof avaliarTrecho>>();
@@ -1462,6 +1464,25 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       }
       if (Object.keys(extra).length) e.parametros = { ...e.parametros, ...extra };
     }
+  }
+  // Estilo Autos (V24): a `assinatura-oab` recebe nome e credencial do perfil.md ("OAB/SP 123.456"),
+  // e o `artigo-de-lei` só mostra o texto com fonte declarada (roteiro ou arquivo do usuário).
+  if (plano.eventos.some((e) => e.bloco === 'assinatura-oab')) {
+    const marcaPerfil = perfil ? lerPerfil(perfil).marca : null;
+    for (const e of plano.eventos) {
+      if (e.bloco !== 'assinatura-oab') continue;
+      const vazio = (k: string) => typeof e.parametros[k] !== 'string' || !String(e.parametros[k]).trim();
+      const extra: Record<string, string> = {};
+      if (vazio('nome') && marcaPerfil?.nome) extra.nome = marcaPerfil.nome;
+      const cred = credencialOab(marcaPerfil?.credencial);
+      if (vazio('credencial') && cred) extra.credencial = cred;
+      if (Object.keys(extra).length) e.parametros = { ...e.parametros, ...extra };
+    }
+  }
+  avisos.push(...conferirArtigosDeLei(plano.eventos));
+  avisos.push(...conferirTextosNaFala(plano.eventos, tl.transcricao.palavras));
+  if (plano.eventos.some((e) => e.bloco === 'folha-dos-autos')) {
+    preencherPausasFolhas(plano.eventos, plano.extras, new Map(lerCatalogoMotion().blocos.map((b) => [b.id, b])));
   }
 
   // V21: a imagem do usuário nos blocos que levam uma (prancheta, quadro emoldurado): caminho absoluto ou
@@ -1739,7 +1760,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       const area = cobre ? null : areaLivreEm(planoLayout, x.quadros[0]);
       const caixa = area ?? caixaColagemTelaCheia(tk);
       const pc = planejarColagem(
-        { id: x.id, modo: x.modo, quadros: x.quadros, itens: midias, regiao: x.regiao ?? null, moldura: x.moldura === 'grampo' ? undefined : x.moldura /* grampo: desenhado no V24 */, rotulo: x.rotulo ?? null, movimento: x.movimento, caixa, cobre: cobre || !area },
+        { id: x.id, modo: x.modo, quadros: x.quadros, itens: midias, regiao: x.regiao ?? null, moldura: x.moldura, rotulo: x.rotulo ?? null, movimento: x.movimento, caixa, cobre: cobre || !area },
         tk,
       );
       colagens.push(pc);

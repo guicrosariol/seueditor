@@ -23,6 +23,9 @@
   datilografia, led, giz, tinta, brisa; a palavra só aparece no quadro dela), disposição (`escada`:
   linhas alternando à esquerda e à direita; `pilha`: cada linha aparece com a primeira palavra dela),
   âncora `arco-cabeca` (as palavras num arco) e o filete só do lado esquerdo da caixa progressiva.
+  V24 (Autos): na `datilografia`, cada palavra é batida letra a letra de quadro em quadro, da 1ª letra no
+  quadro da palavra à última no fim falado dela (`fim`), com um cursor ▍ que pisca na pausa; com
+  `--marca-texto: 1`, as palavras marcadas `marca` no plano ganham um marca-texto que passa em 240 ms.
 -->
 <template>
   <style>
@@ -165,6 +168,34 @@
     #__BLOCO__ .p > .e {
       display: inline-block;
     }
+    /* V24: datilografia (cursor ▍ que pisca na pausa) e marca-texto nas palavras-chave do plano. */
+    #__BLOCO__ .datilografia .p,
+    #__BLOCO__ .p.com-marca {
+      position: relative;
+    }
+    #__BLOCO__ .p > .cur {
+      position: absolute;
+      left: 100%;
+      top: 0;
+      opacity: 0;
+    }
+    /* O cursor é um pseudo-elemento: decoração da pausa, fora da medida do texto na caixa. */
+    #__BLOCO__ .p > .cur::after {
+      content: "\258D";
+    }
+    #__BLOCO__ .p > .mt {
+      position: absolute;
+      left: -0.06em;
+      right: -0.06em;
+      top: 0.22em;
+      bottom: 0.04em;
+      z-index: -1;
+      background: var(--cor-acento, #FFE14D);
+      border-radius: 0.06em 0.2em 0.08em 0.24em / 0.22em 0.08em 0.24em 0.06em;
+      mix-blend-mode: multiply;
+      transform-origin: 0% 50%;
+      opacity: 0;
+    }
     #__BLOCO__ .modo-sublinhado .p[data-ativa="1"] {
       text-decoration: underline;
       text-decoration-color: var(--legenda-cor-ativa, #FFE14D);
@@ -226,6 +257,7 @@
       var ENTRADAS = ['seca', 'fantasma', 'acender', 'datilografia', 'led', 'giz', 'tinta', 'brisa'];
       var entrada = (plano && plano.entrada) || SE.token('--legenda-entrada', 'seca');
       if (ENTRADAS.indexOf(entrada) < 0) entrada = 'seca';
+      if (entrada === 'datilografia') frases.classList.add('datilografia');
       var disposicao = (plano && plano.disposicao) || SE.token('--legenda-disposicao', 'linha');
       var ancora = (plano && plano.ancora) || SE.token('--legenda-ancora', 'safe');
       // De onde a palavra parte e quanto leva para assentar, por entrada (o fim é sempre o estado normal).
@@ -238,8 +270,9 @@
         } else if (entrada === 'acender') {
           de = { opacity: 0.45 }; d = 0.1; ease = 'none';
         } else if (entrada === 'datilografia') {
-          de = { clipPath: 'inset(-20% 100% -20% 0)' }; ate = { clipPath: 'inset(-20% 0% -20% 0)' };
-          d = Math.max(0.05, Math.min(0.045 * letras, 0.5, durPalavra * 0.8)); ease = 'steps(' + Math.max(1, letras) + ')'; recorta = true;
+          // V24: letra a letra, de quadro em quadro (datilografar), a última no último quadro da palavra.
+          datilografar(el, t, letras, durPalavra);
+          return;
         } else if (entrada === 'led') {
           de = { clipPath: 'inset(-20% 100% -20% 0)', filter: 'brightness(2.2)' }; ate = { clipPath: 'inset(-20% 0% -20% 0)', filter: 'brightness(1)' };
           d = 0.13; ease = 'steps(4)'; recorta = true;
@@ -259,6 +292,19 @@
         tl.fromTo(el, de, ate, t);
         // O recorte some no fim: o contorno e a sombra da letra voltam a passar da caixa.
         if (recorta) tl.set(el, { clipPath: 'none' }, t + d);
+      }
+      // V24: datilografia. A 1ª letra aparece no quadro da palavra e a última no último quadro dela
+      // (o fim falado da palavra); as do meio, distribuídas pelos quadros entre os dois. O recorte
+      // conta letras iguais (fonte mono, como a Courier do Autos; noutra fonte é uma aproximação).
+      function datilografar(el, t, letras, durPalavra) {
+        var n = Math.max(1, letras);
+        var nq = Math.max(1, Math.round(durPalavra * 30));
+        gsap.set(el, { opacity: 0 });
+        for (var k = 1; k <= n; k++) {
+          var qk = n > 1 ? Math.round(((k - 1) * (nq - 1)) / (n - 1)) : 0;
+          var direita = ((1 - k / n) * 100).toFixed(3);
+          tl.set(el, { opacity: 1, clipPath: k === n ? 'none' : 'inset(-20% ' + direita + '% -20% -5%)' }, t + qk / 30);
+        }
       }
       // Arco acima da cabeça: cada palavra desce e gira conforme a distância ao centro da linha.
       function arquear(linhas) {
@@ -453,11 +499,47 @@
             });
           }
           // Entrada da palavra (V20): a palavra só aparece no quadro dela, com a animação do estilo.
+          // V24: na datilografia, a palavra é batida até o fim falado dela (`fim`), não até a próxima.
+          var fimFalado = function (p) {
+            var qf = typeof p.fim === 'number' ? Math.round(p.fim * fps) : p.quadroFim;
+            return Math.max(p.quadro + 1, Math.min(p.quadroFim, qf));
+          };
           if (entrada !== 'seca') {
             f.palavras.forEach(function (p, n) {
               var t = em(Math.max(p.quadro, q0));
               if (p.quadro < q0 || t <= 0) return;
-              animarEntrada(spans[n].firstChild, t, [].slice.call(p.exibido).length, (p.quadroFim - p.quadro) / fps);
+              var qFim = entrada === 'datilografia' ? fimFalado(p) : p.quadroFim;
+              animarEntrada(spans[n].firstChild, t, [].slice.call(p.exibido).length, (qFim - p.quadro) / fps);
+            });
+          }
+          // V24: cursor ▍ depois da última palavra batida; pisca (meio segundo aceso, meio apagado) na pausa.
+          if (entrada === 'datilografia') {
+            f.palavras.forEach(function (p, n) {
+              var cur = document.createElement('span');
+              cur.className = 'cur';
+              spans[n].appendChild(cur);
+              var de = Math.max(fimFalado(p), q0);
+              var ate = Math.min(n + 1 < f.palavras.length ? f.palavras[n + 1].quadro : f.quadroFim, q1);
+              if (ate - de < 2) return;
+              for (var qq = de, aceso = true; qq < ate; qq += 15, aceso = !aceso) marcar(cur, { opacity: aceso ? 1 : 0 }, qq);
+              marcar(cur, { opacity: 0 }, ate);
+            });
+          }
+          // V24: marca-texto atrás das palavras-chave do plano (`marca`), passando em 240 ms na hora da palavra.
+          if (SE.numero('--marca-texto', 0) === 1) {
+            f.palavras.forEach(function (p, n) {
+              if (!p.marca) return;
+              var mt = document.createElement('span');
+              mt.className = 'mt';
+              spans[n].classList.add('com-marca');
+              spans[n].insertBefore(mt, spans[n].firstChild);
+              var tq = Math.max(p.quadro, q0);
+              if (p.quadro < q0 || em(tq) <= 0) {
+                gsap.set(mt, { opacity: 0.85, scaleX: 1 });
+                return;
+              }
+              tl.set(mt, { opacity: 0.85 }, em(tq));
+              tl.fromTo(mt, { scaleX: 0 }, { scaleX: 1, duration: 0.24, ease: 'none', immediateRender: false }, em(tq));
             });
           }
           f.palavras.forEach(function (p, n) {

@@ -104,15 +104,23 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['mito-fato', 'comparacao', 'sobreposto', null],
   ['carimbo-medico', 'cta', 'sobreposto', null],
   ['regua-medida', 'broll_grafico', 'sobreposto', null],
+  // V24 (estilo Autos; testados também em estilo-autos.test.ts).
+  ['artigo-de-lei', 'prova_social', 'sobreposto', null],
+  ['carimbo-decisao', 'enfase_palavra', 'sobreposto', null],
+  ['prazo-calendario', 'numero_dado', 'sobreposto', null],
+  ['folha-dos-autos', 'overlay_ambiente', 'sobreposto', null],
+  ['folha-passando', 'transicao', 'tela_cheia', null],
+  ['quesitos', 'lista_passos', 'sobreposto', null],
+  ['assinatura-oab', 'cta', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 69 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21 e 6 do V23) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 76 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23 e 7 do V24) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 69);
+    assert.equal(cat.blocos.length, 76);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -198,7 +206,7 @@ describe('blocos base (T14): catálogo', () => {
     }
     // Ambientes, câmera, legenda e texturas (V04) não têm picos; os demais declaram pelo menos um.
     // V21: o arco-desenhado (ornamento da prancheta) é silencioso.
-    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'arco-desenhado'];
+    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'arco-desenhado', 'folha-dos-autos'];
     for (const b of cat.blocos) {
       if (semPicos.includes(b.id)) assert.equal(b.sfx.length, 0, b.id);
       else assert.ok(b.sfx.length >= 1, b.id);

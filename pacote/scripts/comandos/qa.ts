@@ -74,6 +74,7 @@ import { gravarJson } from '../transcricao.ts';
 import { pastaDoProjeto } from './compor.ts';
 import { faixaHorizontal } from '../faixa.ts';
 import { lerPadroes } from '../cenas.ts';
+import { analisarAutos } from '../autos.ts';
 
 export const ARQUIVO_QA = 'qa.json';
 export const VERSAO_QA = 1;
@@ -227,6 +228,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     const emSemPessoa = (q: number) => semPessoa.some((x) => q >= x.quadros[0] && q < x.quadros[1]);
     // V13: com as transições de abertura e de saída, e só a parte da área que o vídeo não cobre.
     for (const a of planoLayout?.ativo ? alvosAreaLivre(planoLayout, quadros, PASSO_VAZIA) : []) {
+      // V24 (Autos): sob a `folha-passando` a tela é a própria folha de papel (da cor do fundo da janela grampeada).
+      if (plano.eventos.some((e) => e.bloco === 'folha-passando' && a.q >= e.quadros[0] && a.q < e.quadros[1])) continue;
       if (!emSemPessoa(a.q)) alvos.push({ q: a.q, trecho: `${a.segmento.estado.layout}-${arred(a.segmento.q0 / fps, 2)}`, tipo: 'area-livre', layout: a.segmento.estado.layout, caixa: a.caixa });
     }
     for (const x of semPessoa) {
@@ -511,6 +514,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   }
   // V21: direção do Estúdio Noir (vermelho escasso, estúdio entre pranchetas). Só avisos.
   if (estilo?.id === ID_ESTUDIO_NOIR) itens.push(...analisarEstudioNoir({ legenda, eventos: plano.eventos, fps }));
+  // Estilo Autos (V24): carimbos espaçados e texto de lei só com fonte.
+  if (estilo?.id === 'autos') itens.push(...analisarAutos(plano.eventos, fps));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

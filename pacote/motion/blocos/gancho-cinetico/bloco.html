@@ -69,6 +69,15 @@
     #__BLOCO__ .rotulo-palavra {
       position: relative;
     }
+    /* Marca-texto (V20/V24, `--marca-texto: 1`): borda irregular, translúcida, passando da esquerda para a direita. */
+    #__BLOCO__ .tarja.marca {
+      top: 0.18em;
+      bottom: 0.06em;
+      border-radius: 0.06em 0.18em 0.08em 0.22em / 0.2em 0.08em 0.22em 0.06em;
+      box-shadow: none;
+      mix-blend-mode: multiply;
+      transform-origin: 0% 50%;
+    }
     /* Destaque em itálico (V02): só com a classe .italico no título. */
     #__BLOCO__ .titulo.italico .palavra.destaque {
       font-style: italic;
@@ -140,6 +149,8 @@
       // V02: destaque em itálico (Editorial) em vez da tarja de acento (Dinâmico/Creator).
       var italico = SE.token('--destaque-estilo', 'tarja') === 'italico';
       if (italico) titulo.classList.add('italico');
+      // V20/V24: a tarja vira marca-texto (só com --marca-texto: 1; os estilos sem o campo não mudam).
+      var marcaTexto = !italico && SE.numero('--marca-texto', 0) === 1;
       var spans = [];
       var tarja = null;
       var textoDestaque = null;
@@ -150,7 +161,7 @@
         s.id = ID + '-p' + i;
         if (u.destaque) {
           tarja = document.createElement('span');
-          tarja.className = 'tarja';
+          tarja.className = 'tarja' + (marcaTexto ? ' marca' : '');
           tarja.id = ID + '-tarja';
           textoDestaque = document.createElement('span');
           textoDestaque.className = 'rotulo-palavra';
@@ -249,6 +260,11 @@
         tl.set(sd, { opacity: 1 }, T_DESTAQUE);
         tl.fromTo(sd, { y: 40, scale: 1.25 }, { y: 0, scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
         SE.entrarDesfocado(tl, sd, T_DESTAQUE, enfase, eEntrada);
+      } else if (tarja && marcaTexto) {
+        // Marca-texto: passa da esquerda para a direita em 240 ms, levemente torto, a 85% (pico: impacto-grave).
+        tl.set(tarja, { opacity: 0.85, rotation: -1.2 }, T_DESTAQUE);
+        tl.fromTo(tarja, { scaleX: 0 }, { scaleX: 1, duration: 0.24, ease: 'none', immediateRender: false }, T_DESTAQUE);
+        tl.set(textoDestaque, { color: SE.token('--cor-sobre-acento', '#0A0A0F'), textShadow: 'none' }, T_DESTAQUE);
       } else if (tarja) {
         // Tarja do destaque: bate em t = 0,50 com sobra (pico: impacto-grave).
         tl.set(tarja, { opacity: 1 }, T_DESTAQUE);

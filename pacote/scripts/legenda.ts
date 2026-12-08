@@ -90,6 +90,8 @@ export type ConfigLegenda = {
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   /** V20: legenda `composicao`: no máximo `maxPalavras` por frase e o desenho de cada papel. */
   composicao?: { maxPalavras: number; papeis: Record<PapelPalavra, PapelComposicao> };
+  /** V24: o estilo tem `tokens.tipografia.marca_texto`: as palavras marcadas como `chave` no plano ganham o marca-texto. */
+  marcaTexto?: true;
 };
 
 /** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
@@ -193,12 +195,16 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
     folgaX = Math.round(pr.padding_x_px * escala);
     folgaY = Math.round(pr.padding_y_px * escala);
     if (pr.caixa !== 'alta') larguraCaractere = LARGURA_CARACTERE_MINUSCULA;
+    // V24 (Autos): a Courier Prime é mono (0,6 em por letra, minúscula ou não): a estimativa de
+    // proporcional deixava a caixa estreita. Só para ela; os outros estilos não mudam.
+    if (/courier/i.test(estilo.tokens.fontes.legenda?.familia ?? '')) larguraCaractere = LARGURA_CARACTERE_MONO;
   }
   // V20: entrada, disposição e âncora só entram na config quando o estilo pede algo diferente do de antes.
   const v20: Partial<ConfigLegenda> = {};
   if (leg.entrada_palavra && leg.entrada_palavra !== 'seca') v20.entrada = leg.entrada_palavra;
   if (leg.disposicao && leg.disposicao !== 'linha') v20.disposicao = leg.disposicao;
   if (leg.ancora && leg.ancora !== 'safe' && leg.ancora !== 'cenario') v20.ancora = leg.ancora;
+  if (estilo.tokens.tipografia?.marca_texto === true) v20.marcaTexto = true;
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
@@ -390,6 +396,8 @@ export type PalavraPlano = {
   ajustada?: true;
   /** Papel da palavra na legenda `composicao` (V20). */
   papel?: PapelPalavra;
+  /** V24: palavra-chave marcada no plano (`legenda.papeis`, papel `chave`) num estilo com marca-texto. */
+  marca?: true;
 };
 
 // ------------------------------------------------------------ papéis da composição (V20)
@@ -810,6 +818,8 @@ const PERCENTIL_FUNDO = 0.9;
 const LARGURA_CARACTERE = 0.68;
 /** Idem, em caixa baixa ou original (minúsculas são mais estreitas). */
 const LARGURA_CARACTERE_MINUSCULA = 0.56;
+/** V24: fonte mono da legenda (Courier Prime): 0,6 em de avanço e uma folga. */
+const LARGURA_CARACTERE_MONO = 0.63;
 
 type Obstaculos = { duros: Px[][]; rosto: (Px | null)[] };
 
@@ -1008,8 +1018,8 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   const quadros = Math.round(e.duracaoS * fps);
   const avisos: PlanoLegenda['avisos'] = [];
   const palavras = redistribuirTempos(e.palavras, cfg.minPalavraS);
-  const marcados = cfg.composicao && e.papeis?.length ? marcarPapeis(palavras, e.papeis) : new Map<number, PapelPalavra>();
-  if (cfg.composicao) {
+  const marcados = (cfg.composicao || cfg.marcaTexto) && e.papeis?.length ? marcarPapeis(palavras, e.papeis) : new Map<number, PapelPalavra>();
+  if (cfg.composicao || cfg.marcaTexto) {
     const achadas = new Set(palavras.map((p) => normalizarPalavra(p.texto)));
     for (const m of e.papeis ?? []) {
       if (!achadas.has(normalizarPalavra(m.palavra))) avisos.push({ codigo: 'papel-sem-palavra', mensagem: `O papel ${m.papel} de "${m.palavra}" (legenda.papeis) não achou essa palavra na fala.` });
@@ -1183,6 +1193,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       };
       if (p.ajustada) w.ajustada = true;
       if (papeis) w.papel = papeis[n]!;
+      else if (cfg.marcaTexto && marcados.get(k) === 'chave') w.marca = true;
       return w;
     });
     frases.push({

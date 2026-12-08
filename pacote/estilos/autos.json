@@ -1,0 +1,186 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "autos",
+  "nome": "Autos",
+  "descricao": "Um processo físico sendo montado: papel ofício com furos de grampo e numeração de folhas, legenda datilografada numa tira de papel, artigos de lei com marca-texto amarelo passando sob o trecho citado, carimbos de DEFERIDO e INDEFERIDO que batem na tela e, no fim, a assinatura à caneta com o número da OAB. Caslon nos títulos, Courier Prime no texto, marinho nas transições, entradas secas.",
+  "quando_usar": "Sugira para advogados, contadores, despachantes e consultores: direito do consumidor, trabalhista, previdenciário, família e tributário; \"você sabia que tem direito a…\", prazos, golpes, contratos, notificações. Tom de autoridade clara, com um toque de humor seco. Evite em conteúdo motivacional (aí é o Estúdio Noir), em tutorial de software (Tech/Mono) e em finanças de mercado (Pregão).",
+  "nichos": ["direito", "contabilidade", "consumidor", "trabalho", "previdencia"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#0F1B2D",
+      "superficie": "#F3EEE2",
+      "texto": "#1A1A1A",
+      "texto_suave": "#6B6558",
+      "acento": "#FFE45C",
+      "acento_2": "#1F3A93",
+      "sobre_acento": "#1A1A1A",
+      "contorno": "#1A1A1A",
+      "sucesso": "#1F3A93",
+      "alerta": "#B3261E"
+    },
+    "fontes": {
+      "display": { "familia": "Libre Caslon Text", "pesos": [400], "italico": true, "fallback": "Georgia, 'Times New Roman', serif" },
+      "corpo": { "familia": "Courier Prime", "pesos": [400, 700], "fallback": "'Courier New', Courier, monospace" },
+      "legenda": { "familia": "Courier Prime", "pesos": [700], "fallback": "'Courier New', Courier, monospace" },
+      "numeros": { "familia": "Courier Prime", "pesos": [700], "fallback": "'Courier New', Courier, monospace" },
+      "manuscrita": { "familia": "Mrs Saint Delafield", "pesos": [400], "fallback": "cursive" }
+    },
+    "tamanhos": {
+      "gancho": 124,
+      "titulo": 96,
+      "destaque": 140,
+      "numero": 220,
+      "corpo": 40,
+      "rotulo": 30
+    },
+    "raios": { "pequeno": 2, "medio": 4, "grande": 8, "pilula": 999 },
+    "sombras": {
+      "texto": "0 2px 2px rgba(15, 27, 45, 0.55), 0 6px 22px rgba(15, 27, 45, 0.5)",
+      "card": "0 1px 0 rgba(0, 0, 0, 0.12), 0 18px 30px rgba(15, 27, 45, 0.25)",
+      "brilho": "0 0 0 rgba(0, 0, 0, 0)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "papel-oficio",
+    "ornamento": "carimbo",
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "tarja", "caixa_destaque": "original", "marca_texto": true },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.92, "modo": "sempre" }
+  },
+  "movimento": {
+    "personalidade": "seco",
+    "easings": {
+      "entrada": "cubic-bezier(0.2, 0.9, 0.3, 1)",
+      "saida": "cubic-bezier(0.6, 0, 0.9, 0.3)",
+      "enfase": "cubic-bezier(0.3, 1.25, 0.6, 1)",
+      "padrao": "cubic-bezier(0.5, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 200,
+      "saida": 160,
+      "enfase": 90,
+      "transicao": 200,
+      "stagger": 70,
+      "permanencia_min": 800
+    },
+    "mola": { "rigidez": 520, "amortecimento": 32, "massa": 1, "overshoot": 0.02 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.1, "duracao_ms": 0, "modo": "seco" },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [2, 4],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 6,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 700,
+      "tamanho_px": 50,
+      "caixa": "original",
+      "cor_ativa": "texto",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "contorno", "largura_px": 0 },
+      "sombra": "nenhuma",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 5,
+      "max_linhas": 2,
+      "max_chars_por_linha": 26,
+      "tipo": "caixa-progressiva",
+      "entrada_palavra": "datilografia",
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 700,
+        "caixa": "original",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.1,
+        "transicao_ms": 0,
+        "fundo": "superficie",
+        "opacidade_fundo": 1,
+        "raio": "pequeno",
+        "padding_x_px": 26,
+        "padding_y_px": 12
+      }
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "janela-fundo-claro",
+    "moldura_janela": "grampo",
+    "looks": { "sugeridos": ["pb"], "cor_tinta": "alerta", "cor_flash": "acento" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["jazz-discreto", "corporativo-leve", "calmo", "lo-fi"],
+      "volume_fala_db": -26,
+      "volume_pausa_db": -16,
+      "fade_entrada_ms": 400,
+      "fade_saida_ms": 1500
+    },
+    "ducking": { "ativo": true, "ataque_ms": 70, "liberacao_ms": 380 },
+    "sfx": {
+      "volume_db": -17,
+      "intensidade": "moderada",
+      "familias": ["papel", "impacto-grave", "tecla-ui", "click-ui", "tick-sutil", "pop-seco", "whoosh-curto", "envio-ui", "notificacao"],
+      "intervalo_min_ms": 450
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 400,
+    "respiro_ms": 120,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 700
+  },
+  "regras_conteudo": {
+    "conselho": "OAB",
+    "norma": "Código de Ética e Disciplina da OAB e Provimento nº 205/2021 do Conselho Federal (publicidade e marketing jurídico)",
+    "proibidos": [
+      {
+        "id": "promessa",
+        "termos": ["ganho garantido", "resultado garantido", "indenização garantida", "causa ganha", "100% de sucesso", "100% de êxito", "sucesso garantido", "vitória garantida", "você vai ganhar", "ganho certo", "resultado certo", "sem risco"],
+        "mensagem": "A publicidade jurídica não pode prometer resultado (Provimento 205/2021)."
+      },
+      {
+        "id": "captacao",
+        "termos": ["me chama que eu resolvo", "chama no direct", "consulta grátis", "consulta gratuita", "primeira consulta grátis", "honorários baixos", "desconto nos honorários", "desconto de honorários", "preço da consulta", "valor da consulta", "só pago se ganhar", "só paga se ganhar"],
+        "mensagem": "Oferta de serviço, consulta grátis ou preço e desconto de honorários soam como captação de clientela, vedada pelo Código de Ética da OAB."
+      },
+      {
+        "id": "sigilo",
+        "termos": ["meu cliente", "minha cliente", "nome do cliente", "cpf do cliente"],
+        "mensagem": "Cuidado com o sigilo profissional: não mostre nem cite nome, CPF ou dado de cliente. Se um print tiver nome ou CPF visível, desfoque (colagem `zoom-em-detalhe` em outra região) ou troque o print."
+      },
+      {
+        "id": "sensacionalismo",
+        "termos": ["o melhor advogado", "a melhor advogada", "o maior escritório", "o único que", "nunca perdi"],
+        "mensagem": "Autopromoção comparativa ou sensacionalista é vedada na publicidade jurídica (Provimento 205/2021)."
+      }
+    ],
+    "exigidos": ["credencial", "aviso"],
+    "aviso_padrao": "Conteúdo informativo. Cada caso precisa ser analisado por um advogado."
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave em plano médio, com uma parede lisa ou estante atrás; o fundo marinho e o papel do estilo fazem o resto.",
+      "Fale o número do artigo e o nome da lei por extenso (\"artigo 49 do Código de Defesa do Consumidor\"): o bloco de lei usa a sua fala para saber onde passar o marca-texto.",
+      "Se for citar o texto da lei, mande o trecho no roteiro ou num arquivo: o editor nunca escreve texto de lei de memória.",
+      "Não mostre nome, CPF nem dado de cliente em print ou documento (sigilo profissional)."
+    ],
+    "planos_extra": [
+      "Mãos folheando um processo ou um contrato (para a transição entre seções).",
+      "Close de uma assinatura à caneta (para o fim).",
+      "Print do contrato, da conversa ou do boleto, sem dados pessoais visíveis."
+    ]
+  }
+}

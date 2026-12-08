@@ -1,0 +1,158 @@
+<!--
+  V24 (Autos): assinatura com a OAB, a `assinatura-profissional` do V20 neste estilo. Escrito do zero
+  segundo motion/CONTRATO.md. Sobre uma tira de papel: a assinatura na fonte manuscrita, em azul-caneta,
+  se desenha da esquerda para a direita sobre uma linha (900 ms, a partir de 0,20 s) e, embaixo,
+  datilografados, o nome e a credencial ("OAB/SP 123.456"). O compor preenche o que vier vazio: `nome`
+  e `credencial` com o perfil.md (como na assinatura-profissional); `rubrica` vazia = o nome.
+  Picos (catálogo): t = 0 (a tira entra, papel), t = 0,20 (a caneta começa, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .tira {
+      position: relative;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      border-radius: var(--raio-pequeno, 12px);
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      text-align: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .assinatura {
+      position: relative;
+      display: inline-block;
+      padding: 0 0.25em;
+      font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-manuscrita-normal, 400);
+      font-size: calc(var(--tamanho-titulo, 120px) * 0.9);
+      line-height: 1.15;
+      color: var(--cor-acento-2, #5AD2FF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .linha {
+      display: block;
+      height: 2px;
+      margin: 0 auto var(--espaco-xs, 8px);
+      background: var(--cor-texto, #FFFFFF);
+      transform-origin: 0% 50%;
+    }
+    #__BLOCO__ .nome,
+    #__BLOCO__ .credencial {
+      display: block;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .nome {
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: calc(var(--tamanho-corpo, 46px) * 0.8);
+    }
+    #__BLOCO__ .credencial {
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: calc(var(--tamanho-corpo, 46px) * 0.68);
+      color: var(--cor-texto-suave, #B8B8C8);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="assinatura-oab"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":1.8,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"acima-da-legenda","options":[{"value":"acima-da-legenda","label":"Acima da legenda"},{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"}]},
+      {"id":"nome","type":"string","label":"Nome","default":"","maxLength":40},
+      {"id":"credencial","type":"string","label":"Credencial","default":"","maxLength":48},
+      {"id":"rubrica","type":"string","label":"Assinatura","default":"","maxLength":28}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-tira" class="tira" data-qa-caixa="card" data-qa-card>
+        <span id="__BLOCO__-assinatura" class="assinatura"></span>
+        <span id="__BLOCO__-linha" class="linha"></span>
+        <span id="__BLOCO__-nome" class="nome"></span>
+        <span id="__BLOCO__-credencial" class="credencial"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'assinatura-oab';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var tira = document.getElementById(ID + '-tira');
+      var ass = document.getElementById(ID + '-assinatura');
+      var linha = document.getElementById(ID + '-linha');
+      var nome = document.getElementById(ID + '-nome');
+      var cred = document.getElementById(ID + '-credencial');
+      nome.textContent = String(v.nome || '').trim();
+      cred.textContent = String(v.credencial || '').trim();
+      ass.textContent = String(v.rubrica || '').trim() || nome.textContent;
+      if (!nome.textContent && !cred.textContent) {
+        tira.style.display = 'none';
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'credencial-ausente', mensagem: 'A assinatura saiu vazia: o perfil.md não tem nome, conselho e registro, e o plano não deu `nome` nem `credencial`.', fallback: 'desligado', medidas: null });
+        return;
+      }
+      if (!cred.textContent) cred.style.display = 'none';
+      var ajustar = function () {
+        SE.caber(ass, z.w - 96, z.h * 0.5, 40);
+        SE.caber(nome, z.w - 96, 0, 22);
+        SE.caber(cred, z.w - 96, 0, 18);
+        linha.style.width = Math.min(z.w - 96, Math.max(ass.offsetWidth, nome.offsetWidth) + 24) + 'px';
+      };
+      ajustar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustar, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1.4, fimSaida - saida - Q);
+      // t = 0: a tira entra com a linha e o nome datilografado.
+      tl.set(tira, { opacity: 1 }, 0);
+      tl.fromTo(tira, { y: 24 }, { y: 0, duration: Math.min(entrada, 0.14), ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(linha, { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: 'power1.out', immediateRender: false }, 0);
+      // t = 0,20: a assinatura se desenha da esquerda para a direita (900 ms; um traço de caneta, não uma régua).
+      gsap.set(ass, { clipPath: 'inset(-80% 100% -80% -10%)', opacity: 0 });
+      tl.set(ass, { opacity: 1 }, 0.2);
+      // A caneta toca o papel no quadro (o 1º traço já aparece) e corre até o fim.
+      tl.fromTo(ass, { clipPath: 'inset(-80% 82% -80% -10%)' }, { clipPath: 'inset(-80% -10% -80% -10%)', duration: 0.9, ease: 'power1.out', immediateRender: false }, 0.2);
+      tl.fromTo(tira, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

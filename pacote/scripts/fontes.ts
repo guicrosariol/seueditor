@@ -58,6 +58,10 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   // V23 (Prontuário).
   Manrope: 'OFL-1.1',
   'IBM Plex Mono': 'OFL-1.1',
+  // V24 (Autos)
+  'Libre Caslon Text': 'OFL-1.1',
+  'Courier Prime': 'OFL-1.1',
+  'Mrs Saint Delafield': 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

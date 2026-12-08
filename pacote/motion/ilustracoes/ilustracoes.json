@@ -88,6 +88,30 @@
     },
     {"id": "coracao", "arquivo": "coracao.js", "nome": "Coração", "quando": "A frase fala do coração, de uma câmara ou de um vaso (\"o ventrículo esquerdo bombeia para a aorta\", \"a coronária entupida\"). Cardiologia, check-up, pressão, infarto. O coração bate devagar enquanto está na tela.", "partes": ["coracao", "camara[atrio-direito]", "camara[atrio-esquerdo]", "camara[ventriculo-direito]", "camara[ventriculo-esquerdo]", "vaso[aorta]", "vaso[pulmonar]", "vaso[cava-superior]", "vaso[cava-inferior]", "vaso[coronaria]"], "opcoes": {}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "O ventrículo esquerdo bombeia o sangue para a aorta.", "parametros": {"ilustracao": "coracao", "partes": ["camara[ventriculo-esquerdo]", "vaso[aorta]"], "rotulos": ["Ventrículo esquerdo", "Aorta"], "ancoras": ["ventrículo", "aorta"]}}},
     {"id": "dente", "arquivo": "dente.js", "nome": "Dente (molar em corte)", "quando": "A frase fala de uma camada do dente ou do que fica em volta (\"a cárie passa do esmalte e chega na dentina\", \"o canal\", \"a gengiva\"). Odontologia: cárie, canal, gengivite, implante.", "partes": ["dente", "coroa", "esmalte", "dentina", "polpa", "canal", "raiz", "gengiva", "osso"], "opcoes": {"semente": "muda os poros do osso, padrão 5"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A cárie passa do esmalte, chega na dentina e inflama a polpa.", "parametros": {"ilustracao": "dente", "partes": ["esmalte", "dentina", "polpa"], "rotulos": ["Esmalte", "Dentina", "Polpa"], "ancoras": ["esmalte", "dentina", "polpa"]}}},
-    {"id": "coluna", "arquivo": "coluna.js", "nome": "Coluna vertebral (de lado)", "quando": "A frase fala da coluna, de uma região ou de uma vértebra ou disco (\"a hérnia entre a L4 e a L5\", \"a cervical\", \"a cifose\"). Fisioterapia, ortopedia, postura, dor nas costas. As vértebras de referência saem numeradas.", "partes": ["coluna", "regiao[cervical]", "regiao[toracica]", "regiao[lombar]", "regiao[sacral]", "vertebra[c1..c7|t1..t12|l1..l5]", "disco[c2-c3..l5-s1]"], "opcoes": {"numeros": "regioes (C1, C7, T1, T12, L1, L5 e o sacro), todas ou nenhum; padrão regioes"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A hérnia de disco mais comum fica entre a L4 e a L5, na lombar.", "parametros": {"ilustracao": "coluna", "partes": ["regiao[lombar]", "disco[l4-l5]"], "rotulos": ["Lombar", "Disco L4-L5"], "ancoras": ["lombar", "L4"]}}}
+    {"id": "coluna", "arquivo": "coluna.js", "nome": "Coluna vertebral (de lado)", "quando": "A frase fala da coluna, de uma região ou de uma vértebra ou disco (\"a hérnia entre a L4 e a L5\", \"a cervical\", \"a cifose\"). Fisioterapia, ortopedia, postura, dor nas costas. As vértebras de referência saem numeradas.", "partes": ["coluna", "regiao[cervical]", "regiao[toracica]", "regiao[lombar]", "regiao[sacral]", "vertebra[c1..c7|t1..t12|l1..l5]", "disco[c2-c3..l5-s1]"], "opcoes": {"numeros": "regioes (C1, C7, T1, T12, L1, L5 e o sacro), todas ou nenhum; padrão regioes"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A hérnia de disco mais comum fica entre a L4 e a L5, na lombar.", "parametros": {"ilustracao": "coluna", "partes": ["regiao[lombar]", "disco[l4-l5]"], "rotulos": ["Lombar", "Disco L4-L5"], "ancoras": ["lombar", "L4"]}}},
+    {
+      "id": "balanca",
+      "arquivo": "balanca.js",
+      "nome": "Balança da justiça",
+      "quando": "A frase pesa dois lados de um direito ou de uma decisão (\"de um lado o consumidor, do outro a loja\", \"quem tem razão\"). Estilo Autos (V24): balança em traço de gravura; o prato acendido pende.",
+      "partes": ["prato[esquerdo]", "prato[direito]", "fiel", "haste", "base", "peso"],
+      "opcoes": { "pende": "nenhum, esquerdo ou direito: o lado que pesa logo na entrada, padrão nenhum" },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": ["autos"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "De um lado o consumidor, do outro a loja: a lei protege o consumidor.", "parametros": { "ilustracao": "balanca", "partes": ["prato[esquerdo]", "prato[direito]"], "rotulos": ["Consumidor", "Loja"], "ancoras": ["consumidor", "loja"] } }
+    },
+    {
+      "id": "documento",
+      "arquivo": "documento.js",
+      "nome": "Documento",
+      "quando": "A frase fala de um contrato, uma petição, uma cláusula ou uma assinatura (\"leia a cláusula de cancelamento\", \"antes de assinar\"). Estilo Autos (V24): folha datilografada com marca-texto, rubrica e carimbo.",
+      "partes": ["documento", "clausula[n]", "assinatura", "carimbo"],
+      "opcoes": { "clausulas": "quantas cláusulas na folha (2 a 5), padrão 4", "carimbo": "texto do carimbo (até 12 letras; tem de estar na fala), padrão vazio (só o aro)" },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": ["autos"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Antes de assinar o contrato, leia a cláusula de cancelamento.", "parametros": { "ilustracao": "documento", "partes": ["clausula[3]", "assinatura"], "rotulos": ["Cancelamento", "Assinar"], "ancoras": ["cancelamento", "assinar"] } }
+    }
   ]
 }

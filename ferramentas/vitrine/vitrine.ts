@@ -21,6 +21,7 @@
 //   --roteiro v08       Roteiro com as interfaces recriadas do V08 (com 4 marcas, a vitrine sai em grade 2×2)
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
+//   --roteiro v24       Roteiro com os blocos do V24 (estilo Autos)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
 //   --roteiro v21       Blocos do Estúdio Noir (V21) e os que entram no estilo
 //   --roteiro v23       Roteiro com os blocos do Prontuário (V23)
@@ -197,6 +198,27 @@ const ROTEIRO_V21: Cena[] = [
   { bloco: 'card-numero', duracao: 2.6 },
   { bloco: 'lista-progressiva', duracao: 3.0 },
   { bloco: 'cta-arroba', duracao: 2.4 },
+];
+
+/**
+ * V24 (Autos): os blocos exclusivos do estilo com valores de EXEMPLO (um roteiro de direito de
+ * arrependimento que ninguém gravou), com o gancho e a ênfase no marca-texto e a assinatura com o
+ * aviso padrão. O artigo 49, o prazo no calendário e os quesitos só aparecem aqui: a prova usa a fala
+ * do corpus e não diz nada disso (V11: tudo na tela sai da fala).
+ */
+const ROTEIRO_V24: Cena[] = [
+  { bloco: 'gancho-cinetico', duracao: 2.4, extra: { texto: 'Comprou online e se arrependeu?', destaque: 'se arrependeu' }, nota: 'exemplo' },
+  { bloco: 'folha-passando', duracao: 0.6, extra: { folha: 2, titulo: 'O prazo' }, nota: 'no corte' },
+  { bloco: 'artigo-de-lei', duracao: 5.0, extra: { marca_s: 3.0 }, nota: 'exemplo: texto do roteiro' },
+  { bloco: 'artigo-de-lei', duracao: 3.0, extra: { texto: '', texto_fonte: 'nenhum', resumo: 'Sete dias para desistir da compra feita fora da loja.', trecho: 'Sete dias' }, nota: 'exemplo sem fonte: resumo' },
+  { bloco: 'prazo-calendario', duracao: 3.4, nota: 'exemplo: 7 dias' },
+  { bloco: 'enfase-palavra', duracao: 1.6, extra: { palavra: 'sem motivo' } },
+  { bloco: 'quesitos', duracao: 3.2, nota: 'exemplo' },
+  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'DEFERIDO' }, nota: 'exemplo' },
+  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'GOLPE', papel: true }, nota: 'exemplo: vermelho, com papel' },
+  { bloco: 'folha-dos-autos', duracao: 3.0, extra: { folha_inicial: 3, trocas: '1.5' }, nota: 'troca em 1,5 s' },
+  { bloco: 'assinatura-oab', duracao: 3.0, extra: { nome: 'Ana Ribeiro', credencial: 'OAB/SP 123.456', rubrica: 'Ana Ribeiro' } },
+  { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -603,7 +625,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23, v24: ROTEIRO_V24 };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);

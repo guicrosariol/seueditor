@@ -68,7 +68,9 @@
         "--legenda-caixa-filete-lado",
         "--legenda-entrada",
         "--legenda-disposicao",
-        "--legenda-ancora"
+        "--legenda-ancora",
+        "--cor-acento",
+        "--marca-texto"
       ],
       "caminho": "blocos/legenda-palavra-ativa",
       "origem": {
@@ -169,7 +171,8 @@
         "--cor-fundo",
         "--destaque-estilo",
         "--destaque-caixa",
-        "--desfoque-entrada"
+        "--desfoque-entrada",
+        "--marca-texto"
       ],
       "caminho": "blocos/gancho-cinetico",
       "origem": {
@@ -272,7 +275,8 @@
         "--peso-display-normal",
         "--destaque-estilo",
         "--destaque-caixa",
-        "--desfoque-entrada"
+        "--desfoque-entrada",
+        "--marca-texto"
       ],
       "caminho": "blocos/enfase-palavra",
       "origem": {
@@ -6610,6 +6614,726 @@
       "estilos": [
         "prontuario"
       ]
+    },
+    {
+      "id": "artigo-de-lei",
+      "nome": "Artigo de lei",
+      "funcao": "prova_social",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.5,
+        12
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Folha de papel com o nome da norma (fonte display), o número do artigo (fonte de números) e o texto datilografado letra a letra; o marca-texto passa da esquerda para a direita sob o trecho citado, em `marca_s` (240 ms). O texto de lei só aparece com `texto_fonte` \"roteiro\" ou \"arquivo\"; sem isso, o bloco recusa o `texto` (aviso `texto-de-lei-sem-fonte`) e mostra só a referência e o `resumo`, rotulado \"em resumo:\".",
+      "quando_usar": "Quando a fala cita uma lei (\"o artigo 49 do CDC diz...\"). O texto do artigo vem do roteiro ou de um arquivo do usuário, nunca da memória do agente; sem ele, use a paráfrase em `resumo`. Ponha `marca_s` no instante em que a fala cita o trecho.",
+      "parametros": {
+        "norma": {
+          "tipo": "string",
+          "rotulo": "Norma",
+          "obrigatorio": false,
+          "max_chars": 48,
+          "padrao": "Código de Defesa do Consumidor",
+          "exemplo": "Código de Defesa do Consumidor",
+          "descricao": "Nome da lei por extenso."
+        },
+        "artigo": {
+          "tipo": "string",
+          "rotulo": "Artigo",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "Art. 49",
+          "exemplo": "Art. 49",
+          "descricao": "Número do artigo (e parágrafo, se houver)."
+        },
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto do artigo",
+          "obrigatorio": false,
+          "max_chars": 420,
+          "padrao": "",
+          "exemplo": "O consumidor pode desistir do contrato, no prazo de 7 dias a contar de sua assinatura ou do ato de recebimento do produto ou serviço.",
+          "descricao": "Só com `texto_fonte` roteiro ou arquivo: o texto copiado do roteiro ou do arquivo do usuário, sem mudar uma palavra."
+        },
+        "texto_fonte": {
+          "tipo": "enum",
+          "rotulo": "De onde vem o texto",
+          "descricao": "nenhum (padrão): o bloco recusa o texto e mostra só a referência e o resumo. roteiro: o texto veio do roteiro que o usuário mandou. arquivo: veio de um arquivo do usuário (PDF, print da lei).",
+          "obrigatorio": false,
+          "opcoes": [
+            "nenhum",
+            "roteiro",
+            "arquivo"
+          ],
+          "padrao": "nenhum",
+          "exemplo": "roteiro"
+        },
+        "trecho": {
+          "tipo": "string",
+          "rotulo": "Trecho citado",
+          "obrigatorio": false,
+          "max_chars": 160,
+          "padrao": "",
+          "exemplo": "no prazo de 7 dias",
+          "descricao": "Parte do texto (ou do resumo) que ganha o marca-texto; tem de estar nele. Vazio: sem marca-texto."
+        },
+        "resumo": {
+          "tipo": "string",
+          "rotulo": "Em resumo",
+          "obrigatorio": false,
+          "max_chars": 160,
+          "padrao": "",
+          "exemplo": "Comprou fora da loja? Você tem 7 dias para desistir.",
+          "descricao": "Paráfrase curta, mostrada quando não há texto de lei com fonte."
+        },
+        "marca_s": {
+          "tipo": "number",
+          "rotulo": "Marca-texto em (s)",
+          "descricao": "Instante (s, a partir do início do bloco) em que o marca-texto passa: o da palavra citada na fala.",
+          "obrigatorio": false,
+          "min": 0.3,
+          "max": 11,
+          "padrao": 1.8,
+          "exemplo": 1.8
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -14
+        },
+        {
+          "t": 0.2,
+          "familia": "tecla-ui",
+          "ganho_db": -24
+        }
+      ],
+      "estilos": [
+        "autos"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-acento-2",
+        "--cor-alerta",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-numeros",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--peso-corpo-normal",
+        "--peso-display-normal",
+        "--peso-numeros-forte",
+        "--raio-pequeno",
+        "--safe-base",
+        "--safe-direita",
+        "--safe-esquerda",
+        "--safe-topo",
+        "--sombra-card",
+        "--tamanho-corpo",
+        "--textura-fundo",
+        "--textura-posicao",
+        "--textura-tamanho"
+      ],
+      "caminho": "blocos/artigo-de-lei",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
+    },
+    {
+      "id": "carimbo-decisao",
+      "nome": "Carimbo de decisão",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.8,
+        4
+      ],
+      "zona_padrao": "centro",
+      "descricao": "Carimbo de tinta com falhas, levemente torto, com moldura dupla e o texto em caixa alta: DEFERIDO (azul, cor de sucesso), INDEFERIDO, URGENTE, PRAZO, NULO, GOLPE (vermelho, cor de alerta) ou um texto curto. Em 0,20 s bate: escala 1,25 → 1 em 90 ms e tremor de 2 quadros na tela inteira. Uma tira de papel atrás garante a leitura sobre o vídeo.",
+      "quando_usar": "No veredito da fala (\"isso é golpe\", \"o pedido foi negado\", \"tem prazo\"). Um carimbo a cada 8–10 s no máximo; não use em cima do rosto.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto do carimbo",
+          "descricao": "Até 12 caracteres (DEFERIDO, INDEFERIDO, URGENTE, PRAZO, NULO, GOLPE...).",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "exemplo": "DEFERIDO"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "auto (padrão): DEFERIDO, APROVADO, PAGO, VÁLIDO em azul (sucesso); o resto em vermelho (alerta).",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "azul",
+            "vermelho"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        },
+        "papel": {
+          "tipo": "boolean",
+          "rotulo": "Papel atrás",
+          "descricao": "Tira de papel atrás do carimbo (padrão: sim).",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "estilos": [
+        "autos"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--cor-superficie",
+        "--duracao-saida",
+        "--easing-saida",
+        "--espaco-md",
+        "--fonte-corpo",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--peso-corpo-forte",
+        "--raio-medio",
+        "--raio-pequeno",
+        "--safe-base",
+        "--safe-direita",
+        "--safe-esquerda",
+        "--safe-topo",
+        "--sombra-card",
+        "--tamanho-destaque"
+      ],
+      "caminho": "blocos/carimbo-decisao",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
+    },
+    {
+      "id": "prazo-calendario",
+      "nome": "Prazo no calendário",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Calendário de mesa (espiral, folhas de papel) que perde as folhas dia a dia até o prazo: cada folha com o dia da semana e o número do dia; a última com o rótulo e um círculo de caneta. Com `dias_uteis`, sábados e domingos entram riscados (\"não conta\") e não avançam a contagem.",
+      "quando_usar": "Quando a fala dá um prazo em dias (\"você tem 7 dias\", \"15 dias úteis\").",
+      "parametros": {
+        "dias": {
+          "tipo": "number",
+          "rotulo": "Prazo (dias)",
+          "obrigatorio": true,
+          "min": 1,
+          "max": 30,
+          "exemplo": 7
+        },
+        "dias_uteis": {
+          "tipo": "boolean",
+          "rotulo": "Dias úteis",
+          "descricao": "O prazo conta só dias úteis: o fim de semana aparece riscado.",
+          "obrigatorio": false,
+          "padrao": false,
+          "exemplo": false
+        },
+        "comeca_em": {
+          "tipo": "enum",
+          "rotulo": "Primeiro dia",
+          "descricao": "Dia da semana da primeira folha (padrão: segunda).",
+          "obrigatorio": false,
+          "opcoes": [
+            "seg",
+            "ter",
+            "qua",
+            "qui",
+            "sex",
+            "sab",
+            "dom"
+          ],
+          "padrao": "seg",
+          "exemplo": "seg"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo do último dia",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "último dia",
+          "exemplo": "para desistir",
+          "descricao": "Texto na última folha."
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.4,
+          "familia": "papel",
+          "ganho_db": -18
+        }
+      ],
+      "estilos": [
+        "autos"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento-2",
+        "--cor-alerta",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-md",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-numeros",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--peso-corpo-forte",
+        "--peso-corpo-normal",
+        "--peso-numeros-forte",
+        "--raio-medio",
+        "--safe-base",
+        "--safe-direita",
+        "--safe-esquerda",
+        "--safe-topo",
+        "--sombra-card",
+        "--textura-fundo",
+        "--textura-posicao",
+        "--textura-tamanho"
+      ],
+      "caminho": "blocos/prazo-calendario",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
+    },
+    {
+      "id": "folha-dos-autos",
+      "nome": "Folha dos autos",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        60
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Camada fixa no canto superior direito: \"fls. 01\" datilografado numa tira de papel, com uma rubrica à caneta (fonte manuscrita, azul). O número avança nos instantes de `trocas` (o antigo sobe, o novo entra, seco).",
+      "quando_usar": "Por baixo do vídeo todo (ou de uma parte longa), com uma troca em cada seção do plano; junto da transição `folha-passando` com o mesmo número.",
+      "parametros": {
+        "folha_inicial": {
+          "tipo": "number",
+          "rotulo": "Primeira folha",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 99,
+          "padrao": 1,
+          "exemplo": 1
+        },
+        "trocas": {
+          "tipo": "string",
+          "rotulo": "Trocas de folha (s)",
+          "obrigatorio": false,
+          "max_chars": 120,
+          "padrao": "",
+          "exemplo": "3.2; 7.5",
+          "descricao": "Instantes (s, relativos ao início do bloco) em que a folha vira, separados por ponto e vírgula."
+        },
+        "rubrica": {
+          "tipo": "string",
+          "rotulo": "Rubrica",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "",
+          "exemplo": "AS",
+          "descricao": "Texto da rubrica à caneta. Vazio: as iniciais do nome do perfil."
+        },
+        "pausas": {
+          "tipo": "string",
+          "rotulo": "Pausas",
+          "obrigatorio": false,
+          "max_chars": 200,
+          "padrao": "",
+          "exemplo": "",
+          "descricao": "Trechos (s, relativos ao bloco, \"ini-fim\" separados por espaço) em que o canto some para não disputar o alto da tela com um card. Vazio: o compor preenche com os blocos e prints da área livre."
+        }
+      },
+      "sfx": [],
+      "estilos": [
+        "autos"
+      ],
+      "lateral": true,
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento-2",
+        "--cor-superficie",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--easing-entrada",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-manuscrita",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--marca-nome",
+        "--peso-corpo-forte",
+        "--raio-pequeno",
+        "--safe-base",
+        "--safe-direita",
+        "--safe-esquerda",
+        "--safe-topo",
+        "--sombra-card",
+        "--tamanho-rotulo"
+      ],
+      "caminho": "blocos/folha-dos-autos",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
+    },
+    {
+      "id": "folha-passando",
+      "nome": "Folha passando (transição)",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.4,
+        1.2
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Transição de seção do estilo Autos: no quadro do corte, uma folha de papel (superfície e textura do estilo, \"fls. NN\" no canto, rubrica e o título da seção) cobre a tela, segura 2 quadros e sobe, revelando a cena seguinte embaixo, com sombra na borda.",
+      "quando_usar": "Na troca de seção do vídeo (\"parte 2\", do problema para a solução). Monte o bloco começando no quadro do corte. Use o mesmo número da `folha-dos-autos`.",
+      "parametros": {
+        "folha": {
+          "tipo": "number",
+          "rotulo": "Número da folha",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 99,
+          "padrao": 2,
+          "exemplo": 2
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título da seção",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "",
+          "exemplo": "Seus direitos",
+          "descricao": "Opcional, na fonte display, no meio da folha."
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -12
+        }
+      ],
+      "estilos": [
+        "autos"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento-2",
+        "--cor-superficie",
+        "--cor-texto",
+        "--easing-saida",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-manuscrita",
+        "--marca-nome",
+        "--peso-corpo-forte",
+        "--peso-display-normal",
+        "--safe-direita",
+        "--safe-topo",
+        "--tamanho-rotulo",
+        "--tamanho-titulo",
+        "--textura-fundo",
+        "--textura-posicao",
+        "--textura-tamanho"
+      ],
+      "caminho": "blocos/folha-passando",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
+    },
+    {
+      "id": "quesitos",
+      "nome": "Quesitos",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.2,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Folha com um título na fonte display e de 2 a 4 itens datilografados em caixas \"( ) …\"; cada item entra seco e a máquina bate um \"X\" azul nos parênteses (\"(X) …\"). Itens fora de `marcados` ficam com a caixa vazia.",
+      "quando_usar": "Para \"você tem direito se: …\", requisitos, documentos que precisa juntar. No estilo Autos, é a lista padrão (no lugar da lista-progressiva).",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "Você tem direito se:",
+          "exemplo": "Você tem direito se:",
+          "descricao": "Vazio esconde."
+        },
+        "itens": {
+          "tipo": "string_list",
+          "rotulo": "Itens",
+          "descricao": "De 2 a 4 itens, na ordem em que aparecem. O X de cada um dos 3 primeiros tem clique; o 4º bate sem som (o som cansaria).",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "max_itens": 4,
+          "exemplo": [
+            "Comprou pela internet",
+            "Está dentro de 7 dias",
+            "Avisou a loja por escrito"
+          ]
+        },
+        "marcados": {
+          "tipo": "string",
+          "rotulo": "Itens marcados",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "",
+          "exemplo": "1,2,3",
+          "descricao": "Números dos itens que ganham o X (ex.: \"1,3\"). Vazio: todos."
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.4,
+          "familia": "click-ui",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.8,
+          "familia": "click-ui",
+          "ganho_db": -16
+        },
+        {
+          "t": 1.2,
+          "familia": "click-ui",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "autos"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento-2",
+        "--cor-superficie",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--peso-corpo-forte",
+        "--peso-corpo-normal",
+        "--peso-display-normal",
+        "--raio-pequeno",
+        "--safe-base",
+        "--safe-direita",
+        "--safe-esquerda",
+        "--safe-topo",
+        "--sombra-card",
+        "--tamanho-corpo",
+        "--textura-fundo",
+        "--textura-posicao",
+        "--textura-tamanho"
+      ],
+      "caminho": "blocos/quesitos",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
+    },
+    {
+      "id": "assinatura-oab",
+      "nome": "Assinatura com OAB",
+      "funcao": "cta",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.8,
+        6
+      ],
+      "zona_padrao": "acima-da-legenda",
+      "descricao": "A assinatura-profissional no estilo Autos: numa tira de papel, a assinatura em letra manuscrita azul-caneta se desenha sobre uma linha (900 ms, a partir de 0,20 s) e, embaixo, datilografados, o nome e a credencial (\"OAB/SP 123.456\"). Campos vazios o compor preenche com o perfil.md.",
+      "quando_usar": "No fim do vídeo (ou nos primeiros 3 s) dos estilos de direito: conta como a assinatura que a regra de credencial exige. O aviso padrão continua na assinatura-profissional (modo aviso).",
+      "parametros": {
+        "nome": {
+          "tipo": "string",
+          "rotulo": "Nome",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": "Dra. Ana Souza",
+          "descricao": "Vazio: o `nome` do perfil.md."
+        },
+        "credencial": {
+          "tipo": "string",
+          "rotulo": "Credencial",
+          "obrigatorio": false,
+          "max_chars": 48,
+          "padrao": "",
+          "exemplo": "OAB/SP 123.456",
+          "descricao": "Vazio: conselho, UF e registro do perfil.md."
+        },
+        "rubrica": {
+          "tipo": "string",
+          "rotulo": "Assinatura",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "Ana Souza",
+          "descricao": "Texto escrito à mão. Vazio: o nome."
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.2,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "estilos": [
+        "autos"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento-2",
+        "--cor-superficie",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--espaco-md",
+        "--espaco-sm",
+        "--espaco-xs",
+        "--fonte-corpo",
+        "--fonte-display",
+        "--fonte-manuscrita",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--peso-corpo-forte",
+        "--peso-corpo-normal",
+        "--peso-manuscrita-normal",
+        "--raio-pequeno",
+        "--safe-base",
+        "--safe-direita",
+        "--safe-esquerda",
+        "--safe-topo",
+        "--sombra-card",
+        "--tamanho-corpo",
+        "--tamanho-titulo",
+        "--textura-fundo",
+        "--textura-posicao",
+        "--textura-tamanho"
+      ],
+      "caminho": "blocos/assinatura-oab",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V24, estilo Autos)."
+      }
     }
   ]
 }

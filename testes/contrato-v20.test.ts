@@ -47,10 +47,10 @@ describe('contrato V20: plano (decupagem.json)', () => {
   const extra = (x: Record<string, unknown>) => ({ id: 'x1', tipo: 'print', arquivo: 'extras/p1.png', inicio: 2, fim: 5, modo: 'janela', ...x });
   const codigos = (r: ReturnType<typeof validar>) => r.avisos.map((a) => a.codigo);
 
-  it('moldura grampo: vale na janela (com aviso de que ainda não é desenhada), não no dispositivo', () => {
+  it('moldura grampo: vale na janela (desenhada desde o V24, sem aviso), não no dispositivo', () => {
     const ok = validar({ extras: [extra({ moldura: 'grampo' })] });
     assert.deepEqual(ok.problemas, []);
-    assert.ok(codigos(ok).includes('recurso-ainda-sem-efeito'));
+    assert.ok(!codigos(ok).includes('recurso-ainda-sem-efeito'));
     assert.equal(ok.plano!.extras[0]!.moldura, 'grampo');
     const ruim = validar({ extras: [extra({ moldura: 'grampo', modo: 'dispositivo' })] });
     assert.match(ruim.problemas.map((p) => p.mensagem).join(' '), /só vale no modo "janela"/);

@@ -103,7 +103,7 @@ export function analisarRegrasNicho(e: {
       medidas: { termo: o.termo, trecho: o.trecho },
     });
   }
-  const assinaturas = e.eventos.filter((x) => x.bloco === 'assinatura-profissional' || x.bloco === 'carimbo-medico'); // V23: o carimbo do Prontuário conta
+  const assinaturas = e.eventos.filter((x) => x.bloco === 'assinatura-profissional' || x.bloco === 'carimbo-medico' || x.bloco === 'assinatura-oab'); // V23: o carimbo do Prontuário conta; V24: a assinatura-oab vale como credencial
   const falta = credencialAusente(rc, e.credencial);
   if (falta) {
     itens.push({ id: 'credencial-ausente', regra: 'credencial-ausente', categoria: 'visual', estado: 'aviso', camada: 'plano', mensagem: falta, dica: 'Preencha `conselho` (com a UF) e `registro` na seção Marca do perfil.md e componha de novo.' });
