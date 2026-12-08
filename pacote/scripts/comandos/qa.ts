@@ -9,6 +9,7 @@ import { analisarEstudioNoir, ID_ESTUDIO_NOIR } from '../qa-estudio-noir.ts';
 import { analisarProntuario } from '../qa-prontuario.ts';
 import { analisarCotacoes, analisarNumerosDaFala, cotacoesDoIndex } from '../mercado.ts';
 import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
+import { analisarLousa, BLOCOS_LOUSA } from '../lousa.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -524,6 +525,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   // Faixa de cotações (V25): o que foi montado no index não tem número fora da fala e do plano.
   itens.push(...analisarCotacoes(cotacoesDoIndex(index, plano.eventos), tl.transcricao.palavras));
   itens.push(...analisarNumerosDaFala(plano.eventos, tl.transcricao.palavras));
+  // Lousa (V29): sincronia da escrita a giz, conta conferida, banca/ano da questão.
+  if (plano.eventos.some((e) => e.bloco && (BLOCOS_LOUSA as readonly string[]).includes(e.bloco))) itens.push(...analisarLousa(plano.eventos, palavrasDaTimeline(tl)));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

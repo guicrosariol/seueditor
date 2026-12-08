@@ -49,6 +49,8 @@
  *   trajetoria(inicio, dur, alvo, sigmaS)
  *                                    série por quadro de alvo(rosto) suavizada sem atraso (gaussiana), ou null (T15)
  *   suavizar(serie, sigmaQuadros)    suavização gaussiana de uma série de objetos numéricos (T15)
+ *   texturaTexto(el)                 com --textura-texto: giz, falhas e grão no texto grande (≥ 40 px; V29). O caber() já aplica
+ *   giz                              Lousa (V29): cor(nome), escrita(el, tl, janelas, opcoes), janelas(textos, t0, fim), moldura(el), semLousa(v), contorno(el, tl, t, d)
  *   qa.caixas(t)                     caixas ocupadas no quadro atual (usado pelo QA de colisão, T18)
  *   qa.bordas(t)                     texto × borda dos cards (data-qa-card), para o QA texto-na-borda
  *   qa.aviso(a), qa.avisos()         avisos dos blocos (fallback do rastreamento, T15), lidos pelo QA e pelo montador
@@ -327,6 +329,7 @@
         el.style.fontSize = tamanho + 'px';
       }
       if (aoAjustar) aoAjustar(el);
+      texturaTexto(el); // V29: só com --textura-texto: giz
     }
     ajustar();
     if (document.fonts && document.fonts.load) {
@@ -383,6 +386,8 @@
       fundo.style.backgroundSize = 'var(--textura-tamanho, auto)';
       fundo.style.backgroundPosition = 'var(--textura-posicao, 0 0)';
     }
+    // Moldura de madeira das telas cheias (V29, Lousa): só com --moldura: madeira.
+    if (fundo && token('--moldura', 'nenhuma') === 'madeira') molduraMadeira(fundo);
     return z;
   }
 
@@ -500,6 +505,259 @@
       if (p.opacidade !== 1) c.style.strokeOpacity = String(p.opacidade);
     });
     return p;
+  }
+
+  // ------------------------------------------------------------ Lousa (V29): giz
+
+  // Filtros do giz (uma vez por documento): `se-texto-giz` = borda levemente irregular e falhas de
+  // pó no preenchimento (texto grande, traços e ilustrações a giz). Semente fixa.
+  function filtrosGiz() {
+    if (document.getElementById('seueditor-filtros-giz')) return;
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.id = 'seueditor-filtros-giz';
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;';
+    svg.innerHTML =
+      '<defs>' +
+      '<filter id="se-texto-giz" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5" result="r"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="r" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+      '<feTurbulence type="fractalNoise" baseFrequency="1.9 1.1" numOctaves="1" seed="9" result="g"/>' +
+      '<feComponentTransfer in="g" result="m"><feFuncA type="discrete" tableValues="0.15 0.55 0.9 1 1 1 1 1"/></feComponentTransfer>' +
+      '<feComposite in="d" in2="m" operator="in"/></filter>' +
+      '</defs>';
+    document.body.appendChild(svg);
+  }
+
+  function texturaTexto(el) {
+    if (!el || token('--textura-texto', 'nenhuma') !== 'giz') return false;
+    if (el.closest && el.closest('[data-seueditor-bloco="legenda-palavra-ativa"], [data-sem-giz]')) return false; // a legenda e o papel nunca são giz
+    if (parseFloat(getComputedStyle(el).fontSize) < 40) return false;
+    filtrosGiz();
+    el.style.filter = 'url(#se-texto-giz)';
+    return true;
+  }
+
+  // Cores de giz por nome (parâmetro `cores` dos blocos da Lousa). Hexadecimal passa direto.
+  function corGiz(nome) {
+    var n = String(nome || '').trim().toLowerCase();
+    if (/^#[0-9a-f]{3,8}$/.test(n)) return n;
+    switch (n) {
+      case 'amarelo':
+        return token('--cor-acento', '#F4D35E');
+      case 'rosa':
+        return token('--cor-acento-2', '#F28CA0');
+      case 'azul':
+        return token('--cor-giz-azul', '#8EC5E8');
+      case 'verde':
+        return token('--cor-sucesso', '#9AD48A');
+      case 'apagado':
+        return token('--cor-texto-suave', '#B9C3B5');
+      case 'madeira': // cor extra da Lousa (moldura e apagador), fora do TOKENS.md
+        return token('--cor-madeira', '#8B5E3C');
+    }
+    return token('--cor-texto', '#F2F0E6');
+  }
+
+  // Janelas de escrita a giz: ~12 caracteres/s, uma palavra depois da outra, a partir de t0; se não
+  // cabe até `fim`, acelera (mesma conta de scripts/lousa.ts, `janelasEscrita`).
+  var GIZ_CPS = 12;
+  function janelasGiz(palavras, t0, fim) {
+    var n = palavras.map(function (p) { return Math.max(1, Array.from(String(p)).length); });
+    var total = n.reduce(function (a, b) { return a + b; }, 0) / GIZ_CPS + 0.08 * Math.max(0, n.length - 1);
+    var k = Math.min(1, Math.max(0.1, fim - t0) / Math.max(1e-6, total));
+    var t = t0;
+    return n.map(function (c) {
+      var d = Math.max(2 / 30, (c / GIZ_CPS) * k);
+      var j = [Math.round(t * 30) / 30, Math.round((t + d) * 30) / 30];
+      t += d + 0.08 * k;
+      return j;
+    });
+  }
+
+  // Deslocamento de `el` até o ancestral `ate` (offsetLeft/Top: não muda com as transformações do GSAP).
+  function deslocamento(el, ate) {
+    var x = 0, y = 0, e = el;
+    while (e && e !== ate) {
+      x += e.offsetLeft;
+      y += e.offsetTop;
+      e = e.offsetParent;
+    }
+    return { x: x, y: y };
+  }
+
+  // Escrita a giz: cada palavra (`els`, spans inline-block) se revela da esquerda para a direita na
+  // sua janela [t0, t1] (clip-path, como o traço de quem escreve) e solta pó do ponto do traço.
+  // `opcoes.camada`: o elemento (position: relative/absolute) onde o pó é desenhado, ancestral das
+  // palavras. `opcoes.po`: partículas por palavra (padrão 4). Devolve o fim da última palavra.
+  function escritaGiz(els, tl, janelas, opcoes) {
+    var o = opcoes || {};
+    var camada = o.camada;
+    var nPo = o.po === undefined ? 4 : o.po;
+    var semente = 17;
+    function acaso() {
+      semente = (semente * 16807) % 2147483647;
+      return (semente - 1) / 2147483646;
+    }
+    var pos = [];
+    var fim = 0;
+    els.forEach(function (el, i) {
+      var j = janelas[i] || janelas[janelas.length - 1] || [0, 0.3];
+      var t0 = j[0], t1 = Math.max(j[0] + 1 / 30, j[1]);
+      fim = Math.max(fim, t1);
+      el.style.clipPath = 'inset(-30% 104% -30% -4%)';
+      tl.set(el, { opacity: 1 }, t0);
+      tl.fromTo(el, { clipPath: 'inset(-30% 104% -30% -4%)' }, { clipPath: 'inset(-30% -4% -30% -4%)', duration: t1 - t0, ease: 'none', immediateRender: false }, t0);
+      if (!camada || !nPo) return;
+      var cor = getComputedStyle(el).color;
+      for (var k = 0; k < nPo; k++) {
+        var f = (k + 0.5) / nPo;
+        var p = document.createElement('div');
+        var r = 3 + Math.round(acaso() * 4);
+        p.style.cssText = 'position:absolute;width:' + r + 'px;height:' + r + 'px;border-radius:50%;opacity:0;pointer-events:none;background:' + cor + ';';
+        camada.appendChild(p);
+        gsap.set(p, { x: 0, y: 0 }); // mesmo estado antes e depois de uma busca para trás (determinismo)
+        pos.push({ p: p, el: el, f: f, dx: (acaso() - 0.5) * 18 });
+        var tp = Math.round((t0 + (t1 - t0) * f) * 30) / 30;
+        var queda = 70 + acaso() * 90;
+        tl.set(p, { opacity: 0.85 }, tp);
+        tl.fromTo(p, { y: 0, x: 0 }, { y: queda, x: (acaso() - 0.5) * 24, duration: 0.8, ease: 'power1.in', force3D: false, immediateRender: false }, tp);
+        tl.to(p, { opacity: 0, duration: 0.5, ease: 'power1.in' }, tp + 0.3);
+      }
+    });
+    function posicionar() {
+      pos.forEach(function (x) {
+        // A camada do pó pode ser irmã do texto: as duas medidas a partir do pai posicionado dela.
+        var base = camada.offsetParent;
+        var de = deslocamento(x.el, base), dc = deslocamento(camada, base);
+        var d = { x: de.x - dc.x, y: de.y - dc.y };
+        x.p.style.left = Math.round(d.x + x.el.offsetWidth * x.f + x.dx) + 'px';
+        x.p.style.top = Math.round(d.y + x.el.offsetHeight * 0.72) + 'px';
+      });
+    }
+    posicionar();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionar, function () {});
+    return fim;
+  }
+
+  // Palavras de um texto em spans (uma linha por "\n" ou "|"), com a cor de giz de cada uma.
+  function palavrasGiz(el, texto, cores) {
+    el.textContent = '';
+    var lista = [];
+    var idx = 0;
+    String(texto || '').split(/\n|\|/).forEach(function (linha, li) {
+      if (li) el.appendChild(document.createElement('br'));
+      linha.trim().split(/\s+/).filter(Boolean).forEach(function (w, wi) {
+        if (wi) el.appendChild(document.createTextNode(' '));
+        var s = document.createElement('span');
+        s.className = 'se-giz-palavra';
+        s.textContent = w;
+        s.style.display = 'inline-block';
+        s.style.opacity = '0';
+        if (cores && cores[idx]) s.style.color = corGiz(cores[idx]);
+        el.appendChild(s);
+        lista.push(s);
+        idx++;
+      });
+    });
+    return lista;
+  }
+
+  // Traço de giz à mão: a curva f(u), u de 0 a 1, em n pontos com tremor suave na normal (semente
+  // fixa), ligada por Catmull-Rom. Devolve o `d` de um <path>.
+  function tracoGiz(f, n, amp, semente) {
+    var s = (semente >>> 0) || 1;
+    function rnd() {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    }
+    var f1 = 1.3 + rnd() * 1.6, f2 = 3.5 + rnd() * 3, p1 = rnd() * 6.283, p2 = rnd() * 6.283;
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      var u = i / n;
+      var a = f(u), b = f(Math.min(1, u + 0.002)), c = f(Math.max(0, u - 0.002));
+      var dx = b.x - c.x, dy = b.y - c.y, l = Math.sqrt(dx * dx + dy * dy) || 1;
+      var d = amp * (0.65 * Math.sin(f1 * u * 6.283 + p1) + 0.35 * Math.sin(f2 * u * 6.283 + p2));
+      pts.push({ x: a.x - (dy / l) * d, y: a.y + (dx / l) * d });
+    }
+    var out = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+    for (var k = 0; k < pts.length - 1; k++) {
+      var p0 = pts[k - 1] || pts[k], q1 = pts[k], q2 = pts[k + 1], p3 = pts[k + 2] || q2;
+      out += ' C' + (q1.x + (q2.x - p0.x) / 6).toFixed(1) + ' ' + (q1.y + (q2.y - p0.y) / 6).toFixed(1) + ' ' +
+        (q2.x - (p3.x - q1.x) / 6).toFixed(1) + ' ' + (q2.y - (p3.y - q1.y) / 6).toFixed(1) + ' ' + q2.x.toFixed(1) + ' ' + q2.y.toFixed(1);
+    }
+    return out;
+  }
+  // Traço que se desenha de t a t + d (pathLength 100), escondido até lá.
+  function desenharGiz(tl, path, t, d) {
+    path.setAttribute('pathLength', '100');
+    path.style.strokeDasharray = '100 100';
+    path.style.strokeDashoffset = '100';
+    path.style.opacity = '0';
+    tl.set(path, { opacity: 1 }, t);
+    tl.fromTo(path, { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: Math.max(1 / 30, d), ease: 'power1.inOut', immediateRender: false }, t);
+  }
+
+  // Sem a lousa desenhada (`quadro: auto`): quando o bloco cai na área livre de um layout (a área já é
+  // a lousa do estilo; lousa dentro da lousa não). `quadro: sim`/`nao` vencem.
+  function semLousaGiz(v) {
+    if (v.quadro === 'nao') return true;
+    if (v.quadro === 'sim') return false;
+    var t = Number(v.inicio_s) || 0;
+    var a = areaLivre(t);
+    if (!a) return false;
+    if (v.zona === 'area-livre') return true;
+    var z = zona(v.zona, t);
+    return !!z && z.y < a.y + a.h && z.y + z.h > a.y;
+  }
+
+  // Contorno a giz em volta de `el` (o quadro sem a lousa, na área livre): um retângulo desenhado à mão
+  // em giz apagado, traçado em `d` s a partir de `t`. Marca o lugar da escrita desde o começo do bloco
+  // (a área livre não fica vazia enquanto o giz ainda não escreveu). Devolve o path.
+  function contornoGiz(el, tl, t, d, semente) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 1000 1000');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;left:-14px;top:-14px;width:calc(100% + 28px);height:calc(100% + 28px);overflow:visible;pointer-events:none;';
+    var m = 12;
+    var lados = [[m, m], [1000 - m, m], [1000 - m, 1000 - m], [m, 1000 - m], [m + 6, m + 4]];
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', tracoGiz(function (u) {
+      var k = Math.min(3.999, u * 4), i = Math.floor(k), f = k - i, a = lados[i], b = lados[i + 1];
+      return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f };
+    }, 48, 5, semente || 71));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', token('--cor-texto-suave', '#B9C3B5'));
+    path.setAttribute('stroke-width', '7');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.appendChild(path);
+    filtrosGiz();
+    svg.style.filter = 'url(#se-texto-giz)';
+    el.appendChild(svg);
+    desenharGiz(tl, path, t, d);
+    return path;
+  }
+
+  // Moldura de madeira (--moldura: madeira) em volta de `el` (o fundo de uma tela cheia).
+  function molduraMadeira(el, espessura) {
+    if (!el || el.querySelector('.se-moldura-madeira')) return;
+    var e = Math.max(6, Math.round(espessura || 22));
+    var m = document.createElement('div');
+    m.className = 'se-moldura-madeira';
+    var madeira = token('--cor-madeira', '#8B5E3C');
+    m.style.cssText =
+      'position:absolute;inset:0;pointer-events:none;box-sizing:border-box;border-radius:inherit;border:' + e + 'px solid ' + madeira + ';' +
+      // Moldura chanfrada: luz em cima e à esquerda, sombra embaixo e à direita (sem padrão repetido).
+      'border-color:color-mix(in srgb,' + madeira + ' 86%,#fff) color-mix(in srgb,' + madeira + ' 80%,#000) color-mix(in srgb,' + madeira + ' 72%,#000) color-mix(in srgb,' + madeira + ' 92%,#fff);' +
+      'box-shadow:inset 0 0 0 2px rgba(0,0,0,0.4),inset 0 10px 18px rgba(0,0,0,0.35),0 0 0 2px rgba(0,0,0,0.35);';
+    el.appendChild(m);
   }
 
   // ------------------------------------------------------------ texto preso ao cenário (V20)
@@ -1101,6 +1359,8 @@
     limiaresRastreamento: LIMIARES,
     suavizar: suavizar,
     trajetoria: trajetoria,
+    texturaTexto: texturaTexto,
+    giz: { semLousa: semLousaGiz, contorno: contornoGiz, cor: corGiz, palavras: palavrasGiz, escrita: escritaGiz, janelas: janelasGiz, traco: tracoGiz, desenhar: desenharGiz, moldura: molduraMadeira, filtros: filtrosGiz, cps: GIZ_CPS },
     qa: { caixas: caixas, bordas: bordas, aviso: aviso, retirarAviso: retirarAviso, avisos: avisos },
   };
 })();

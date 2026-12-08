@@ -22,6 +22,7 @@
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v24       Roteiro com os blocos do V24 (estilo Autos)
+//   --roteiro v29       Roteiro do estilo Lousa (V29) com os 7 blocos exclusivos
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
 //   --roteiro v21       Blocos do Estúdio Noir (V21) e os que entram no estilo
 //   --roteiro v23       Roteiro com os blocos do Prontuário (V23)
@@ -231,6 +232,19 @@ const ROTEIRO_V25: Cena[] = [
   { bloco: 'extrato', duracao: 3.6 },
   { bloco: 'card-numero', duracao: 2.8 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
+];
+
+/** V29: roteiro do estilo Lousa (os 7 blocos exclusivos e alguns neutros). */
+const ROTEIRO_V29: Cena[] = [
+  { bloco: 'escrita-giz', duracao: 3.0 },
+  { bloco: 'esquema-giz', duracao: 3.6 },
+  { bloco: 'questao-prova', duracao: 4.2 },
+  { bloco: 'selo-cai-na-prova', duracao: 2.2 },
+  { bloco: 'conta-armada', duracao: 3.6 },
+  { bloco: 'macete', duracao: 2.8 },
+  { bloco: 'apagador', duracao: 1.2 },
+  { bloco: 'enfase-palavra', duracao: 1.6 },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -637,7 +651,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v29: ROTEIRO_V29 };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);

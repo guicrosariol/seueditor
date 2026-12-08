@@ -1,0 +1,306 @@
+<!--
+  V29 (Lousa): conta armada a giz. Escrito do zero segundo motion/CONTRATO.md.
+  Uma conta ou fórmula que se arma a giz na lousa, passo a passo (um passo por linha, na fonte de
+  números do estilo), com o resultado sublinhado duas vezes em giz amarelo:
+  - passo a passo (`armada: false`): cada linha é um passo ("3x + 5 = 20", "3x = 15", "x = 5");
+  - conta armada (`armada: true`): as parcelas alinhadas à direita, o sinal da `operacao` na última
+    parcela, o traço e o resultado embaixo.
+  Os números vêm do plano e o bloco CONFERE a conta (mesma regra de scripts/lousa.ts,
+  conferirConta): com um passo errado ele não mostra nada e avisa `conta-incorreta` (o plano já
+  recusa antes, em validarDecupagem).
+  `marcas` (opcional): o início de cada passo, um por linha. Sem marcas, em sequência.
+  Picos (catálogo): t = 0,20 (primeiro passo, swoosh-texto).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      position: relative;
+      flex: none;
+    }
+    #__BLOCO__ .quadro {
+      position: relative;
+      box-sizing: border-box;
+      min-width: 520px;
+      max-width: 900px;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px) var(--espaco-lg, 56px);
+      border-radius: var(--raio-medio, 24px);
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .quadro.sem-lousa {
+      background: none;
+      box-shadow: none;
+    }
+    #__BLOCO__ .passos {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--fonte-numeros, "Anton", sans-serif);
+      font-weight: var(--peso-numeros-forte, 400);
+      font-size: 84px;
+      line-height: 1.12;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .passos.armada {
+      align-items: flex-end;
+    }
+    #__BLOCO__ .passo {
+      position: relative;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .tracos {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .tracos path {
+      fill: none;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .po {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="conta-armada"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4.0,"min":1.6,"max":12},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"passos","type":"string","label":"Passos (um por linha; na conta armada, as parcelas e o resultado)","default":"3x + 5 = 20\n3x = 15\nx = 5","maxLength":144,"maxItems":5},
+      {"id":"armada","type":"boolean","label":"Conta armada (parcelas alinhadas)","default":false},
+      {"id":"operacao","type":"enum","label":"Operação da conta armada","default":"soma","options":[{"value":"soma","label":"Soma"},{"value":"subtracao","label":"Subtração"},{"value":"multiplicacao","label":"Multiplicação"}]},
+      {"id":"marcas","type":"string","label":"Início de cada passo, um por linha (opcional)","default":"","maxLength":160},
+      {"id":"quadro","type":"enum","label":"Lousa","default":"auto","options":[{"value":"auto","label":"Automática"},{"value":"sim","label":"Com lousa"},{"value":"nao","label":"Sem lousa"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-quadro" class="quadro" data-qa-caixa="card" data-qa-card>
+          <div id="__BLOCO__-passos" class="passos"></div>
+          <svg id="__BLOCO__-tracos" class="tracos"></svg>
+          <div id="__BLOCO__-po" class="po"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var NS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/'); // namespace do SVG, não é rede
+      var q = function (t) { return Math.round(t * 30) / 30; };
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-escala');
+      var quadro = document.getElementById(ID + '-quadro');
+      var caixa = document.getElementById(ID + '-passos');
+      var tracos = document.getElementById(ID + '-tracos');
+      var po = document.getElementById(ID + '-po');
+      var armada = v.armada === true || v.armada === 'true';
+      var passos = SE.lista(v.passos).slice(0, 5).map(function (p) { return String(p).trim(); }).filter(Boolean);
+
+      // ---------------------------------------------------------------- a conta confere?
+      // Mesma regra de scripts/lousa.ts (conferirConta): números no formato brasileiro, × · * ÷ : ^ ² ³ √,
+      // multiplicação implícita (3x, 4ac); uma linha "letra = número" dá o valor da letra.
+      function numeroBr(s) {
+        if (s.indexOf(',') >= 0) return Number(s.replace(/\./g, '').replace(',', '.'));
+        if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
+        return Number(s);
+      }
+      function tokenizar(expr) {
+        var s = String(expr).replace(/[−–—]/g, '-').replace(/[×·*]/g, '*').replace(/[÷:]/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/(\d)\s+x\s+(\d)/gi, '$1*$2');
+        var out = [], i = 0;
+        while (i < s.length) {
+          var c = s[i];
+          if (/\s/.test(c)) { i++; continue; }
+          var mn = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?|^\d+(?:[.,]\d+)?/.exec(s.slice(i));
+          if (mn) { out.push({ t: 'n', v: numeroBr(mn[0]) }); i += mn[0].length; continue; }
+          if ('+-*/^()√'.indexOf(c) >= 0) { out.push({ t: 'o', v: c }); i++; continue; }
+          if (/\p{L}/u.test(c)) { out.push({ t: 'v', v: c }); i++; continue; }
+          return null;
+        }
+        var com = [];
+        out.forEach(function (tk, k) {
+          var a = com[com.length - 1];
+          var fimA = a && (a.t === 'n' || a.t === 'v' || (a.t === 'o' && a.v === ')'));
+          var iniB = tk.t === 'n' || tk.t === 'v' || (tk.t === 'o' && (tk.v === '(' || tk.v === '√'));
+          if (k && fimA && iniB) com.push({ t: 'o', v: '*' });
+          com.push(tk);
+        });
+        return com;
+      }
+      function avaliar(expr, vars) {
+        var tk = tokenizar(expr);
+        if (!tk || !tk.length) return NaN;
+        var i = 0, desconhecida = false;
+        function op(x) { var a = tk[i]; if (a && a.t === 'o' && a.v === x) { i++; return true; } return false; }
+        function primario() {
+          var a = tk[i];
+          if (!a) return NaN;
+          if (op('(')) { var r = soma(); return op(')') ? r : NaN; }
+          if (op('√')) return Math.sqrt(potencia());
+          if (op('-')) return -potencia();
+          if (op('+')) return potencia();
+          if (a.t === 'n') { i++; return a.v; }
+          if (a.t === 'v') { i++; if (a.v in vars) return vars[a.v]; desconhecida = true; return 1; }
+          return NaN;
+        }
+        function potencia() { var b = primario(); return op('^') ? Math.pow(b, potencia()) : b; }
+        function produto() { var r = potencia(); for (;;) { if (op('*')) r *= potencia(); else if (op('/')) r /= potencia(); else return r; } }
+        function soma() { var r = produto(); for (;;) { if (op('+')) r += produto(); else if (op('-')) r -= produto(); else return r; } }
+        var r = soma();
+        if (i !== tk.length || !isFinite(r)) return NaN;
+        return desconhecida ? null : r;
+      }
+      function igual(a, b) { return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)); }
+      function conferir() {
+        if (!passos.length) return 'A conta não tem passos.';
+        if (armada) {
+          var ns = passos.map(function (l) { return avaliar(l.replace(/^[+\-−×x*]\s*/, ''), {}); });
+          if (passos.length < 3 || ns.some(function (n) { return typeof n !== 'number' || !isFinite(n); })) return 'A conta armada precisa de parcelas e do resultado, só números.';
+          var pa = ns.slice(0, -1), res = ns[ns.length - 1];
+          var conta = pa.slice(1).reduce(function (a, b) { return v.operacao === 'subtracao' ? a - b : v.operacao === 'multiplicacao' ? a * b : a + b; }, pa[0]);
+          return igual(conta, res) ? null : 'A conta armada dá ' + conta + ', não ' + passos[passos.length - 1] + '.';
+        }
+        var vars = {};
+        var lados = passos.map(function (l) { return l.split('=').map(function (x) { return x.trim(); }); });
+        for (var r = 0; r < 3; r++) {
+          lados.forEach(function (l) {
+            if (l.length < 2 || !/^\p{L}$/u.test(l[0]) || l[0] in vars) return;
+            for (var k = l.length - 1; k >= 1; k--) { var x = avaliar(l[k], vars); if (typeof x === 'number' && isFinite(x)) { vars[l[0]] = x; break; } }
+          });
+        }
+        for (var i = 0; i < lados.length; i++) {
+          var vs = lados[i].map(function (x) { return avaliar(x, vars); });
+          if (vs.some(function (x) { return typeof x === 'number' && isNaN(x); })) return 'O passo ' + (i + 1) + ' não é uma conta legível.';
+          var cs = vs.filter(function (x) { return typeof x === 'number'; });
+          for (var k = 1; k < cs.length; k++) if (!igual(cs[0], cs[k])) return 'O passo ' + (i + 1) + ' ("' + passos[i] + '") não fecha.';
+        }
+        return null;
+      }
+      var erro = conferir();
+
+      var semLousa = SE.giz.semLousa(v);
+      if (semLousa) quadro.classList.add('sem-lousa');
+      else if (SE.token('--moldura', 'nenhuma') === 'madeira') SE.giz.moldura(quadro, 12);
+      if (armada) caixa.classList.add('armada');
+      var SINAL = { soma: '+', subtracao: '−', multiplicacao: '×' };
+      var linhas = erro ? [] : passos.map(function (p, i) {
+        var el = document.createElement('div');
+        el.className = 'passo';
+        caixa.appendChild(el);
+        var texto = p;
+        if (armada) {
+          texto = p.replace(/^[+\-−×x*]\s*/, '');
+          if (i === passos.length - 2) texto = (SINAL[v.operacao] || '+') + ' ' + texto;
+        }
+        return { el: el, palavras: SE.giz.palavras(el, texto, i === passos.length - 1 ? ['amarelo', 'amarelo', 'amarelo', 'amarelo', 'amarelo', 'amarelo'] : null) };
+      });
+      if (erro) {
+        SE.qa.aviso({ instancia: ID, codigo: 'conta-incorreta', mensagem: 'conta-armada: ' + erro + ' O bloco não mostra conta errada.' });
+        quadro.style.display = 'none';
+      }
+
+      var traco = document.createElementNS(NS, 'path');
+      var sub1 = document.createElementNS(NS, 'path');
+      var sub2 = document.createElementNS(NS, 'path');
+      var acento = SE.token('--cor-acento', '#FFE14D');
+      traco.setAttribute('stroke', SE.token('--cor-texto', '#FFFFFF'));
+      traco.setAttribute('stroke-width', '6');
+      [sub1, sub2].forEach(function (p) { p.setAttribute('stroke', acento); p.setAttribute('stroke-width', '6'); });
+      tracos.appendChild(traco);
+      tracos.appendChild(sub1);
+      tracos.appendChild(sub2);
+      SE.giz.filtros();
+      tracos.style.filter = 'url(#se-texto-giz)';
+      function rel(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== quadro) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function desenharTracos() {
+        if (!linhas.length) return;
+        tracos.setAttribute('width', quadro.offsetWidth);
+        tracos.setAttribute('height', quadro.offsetHeight);
+        var ult = rel(linhas[linhas.length - 1].el);
+        if (armada && linhas.length > 1) {
+          var largura = Math.max.apply(null, linhas.map(function (l) { return l.el.offsetWidth; }));
+          var x1 = ult.x + ult.w, x0 = x1 - largura - 20, yl = ult.y - 4;
+          traco.setAttribute('d', SE.giz.traco(function (u) { return { x: x0 + (x1 + 10 - x0) * u, y: yl }; }, 10, 1.5, 401));
+        }
+        var y1 = ult.y + ult.h * 0.96, y2 = y1 + 16;
+        sub1.setAttribute('d', SE.giz.traco(function (u) { return { x: ult.x - 10 + (ult.w + 20) * u, y: y1 - u * 3 }; }, 10, 1.5, 411));
+        sub2.setAttribute('d', SE.giz.traco(function (u) { return { x: ult.x + (ult.w + 6) * u, y: y2 - u * 2 }; }, 10, 1.5, 421));
+      }
+
+      var ajustar = SE.encaixar(pos, esc, z, { largura: 1 });
+      SE.caber(caixa, 900 - 2 * 56, 0, 40, function () { desenharTracos(); ajustar(); });
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var marcas = String(v.marcas || '').split('\n').map(function (x) { return x.trim() === '' ? NaN : Number(x); });
+
+      var tl = gsap.timeline({ paused: true });
+      if (!erro) {
+        var T0 = 0.2;
+        tl.set(quadro, { opacity: 1 }, 0);
+        // Sem a lousa: o contorno a giz marca o lugar da escrita desde o começo.
+        if (semLousa) SE.giz.contorno(quadro, tl, 0, 0.25);
+        if (!semLousa) tl.fromTo(quadro, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: Math.min(entrada, T0 - 3 / 30), ease: eEntrada, immediateRender: false }, 0);
+        var t = T0;
+        var limite = dur - 0.9;
+        linhas.forEach(function (l, i) {
+          var ti = isFinite(marcas[i]) ? Math.max(t, marcas[i]) : t;
+          if (armada && i === linhas.length - 1) {
+            SE.giz.desenhar(tl, traco, q(ti), 0.2);
+            ti += 0.24;
+          }
+          var resta = Math.max(0.3, (limite - ti) / Math.max(1, linhas.length - i));
+          var f = SE.giz.escrita(l.palavras, tl, SE.giz.janelas(l.palavras.map(function (p) { return p.textContent; }), q(ti), Math.min(ti + resta * 0.85, ti + 1.5)), { camada: po, po: 2 });
+          t = f + 0.12;
+        });
+        SE.giz.desenhar(tl, sub1, q(t), 0.22);
+        SE.giz.desenhar(tl, sub2, q(t + 0.24), 0.2);
+        var inicioSaida = Math.max(t + 0.7, fimSaida - saida - Q);
+        if (inicioSaida < fimSaida) tl.fromTo(quadro, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

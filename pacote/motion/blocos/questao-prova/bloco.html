@@ -1,0 +1,295 @@
+<!--
+  V29 (Lousa): questão de prova. Escrito do zero segundo motion/CONTRATO.md.
+  Enunciado curto e alternativas A–E escritos a giz na lousa (o enunciado primeiro, depois cada
+  alternativa na sua marca). Na fala da resposta, a alternativa certa é circulada em giz verde-claro
+  (--cor-sucesso) e, com `riscar`, as erradas são riscadas uma a uma em --cor-alerta.
+  Rodapé com banca e ano SÓ se vierem do roteiro (o plano avisa `questao-sem-fonte` quando a banca ou
+  o ano não aparecem na fala; scripts/lousa.ts).
+  `marcas` (o compor preenche pela transcrição): o início de cada alternativa, uma por linha, e na
+  última linha o instante da resposta (a palavra da letra certa). Sem marcas: as alternativas em
+  sequência depois do enunciado e a resposta 1,2 s antes do fim.
+  Picos (catálogo): t = 0,20 (começa o enunciado, swoosh-texto). Com marcas, o mixer toca o
+  ding-positivo no círculo (scripts/lousa.ts, sfxLousa).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      position: relative;
+      flex: none;
+    }
+    #__BLOCO__ .quadro {
+      position: relative;
+      box-sizing: border-box;
+      width: 900px;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      border-radius: var(--raio-medio, 24px);
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .quadro.sem-lousa {
+      background: none;
+      box-shadow: none;
+    }
+    #__BLOCO__ .enunciado {
+      position: relative;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 60px;
+      line-height: 1.16;
+      color: var(--cor-texto, #FFFFFF);
+      margin-bottom: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .alts {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 56px;
+      width: max-content; /* o caber mede as alternativas, não a largura da lousa */
+    }
+    #__BLOCO__ .alt {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+      white-space: nowrap;
+      align-self: flex-start;
+      padding: 0 10px;
+    }
+    #__BLOCO__ .letra {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      color: var(--cor-acento, #FFE14D);
+      font-size: 1.05em;
+      line-height: 1.12;
+    }
+    #__BLOCO__ .alt-texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      color: var(--cor-texto, #FFFFFF);
+      line-height: 1.12;
+    }
+    #__BLOCO__ .fonte {
+      position: relative;
+      margin-top: var(--espaco-sm, 16px);
+      text-align: right;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 34px;
+      color: var(--cor-texto-suave, #C9CCD6);
+    }
+    #__BLOCO__ .tracos {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .tracos path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .po {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="questao-prova"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":6.0,"min":2.5,"max":14},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"enunciado","type":"string","label":"Enunciado","default":"Qual frase usa a crase certo?","maxLength":80},
+      {"id":"alternativas","type":"string","label":"Alternativas (uma por linha, até 5)","default":"Vou à praia\nVou à pé\nFalei à ela","maxLength":154,"maxItems":5},
+      {"id":"correta","type":"enum","label":"Alternativa certa","default":"A","options":[{"value":"A","label":"A"},{"value":"B","label":"B"},{"value":"C","label":"C"},{"value":"D","label":"D"},{"value":"E","label":"E"}]},
+      {"id":"riscar","type":"boolean","label":"Riscar as erradas","default":false},
+      {"id":"banca","type":"string","label":"Banca (só se vier do roteiro)","default":"","maxLength":20},
+      {"id":"ano","type":"string","label":"Ano (só se vier do roteiro)","default":"","maxLength":4},
+      {"id":"marcas","type":"string","label":"Início de cada alternativa e, na última linha, a resposta (o compor preenche)","default":"","maxLength":200},
+      {"id":"quadro","type":"enum","label":"Lousa","default":"auto","options":[{"value":"auto","label":"Automática"},{"value":"sim","label":"Com lousa"},{"value":"nao","label":"Sem lousa"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-quadro" class="quadro" data-qa-caixa="card" data-qa-card>
+          <div id="__BLOCO__-enunciado" class="enunciado"></div>
+          <div id="__BLOCO__-alts" class="alts"></div>
+          <div id="__BLOCO__-fonte" class="fonte"></div>
+          <svg id="__BLOCO__-tracos" class="tracos"></svg>
+          <div id="__BLOCO__-po" class="po"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var NS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/'); // namespace do SVG, não é rede
+      var q = function (t) { return Math.round(t * 30) / 30; };
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-escala');
+      var quadro = document.getElementById(ID + '-quadro');
+      var enun = document.getElementById(ID + '-enunciado');
+      var alts = document.getElementById(ID + '-alts');
+      var fonte = document.getElementById(ID + '-fonte');
+      var tracos = document.getElementById(ID + '-tracos');
+      var po = document.getElementById(ID + '-po');
+
+      var semLousa = SE.giz.semLousa(v);
+      if (semLousa) quadro.classList.add('sem-lousa');
+      else if (SE.token('--moldura', 'nenhuma') === 'madeira') SE.giz.moldura(quadro, 12);
+
+      var LETRAS = ['A', 'B', 'C', 'D', 'E'];
+      var textos = SE.lista(v.alternativas).slice(0, 5).map(function (t) { return String(t).replace(/^\s*[A-Ea-e]\s*[).:-]\s*/, '').trim(); });
+      var certa = Math.max(0, LETRAS.indexOf(String(v.correta || 'A').toUpperCase()));
+      if (certa >= textos.length) certa = textos.length - 1;
+
+      var palavrasEnun = SE.giz.palavras(enun, v.enunciado || '', null);
+      enun.style.whiteSpace = 'normal';
+      var linhas = textos.map(function (t, i) {
+        var row = document.createElement('div');
+        row.className = 'alt';
+        var l = document.createElement('span');
+        l.className = 'letra';
+        l.textContent = LETRAS[i] + ')';
+        l.style.display = 'inline-block';
+        l.style.opacity = '0';
+        var tx = document.createElement('span');
+        tx.className = 'alt-texto';
+        row.appendChild(l);
+        row.appendChild(tx);
+        alts.appendChild(row);
+        var ps = SE.giz.palavras(tx, t, null);
+        return { row: row, letra: l, texto: tx, palavras: [l].concat(ps) };
+      });
+      // Banca e ano: só o que veio no plano (o plano confere que veio da fala).
+      var rodape = [String(v.banca || '').trim(), String(v.ano || '').trim()].filter(Boolean).join(' · ');
+      if (rodape) fonte.textContent = '(' + rodape + ')';
+      else fonte.style.display = 'none';
+
+      var ajustar = SE.encaixar(pos, esc, z, { largura: 1 });
+      SE.caber(enun, 900 - 2 * 56, 3 * 1.16 * 60 + 4, 36, ajustar);
+      SE.caber(alts, 900 - 2 * 56 - 20, 0, 34, ajustar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+
+      // Marcas: início de cada alternativa; a última linha extra é a resposta.
+      var marcas = String(v.marcas || '').split('\n').map(function (x) { return x.trim() === '' ? NaN : Number(x); });
+      var T0 = 0.2;
+      var fimEnun = Math.min(dur * 0.35, T0 + 0.5 + palavrasEnun.length * 0.22);
+      var tl = gsap.timeline({ paused: true });
+      tl.set(quadro, { opacity: 1 }, 0);
+      // Sem a lousa: o contorno a giz marca o lugar da escrita desde o começo.
+      if (semLousa) SE.giz.contorno(quadro, tl, 0, 0.25);
+      if (!semLousa) tl.fromTo(quadro, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: Math.min(entrada, T0 - 3 / 30), ease: eEntrada, immediateRender: false }, 0);
+      var fimE = SE.giz.escrita(palavrasEnun, tl, SE.giz.janelas(palavrasEnun.map(function (p) { return p.textContent; }), T0, fimEnun), { camada: po, po: 2 });
+      var tResposta = isFinite(marcas[textos.length]) ? marcas[textos.length] : NaN;
+      var limiteAlts = isFinite(tResposta) ? tResposta - 0.1 : dur - 1.3;
+      var t = fimE + 0.15;
+      var fimAlts = t;
+      linhas.forEach(function (l, i) {
+        var ti = isFinite(marcas[i]) ? Math.max(fimE, marcas[i]) : t;
+        var resta = Math.max(0.3, (limiteAlts - ti) / Math.max(1, linhas.length - i));
+        var fim = Math.min(ti + resta * 0.9, ti + 1.6);
+        var f = SE.giz.escrita(l.palavras, tl, SE.giz.janelas(l.palavras.map(function (p) { return p.textContent; }), q(ti), fim), { camada: po, po: 1 });
+        t = f + 0.1;
+        fimAlts = Math.max(fimAlts, f);
+      });
+      if (rodape) {
+        tl.set(fonte, { opacity: 0 }, 0);
+        tl.fromTo(fonte, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, q(fimAlts + 0.1));
+      }
+      if (!isFinite(tResposta)) tResposta = Math.max(fimAlts + 0.4, dur - 1.2);
+      tResposta = q(Math.max(fimAlts + Q, Math.min(dur - 0.5, tResposta)));
+
+      // Círculo na certa e riscos nas erradas (traço de giz, desenhado sobre a lousa).
+      var sucesso = SE.token('--cor-sucesso', '#2BE38B');
+      var alerta = SE.token('--cor-alerta', '#FF4545');
+      SE.giz.filtros();
+      tracos.style.filter = 'url(#se-texto-giz)';
+      var circulo = document.createElementNS(NS, 'path');
+      circulo.setAttribute('stroke', sucesso);
+      circulo.setAttribute('stroke-width', '7');
+      tracos.appendChild(circulo);
+      var riscos = linhas.map(function (l, i) {
+        if (i === certa || !v.riscar || v.riscar === 'false') return null;
+        var r = document.createElementNS(NS, 'path');
+        r.setAttribute('stroke', alerta);
+        r.setAttribute('stroke-width', '6');
+        tracos.appendChild(r);
+        return r;
+      });
+      function rel(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== quadro) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function desenharTracos() {
+        tracos.setAttribute('width', quadro.offsetWidth);
+        tracos.setAttribute('height', quadro.offsetHeight);
+        var c = linhas[certa] ? rel(linhas[certa].row) : null;
+        if (c) {
+          var cx = c.x + c.w / 2, cy = c.y + c.h / 2, rx = c.w / 2 + 26, ry = c.h / 2 + 14;
+          circulo.setAttribute('d', SE.giz.traco(function (u) { var a = -2.4 + u * 6.95; var k = 1 + 0.06 * u; return { x: cx + Math.cos(a) * rx * k, y: cy + Math.sin(a) * ry * k }; }, 30, 3, 211));
+        }
+        riscos.forEach(function (r, i) {
+          if (!r) return;
+          var b = rel(linhas[i].row);
+          r.setAttribute('d', SE.giz.traco(function (u) { return { x: b.x - 6 + u * (b.w + 12), y: b.y + b.h * 0.58 - u * 6 }; }, 12, 2, 301 + i));
+        });
+      }
+      desenharTracos();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenharTracos, function () {});
+      SE.giz.desenhar(tl, circulo, tResposta, 0.36);
+      if (linhas[certa]) {
+        tl.to(linhas[certa].texto, { color: sucesso, duration: 0.2 }, tResposta);
+        tl.to(linhas[certa].letra, { color: sucesso, duration: 0.2 }, tResposta);
+      }
+      var tr = tResposta + 0.45;
+      riscos.forEach(function (r, i) {
+        if (!r || tr > dur - 0.3) return;
+        SE.giz.desenhar(tl, r, q(tr), 0.16);
+        tl.to(linhas[i].row, { opacity: 0.55, duration: 0.2 }, q(tr) + 0.16);
+        tr += 0.22;
+      });
+      var inicioSaida = Math.max(tResposta + 0.5, fimSaida - saida - Q);
+      if (inicioSaida < fimSaida) tl.fromTo(quadro, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

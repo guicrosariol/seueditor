@@ -1,0 +1,152 @@
+<!--
+  V29 (Lousa): selo "CAI NA PROVA". Escrito do zero segundo motion/CONTRATO.md.
+  Um selo redondo de giz grosso (disco cheio de giz amarelo, --cor-acento, ou rosa, --cor-acento-2,
+  com o grão do giz), com o texto curto em duas linhas na cor da lousa e um anel de giz em volta, que
+  entra com uma batida (cresce, passa do tamanho e assenta) no canto da zona, levemente inclinado.
+  Textos de exemplo: "CAI NA PROVA", "PEGADINHA", "DECORE".
+  Picos (catálogo): t = 0,20 (a batida, impacto-grave). Com o texto "PEGADINHA", o mixer toca o
+  erro-seco no lugar (scripts/lousa.ts, sfxLousa).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .selo {
+      position: absolute;
+      width: 360px;
+      height: 360px;
+      opacity: 0;
+    }
+    #__BLOCO__ .disco {
+      position: absolute;
+      inset: 22px;
+      border-radius: 50%;
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .texto {
+      position: absolute;
+      inset: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 74px;
+      line-height: 0.98;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      padding: 0 34px;
+      box-sizing: border-box;
+    }
+    #__BLOCO__ .anel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .anel path {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-linecap: round;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="selo-cai-na-prova"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.0,"min":1.0,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"texto","type":"string","label":"Texto do selo","default":"CAI NA PROVA","maxLength":14},
+      {"id":"cor","type":"enum","label":"Cor do giz","default":"amarelo","options":[{"value":"amarelo","label":"Amarelo"},{"value":"rosa","label":"Rosa"}]},
+      {"id":"lado","type":"enum","label":"Canto","default":"centro","options":[{"value":"direita","label":"Direita"},{"value":"esquerda","label":"Esquerda"},{"value":"centro","label":"Centro"}]}
+    ]'
+  >
+    <div id="__BLOCO__-selo" class="selo" data-qa-caixa="grafico">
+      <div id="__BLOCO__-disco" class="disco"></div>
+      <div id="__BLOCO__-texto" class="texto"></div>
+      <svg id="__BLOCO__-anel" class="anel" width="360" height="360" viewBox="0 0 360 360"><path id="__BLOCO__-anel1"/><path id="__BLOCO__-anel2"/></svg>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var selo = document.getElementById(ID + '-selo');
+      var disco = document.getElementById(ID + '-disco');
+      var texto = document.getElementById(ID + '-texto');
+      var anel = document.getElementById(ID + '-anel');
+      var a1 = document.getElementById(ID + '-anel1');
+      var a2 = document.getElementById(ID + '-anel2');
+
+      var cor = v.cor === 'rosa' ? SE.token('--cor-acento-2', '#FF3D7F') : SE.token('--cor-acento', '#FFE14D');
+      disco.style.background = cor;
+      a1.style.stroke = cor;
+      a2.style.stroke = cor;
+      // Duas linhas equilibradas ("CAI NA" / "PROVA").
+      var palavras = String(v.texto || '').trim().split(/\s+/).filter(Boolean);
+      var corte = 1, melhor = Infinity;
+      for (var k = 1; k < palavras.length; k++) {
+        var d = Math.abs(palavras.slice(0, k).join(' ').length - palavras.slice(k).join(' ').length);
+        if (d < melhor) { melhor = d; corte = k; }
+      }
+      texto.innerHTML = '';
+      [palavras.slice(0, corte).join(' '), palavras.slice(corte).join(' ')].filter(Boolean).forEach(function (l, i) {
+        if (i) texto.appendChild(document.createElement('br'));
+        texto.appendChild(document.createTextNode(l));
+      });
+      SE.caber(texto, 316, 270, 40);
+      // Giz grosso: o disco e o anel com o grão do giz.
+      SE.giz.filtros();
+      disco.style.filter = 'url(#se-texto-giz)';
+      anel.style.filter = 'url(#se-texto-giz)';
+      var c = 180;
+      a1.setAttribute('d', SE.giz.traco(function (u) { var a = -1.9 + u * 6.6; return { x: c + Math.cos(a) * 168, y: c + Math.sin(a) * 166 }; }, 34, 3, 71));
+      a2.setAttribute('d', SE.giz.traco(function (u) { var a = 0.4 + u * 2.4; return { x: c + Math.cos(a) * 176, y: c + Math.sin(a) * 174 }; }, 14, 2, 89));
+      a1.setAttribute('stroke-width', '9');
+      a2.setAttribute('stroke-width', '6');
+
+      // Posição: no canto da zona (sem passar dela), inclinado para dentro.
+      var tam = Math.min(360, z.h * 0.8, z.w * 0.5); // com os anéis e o giro, a caixa passa ~16% do disco
+      var s = tam / 360;
+      // Nos cantos, a folga cobre os anéis de giz e o giro (o selo não sai da safe zone).
+      var folga = Math.round(tam * 0.2);
+      var x = v.lado === 'esquerda' ? z.x + folga : v.lado === 'centro' ? z.x + z.w / 2 - tam / 2 : z.x + z.w - tam - folga;
+      var y = z.y + (z.h - tam) / 2;
+      selo.style.left = Math.round(x - (360 - tam) / 2) + 'px';
+      selo.style.top = Math.round(y - (360 - tam) / 2) + 'px';
+      var giro = v.lado === 'esquerda' ? -10 : 10;
+
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var T_BATIDA = 0.2;
+      var tl = gsap.timeline({ paused: true });
+      // t = 0,20: a batida (pico: impacto-grave). Antes, o selo cresce rápido (sobe do giro).
+      tl.set(selo, { opacity: 1 }, 0.04);
+      tl.fromTo(selo, { scale: s * 0.4, rotation: giro - 18 }, { scale: s * 1.18, rotation: giro + 2, duration: T_BATIDA - 0.04, ease: 'power2.in', immediateRender: false }, 0.04);
+      tl.fromTo(selo, { scale: s * 1.18 }, { scale: s, rotation: giro, duration: 0.3, ease: 'back.out(2.6)', immediateRender: false }, T_BATIDA);
+      SE.giz.desenhar(tl, a1, T_BATIDA, 0.34);
+      SE.giz.desenhar(tl, a2, T_BATIDA + 0.24, 0.2);
+      var inicioSaida = Math.max(T_BATIDA + 0.6, fimSaida - saida - Q);
+      if (inicioSaida < fimSaida) tl.fromTo(selo, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      gsap.set(selo, { scale: s, rotation: giro });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

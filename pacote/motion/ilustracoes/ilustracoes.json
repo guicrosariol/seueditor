@@ -124,6 +124,42 @@
       "contador": "o ponteiro anda com o número (índice de 0 a 100)",
       "estilos": ["pregao"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Hoje o mercado saiu do medo e foi para a ganância.", "parametros": { "ilustracao": "termometro-mercado", "partes": ["medo", "ganancia"], "rotulos": ["Medo", "Ganância"], "opcoes": "valor=78", "ancoras": ["medo", "ganância"] } }
+    },
+    {
+      "id": "globo",
+      "arquivo": "globo.js",
+      "nome": "Globo terrestre",
+      "quando": "A frase fala de continentes, países, o equador, geografia ou um lugar no mundo (\"o Brasil fica na América do Sul\", \"a linha do equador\"). Geografia, história, idiomas. Contornos simplificados: desenho de aula, não mapa.",
+      "partes": ["globo", "continente[america-do-sul|america-do-norte|africa|europa|asia|oceania|antartida]", "equador", "pino"],
+      "opcoes": { "centro": "longitude do meio do globo (−180 a 180), padrão −35 (Américas e África)", "pino": "onde fica o pino: \"lat lon\" (ex.: -15 -48) ou o id de um continente, padrão o Brasil" },
+      "ilustrativo": true,
+      "contador": null,
+      "estilos": ["lousa", "dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "O Brasil fica na América do Sul, e a linha do equador passa bem no norte.", "parametros": { "ilustracao": "globo", "partes": ["pino", "continente[america-do-sul]", "equador"], "rotulos": ["Brasil", "América do Sul", "Equador"], "ancoras": ["Brasil", "América", "equador"] } }
+    },
+    {
+      "id": "celula",
+      "arquivo": "celula.js",
+      "nome": "Célula (organelas)",
+      "quando": "A frase fala de célula, organelas ou citologia (\"a mitocôndria produz energia\", \"o núcleo guarda o DNA\"). Biologia do ensino médio, ENEM, vestibular.",
+      "partes": ["celula", "membrana", "citoplasma", "nucleo", "nucleolo", "mitocondria", "ribossomo", "reticulo", "golgi", "lisossomo", "parede", "cloroplasto", "vacuolo"],
+      "opcoes": { "tipo": "animal ou vegetal (a vegetal tem parede, cloroplastos e vacúolo), padrão animal" },
+      "ilustrativo": true,
+      "contador": null,
+      "estilos": ["lousa", "dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "O núcleo guarda o DNA e a mitocôndria produz a energia da célula.", "parametros": { "ilustracao": "celula", "partes": ["nucleo", "mitocondria"], "rotulos": ["Núcleo", "Mitocôndria"], "ancoras": ["núcleo", "mitocôndria"] } }
+    },
+    {
+      "id": "eixo-grafico",
+      "arquivo": "eixo-grafico.js",
+      "nome": "Plano cartesiano (função)",
+      "quando": "A frase fala de função, gráfico, raiz, vértice ou plano cartesiano (\"a parábola corta o eixo x em duas raízes\"). Matemática, física.",
+      "partes": ["eixo-x", "eixo-y", "origem", "curva", "raiz", "vertice", "corte-y"],
+      "opcoes": { "tipo": "quadratica, linear, seno ou exponencial, padrão quadratica", "a": "coeficiente a, padrão 1", "b": "coeficiente b, padrão 0", "c": "coeficiente c, padrão −4 (y = x² − 4: raízes −2 e 2)", "xmin": "padrão −5", "xmax": "padrão 5" },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": ["lousa", "dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "A parábola desce até o vértice e corta o eixo x nas duas raízes.", "parametros": { "ilustracao": "eixo-grafico", "partes": ["curva", "vertice", "raiz"], "rotulos": ["Parábola", "Vértice", "Raízes"], "ancoras": ["parábola", "vértice", "raízes"] } }
     }
   ]
 }

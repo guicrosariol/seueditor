@@ -66,6 +66,10 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   Chivo: 'OFL-1.1',
   'Chivo Mono': 'OFL-1.1',
   Doto: 'OFL-1.1',
+  // V29 (Lousa)
+  'Cabin Sketch': 'OFL-1.1',
+  'Patrick Hand': 'OFL-1.1',
+  Lexend: 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */
