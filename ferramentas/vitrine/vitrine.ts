@@ -205,7 +205,6 @@ const ROTEIRO_V21: Cena[] = [
   { bloco: 'quadro-emoldurado', duracao: 3.0, extra: { imagem: FOTO_V21, titulo: 'O meu primeiro', legenda: '*relatório*' }, nota: 'extra do usuário' },
   { bloco: 'numero-gigante', duracao: 2.6 },
   { bloco: 'prancheta', duracao: 2.6, extra: { titulo: 'O print', imagem: FOTO_V21, arco: false, troca: '', complemento: 'que mudou *tudo*' }, nota: 'imagem' },
-  { bloco: 'arco-desenhado', duracao: 1.4, nota: 'fora da prancheta' },
   { bloco: 'texto-atras-pessoa', duracao: 2.2 },
   { bloco: 'sublinhado-desenhado', duracao: 2.0 },
   { bloco: 'card-numero', duracao: 2.6 },

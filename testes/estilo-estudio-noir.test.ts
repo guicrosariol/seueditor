@@ -87,8 +87,8 @@ describe('legenda do Noir', () => {
 describe('blocos do Noir', () => {
   const cat = lerCatalogoMotion();
   const porId = new Map(cat.blocos.map((b) => [b.id, b]));
-  it('os 4 exclusivos estão no catálogo, só para o estilo, e no fim', () => {
-    const ids = ['prancheta', 'arco-desenhado', 'valor-brilho', 'quadro-emoldurado'];
+  it('os 3 exclusivos estão no catálogo, só para o estilo, e no fim', () => {
+    const ids = ['prancheta', 'valor-brilho', 'quadro-emoldurado'];
     for (const id of ids) {
       assert.deepEqual(porId.get(id)?.estilos, ['estudio-noir'], id);
       assert.ok(readFileSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html'), 'utf8').includes(`data-seueditor-bloco="${id}"`));

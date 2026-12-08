@@ -94,7 +94,6 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['assinatura-profissional', 'cta', 'sobreposto', null],
   // V21: blocos do Estúdio Noir (estilo-estudio-noir.test.ts).
   ['prancheta', 'broll_grafico', 'tela_cheia', null],
-  ['arco-desenhado', 'overlay_ambiente', 'sobreposto', null],
   ['valor-brilho', 'numero_dado', 'sobreposto', null],
   ['quadro-emoldurado', 'broll_grafico', 'tela_cheia', null],
   // V23: os 6 blocos exclusivos do Prontuário (testados também em estilo-prontuario.test.ts).
@@ -170,7 +169,7 @@ describe('blocos base (T14): catálogo', () => {
   it('o catálogo valida e tem os 119 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22, 7 do V26, 6 do V27, 7 do V28 e 6 do V30) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 119);
+    assert.equal(cat.blocos.length, 118);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -255,8 +254,7 @@ describe('blocos base (T14): catálogo', () => {
       }
     }
     // Ambientes, câmera, legenda e texturas (V04) não têm picos; os demais declaram pelo menos um.
-    // V21: o arco-desenhado (ornamento da prancheta) é silencioso.
-    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'arco-desenhado', 'folha-dos-autos', 'formas-respirando', 'linha-calma'];
+    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'folha-dos-autos', 'formas-respirando', 'linha-calma'];
     for (const b of cat.blocos) {
       if (semPicos.includes(b.id)) assert.equal(b.sfx.length, 0, b.id);
       else assert.ok(b.sfx.length >= 1, b.id);

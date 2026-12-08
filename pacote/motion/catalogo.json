@@ -5661,64 +5661,6 @@
       }
     },
     {
-      "id": "arco-desenhado",
-      "nome": "Arco desenhado (Estúdio Noir)",
-      "funcao": "overlay_ambiente",
-      "camada": "sobreposto",
-      "formatos": [
-        "9:16"
-      ],
-      "duracao_recomendada_s": [
-        0.8,
-        8
-      ],
-      "zona_padrao": "tela-cheia",
-      "descricao": "Arco largo cinza (acento_2, 90 px de traço) que se desenha em 400 ms no lugar da grade da prancheta (78% da largura, no meio da área útil), por cima ou por baixo dela, e fica até o fim. Pintado em multiply: sobre a prancheta clara parece estar atrás da grade e dos objetos. Sem caixa de QA.",
-      "quando_usar": "Só dentro de uma prancheta (a cena prancheta de nível 3, ou uma cena em tela cheia com a textura prancheta). O bloco prancheta já tem o dele (arco: true).",
-      "parametros": {
-        "abertura": {
-          "tipo": "enum",
-          "rotulo": "Abertura",
-          "descricao": "cima: o arco passa por cima da grade; baixo: por baixo.",
-          "obrigatorio": false,
-          "opcoes": [
-            "cima",
-            "baixo"
-          ],
-          "padrao": "cima",
-          "exemplo": "cima"
-        },
-        "espessura": {
-          "tipo": "number",
-          "rotulo": "Espessura (px)",
-          "descricao": "Largura do traço.",
-          "obrigatorio": false,
-          "min": 30,
-          "max": 140,
-          "padrao": 90,
-          "exemplo": 90
-        }
-      },
-      "sfx": [],
-      "estilos": [
-        "estudio-noir"
-      ],
-      "usa_rastreamento": null,
-      "tokens_consumidos": [
-        "--safe-topo",
-        "--safe-base",
-        "--cor-acento-2",
-        "--easing-padrao"
-      ],
-      "caminho": "blocos/arco-desenhado",
-      "origem": {
-        "tipo": "proprio",
-        "item": null,
-        "licenca": "LicenseRef-SeuEditor",
-        "adaptacoes": "Escrito do zero no V21 (Estúdio Noir), a partir da referência R6 (só a ideia; nenhum código de fora)."
-      }
-    },
-    {
       "id": "valor-brilho",
       "nome": "Valor com brilho (Estúdio Noir)",
       "funcao": "numero_dado",

@@ -62,7 +62,7 @@ Estúdio escuro, legenda branca que "pousa" palavra a palavra, **um único verme
 
 ### Exclusivos (novos, em `pacote/motion/blocos/`)
 1. **`prancheta`** (cena/padrão do V10, também como bloco de `tela_cheia`): fundo `prancheta`, grade quadrada centrada (78% da largura), título acima e complemento abaixo palavra a palavra, e **um objeto** sobre a grade: uma ilustração do V18 renderizada em P&B com sombra de contato, um ícone, ou um extra do usuário (print, foto, logo) dessaturado e recortado em card com sombra. Os objetos caem com a mola em sequência (stagger 90 ms). Variante `troca`: o objeto sai e outro entra mantendo o título (o despertador no lugar do quadro, no R6).
-2. **`arco-desenhado`**: arco largo cinza (`acento_2`, 90 px de traço) que se desenha atrás da grade em 400 ms. Só dentro da prancheta.
+2. **`arco-desenhado`**: arco largo cinza (`acento_2`, 90 px de traço) que se desenha atrás da grade em 400 ms. Só dentro da prancheta. **Removido em 08/12 (decisão do dono):** fora da prancheta não servia para nada e a prancheta já desenha o arco (`arco: true`).
 3. **`valor-brilho`**: número ou valor ("R$ 30 mil") em `display` 800 vermelho com brilho, entrando desfocado, com um complemento em manuscrita branca colado embaixo ("de faturamento"). É a versão do estilo para `card-numero`.
 4. **`quadro-emoldurado`**: um extra do usuário (foto) em P&B numa moldura preta fina com passe-partout, pendurado sobre a grade. Para "eu era assim", "o meu primeiro escritório".
 

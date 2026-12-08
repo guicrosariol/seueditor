@@ -39,7 +39,6 @@ prancheta é o recurso do estilo. Respeite a regra 4 e siga.
 | `prancheta` | tela cheia | A ideia concreta da frase: `titulo` (com `*palavra*` em manuscrita), `complemento`, `objetos` (até 3 ícones: relogio, dinheiro, notebook, celular, cofre, foguete, cafe, alvo, cadeado, maleta, lampada, mudo, tesoura) ou `imagem` (extra do usuário, vira card P&B). `arco: true` desenha o arco cinza. Variante `troca` (`troca`, `troca_s`, `complemento_troca`): o objeto sai e outro entra. |
 | `valor-brilho` | sobreposto | O número ou valor da história ("R$ 30 mil", "55%") em vermelho com brilho e um complemento em manuscrita branca. Prefira ao `card-numero`. |
 | `quadro-emoldurado` | tela cheia | Foto do usuário em P&B numa moldura pendurada sobre a grade: "eu era assim", "o meu primeiro escritório". |
-| `arco-desenhado` | sobreposto | Arco largo cinza sobre a grade. Só dentro de uma prancheta (cena de nível 3 com a textura `prancheta`). |
 
 **Entram também:** `enfase-palavra`, `gancho-cinetico`, `texto-atras-pessoa`, `lista-progressiva`,
 `card-numero`, `numero-gigante`, `frase-desfoque`, `vinheta`, `grao-filme` (fraco), `zoom-impacto`,
