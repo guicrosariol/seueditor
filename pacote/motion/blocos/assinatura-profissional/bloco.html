@@ -75,6 +75,11 @@
     }
     #__BLOCO__ .aviso .credencial {
       margin: 0;
+      /* Correção visual (Prontuário): o aviso é texto de leitura, não rótulo; maior e em linhas equilibradas. */
+      font-size: max(36px, calc(var(--tamanho-corpo, 46px) * 0.82));
+      line-height: 1.25;
+      letter-spacing: 0;
+      text-wrap: balance;
       white-space: normal;
       text-align: center;
       color: var(--cor-texto, #FFFFFF);

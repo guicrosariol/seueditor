@@ -637,6 +637,16 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
  * (título e complemento): a legenda some enquanto elas estão na tela (`legenda: "auto"` vira `ocultar`).
  */
 export const OCULTAM_LEGENDA: ReadonlySet<string> = new Set(['prancheta', 'quadro-emoldurado']);
+
+/**
+ * Bloco que esconde a legenda por padrão: os de `OCULTAM_LEGENDA` e `LEGENDA_OCULTA_POR_PADRAO` e, no
+ * Prontuário, a `linha-ecg` em tela cheia (transição e linha plana; o modo `sublinhado` é sobreposto).
+ */
+export function ocultaLegendaPorPadrao(bloco: string | null | undefined, parametros?: Record<string, unknown> | null): boolean {
+  if (!bloco) return false;
+  if (OCULTAM_LEGENDA.has(bloco) || LEGENDA_OCULTA_POR_PADRAO.has(bloco)) return true;
+  return bloco === 'linha-ecg' && parametros?.modo !== 'sublinhado';
+}
 /** V21: blocos com o parâmetro `imagem` (extra do usuário), ligado pelo `compor` em assets/imagens/. */
 export const BLOCOS_COM_IMAGEM: ReadonlySet<string> = new Set(['prancheta', 'quadro-emoldurado']);
 
@@ -689,7 +699,7 @@ export function blocosTextoDoPlano(
     const texto = textoQueRepete(e.bloco, e.parametros);
     // V21 (`OCULTAM_LEGENDA`) e V30 (`LEGENDA_OCULTA_POR_PADRAO`, o respire-comigo): blocos que escondem a
     // legenda por padrão; o `legenda` do evento (V26: "ocultar"; ou "manter") sempre vence.
-    const ocultaPorPadrao = !!e.bloco && (OCULTAM_LEGENDA.has(e.bloco) || LEGENDA_OCULTA_POR_PADRAO.has(e.bloco));
+    const ocultaPorPadrao = ocultaLegendaPorPadrao(e.bloco, e.parametros);
     const modo = (e.legenda ?? 'auto') === 'auto' && ocultaPorPadrao ? 'ocultar' : (e.legenda ?? 'auto');
     if (texto === null && modo === 'auto') continue;
     const soFrases = !!e.bloco && e.bloco in TEXTO_DO_BLOCO_COM_FUNDO;

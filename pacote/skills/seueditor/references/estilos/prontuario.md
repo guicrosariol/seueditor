@@ -16,7 +16,7 @@ O vídeo parece um **prontuário vivo**: papel de eletrocardiograma, a linha do 
 | --- | --- | --- |
 | `carimbo-medico` | Pequeno (`tamanho: pequeno`) nos 3 primeiros segundos; grande no fim, junto do CTA. | Deixe `nome`, `credencial` e `especialidade` vazios: o compor preenche com o perfil.md. Conta como a credencial na tela. |
 | `assinatura-profissional` (`modo: aviso`) | No último segundo: "Conteúdo informativo. Não substitui uma consulta." | Exigido pelo estilo. |
-| `linha-ecg` | Transição entre seções, no lugar do flash. | Comece o evento **0,40 s antes do corte**: o corte cai no pico do QRS (o QA confere, erro até 1 quadro). `modo: plana` para "parou", "zerou"; `modo: sublinhado` com `texto: "72 bpm"` para uma frequência dita. |
+| `linha-ecg` | Transição entre seções, no lugar do flash. | Comece o evento **0,40 s antes do corte**: o corte cai no pico do QRS (o QA confere, erro até 1 quadro). `modo: plana` para "parou", "zerou"; `modo: sublinhado` com `texto: "72 bpm"` para uma frequência dita. Em tela cheia (transição e plana) a legenda some sozinha; no `sublinhado` ela fica. |
 | `laudo` | O criador lê ou explica um exame. | `achado`, `referencia`, `conclusao` com as palavras e os números ditos; `seta: sobe/desce` se está fora da faixa. Os campos entram em 0,4, 1,2 e 2,0 s: ponha o início ~0,4 s antes do achado ser dito. |
 | `faixa-referencia` | "O normal é de 70 a 99, o seu deu 126." | `valor`, `ref_min`, `ref_max` ditos na fala; `faixas: duas` para insuficiente/suficiente. |
 | `mito-fato` | Desmentir uma crença de saúde. | `fonte` obrigatória. |

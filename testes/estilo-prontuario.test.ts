@@ -18,6 +18,7 @@ import { LICENCAS_CONHECIDAS } from '../pacote/scripts/fontes.ts';
 import { arquivoRender, codigoIlustracao, conferirRotulosNaFala, htmlComIlustracao, lerIlustracoes, textosDaCena } from '../pacote/scripts/ilustracoes.ts';
 import { abrirChrome, binarioDisponivel, pastaMotor, type NavegadorChrome, type PaginaChrome } from '../pacote/scripts/motor.ts';
 import { analisarProntuario, PICO_LINHA_ECG_S, type EventoProntuario } from '../pacote/scripts/qa-prontuario.ts';
+import { ocultaLegendaPorPadrao } from '../pacote/scripts/composicao.ts';
 import { analisarRegrasNicho, verificarRegras } from '../pacote/scripts/regras-nicho.ts';
 import { gravarAssets, MARCAS, RAIZ } from '../ferramentas/vitrine/montagem.ts';
 import { MARCA_PRONTUARIO } from '../ferramentas/v23/quadros.ts';
@@ -154,6 +155,15 @@ describe('Prontuário: blocos no catálogo (V23)', () => {
 });
 
 // ---------------------------------------------------------------- ilustrações
+
+describe('Prontuário: legenda sob a linha-ecg', () => {
+  it('some na linha-ecg em tela cheia (transição e plana) e fica no sublinhado', () => {
+    assert.equal(ocultaLegendaPorPadrao('linha-ecg', {}), true);
+    assert.equal(ocultaLegendaPorPadrao('linha-ecg', { modo: 'plana' }), true);
+    assert.equal(ocultaLegendaPorPadrao('linha-ecg', { modo: 'sublinhado' }), false);
+    assert.equal(ocultaLegendaPorPadrao('laudo', {}), false);
+  });
+});
 
 describe('Prontuário: ilustrações (V23)', () => {
   const ils = lerIlustracoes();
