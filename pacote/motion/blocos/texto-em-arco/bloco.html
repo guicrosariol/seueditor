@@ -49,7 +49,8 @@
       {"id":"duracao_s","type":"number","label":"Duração (s)","default":1.8,"min":1,"max":4},
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"ancorado-rosto","options":[{"value":"ancorado-rosto","label":"Ancorado ao rosto"}]},
-      {"id":"frase","type":"string","label":"Frase","default":"mas por um bom motivo","maxLength":32}
+      {"id":"frase","type":"string","label":"Frase","default":"mas por um bom motivo","maxLength":32},
+      {"id":"cor","type":"enum","label":"Cor","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"},{"value":"fundo","label":"Cor do fundo"},{"value":"contorno","label":"Cor do contorno"}]}
     ]'
   >
     <div id="__BLOCO__-arco" class="arco"></div>
@@ -62,6 +63,7 @@
       var SE = window.SeuEditor;
       var raiz = document.getElementById(ID);
       var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      SE.corDoCenario(raiz, v.cor); // Correção visual 2: a cor que lê no fundo (o compor escolhe)
       var dur = Number(v.duracao_s);
       var inicio = Number(v.inicio_s) || 0;
       var Q = 1 / 30;

@@ -75,6 +75,7 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia (os cantos decidem)"}]},
       {"id":"frase","type":"string","label":"Frase","default":"Os cursos estão indo bem","maxLength":40},
+      {"id":"cor","type":"enum","label":"Cor","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"},{"value":"fundo","label":"Cor do fundo"},{"value":"contorno","label":"Cor do contorno"}]},
       {"id":"chave","type":"string","label":"Palavra-chave","default":"","maxLength":16},
       {"id":"cantos","type":"string","label":"Cantos (% do quadro)","default":"14 60, 86 60, 98 78, 2 78","maxLength":64}
     ]'
@@ -89,6 +90,7 @@
       var SE = window.SeuEditor;
       var raiz = document.getElementById(ID);
       var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      SE.corDoCenario(raiz, v.cor); // Correção visual 2: a cor que lê no fundo (o compor escolhe)
       var dur = Number(v.duracao_s);
       var Q = 1 / 30;
       var placa = document.getElementById(ID + '-placa');

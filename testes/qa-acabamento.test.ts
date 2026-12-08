@@ -13,6 +13,7 @@ import {
   analisarRostoCredencial,
   analisarSombrasEstilo,
   analisarTamanhoTexto,
+  analisarTextoForaDaCaixa,
   analisarTextoNoTopo,
   camadasSombra,
   type TextoMedido,
@@ -111,6 +112,36 @@ describe('QA de acabamento: texto no topo', () => {
   });
 });
 
+describe('QA de acabamento: texto fora da própria caixa (correção visual 2)', () => {
+  const card = { papel: 'card', x: 150, y: 600, w: 500, h: 300 };
+  it('o número que passa da borda do card falha (o "R$ 12.000" de antes)', () => {
+    const t = quadros(3, () => ({ texto: 'R$ 12.000', bloco: 'card-numero', x: 190, y: 700, w: 473, caixaPai: card }));
+    const r = falhas(analisarTextoForaDaCaixa(t, FPS));
+    assert.equal(r.length, 1);
+    assert.equal(r[0]!.regra, 'texto-fora-da-caixa');
+    assert.match(r[0]!.mensagem, /13 px da própria caixa \(card, lado direita\)/);
+  });
+  it('dentro do card (ou até 2 px de tinta na borda) passa', () => {
+    assert.equal(falhas(analisarTextoForaDaCaixa(quadros(3, () => ({ x: 200, y: 700, w: 400, caixaPai: card })), FPS)).length, 0);
+    assert.equal(falhas(analisarTextoForaDaCaixa(quadros(3, () => ({ x: 200, y: 700, w: 452, caixaPai: card })), FPS)).length, 0);
+  });
+  it('mede a tinta embaixo (descendente), e o texto sem caixa própria não conta', () => {
+    assert.equal(falhas(analisarTextoForaDaCaixa(quadros(3, () => ({ y: 780, h: 140, yTintaFim: 890, caixaPai: card })), FPS)).length, 0);
+    assert.equal(falhas(analisarTextoForaDaCaixa(quadros(3, () => ({ x: 900, w: 400 })), FPS)).length, 0);
+  });
+});
+
+describe('QA de acabamento: texto no topo numa transição (correção visual 2)', () => {
+  const transicoes = new Set(['folha-passando']);
+  it('o texto que atravessa a borda enquanto a camada passa não conta; parado acima da safe, conta', () => {
+    const subindo = quadros(6, (q) => ({ bloco: 'folha-passando', y: 400 - q * 80 }));
+    assert.equal(falhas(analisarTextoNoTopo(subindo, FPS, SAFE, transicoes)).length, 0);
+    assert.equal(falhas(analisarTextoNoTopo(subindo, FPS, SAFE)).length, 1);
+    const parado = quadros(6, () => ({ bloco: 'folha-passando', y: 150 }));
+    assert.equal(falhas(analisarTextoNoTopo(parado, FPS, SAFE, transicoes)).length, 1);
+  });
+});
+
 describe('QA de acabamento: tamanho efetivo', () => {
   it('linha de credencial a 26 px falha; a legenda precisa de 36 px', () => {
     const cred = quadros(4, () => ({ bloco: 'assinatura-profissional', instancia: 'b05', texto: 'CRM-SP 123456', px: 26 }));
@@ -158,6 +189,14 @@ describe('QA de acabamento: palavra solta da legenda', () => {
     const r = falhas(analisarLegendaSolta(t, FPS));
     assert.equal(r.length, 1);
     assert.equal(r[0]!.regra, 'legenda-palavra-solta');
+  });
+  it('a frase ainda se escrevendo (menos palavras que o máximo visível) não conta (correção visual 2)', () => {
+    // Quadros 0-2: a datilografia ainda está em "E se eu" (sozinha na 1ª linha); no quadro 3 a frase inteira, junta.
+    const t = [
+      ...[0, 1, 2].flatMap((q) => [...palavra(q, 'E', 120, 40, 0), ...palavra(q, 'se', 170, 60, 0), ...palavra(q, 'eu', 240, 60, 0)]),
+      ...[3].flatMap((q) => [...palavra(q, 'E', 420, 40, 0), ...palavra(q, 'se', 475, 60, 0), ...palavra(q, 'eu', 440, 60, 1), ...palavra(q, 'fosse', 515, 150, 1)]),
+    ];
+    assert.equal(falhas(analisarLegendaSolta(t, FPS)).length, 0);
   });
   it('as linhas juntas e centradas passam', () => {
     const t = [0, 1, 2].flatMap((q) => [...palavra(q, 'E', 420, 40, 0), ...palavra(q, 'se', 475, 60, 0), ...palavra(q, 'eu', 440, 60, 1), ...palavra(q, 'fosse', 515, 150, 1)]);

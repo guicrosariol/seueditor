@@ -29,7 +29,7 @@
     }
     #__BLOCO__ .fls {
       position: absolute;
-      top: calc(var(--safe-topo, 240px) - 8px);
+      top: calc(var(--safe-topo, 240px) + 16px); /* correção visual 2: dentro da safe */
       right: var(--safe-direita, 150px);
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-forte, 800);
@@ -38,7 +38,7 @@
     }
     #__BLOCO__ .rubrica {
       position: absolute;
-      top: calc(var(--safe-topo, 240px) + 40px);
+      top: calc(var(--safe-topo, 240px) + 64px);
       right: var(--safe-direita, 150px);
       font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
       font-size: calc(var(--tamanho-rotulo, 34px) * 1.6);

@@ -224,6 +224,18 @@ describe('legenda (T13): plano e posição', () => {
     assert.ok(p.avisos.some((a) => a.codigo === 'legenda-sem-posicao-livre'));
   });
 
+  it('frase longa sem posição livre: divide ao meio e cada metade procura lugar de novo (correção visual 2)', () => {
+    const tudo: ZonasEm = () => ({ rosto: null, olhos: null, boca: { x: 0, y: 0, w: 1, h: 1 } });
+    const fala = falar('quando a gente fala muito rapido a frase longa nao cabe em lugar nenhum');
+    const livre = planejarLegenda({ palavras: fala, duracaoS: 6, config: cfg });
+    assert.ok(livre.frases.some((f) => f.palavras.length >= 4 && f.linhas.length >= 2), 'sem obstáculo há frase de 2 linhas');
+    const p = planejarLegenda({ palavras: fala, duracaoS: 6, config: cfg, zonasEm: tudo });
+    conferirPlano(p, 6 * 30);
+    assert.ok(p.frases.length > livre.frases.length, `${p.frases.length} frases (antes ${livre.frases.length})`);
+    for (const f of p.frases) assert.ok(f.palavras.length < 4 || f.linhas.length < 2, `${f.id}: ${f.linhas.join(' / ')}`);
+    assert.equal(p.frases.flatMap((f) => f.palavras).length, fala.length, 'nenhuma palavra se perde');
+  });
+
   it('contraste do fundo (T24): sai de cima da roupa clara sozinha e mira acima do mínimo do QA', () => {
     // Fundo sintético 135×240: parede média em cima (luma 150) e camiseta branca abaixo de y = 0,55 (luma 240).
     const W = 135;

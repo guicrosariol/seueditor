@@ -209,7 +209,11 @@
       tl.fromTo(conjunto, { y: -90, rotation: -5 }, { y: 0, rotation: 1.5, duration: entrada * 1.4, ease: eEntrada, immediateRender: false }, 0);
       if (elRotulo.textContent) {
         tl.set(elRotulo, { opacity: 1 }, 0);
-        tl.fromTo(elRotulo, { y: 30, rotation: 4 }, { y: 0, rotation: -2, duration: entrada, ease: eEntrada, immediateRender: false }, 0.1);
+        // Correção visual 2: o rótulo manuscrito se escreve da esquerda para a direita, dentro do cartão
+        // (antes subia 30 px de baixo e passava da borda do papel).
+        tl.set(elRotulo, { rotation: -2 }, 0);
+        tl.fromTo(elRotulo, { clipPath: 'inset(-20% 100% -20% -5%)' }, { clipPath: 'inset(-20% 0% -20% -5%)', duration: Math.max(entrada, 0.3), ease: 'power1.out', immediateRender: false }, 0.1);
+        tl.set(elRotulo, { clipPath: 'none' }, 0.1 + Math.max(entrada, 0.3));
       }
       // O mostrador gira até o tempo (o 0 fica embaixo do ponteiro e o tempo dito chega nele).
       tl.set(disco, { svgOrigin: '0 0', rotation: 0 }, 0);

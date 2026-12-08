@@ -8690,6 +8690,20 @@
           "obrigatorio": true,
           "max_chars": 64,
           "exemplo": "14 60, 86 60, 98 78, 2 78"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "Cor do texto. Sem `cor` no plano, o compor escolhe a cor do estilo que lê no fundo medido (3:1, sem sombra): branco numa parede clara vira a cor escura do estilo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "acento",
+            "fundo",
+            "contorno"
+          ],
+          "padrao": "texto",
+          "exemplo": "texto"
         }
       },
       "sfx": [
@@ -8709,7 +8723,10 @@
         "--fonte-corpo",
         "--peso-corpo-forte",
         "--fonte-display",
-        "--peso-display-forte"
+        "--peso-display-forte",
+        "--cor-acento",
+        "--cor-fundo",
+        "--cor-contorno"
       ],
       "caminho": "blocos/texto-no-plano",
       "origem": {
@@ -8742,6 +8759,20 @@
           "obrigatorio": true,
           "max_chars": 32,
           "exemplo": "mas por um bom motivo"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "Cor do texto. Sem `cor` no plano, o compor escolhe a cor do estilo que lê no fundo medido (3:1, sem sombra): branco numa parede clara vira a cor escura do estilo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "acento",
+            "fundo",
+            "contorno"
+          ],
+          "padrao": "texto",
+          "exemplo": "texto"
         }
       },
       "sfx": [
@@ -8764,7 +8795,10 @@
         "--safe-topo",
         "--safe-base",
         "--safe-esquerda",
-        "--safe-direita"
+        "--safe-direita",
+        "--cor-acento",
+        "--cor-fundo",
+        "--cor-contorno"
       ],
       "caminho": "blocos/texto-em-arco",
       "origem": {
@@ -8881,6 +8915,20 @@
           "max_chars": 32,
           "padrao": "12 16 74 30",
           "exemplo": "12 16 74 30"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "Cor do texto. Sem `cor` no plano, o compor escolhe a cor do estilo que lê no fundo medido (3:1, sem sombra): branco numa parede clara vira a cor escura do estilo.",
+          "obrigatorio": false,
+          "opcoes": [
+            "texto",
+            "acento",
+            "fundo",
+            "contorno"
+          ],
+          "padrao": "texto",
+          "exemplo": "texto"
         }
       },
       "sfx": [
@@ -8904,7 +8952,10 @@
         "--safe-topo",
         "--safe-base",
         "--safe-esquerda",
-        "--safe-direita"
+        "--safe-direita",
+        "--cor-acento",
+        "--cor-fundo",
+        "--cor-contorno"
       ],
       "caminho": "blocos/palavras-na-parede",
       "origem": {

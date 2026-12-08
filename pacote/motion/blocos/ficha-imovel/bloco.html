@@ -184,13 +184,16 @@
         linhas.forEach(function (l) { l.rot.style.fontSize = ''; l.val.style.fontSize = ''; });
         var baseRot = parseFloat(getComputedStyle(linhas[0] ? linhas[0].rot : titulo).fontSize);
         var baseVal = linhas[0] ? parseFloat(getComputedStyle(linhas[0].val).fontSize) : 0;
-        for (var i = 0; i < 30 && (card.offsetHeight > z.h || card.scrollWidth > card.clientWidth + 1 || linhas.some(function (l) { return l.el.scrollWidth > l.el.clientWidth + 1; })); i++) {
+        for (var i = 0; i < 30 && Math.min(baseRot, baseVal || baseRot) * (f - 0.04) >= 30 && (card.offsetHeight > z.h || card.scrollWidth > card.clientWidth + 1 || linhas.some(function (l) { return l.el.scrollWidth > l.el.clientWidth + 1; })); i++) {
           f -= 0.04;
           linhas.forEach(function (l) { l.rot.style.fontSize = baseRot * f + 'px'; l.val.style.fontSize = baseVal * f + 'px'; });
         }
+        // Correção visual 2: no piso de 30 px, se o card ainda passa da zona, ele cresce para o centro do
+        // quadro (zona de cima: preso no topo dela; de baixo: no pé), sem sair da safe pela borda.
+        pos.style.alignItems = card.offsetHeight > z.h ? (z.y + z.h / 2 < 960 ? 'flex-start' : 'flex-end') : '';
       }
       caber();
-      SE.caber(titulo, z.w - 120, 0, 22);
+      SE.caber(titulo, z.w - 120, 0, 30);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(caber, function () {});
 
       var tl = gsap.timeline({ paused: true });

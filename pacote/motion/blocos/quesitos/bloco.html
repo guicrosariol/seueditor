@@ -137,7 +137,7 @@
           fs -= 2;
           linhas.forEach(function (l) { l.style.fontSize = fs + 'px'; });
         }
-        SE.caber(titulo, z.w - 80, 0, 28);
+        SE.caber(titulo, z.w - 80, 0, 32); // correção visual 2: piso 32 px
       };
       ajustar();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustar, function () {});

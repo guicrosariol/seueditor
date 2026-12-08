@@ -159,6 +159,8 @@
           var tp = document.createElement('div');
           tp.className = 'tempo';
           tp.textContent = tempos[i];
+          // Correção visual 2: o tempo no acento 2 escurece (ou clareia) até ler a 3:1 no card.
+          tp.style.color = SE.corLegivel('var(--cor-acento-2, #FF3D7F)', 'var(--cor-superficie, #1A1A24)', 3);
           p.appendChild(tp);
         }
         palco.appendChild(p);

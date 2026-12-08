@@ -111,7 +111,7 @@
       margin-top: var(--espaco-xs, 8px);
       font-family: var(--fonte-numeros, "Anton", sans-serif);
       font-weight: var(--peso-numeros-normal, 400);
-      font-size: calc(var(--tamanho-rotulo, 34px) * 0.78);
+      font-size: max(32px, calc(var(--tamanho-rotulo, 34px) * 0.78)); /* correção visual 2: piso de leitura */
       color: var(--cor-texto-suave, #B8B8C8);
       white-space: nowrap;
     }

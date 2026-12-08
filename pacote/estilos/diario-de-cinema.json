@@ -104,7 +104,7 @@
       "disposicao": "linha",
       "ancora": "peito",
       "composicao": {
-        "ligacao": { "fonte": "corpo", "peso": 700, "tamanho_pct": 75, "caixa": "baixa" },
+        "ligacao": { "fonte": "corpo", "peso": 700, "tamanho_pct": 90, "caixa": "baixa" },
         "normal": { "fonte": "corpo", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
         "chave": { "fonte": "display", "peso": 900, "tamanho_pct": 165, "caixa": "baixa" },
         "emocao": { "fonte": "manuscrita", "peso": 400, "tamanho_pct": 160, "caixa": "baixa" },

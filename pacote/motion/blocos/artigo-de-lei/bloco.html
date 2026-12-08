@@ -184,7 +184,7 @@
           fs -= 1;
           texto.style.fontSize = fs + 'px';
         }
-        SE.caber(norma, z.w - 120, 0, 24);
+        SE.caber(norma, z.w - 120, 0, 32); // correção visual 2: piso 32 px (a norma quebra a linha)
       };
       ajustar();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ajustar(); medirMarca(); }, function () {});

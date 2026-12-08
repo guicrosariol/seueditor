@@ -146,6 +146,16 @@
       opacity: var(--legenda-caixa-opacidade, 0.9);
       border-radius: var(--legenda-caixa-raio, 24px);
     }
+    /* Correção visual 2: caixa progressiva com datilografia. A caixa cresce com o texto batido (até o
+       fim da palavra da vez, linha a linha), em vez de nascer do tamanho da frase inteira. */
+    #__BLOCO__ .caixa-progressiva.datilografia .texto::before,
+    #__BLOCO__ .caixa-progressiva.datilografia .texto::after {
+      inset: auto;
+      left: var(--_cx-x, 0px);
+      top: var(--_cx-y, 0px);
+      width: var(--_cx-w, 100%);
+      height: var(--_cx-h, 100%);
+    }
     /* Filete (opcional): uma linha fina por dentro da caixa, a moldura de revista. */
     #__BLOCO__ .caixa-progressiva .texto::after {
       content: "";
@@ -498,6 +508,7 @@
           });
         };
         var ajustes = [];
+        var caixasTexto = [];
         var marcar = function (el, props, q) {
           var t = em(q);
           if (t <= 0) gsap.set(el, props);
@@ -516,6 +527,13 @@
           frase.style.height = f.caixa.h + 'px';
           var texto = document.createElement('div');
           texto.className = 'texto';
+          // Correção visual 2: na superfície clara, a frase projetada no cenário vem na cor que lê nela
+          // (o compor mede); a cor escura dispensa o contorno.
+          if (f.cor) {
+            texto.style.setProperty('--legenda-cor-inativa', f.cor);
+            texto.style.setProperty('--legenda-cor-ativa', f.cor);
+            texto.style.setProperty('--legenda-contorno-largura', '0px');
+          }
           // V27: legenda em itálico (só quando o plano pede).
           if (plano && plano.italico) texto.style.fontStyle = 'italic';
           texto.setAttribute('data-qa-caixa', 'legenda');
@@ -564,7 +582,8 @@
               s.style.fontSize = (c.tamanhoPct / 100).toFixed(3) + 'em';
               s.style.textTransform = c.caixa === 'alta' ? 'uppercase' : c.caixa === 'baixa' ? 'lowercase' : 'none';
               s.style.fontStyle = c.italico ? 'italic' : 'normal';
-              if (c.cor) s.style.color = c.cor;
+              if (f.cor) s.style.color = f.cor;
+              else if (c.cor) s.style.color = c.cor;
               // V21: brilho do destaque na palavra (Estúdio Noir: a manuscrita vermelha).
               if (c.brilho) s.style.textShadow = c.brilho;
             }
@@ -645,6 +664,39 @@
               animarEntrada(spans[n].firstChild, t, [].slice.call(p.exibido).length, (qFim - p.quadro) / fps);
             });
           }
+          // Correção visual 2: na caixa progressiva com datilografia, a caixa vai até o fim da palavra
+          // da vez (as linhas de cima inteiras, a da vez até a palavra), com a folga do padding. As
+          // medidas são funções: a timeline as recalcula quando a fonte carrega (invalidate).
+          if (entrada === 'datilografia' && progressiva) {
+            var caixaAte = function (n) {
+              var cs = getComputedStyle(texto);
+              var fx = parseFloat(cs.paddingLeft) || 0, fy = parseFloat(cs.paddingTop) || 0;
+              var x0 = Infinity, x1 = -Infinity, y1 = 0;
+              for (var k = 0; k <= n; k++) {
+                var sp = spans[k];
+                var x = 0, y = 0;
+                for (var el = sp; el && el !== texto; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x + sp.offsetWidth); y1 = Math.max(y1, y + sp.offsetHeight);
+              }
+              if (!(x1 > x0)) return null;
+              return { x: x0 - fx, y: 0, w: x1 - x0 + 2 * fx, h: Math.min(texto.offsetHeight, y1 + fy) };
+            };
+            var medidaCaixa = function (n, prop) {
+              return function () { var c = caixaAte(n); return c ? c[prop].toFixed(1) + 'px' : prop === 'w' || prop === 'h' ? '100%' : '0px'; };
+            };
+            var props = function (n) { return { '--_cx-x': medidaCaixa(n, 'x'), '--_cx-y': medidaCaixa(n, 'y'), '--_cx-w': medidaCaixa(n, 'w'), '--_cx-h': medidaCaixa(n, 'h') }; };
+            // Antes da 1ª palavra batida na instância: a caixa da palavra anterior a ela (ou da primeira).
+            var primeiraNova = 0;
+            while (primeiraNova < f.palavras.length && (f.palavras[primeiraNova].quadro < q0 || em(Math.max(f.palavras[primeiraNova].quadro, q0)) <= 0)) primeiraNova++;
+            var inicial = Math.max(0, Math.min(f.palavras.length - 1, primeiraNova - 1));
+            if (primeiraNova === 0) inicial = 0;
+            gsap.set(texto, props(inicial));
+            caixasTexto.push({ texto: texto, props: props(inicial) });
+            f.palavras.forEach(function (p, n) {
+              if (n < primeiraNova || n === 0) return;
+              tl.set(texto, props(n), em(Math.max(p.quadro, q0)));
+            });
+          }
           // V24: cursor ▍ depois da última palavra batida; pisca (meio segundo aceso, meio apagado) na pausa.
           if (entrada === 'datilografia') {
             f.palavras.forEach(function (p, n) {
@@ -710,7 +762,15 @@
         // A medida depende da fonte: refaz quando ela carrega (o HyperFrames espera as fontes antes de capturar).
         if (document.fonts && document.fonts.load) {
           var amostra = frases.querySelector('.texto');
-          var refazer = function () { ajustes.forEach(function (a) { a(); }); };
+          var refazer = function () {
+            ajustes.forEach(function (a) { a(); });
+            // A caixa da datilografia depende da medida: refaz os valores guardados na timeline.
+            if (caixasTexto.length) {
+              tl.invalidate();
+              caixasTexto.forEach(function (c) { gsap.set(c.texto, c.props); });
+              tl.seek(tl.time(), false);
+            }
+          };
           if (amostra) {
             var cs = getComputedStyle(amostra);
             document.fonts.load(cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, 'A').then(refazer, function () {});

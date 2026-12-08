@@ -461,6 +461,55 @@
     });
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   }
+  // Correção visual 2: menor opacidade (de `opMin` até 0,95) da placa `corPlaca` para o texto
+  // `corTexto` ler a 3:1 sobre o pior vídeo (branco, se o texto for mais claro que a placa, ou preto).
+  function opacidadePlaca(corTexto, corPlaca, opMin) {
+    var lt = luzCor(corTexto), lp = luzCor(corPlaca);
+    var a = Math.max(0, Math.min(0.95, opMin || 0));
+    if (lt === null || lp === null) return a;
+    var pior = lt >= lp ? 1 : 0;
+    for (; a < 0.95; a += 0.01) {
+      // A mistura em sRGB fica perto da mistura linear para placas escuras; a folga é o passo.
+      var lb = a * lp + (1 - a) * pior;
+      if ((Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05) >= 3) return a;
+    }
+    return 0.95;
+  }
+  // Correção visual 2: a cor `cor` escurecida (ou clareada, sobre fundo escuro) o mínimo para ler a
+  // `min` (padrão 3:1) sobre `fundo`, mantendo o matiz (vermelho continua vermelho). Devolve #rrggbb.
+  function corLegivel(cor, fundo, min) {
+    min = min || 3;
+    if (contrasteCores(cor, fundo) >= min) return cor;
+    var c = String(cor || '').trim();
+    for (var i = 0; i < 6; i++) {
+      var mv = /^var\(\s*(--[a-z0-9-]+)\s*(?:,\s*(.+))?\)$/i.exec(c);
+      if (!mv) break;
+      c = token(mv[1], mv[2] || '').trim();
+    }
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c), v;
+    if (m) {
+      var h = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1];
+      v = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    } else {
+      m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i.exec(c);
+      if (!m) return cor;
+      v = [+m[1], +m[2], +m[3]];
+    }
+    var alvo = (luzCor(fundo) || 0) > 0.18 ? 0 : 255;
+    var hex = function (k) {
+      return '#' + v.map(function (x) { var y = Math.round(x + (alvo - x) * k).toString(16); return y.length < 2 ? '0' + y : y; }).join('');
+    };
+    for (var k = 0.04; k < 1; k += 0.04) if (contrasteCores(hex(k), fundo) >= min) return hex(k);
+    return hex(1);
+  }
+  // Correção visual 2: a cor do parâmetro `cor` dos textos sobre o cenário (texto, acento, fundo,
+  // contorno; o compor escolhe a que lê no fundo medido) aplicada como --cor-texto na raiz do bloco.
+  function corDoCenario(raiz, cor) {
+    if (!raiz || !cor || cor === 'texto') return;
+    var nome = cor === 'acento' ? '--cor-acento' : cor === 'fundo' ? '--cor-fundo' : cor === 'contorno' ? '--cor-contorno' : '';
+    if (!nome) return;
+    raiz.style.setProperty('--cor-texto', token(nome, '#FFFFFF'));
+  }
   function contrasteCores(a, b) {
     var la = luzCor(a), lb = luzCor(b);
     if (la === null || lb === null) return 21;
@@ -1507,6 +1556,9 @@
     cenaCheia: cenaCheia,
     textoSobreSuperficie: textoSobreSuperficie,
     contraste: contrasteCores,
+    opacidadePlaca: opacidadePlaca,
+    corLegivel: corLegivel,
+    corDoCenario: corDoCenario,
     traco: traco,
     aplicarTraco: aplicarTraco,
     inclinarTarja: inclinarTarja,

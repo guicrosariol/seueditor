@@ -177,7 +177,8 @@
         document.getElementById(ID + '-inicial').textContent = (arroba.replace(/^@/, '') || nome || '•').charAt(0);
       }
 
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda');
+      // Correção visual 2: o card não cobre o rosto (vai para baixo do queixo ou para o topo da safe).
+      var z = SE.foraDoRosto(SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda'), Number(v.inicio_s), Number(v.duracao_s), 260);
       var pos = document.getElementById(ID + '-posicao');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
@@ -212,7 +213,8 @@
       // t = 0,50: o logo bate com sobra (pico: pop-seco).
       tl.fromTo(logo, { scale: 1.3 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_LOGO);
       // t = 1,00: o botão é apertado e inverte as cores; o anel se abre (pico: tick-sutil).
-      tl.set(botao, { scale: 0.86, backgroundColor: superficie, color: acento }, T_BOTAO);
+      // Correção visual 2: o rótulo invertido (acento sobre a superfície) escurece o acento até ler a 3:1.
+      tl.set(botao, { scale: 0.86, backgroundColor: superficie, color: SE.corLegivel(acento, superficie, 3) }, T_BOTAO);
       tl.to(botao, { scale: 1, duration: enfase, ease: eEnfase }, T_BOTAO + Q);
       tl.set(anel, { opacity: 1 }, T_BOTAO);
       if (depois) {

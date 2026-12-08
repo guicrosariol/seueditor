@@ -74,7 +74,7 @@ import {
   type ResumoQa,
 } from '../qa.ts';
 import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, medirTextos, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
-import { analisarContrasteTexto, analisarLegendaSolta, analisarRostoCredencial, analisarSombrasEstilo, analisarTamanhoTexto, analisarTextoNoTopo, type FundoVideo, type TextoMedido } from '../qa-acabamento.ts';
+import { analisarContrasteTexto, analisarLegendaSolta, analisarRostoCredencial, analisarSombrasEstilo, analisarTamanhoTexto, analisarTextoForaDaCaixa, analisarTextoNoTopo, type FundoVideo, type TextoMedido } from '../qa-acabamento.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
 import { alvosAreaLivre, cinzaComLayout, easingLayout, LAYOUT_DO_ESTILO, LAYOUTS_COM_AREA_LIVRE, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
 import { avaliarLeitura, LIMIARES_LEITURA, type PlanoColagem } from '../colagem.ts';
@@ -204,7 +204,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   progresso('QA: medindo os textos (tamanho, posição e o que está atrás)...');
   const textos: TextoMedido[] = await medirTextos(comp, join(pasta, 'trabalho', 'qa', 'textos'), { quadros });
   itens.push(...analisarRostoCredencial(medicao, fps, zonasEm));
-  itens.push(...analisarTextoNoTopo(textos, fps, safe));
+  itens.push(...analisarTextoNoTopo(textos, fps, safe, new Set(lerCatalogoMotion().blocos.filter((b) => b.funcao === 'transicao').map((b) => b.id))));
+  itens.push(...analisarTextoForaDaCaixa(textos, fps));
   itens.push(...analisarTamanhoTexto(textos, fps));
   itens.push(...analisarLegendaSolta(textos, fps));
   if (estilo) itens.push(...analisarSombrasEstilo(estilo));

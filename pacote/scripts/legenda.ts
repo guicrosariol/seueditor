@@ -113,7 +113,14 @@ export type ConfigLegenda = {
 };
 
 /** Trecho do plano com outra âncora da legenda (V22). `cantos`: "x y, x y, x y, x y" em % (só `cenario`). */
-export type TrechoAncora = { q0: number; q1: number; ancora: AncoraLegenda; cantos?: string };
+export type TrechoAncora = {
+  q0: number;
+  q1: number;
+  ancora: AncoraLegenda;
+  cantos?: string;
+  /** Correção visual 2 (só `cenario`): cor da frase na superfície (CSS, ex.: `var(--cor-fundo)`), medida pelo compor. */
+  cor?: string;
+};
 
 /** V25: o que a legenda do Pregão acrescenta (cores já em CSS, ex.: `var(--cor-led-apagado)`). */
 export type PlanoMercado = { numeros: boolean; setas: boolean; corFutura: string | null };
@@ -522,6 +529,8 @@ export type FrasePlano = {
   ancora?: AncoraLegenda;
   /** V22: cantos da superfície (âncora `cenario`), "x y, ..." em % do quadro. */
   cantos?: string;
+  /** Correção visual 2: cor da frase projetada no cenário (CSS), quando a do estilo não lê na superfície. */
+  cor?: string;
 };
 
 export type PlanoLegenda = {
@@ -585,9 +594,9 @@ function trechoAncoraEm(cfg: ConfigLegenda, q0: number): TrechoAncora | null {
 }
 
 /** V22: campos da frase com âncora de trecho (só saem dentro de um trecho). */
-function ancoraDaFrase(tr: TrechoAncora | null): Pick<FrasePlano, 'ancora' | 'cantos'> {
+function ancoraDaFrase(tr: TrechoAncora | null): Pick<FrasePlano, 'ancora' | 'cantos' | 'cor'> {
   if (!tr) return {};
-  return tr.ancora === 'cenario' && tr.cantos ? { ancora: 'cenario', cantos: tr.cantos } : { ancora: tr.ancora };
+  return tr.ancora === 'cenario' && tr.cantos ? { ancora: 'cenario', cantos: tr.cantos, ...(tr.cor ? { cor: tr.cor } : {}) } : { ancora: tr.ancora };
 }
 
 /**
@@ -1222,7 +1231,21 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
   const preps: Prep[] = [];
   // V21: papel com linha própria (a palavra de emoção do Estúdio Noir) quebra a linha antes da altura da frase.
   const comLinhaPropria = cfg.composicao && Object.values(cfg.composicao.papeis).some((p) => p.linhaPropria);
-  visiveis.forEach((b, i) => {
+  // Correção visual 2: a frase longa sem nenhuma posição livre (blocos em cima, rosto no meio) é
+  // dividida ao meio (no tempo) e cada metade procura posição de novo: duas frases baixas cabem onde
+  // uma de 3 linhas não cabia, em vez de cair sobre os olhos.
+  const metades = (b: FraseBruta): [FraseBruta, FraseBruta] => {
+    const meio = Math.ceil(b.indices.length / 2);
+    const a = new Set(b.indices.slice(0, meio));
+    const parte = (dentro: (k: number) => boolean): FraseBruta => ({
+      indices: b.indices.filter(dentro),
+      linhas: b.linhas.map((l) => l.filter(dentro)).filter((l) => l.length > 0),
+    });
+    return [parte((k) => a.has(k)), parte((k) => !a.has(k))];
+  };
+  const fila = [...visiveis];
+  for (let i = 0; i < fila.length; i++) {
+    const b = fila[i]!;
     if (comLinhaPropria && b.indices.length > 1) {
       const ps = papeisDaFrase(b.indices.map((k) => palavras[k]!.texto), b.indices.map((k) => marcados.get(k)));
       const de = new Map(b.indices.map((k, n) => [k, ps[n]!]));
@@ -1233,9 +1256,9 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     const q0 = quadroPalavra[primeira]!;
     if (q0 >= quadros) {
       avisos.push({ codigo: 'frase-fora', mensagem: `A frase que começa em "${palavras[primeira]!.texto}" fica depois do fim (${e.duracaoS} s).` });
-      return;
+      continue;
     }
-    const proxima = visiveis[i + 1];
+    const proxima = fila[i + 1];
     const qProx = proxima ? Math.min(quadros, quadroPalavra[proxima.indices[0]!]!) : quadros;
     const qUltima = quadroPalavra[ultima]!;
     let q1 = Math.round((palavras[ultima]!.fim + cfg.segurarS) * fps);
@@ -1250,8 +1273,14 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     const est = e.contraste ? estimadorContraste(e.contraste, q0, q1, caixaTexto(linhas, cfg), cfg) : null;
     const tr = trechoAncoraEm(cfg, q0);
     const lb = e.linhaBaseEm?.(q0, q1) ?? (tr ? linhaBaseDoTrecho(tr, q0, q1, h, e) : linhaBaseDaAncora(q0, q1, h, e));
-    preps.push({ b, q0, q1, h, linhas, cands: candidatos(h, obstaculos(q0, q1, e), lb === null ? cfg : { ...cfg, linhaBase: lb }, est, e.contraste?.minimo ?? 0) });
-  });
+    const cands = candidatos(h, obstaculos(q0, q1, e), lb === null ? cfg : { ...cfg, linhaBase: lb }, est, e.contraste?.minimo ?? 0);
+    if (b.indices.length >= 4 && linhas.length >= 2 && cands.length && cands.every((c) => c.cruzamento > 0)) {
+      fila.splice(i, 1, ...metades(b));
+      i--;
+      continue;
+    }
+    preps.push({ b, q0, q1, h, linhas, cands });
+  }
 
   // 2ª passada: posições escolhidas juntas.
   const colada = preps.map((p, i) => i > 0 && (p.q0 - preps[i - 1]!.q1) / fps < 1);

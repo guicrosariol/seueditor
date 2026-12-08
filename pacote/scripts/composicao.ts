@@ -54,6 +54,7 @@ import {
   type ContrasteLegenda,
   type FundoLegenda,
   type PlanoLegenda,
+  type TrechoAncora,
 } from './legenda.ts';
 import {
   ADIANTO_S,
@@ -274,6 +275,9 @@ export const ALTURA_FORA_DO_ROSTO: Readonly<Record<string, number>> = {
   'carimbo-medico': 220,
   'carimbo-decisao': 200,
   'carimbo-pr': 360,
+  // Correção visual 2.
+  'cta-arroba': 260,
+  'carimbo-prancha': 280,
 };
 
 /**
@@ -765,6 +769,49 @@ export function corNoCenario(imagens: readonly Uint8Array[], dims: { largura: nu
     if (c > melhor.c) melhor = { cor, c };
   }
   return melhor.cor;
+}
+
+/** Correção visual 2: blocos cujo texto principal sai na cor de acento (a palavra nova da `palavra-riscada`): o reforço mede também o acento. */
+export const BLOCOS_TEXTO_ACENTO: ReadonlySet<string> = new Set(['palavra-riscada']);
+
+/** Correção visual 2: blocos de texto direto sobre o cenário (sem placa) que ganham `cor` medida no fundo. */
+export const BLOCOS_COR_NO_CENARIO: ReadonlySet<string> = new Set(['texto-no-cenario', 'texto-no-plano', 'texto-em-arco', 'palavras-na-parede']);
+
+/**
+ * Área (px) em que o texto do bloco de cenário cai, para medir o fundo (`corNoCenario`): os cantos
+ * (texto no cenário/no plano), a região das palavras na parede (presa à safe e a 640 px, como o bloco)
+ * ou o arco acima da cabeça (pelo rosto `u` do trecho; sem rosto, o terço de cima). Null sem área.
+ */
+export function caixaDoTextoNoCenario(bloco: string, parametros: Record<string, unknown>, u: Caixa | null, tk: Tokens): Caixa | null {
+  const topo = num(tk, '--safe-topo', 240);
+  if (bloco === 'texto-no-cenario' || bloco === 'texto-no-plano') {
+    const c = lerCantos(String(parametros.cantos ?? ''));
+    if (!c) return null;
+    const xs = c.map((p) => p.x);
+    const ys = c.map((p) => p.y);
+    const y0 = Math.max(Math.min(...ys), topo);
+    const y1 = Math.max(...ys);
+    return y1 - y0 > 8 ? { x: Math.min(...xs), y: y0, w: Math.max(...xs) - Math.min(...xs), h: y1 - y0 } : null;
+  }
+  if (bloco === 'palavras-na-parede') {
+    let n4 = String(parametros.regiao ?? '').trim().split(/[\s,;]+/).map(Number);
+    if (n4.length !== 4 || n4.some((x) => !Number.isFinite(x))) n4 = [12, 16, 74, 30];
+    const sB = num(tk, '--safe-base', 440), sE = num(tk, '--safe-esquerda', 64), sD = num(tk, '--safe-direita', 150);
+    let x0 = Math.max(sE, (n4[0]! / 100) * LARGURA_QUADRO), y0 = Math.max(topo, (n4[1]! / 100) * 1920);
+    let x1 = Math.min(LARGURA_QUADRO - sD, ((n4[0]! + n4[2]!) / 100) * LARGURA_QUADRO), y1 = Math.min(1920 - sB, ((n4[1]! + n4[3]!) / 100) * 1920);
+    if (x1 - x0 < 200) { x0 = sE; x1 = LARGURA_QUADRO - sD; }
+    if (x1 - x0 > 640) { const cx = (x0 + x1) / 2; x0 = cx - 320; x1 = cx + 320; }
+    if (y1 - y0 < 160) { y0 = topo; y1 = topo + 420; }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  if (bloco === 'texto-em-arco') {
+    if (!u) return { x: 140, y: topo, w: 800, h: 420 };
+    const cx = u.x + u.w / 2;
+    const r = 1.4 * u.w;
+    const y0 = Math.max(topo, u.y - r);
+    return { x: Math.max(0, cx - r), y: y0, w: Math.min(LARGURA_QUADRO, cx + r) - Math.max(0, cx - r), h: Math.max(80, u.y + u.h * 0.3 - y0) };
+  }
+  return null;
 }
 
 /** Valor de um token CSS, seguindo `var(--outro)`. */
@@ -1556,6 +1603,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       // cor de acento: a tarja liga se qualquer uma das duas cores ficar sem contraste.
       const cores = [corTexto];
       if (resolverToken(tk, '--destaque-estilo') === 'italico' && (e.bloco === 'enfase-palavra' || e.bloco === 'gancho-cinetico')) cores.push('--cor-acento');
+      if (e.bloco && BLOCOS_TEXTO_ACENTO.has(e.bloco)) cores.push('--cor-acento');
       const imagens = fundo.amostras(e.quadros[0], e.quadros[1]);
       for (const cor of cores) {
         const d = decidirReforco(imagens, fundo, caixa, {
@@ -1677,13 +1725,16 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       e.parametros = { ...e.parametros, cantos: '' };
       continue;
     }
-    // Correção visual: sem `cor` no plano, o texto no cenário usa a cor do estilo que lê na superfície.
-    if (e.bloco === 'texto-no-cenario' && e.parametros.cor === undefined) {
-      const xs = cantos.map((c) => c.x);
-      const ys = cantos.map((c) => c.y);
-      const caixa = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-      e.parametros = { ...e.parametros, cor: corNoCenario(todas, fundo, caixa, tk) };
-    }
+  }
+  // Correção visual: sem `cor` no plano, o texto direto sobre o cenário (no cenário, no plano, em arco,
+  // palavras na parede) usa a cor do estilo que lê no fundo medido sob a área dele.
+  for (const e of plano.eventos) {
+    if (!e.bloco || !BLOCOS_COR_NO_CENARIO.has(e.bloco) || e.parametros.cor !== undefined) continue;
+    if (e.bloco === 'texto-no-cenario' && !String(e.parametros.cantos ?? '').trim()) continue;
+    const caixa = caixaDoTextoNoCenario(e.bloco, e.parametros, rostoNoTrecho(rosto, e.quadros[0] / FPS, e.quadros[1] / FPS), tk);
+    if (!caixa) continue;
+    const fundo = await obterFundo();
+    e.parametros = { ...e.parametros, cor: corNoCenario(fundo.amostras(e.quadros[0], e.quadros[1]), fundo, caixa, tk) };
   }
 
   // Áudio: a mixagem do T17 se existir; senão, o áudio da timeline.
@@ -2020,7 +2071,23 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       else config.ancora = plano.legendaAncora;
     }
     // V22: âncora por trecho (`legenda.trechos`), com a `cenario` projetada nos cantos.
-    if (plano.legendaTrechos?.length) config.trechosAncora = plano.legendaTrechos.map((t) => ({ q0: t.quadros[0], q1: t.quadros[1], ancora: t.ancora, ...(t.cantos ? { cantos: t.cantos } : {}) }));
+    if (plano.legendaTrechos?.length) {
+      const trechos: TrechoAncora[] = [];
+      for (const t of plano.legendaTrechos) {
+        const tr: TrechoAncora = { q0: t.quadros[0], q1: t.quadros[1], ancora: t.ancora, ...(t.cantos ? { cantos: t.cantos } : {}) };
+        // Correção visual 2: a frase projetada no cenário vem na cor do estilo que lê na superfície.
+        if (t.ancora === 'cenario' && t.cantos) {
+          const caixa = caixaDoTextoNoCenario('texto-no-cenario', { cantos: t.cantos }, null, tk);
+          if (caixa) {
+            const f = await obterFundo();
+            const cor = corNoCenario(f.amostras(t.quadros[0], t.quadros[1]), f, caixa, tk);
+            if (cor !== 'texto') tr.cor = `var(--cor-${cor})`;
+          }
+        }
+        trechos.push(tr);
+      }
+      config.trechosAncora = trechos;
+    }
     let contraste: ContrasteLegenda | null = null;
     if (plano.legendaLinhaBasePct !== null) {
       config.linhaBase = plano.legendaLinhaBasePct / 100;

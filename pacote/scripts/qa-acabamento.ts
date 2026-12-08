@@ -41,6 +41,10 @@ export type TextoMedido = {
   opacidade: number;
   /** Topo da tinta (alto das letras, sem a folga da ascendente da fonte); sem medida, vale `y`. */
   yTinta?: number;
+  /** Pé da tinta (sem a folga da descendente da fonte); sem medida, vale `y + h`. */
+  yTintaFim?: number;
+  /** A caixa do próprio texto (card, tarja, placa) com fundo ou borda visível, no quadro. */
+  caixaPai?: { papel: string; x: number; y: number; w: number; h: number };
   /** Só na legenda: a frase e a linha da palavra. */
   frase?: string | null;
   linha?: number | null;
@@ -64,6 +68,8 @@ export const LIMIARES_ACABAMENTO = {
   /** Contorno colado à letra que conta como apoio: pelo menos esta espessura e este contraste com o texto. */
   contornoMinPx: 3,
   contrasteTextoContorno: 3,
+  /** Tinta do texto além da borda da própria caixa (card, tarja, placa), em px. */
+  foraDaCaixaTolPx: 2,
   /** Folga de arredondamento para a faixa de cima (px). */
   topoTolPx: 2,
   /** Linha da legenda cujo centro se afasta do centro da frase mais que esta fração da largura do quadro. */
@@ -150,10 +156,30 @@ const cx1 = (c: Caixa) => ({ x: r1(c.x), y: r1(c.y), w: r1(c.w), h: r1(c.h) });
  * nem sai do quadro por nenhum lado, em nenhum quadro amostrado: a sobra da animação de entrada
  * conta (sem persistência mínima). As laterais e a base seguem na `safe-zone`.
  */
-export function analisarTextoNoTopo(textos: readonly TextoMedido[], fps: number, safe: Safe): ItemQa[] {
+export function analisarTextoNoTopo(textos: readonly TextoMedido[], fps: number, safe: Safe, transicoes: ReadonlySet<string> = new Set()): ItemQa[] {
   const L = LIMIARES_ACABAMENTO;
   const ocorr: { chave: string; valor: number; item: TextoMedido & { lado: string; px: number } }[] = [];
+  // Correção visual 2: numa transição em tela cheia (a folha que sobe, a página que vira), o texto que
+  // atravessa a borda enquanto a camada passa é o próprio movimento; conta só o texto parado (o mesmo
+  // y no quadro amostrado anterior ou no seguinte).
+  const ys = new Map<string, Map<number, number>>();
   for (const t of textos) {
+    if (!t.bloco || !transicoes.has(t.bloco)) continue;
+    const k = `${t.instancia}|${t.texto}`;
+    const m = ys.get(k) ?? new Map<number, number>();
+    m.set(t.q, t.y);
+    ys.set(k, m);
+  }
+  const parado = (t: TextoMedido): boolean => {
+    const m = ys.get(`${t.instancia}|${t.texto}`);
+    if (!m) return true;
+    const qs = [...m.keys()].sort((a, b) => a - b);
+    const i = qs.indexOf(t.q);
+    const viz = [qs[i - 1], qs[i + 1]].filter((q): q is number => q !== undefined);
+    return viz.length > 0 && viz.some((q) => Math.abs(m.get(q)! - t.y) <= 2);
+  };
+  for (const t of textos) {
+    if (t.bloco && transicoes.has(t.bloco) && !parado(t)) continue;
     const lados: [string, number][] = [
       ['topo', safe.topo - (t.yTinta ?? t.y)],
       ['fora-esquerda', -t.x],
@@ -176,6 +202,42 @@ export function analisarTextoNoTopo(textos: readonly TextoMedido[], fps: number,
     };
   });
   return itens.length ? itens : [ok('texto-no-topo', `Nenhum texto entra na faixa de cima (${safe.topo} px) nem sai do quadro.`)];
+}
+
+// ------------------------------------------------------------ texto fora da própria caixa
+
+/**
+ * A tinta do texto (horizontal: a caixa do Range; vertical: do alto das letras ao pé) não sai da
+ * caixa em que ele mora (card, tarja, placa, botão com fundo ou borda), em nenhum quadro amostrado:
+ * o número que bate com sobra também conta (sem persistência mínima).
+ */
+export function analisarTextoForaDaCaixa(textos: readonly TextoMedido[], fps: number): ItemQa[] {
+  const L = LIMIARES_ACABAMENTO;
+  const ocorr: { chave: string; valor: number; item: TextoMedido & { lado: string } }[] = [];
+  let medidos = 0;
+  for (const t of textos) {
+    const c = t.caixaPai;
+    if (!c || t.opacidade < L.opacidadeMin) continue;
+    medidos++;
+    const topo = t.yTinta ?? t.y;
+    const pe = t.yTintaFim ?? t.y + t.h;
+    const lados: [string, number][] = [
+      ['esquerda', c.x - t.x],
+      ['direita', t.x + t.w - (c.x + c.w)],
+      ['topo', c.y - topo],
+      ['base', pe - (c.y + c.h)],
+    ];
+    const [lado, excesso] = lados.reduce((a, b) => (b[1] > a[1] ? b : a));
+    if (excesso > L.foraDaCaixaTolPx) ocorr.push({ chave: `${t.instancia}|${t.texto}`, valor: excesso, item: { ...t, lado } });
+  }
+  const itens: ItemQa[] = piores(ocorr, 1).map((p) => ({
+    id: `texto-fora-da-caixa/${p.chave.replace('|', '/')}`, regra: 'texto-fora-da-caixa', categoria: 'visual', estado: 'falha', camada: ehLegenda(p.item) ? 'legenda' : 'plano',
+    instancia: p.item.instancia ?? undefined, bloco: p.item.bloco, t: r2(p.item.q / fps), inicio: r2(p.quadros[0]! / fps), fim: r2((p.quadros[p.quadros.length - 1]! + 1) / fps),
+    mensagem: `"${p.item.texto}" (${p.item.instancia}, ${p.item.bloco}) sai ${Math.round(p.valor)} px da própria caixa (${p.item.caixaPai!.papel}, lado ${p.item.lado}) perto de ${fmt(p.item.q / fps)}.`,
+    dica: 'É defeito do bloco: o texto tem de caber no card com o padding (inclusive na batida com sobra). Mande o caso para o suporte.',
+    medidas: { lado: p.item.lado, excessoPx: r1(p.valor), caixa: cx1(p.item), caixaPai: p.item.caixaPai, quadros: p.quadros.length },
+  }));
+  return itens.length ? itens : [ok('texto-fora-da-caixa', `Nenhum texto sai da própria caixa (${medidos} medidas).`)];
 }
 
 // ------------------------------------------------------------ tamanho mínimo
@@ -293,9 +355,14 @@ export function analisarLegendaSolta(textos: readonly TextoMedido[], fps: number
     l.push(t);
     porQuadro.set(k, l);
   }
+  // Correção visual 2: a frase que ainda está entrando (palavra a palavra, datilografia) tem as
+  // palavras no lugar final, mas a linha só em parte: mede só os quadros com a frase inteira à vista.
+  const inteira = new Map<string, number>();
+  for (const lista of porQuadro.values()) inteira.set(lista[0]!.frase!, Math.max(inteira.get(lista[0]!.frase!) ?? 0, lista.length));
   const ocorr: { chave: string; valor: number; item: { q: number; frase: string; texto: string; motivo: string; desvio: number } }[] = [];
   for (const lista of porQuadro.values()) {
     const frase = lista[0]!.frase!;
+    if (lista.length < (inteira.get(frase) ?? 0)) continue;
     const q = lista[0]!.q;
     const linhas = new Map<number, TextoMedido[]>();
     for (const t of lista) linhas.set(t.linha!, [...(linhas.get(t.linha!) ?? []), t]);

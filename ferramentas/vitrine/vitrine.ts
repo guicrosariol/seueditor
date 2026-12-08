@@ -46,7 +46,7 @@ import { parseArgs } from 'node:util';
 import type { BlocoMotion, SfxBloco } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
-import { ALTURA_FORA_DO_ROSTO, corNoCenario, decidirReforco, minimoReforco, rostoNoTrecho, zonaForaDoRosto, zonaPx } from '../../pacote/scripts/composicao.ts';
+import { ALTURA_FORA_DO_ROSTO, BLOCOS_COR_NO_CENARIO, BLOCOS_TEXTO_ACENTO, caixaDoTextoNoCenario, corNoCenario, decidirReforco, minimoReforco, rostoNoTrecho, zonaForaDoRosto, zonaPx } from '../../pacote/scripts/composicao.ts';
 import { lerCantos } from '../../pacote/scripts/plano-cenario.ts';
 import { cinzaDeHex, corHex, luminanciaHex } from '../../pacote/scripts/qa.ts';
 import { ALTURA_FUNDO, FPS_QA, LARGURA_FUNDO, quadrosCinza } from '../../pacote/scripts/qa-medicao.ts';
@@ -292,7 +292,7 @@ const ROTEIRO_V26: Cena[] = [
   { bloco: 'medida-caseira', duracao: 2.4, extra: { utensilio: 'xicara', fracao: '1/2', quantidade: 'meia xícara', gramas: '60 g' } },
   { bloco: 'pagina-virando', duracao: 1.6, extra: { numero: 2, rotulo: 'Passo', titulo: 'a calda' } },
   { bloco: 'foto-fita', duracao: 3.0, extra: { imagens: FOTOS_V26.map((f) => f.arquivo).join('\n'), legendas: 'a massa\nno forno\nponto certo!' }, nota: '3 fotos' },
-  { bloco: 'rotulo-bancada', duracao: 2.6, extra: { texto: 'manteiga gelada!', cantos: '14 70, 86 70, 97 88, 3 88', seta: 'direita' }, nota: 'na bancada' },
+  { bloco: 'rotulo-bancada', duracao: 2.6, extra: { texto: 'manteiga gelada!', cantos: '14 16, 86 16, 97 28, 3 28', seta: 'direita' }, nota: 'na bancada' },
   { bloco: 'dica-da-vo', duracao: 3.0, extra: { texto: 'peneire a farinha' } },
   { bloco: 'timer-cozinha', duracao: 2.8, extra: { valor: 180, variante: 'forno', rotulo: 'pré-aquecido' }, nota: 'forno' },
   { bloco: 'palavra-riscada', duracao: 2.4 },
@@ -437,7 +437,7 @@ function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
  * trechos, planejada como o compor faz (zonas do rosto, quebra no corte e os blocos como
  * obstáculos, na zona de cada um).
  */
-function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): PlanoLegenda {
+function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>, corCenario?: string): PlanoLegenda {
   const { instancias, total, corte } = plano;
   const { estilo } = estiloDaMarca(marca);
   const tk = new Map(variaveisCss(estilo).map((x) => [x.nome, x.valor]));
@@ -469,7 +469,7 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): Plano
       });
     }
     const config = configDoEstilo(estilo, FPS);
-    config.trechosAncora = cenas.map((c, k) => ({ q0: Math.round(c.inicio * FPS), q1: Math.round((c.inicio + c.duracao) * FPS), ancora: ANCORAS_V22[k]!, ...(ANCORAS_V22[k] === 'cenario' ? { cantos: CANTOS_V22 } : {}) }));
+    config.trechosAncora = cenas.map((c, k) => ({ q0: Math.round(c.inicio * FPS), q1: Math.round((c.inicio + c.duracao) * FPS), ancora: ANCORAS_V22[k]!, ...(ANCORAS_V22[k] === 'cenario' ? { cantos: CANTOS_V22, ...(corCenario ? { cor: corCenario } : {}) } : {}) }));
     return planejarLegenda({
       palavras: sint,
       duracaoS: total,
@@ -526,18 +526,24 @@ async function decisoesDaVitrine(marca: Marca, plano: ReturnType<typeof planejar
   const rosto = rostoDaComposicao(plano.total, plano.corte);
   const quadroMidia = (t: number) => Math.round((t < plano.corte ? MIDIA_1 + t : MIDIA_2 + (t - plano.corte)) * FPS_QA);
   const tempos = (i: Instancia) => Array.from({ length: Math.max(2, Math.ceil(i.duracao / 0.2)) }, (_, k) => i.inicio + Math.min(i.duracao - 0.05, k * 0.2));
-  const alvo = plano.instancias.filter((i) => i.valores.fundo === 'auto' || (i.bloco.id === 'texto-no-cenario' && i.cena.extra?.cor === undefined));
-  const imgs = await quadrosCinza(VIDEO, alvo.flatMap((i) => tempos(i).map(quadroMidia)));
+  const alvo = plano.instancias.filter((i) => i.valores.fundo === 'auto' || (BLOCOS_COR_NO_CENARIO.has(i.bloco.id) && i.cena.extra?.cor === undefined));
+  // V22: a cena da legenda projetada no cenário (âncora `cenario`) também mede a cor da frase.
+  const kCenario = ANCORAS_V22.indexOf('cenario');
+  const cenaCenario = roteiroAtual === 'v22' ? plano.instancias[kCenario] : undefined;
+  const imgs = await quadrosCinza(VIDEO, [...alvo, ...(cenaCenario ? [cenaCenario] : [])].flatMap((i) => tempos(i).map(quadroMidia)));
   const dims = { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO };
   const out = new Map<string, Record<string, unknown>>();
+  if (cenaCenario) {
+    const caixa = caixaDoTextoNoCenario('texto-no-cenario', { cantos: CANTOS_V22 }, null, tk);
+    const imagens = tempos(cenaCenario).map((t) => imgs.get(quadroMidia(t))).filter((x): x is Uint8Array => !!x);
+    const cor = caixa ? corNoCenario(imagens, dims, caixa, tk) : 'texto';
+    if (cor !== 'texto') out.set('__legenda-cenario', { cor: `var(--cor-${cor})` });
+  }
   for (const i of alvo) {
     const imagens = tempos(i).map((t) => imgs.get(quadroMidia(t))).filter((x): x is Uint8Array => !!x);
-    if (i.bloco.id === 'texto-no-cenario') {
-      const c = lerCantos(String(i.valores.cantos ?? ''));
-      if (!c) continue;
-      const xs = c.map((p) => p.x);
-      const ys = c.map((p) => p.y);
-      out.set(i.id, { cor: corNoCenario(imagens, dims, { x: Math.min(...xs), y: Math.max(Math.min(...ys), num(tk, '--safe-topo', 240)), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }, tk) });
+    if (BLOCOS_COR_NO_CENARIO.has(i.bloco.id)) {
+      const caixa = caixaDoTextoNoCenario(i.bloco.id, i.valores, rostoNoTrecho(rosto, i.inicio, i.inicio + i.duracao), tk);
+      if (caixa) out.set(i.id, { cor: corNoCenario(imagens, dims, caixa, tk) });
       continue;
     }
     if (estilo.tokens.reforco_texto?.modo === 'sempre') {
@@ -550,6 +556,7 @@ async function decisoesDaVitrine(marca: Marca, plano: ReturnType<typeof planejar
     if (!caixa) continue;
     const cores = ['--cor-texto'];
     if (tk.get('--destaque-estilo') === 'italico' && (i.bloco.id === 'enfase-palavra' || i.bloco.id === 'gancho-cinetico')) cores.push('--cor-acento');
+    if (BLOCOS_TEXTO_ACENTO.has(i.bloco.id)) cores.push('--cor-acento');
     let fundo: 'tarja' | 'nenhum' = 'nenhum';
     for (const cor of cores) {
       const d = decidirReforco(imagens, dims, caixa, {
@@ -615,7 +622,7 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
     const bloco = catalogo().blocos.find((b) => b.id === 'legenda-palavra-ativa')!;
     mkdirSync(join(pasta, 'blocos', 'legenda'), { recursive: true });
     writeFileSync(join(pasta, 'blocos', 'legenda', 'bloco.html'), htmlDoBloco(bloco, 'legenda'));
-    const pl = planoDaLegenda(marca, plano);
+    const pl = planoDaLegenda(marca, plano, decisoes?.get('__legenda-cenario')?.cor as string | undefined);
     legenda =
       `    <script type="application/json" id="seueditor-legenda">${JSON.stringify(pl).replace(/</g, '\\u003c')}</script>\n`;
     hosts.push(

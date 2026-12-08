@@ -10,11 +10,12 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { analisarContrasteTexto, analisarLegendaSolta, analisarRostoCredencial, analisarSombrasEstilo, analisarTamanhoTexto, analisarTextoNoTopo, type FundoVideo, type TextoMedido } from '../../pacote/scripts/qa-acabamento.ts';
+import { analisarContrasteTexto, analisarLegendaSolta, analisarRostoCredencial, analisarSombrasEstilo, analisarTamanhoTexto, analisarTextoForaDaCaixa, analisarTextoNoTopo, type FundoVideo, type TextoMedido } from '../../pacote/scripts/qa-acabamento.ts';
 import { analisarVisual, percentilCinza, safeEfetiva, type ItemQa } from '../../pacote/scripts/qa.ts';
 import { ALTURA_FUNDO, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirTextos, quadrosCinza } from '../../pacote/scripts/qa-medicao.ts';
 import { amostraEm, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
 import { estiloDaMarca, MARCAS, RAIZ } from './montagem.ts';
+import { lerCatalogoMotion } from '../../pacote/scripts/catalogo.ts';
 
 const { values } = parseArgs({ options: { pasta: { type: 'string' }, estilos: { type: 'string' }, passo: { type: 'string' } } });
 const pasta = resolve(RAIZ, values.pasta ?? 'testes/saidas/integracao/vitrine');
@@ -45,6 +46,7 @@ function clipesBase(index: string): { ini: number; fim: number; midia: number; s
     .filter((c) => c.fim > c.ini);
 }
 
+const TRANSICOES = new Set(lerCatalogoMotion().blocos.filter((b) => b.funcao === 'transicao').map((b) => b.id));
 const resultado: Record<string, { comp: string; itens: ItemQa[]; falhas: number }> = {};
 let falhasTotal = 0;
 for (const comp of comps(pasta)) {
@@ -90,7 +92,8 @@ for (const comp of comps(pasta)) {
   const itens: ItemQa[] = [
     ...analisarVisual({ medicao, fps: FPS_QA, zonasEm, safe, entradaMs: estilo?.movimento.duracoes_ms.entrada }).filter((i) => i.regra === 'rosto'),
     ...analisarRostoCredencial(medicao, FPS_QA, zonasEm),
-    ...analisarTextoNoTopo(textos, FPS_QA, safe),
+    ...analisarTextoNoTopo(textos, FPS_QA, safe, TRANSICOES),
+    ...analisarTextoForaDaCaixa(textos, FPS_QA),
     ...analisarTamanhoTexto(textos, FPS_QA),
     ...analisarContrasteTexto(textos, FPS_QA, fundoVideo),
     ...analisarLegendaSolta(textos, FPS_QA),

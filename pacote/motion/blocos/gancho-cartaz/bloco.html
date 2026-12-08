@@ -313,6 +313,10 @@
         var tTarja = iDest === 0 ? 0 : T_DESTAQUE;
         tl.set(tarja, { opacity: 1 }, tTarja);
         tl.fromTo(tarja, { scaleX: 0.08 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, tTarja);
+        // Correção visual 2: a palavra (na cor sobre o acento, escura) se revela junto com a tarja; antes
+        // ela aparecia inteira sobre o vídeo enquanto a tarja ainda corria (1,4:1 na parede clara).
+        tl.fromTo(destaqueEl, { clipPath: 'inset(-20% 92% -20% -20%)' }, { clipPath: 'inset(-20% -20% -20% -20%)', duration: entrada, ease: eEntrada, immediateRender: false }, tTarja);
+        tl.set(destaqueEl, { clipPath: 'none' }, tTarja + entrada);
         if (iDest === 0) tl.fromTo(destaqueEl, { scale: sobraMax(1.16) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       } else if (iDest === 0) {
         tl.fromTo(destaqueEl, { scale: sobraMax(1.16) }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_DESTAQUE);

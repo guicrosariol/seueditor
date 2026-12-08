@@ -89,7 +89,8 @@
       var janela = document.getElementById(ID + '-janela');
       // Canto superior direito da área útil (a coluna de botões da plataforma fica abaixo).
       canto.style.right = 1080 - (z.x + z.w) + 'px';
-      canto.style.top = z.y + 'px';
+      // Correção visual 2: 20 px abaixo da borda da safe (a rubrica inclinada sobe além da caixa).
+      canto.style.top = z.y + 20 + 'px';
       var nome = SE.token('--marca-nome', '').replace(/^"|"$/g, '');
       var rub = String(v.rubrica || '').trim() || nome.split(/\s+/).filter(Boolean).map(function (p) { return p.charAt(0); }).join('').slice(0, 3);
       document.getElementById(ID + '-rubrica').textContent = rub || 'Ass.';
@@ -111,7 +112,7 @@
       var entrada = SE.segundos('--duracao-entrada', 0.26);
       var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
       tl.set(canto, { opacity: 1 }, 0);
-      tl.fromTo(canto, { y: -16 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(canto, { y: 16 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
       nums.forEach(function (s, i) {
         if (!i) return;
         gsap.set(s, { yPercent: 110 });

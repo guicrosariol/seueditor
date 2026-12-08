@@ -44,7 +44,9 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--cor-texto, #FFFFFF);
-      white-space: nowrap;
+      /* Correção visual 2: o rótulo longo quebra a linha em vez de encolher abaixo de 32 px. */
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     #__BLOCO__ .linha {
       display: flex;
@@ -182,7 +184,7 @@
       var largura = valorEl.scrollWidth;
       valorEl.textContent = formatar(valor);
       valorEl.style.minWidth = Math.ceil(Math.max(largura, valorEl.scrollWidth)) + 'px';
-      SE.caber(rotulo, z.w - 2 * 56 - 24, 0, 22);
+      SE.caber(rotulo, z.w - 2 * 56 - 24, 0, 32);
       function encaixar() {
         valorEl.textContent = formatar(max);
         var lg = valorEl.scrollWidth;

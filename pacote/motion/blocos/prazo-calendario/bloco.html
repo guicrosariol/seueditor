@@ -61,7 +61,7 @@
     #__BLOCO__ .semana {
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-forte, 800);
-      font-size: 0.085em;
+      font-size: max(32px, 0.085em);
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--cor-texto-suave, #B8B8C8);
@@ -84,7 +84,7 @@
       max-width: 90%;
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-normal, 500);
-      font-size: 0.075em;
+      font-size: max(32px, 0.075em); /* correção visual 2: piso de leitura */
       line-height: 1.15;
       text-align: center;
       color: var(--cor-texto, #FFFFFF);
@@ -181,7 +181,9 @@
       pos.style.width = z.w + 'px';
       pos.style.height = z.h + 'px';
       var bloco = document.getElementById(ID + '-bloco');
-      var h = Math.min(z.h * 0.94, 520);
+      // Correção visual 2: 0,88 da zona e 24 px abaixo do centro (a folha que vira sobe além do bloco).
+      var h = Math.min(z.h * 0.88, 520);
+      bloco.style.marginTop = '48px';
       var w = Math.min(z.w * 0.8, h * 0.95);
       bloco.style.setProperty('--_w', Math.round(w) + 'px');
       bloco.style.setProperty('--_h', Math.round(h) + 'px');

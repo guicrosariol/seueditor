@@ -44,6 +44,32 @@ window.transborda = function (inst) {
     return e.scrollWidth > e.clientWidth + 2;
   }).map(function (e) { return e.id + '.' + e.className + ' ' + e.scrollWidth + ' > ' + e.clientWidth; });
 };
+// Correção visual 2: texto cuja caixa (Range) sai do card/tarja em que mora (fundo ou borda visível).
+window.foraDaCaixa = function (inst) {
+  var raiz = document.getElementById(inst), out = [];
+  Array.prototype.forEach.call(raiz.querySelectorAll('*'), function (e) {
+    var nos = Array.prototype.filter.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    if (!nos.length) return;
+    var o = 1;
+    for (var a = e; a && a.nodeType === 1; a = a.parentElement) { var c0 = getComputedStyle(a); if (c0.display === 'none' || c0.visibility === 'hidden') { o = 0; break; } o *= parseFloat(c0.opacity); }
+    if (o < 0.5) return;
+    var pai = null;
+    for (var p = e; p && p !== raiz; p = p.parentElement) {
+      if (!p.hasAttribute('data-qa-card') && !p.hasAttribute('data-qa-caixa')) continue;
+      var papel = p.getAttribute('data-qa-caixa') || 'card';
+      if (papel === 'tela-cheia' || papel === 'texto' || papel === 'legenda') continue;
+      var cs = getComputedStyle(p), m = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor), al = m ? (m[1].split(/[ ,\/]+/).length >= 4 ? parseFloat(m[1].split(/[ ,\/]+/)[3]) : 1) : 0;
+      if (al >= 0.5 || parseFloat(cs.borderLeftWidth) > 0) { pai = p; break; }
+    }
+    if (!pai) return;
+    var x0 = Infinity, x1 = -Infinity;
+    nos.forEach(function (t) { var rg = document.createRange(); rg.selectNodeContents(t); var r = rg.getBoundingClientRect(); if (r.width > 0) { x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); } });
+    var pr = pai.getBoundingClientRect();
+    var ex = Math.max(pr.left - x0, x1 - pr.right);
+    if (ex > 2) out.push((e.id || e.className) + ' ' + Math.round(ex) + ' px');
+  });
+  return out;
+};
 </script></body></html>`;
 
 async function ffmpeg(args: string[]): Promise<void> {
@@ -98,6 +124,8 @@ async function principal(): Promise<void> {
         const s0 = performance.now();
         await p.evaluate(`window.__timelines.inst.seek(${t + 0.0005}, false); 0`);
         seeks.push(performance.now() - s0);
+        const fora = await p.evaluate<string[]>('window.foraDaCaixa("inst")');
+        if (fora.length) medidas[`fora@${t}`] = fora;
         medidas[`caixas@${t}`] = await p.evaluate(`SeuEditor.qa.caixas(${t}).map(function (c) { return [c.papel, Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h), +c.opacidade.toFixed(2)]; })`);
         const bruto = join(temp, `b${i}.png`);
         await p.screenshot({ path: bruto, clip: { x: 0, y: 0, width: 1080, height: 1920 } });
@@ -113,7 +141,7 @@ async function principal(): Promise<void> {
     if (fotos.length === 1) await ffmpeg(['-i', fotos[0]!, saida]);
     else await ffmpeg([...fotos.flatMap((f) => ['-i', f]), '-filter_complex', `${fotos.map((_, i) => `[${i}:v]`).join('')}hstack=inputs=${fotos.length}`, saida]);
     writeFileSync(`${saida}.json`, JSON.stringify(medidas, null, 1));
-    console.log(saida, JSON.stringify({ transborda: medidas.transborda, montagemMs: medidas.montagemMs, seekMedioMs: medidas.seekMedioMs }));
+    console.log(saida, JSON.stringify({ transborda: medidas.transborda, fora: Object.fromEntries(Object.entries(medidas).filter(([k]) => k.startsWith('fora@'))), montagemMs: medidas.montagemMs, seekMedioMs: medidas.seekMedioMs }));
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

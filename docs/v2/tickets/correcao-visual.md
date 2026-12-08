@@ -119,3 +119,67 @@ pontos (card, tarja, véu ou vídeo).
   legenda sem halo, reforço medido); além disso V23 (carimbo/assinatura fora do rosto), V24 (assinatura
   OAB, card e lista na tinta), V25 (ênfase em tarja cheia), V26 (chave da legenda), V22 (composição),
   V28 (legenda em caixa de papel), V29 (giz) e V30 (sobre-acento e itálico na tinta).
+
+# Rodada 2 (correção visual 2)
+
+Conferência por captura de quadros da composição (`ferramentas/vitrine/quadros-comp.ts`, novo: monta a
+página de QA do `index.html` e fotografa sobre o quadro do vídeo base), sem render de MP4.
+
+## Card do número
+- Causa: o pop da batida escalava o card a 1,22 por cima de um padding fixo de 56 px; "R$ 12.000"
+  saía 13–15 px pela direita no pico. Agora o padding é o computado do estilo, a folga é `padX + 24` e
+  a escala do pop (`sobra`, até 1,22) é medida para o número caber no card com margem (recalculada
+  depois das fontes, `tl.invalidate()`). Conferido nos 14 estilos com "R$ 12.000", "R$ 1.250.000",
+  "68 MIL" e "+340%": nenhum passa.
+- Regra nova do QA (`texto-fora-da-caixa`, em `qa-acabamento.ts`): o texto cuja tinta sai mais de 2 px
+  da própria caixa (ancestral `data-qa-card`/`data-qa-caixa` com fundo ou borda) falha. Reprova o
+  quadro de antes (13 px no Autos, 14 no Pregão, 15 no Noir) e passa no de agora.
+
+## Legenda digitada (Autos/tech-mono)
+- A caixa cresce com o texto digitado, palavra a palavra, numa linha só (sem a 2ª linha vazia).
+
+## Blocos dos roteiros V21–V30
+- QA dos 10 roteiros próprios refeitos (`testes/saidas/integracao/r2/roteiro-v21..v30`): **0 falhas
+  em todos** (Noir, Diário, Prontuário, Autos, Pregão, Caderno, Placar, Planta, Lousa, Sessão). Vitrine
+  v20 com os 14 estilos (`r2/v20all`): 0 falhas.
+- O QA atual nos roteiros antigos (`vitrine-v2/roteiro-vXX/qa-vitrine.json`) ainda acha 61 falhas
+  reais (as 123 de antes incluíam os falsos positivos abaixo).
+- Corrigidos: piso de 30–32 px (laudo, faixa-referencia, mito-fato, prazo-calendario, artigo-de-lei,
+  quesitos, barra-esforco, planta-desenhando, ficha-imovel, moodboard, carimbo-prancha); posição longe
+  do topo (folha-passando, folha-dos-autos, prazo-calendario, lista-ingredientes, macete); contraste
+  (valor-brilho e palavra-riscada com placa medida por `SE.opacidadePlaca`; cta-arroba, macete e
+  exercicio-passos com `SE.corLegivel`; texto-no-plano, texto-em-arco e palavras-na-parede ganharam o
+  parâmetro `cor`, escolhido pelo compor e pela vitrine no fundo medido, assim como a legenda no
+  cenário do Diário); rosto (cta-arroba e carimbo-prancha com `foraDoRosto`); timer-cozinha (rótulo
+  revelado por recorte, sem sair do card); gancho-cartaz (o destaque se revela junto com a tarja).
+- Ficha-imovel e moodboard: no piso de 30 px, se ainda não cabem na zona, crescem para o centro do
+  quadro em vez de passar do topo da safe.
+- Legenda: a frase de 4+ palavras em 2 linhas sem nenhuma posição livre é dividida ao meio e cada
+  metade procura lugar de novo.
+- Diário: palavras de ligação de 75% para 90% (47 px, 0,55 da palavra-chave).
+
+## Falsos positivos (medição corrigida, não a regra)
+- Texto recortado por `overflow`, `clip-path` ou máscara horizontal (odômetro, fade da faixa de
+  cotações) conta só a parte visível.
+- Traço SVG dentro do bloco não é fundo do texto; a tarja filha atrás do texto (z-index negativo) é.
+- Transição em tela cheia (folha-passando): o texto em movimento não conta para texto-no-topo; parado,
+  conta.
+- legenda-palavra-solta ignora a frase ainda sendo digitada.
+- execucao-certa-errada é tela cheia opaca: a regra do rosto não se aplica.
+- Dado de demonstração da vitrine: os cantos do rotulo-bancada saíram de cima do rosto.
+
+## Testes e regressão
+- Novos testes: `texto-fora-da-caixa`, isenção da transição, frase parcial da legenda, divisão da
+  frase sem posição livre e `caixaDoTextoNoCenario`.
+- `npm test`: 1184 testes, 1176 passam, 0 falhas, 8 pulados. `npm run typecheck` limpo.
+- Regressão: 181 de 1552 quadros mudaram, todos em blocos corrigidos acima (13 blocos com 12 quadros
+  cada; laudo 8, timer-cozinha 5, palavras-na-parede 4, folha-passando 4, gancho-cartaz 3,
+  execucao-certa-errada 1). Card e legenda das marcas base não mudaram. Conferido: os novos quadros
+  são os corrigidos; a base foi gravada de novo.
+- Antes e depois em `testes/saidas/integracao/correcao-2/`: `card-numero--texto-fora-da-caixa.png`,
+  `legenda-digitada-autos.png` e `prazo-calendario--texto-no-topo.png`.
+
+## Em aberto (próxima fase, estilo por estilo)
+- Nenhuma falha de QA restante nos roteiros refeitos (todos os 10 estilos em 0).
+- Visto e não corrigido: na virada do prazo-calendario, as folhas "1º/2º" se sobrepõem por um instante.
+- As provas dos 10 estilos novos não foram renderizadas de novo (corte de escopo).

@@ -208,8 +208,28 @@
         return maior;
       }
       // Mede com o texto mais largo da contagem para o card não mudar de tamanho
-      // nem encostar o número na borda enquanto conta.
-      var folga = 2 * 56 + 24;
+      // nem encostar o número na borda enquanto conta. A folga é o padding real do card
+      // (o `--espaco-lg` do estilo, não um valor fixo) mais 24 px.
+      var csCard = getComputedStyle(card);
+      var padX = (parseFloat(csCard.paddingLeft) || 0) + (parseFloat(csCard.paddingRight) || 0);
+      var padY = (parseFloat(csCard.paddingTop) || 0) + (parseFloat(csCard.paddingBottom) || 0);
+      var folga = padX + 24;
+      // Correção visual 2: a batida com sobra (escala 1,22 no pico) não pode levar o número para fora
+      // do card. A sobra é a maior que mantém a tinta dentro da metade de dentro do padding, nos dois eixos (no máximo 1,22).
+      // Recalculada a cada ajuste do caber (inclusive quando a fonte termina de carregar).
+      var SOBRA = 1.22, sobra = SOBRA, tl = null;
+      function medirSobra() {
+        var wN = numero.offsetWidth, hN = numero.offsetHeight;
+        var wC = card.offsetWidth, hC = card.offsetHeight;
+        if (!(wN > 0 && hN > 0 && wC > 0)) { sobra = SOBRA; return; }
+        // A tinta não passa da metade do padding de cada lado (no mínimo 16 px da borda).
+        var mx = Math.max(16, padX / 4), my = Math.max(8, padY / 4);
+        var sx = (wC - 2 * mx) / wN;
+        // Na vertical o número fica no alto do card: cresce metade para cima (até o padding de cima).
+        var sy = (hN + 2 * (padY / 2 - my)) / hN;
+        sobra = Math.max(1, Math.min(SOBRA, sx, sy));
+        if (tl) tl.invalidate();
+      }
       // Flip: uma placa por algarismo (os outros caracteres ficam soltos). Cada placa tem a largura
       // do algarismo mais largo da fonte, para o número não mudar de largura enquanto vira.
       var placas = [];
@@ -240,21 +260,22 @@
           placas.forEach(function (p) { p.el.style.width = Math.ceil(maior - pad) + 'px'; });
         };
         larguraDigito();
-        SE.caber(numero, z.w - folga, z.h * 0.62, 72, larguraDigito);
+        SE.caber(numero, z.w - folga, z.h * 0.62, 72, function () { larguraDigito(); medirSobra(); });
       } else {
         maisLargo(numero);
         SE.caber(numero, z.w - folga, z.h * 0.62, 72, function (el) {
           var largura = maisLargo(el);
           el.style.width = Math.ceil(largura) + 'px';
           el.textContent = formatar(valor);
+          medirSobra();
         });
       }
-      SE.caber(rotulo, z.w - folga, 0, 24);
+      SE.caber(rotulo, z.w - folga, 0, 24, medirSobra);
 
       var fimSaida = dur - Q;
       var inicioSaida = Math.max(T_CHEGA + enfase, fimSaida - saida - Q);
 
-      var tl = gsap.timeline({ paused: true });
+      tl = gsap.timeline({ paused: true });
       // t = 0: o card aparece seco e assenta subindo (pico: whoosh-curto).
       tl.set(card, { opacity: 1 }, 0);
       tl.fromTo(card, { y: 90, scale: 0.92 }, { y: 0, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
@@ -296,7 +317,7 @@
         tl.set(numero, { textContent: formatar(valor) }, T_CHEGA);
       }
       // t = 1,20: bate com sobra, com brilho no contorno (pico: impacto-grave).
-      tl.fromTo(numero, { scale: 1.22 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
+      tl.fromTo(numero, { scale: function () { return sobra; } }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
       tl.fromTo(brilho, { opacity: 1 }, { opacity: 0, duration: 0.5, ease: eEntrada, immediateRender: false }, T_CHEGA);
       // Saída: desce e some, um quadro antes do fim.
       tl.fromTo(card, { y: 0, opacity: 1 }, { y: 70, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);

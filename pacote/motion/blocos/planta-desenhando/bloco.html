@@ -82,7 +82,7 @@
       flex: none;
       font-family: var(--fonte-corpo, "Montserrat", sans-serif);
       font-weight: var(--peso-corpo-normal, 600);
-      font-size: calc(var(--tamanho-rotulo, 34px) * 0.62);
+      font-size: max(30px, calc(var(--tamanho-rotulo, 34px) * 0.62)); /* correção visual 2: piso de leitura */
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--cor-texto-suave, #C9CCD6);

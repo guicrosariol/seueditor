@@ -370,6 +370,47 @@ const SCRIPT_PAGINA = `
         x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
       });
       if (!(x1 > x0)) continue;
+      // Recorte dos ancestrais (overflow hidden/clip, como a janela do odômetro): só conta a parte
+      // visível; texto todo fora da janela não aparece no quadro (correção visual 2).
+      var recortado = false;
+      for (var an = el; an && an !== main; an = an.parentElement) {
+        var ca = getComputedStyle(an);
+        // clip-path: inset(...) (a fita que abre da esquerda para a direita): a janela recortada.
+        var ci = /^inset\\(([^)]*)\\)/.exec(ca.clipPath || '');
+        if (ci) {
+          var cr = an.getBoundingClientRect();
+          var vs = ci[1].split(/\\s+round\\s+/)[0].trim().split(/\\s+/);
+          while (vs.length < 4) vs.push(vs.length === 1 ? vs[0] : vs.length === 2 ? vs[0] : vs[1]);
+          var med = function (val, base) { return /%$/.test(val) ? (parseFloat(val) / 100) * base : parseFloat(val) || 0; };
+          y0 = Math.max(y0, cr.top + med(vs[0], cr.height)); x1 = Math.min(x1, cr.right - med(vs[1], cr.width));
+          y1 = Math.min(y1, cr.bottom - med(vs[2], cr.height)); x0 = Math.max(x0, cr.left + med(vs[3], cr.width));
+          if (!(x1 - x0 > 1 && y1 - y0 > 1)) { recortado = true; break; }
+        }
+        // Máscara horizontal que esmaece as pontas (a fita de cotações): só conta o trecho opaco.
+        var mi = ca.webkitMaskImage || ca.maskImage || '';
+        if (/^linear-gradient\\(90deg/.test(mi)) {
+          var paradas = [];
+          mi.replace(/(rgba?\\([^)]*\\))\\s+([\\d.]+)%/g, function (_, c, pct) {
+            var a = /rgba\\([^)]*,\\s*([\\d.]+)\\)/.exec(c);
+            paradas.push({ opaca: !a || parseFloat(a[1]) >= 0.99, pct: parseFloat(pct) });
+            return '';
+          });
+          var opacas = paradas.filter(function (p) { return p.opaca; });
+          if (opacas.length) {
+            var mr = an.getBoundingClientRect();
+            x0 = Math.max(x0, mr.left + (opacas[0].pct / 100) * mr.width);
+            x1 = Math.min(x1, mr.left + (opacas[opacas.length - 1].pct / 100) * mr.width);
+            if (!(x1 - x0 > 1)) { recortado = true; break; }
+          }
+        }
+        if (an === el) continue;
+        if (ca.overflowX === 'visible' && ca.overflowY === 'visible') continue;
+        var ar = an.getBoundingClientRect();
+        if (ca.overflowX !== 'visible') { x0 = Math.max(x0, ar.left); x1 = Math.min(x1, ar.right); }
+        if (ca.overflowY !== 'visible') { y0 = Math.max(y0, ar.top); y1 = Math.min(y1, ar.bottom); }
+        if (!(x1 - x0 > 1 && y1 - y0 > 1)) { recortado = true; break; }
+      }
+      if (recortado) continue;
       var cs = getComputedStyle(el);
       var cor = rgba(cs.color);
       if (!cor || cor.a < 0.3) continue;
@@ -402,7 +443,25 @@ const SCRIPT_PAGINA = `
         else if (cs.textTransform === 'lowercase') tx = tx.toLowerCase();
         var mt = ctx.measureText(tx);
         if (mt.fontBoundingBoxAscent > 0 && mt.actualBoundingBoxAscent > 0) item.yTinta = Math.round((item.y + Math.max(0, mt.fontBoundingBoxAscent - mt.actualBoundingBoxAscent) * escala) * 10) / 10;
+        // Pé da tinta (última linha): a caixa do Range desce até a descendente da fonte.
+        if (mt.fontBoundingBoxDescent > 0 && mt.actualBoundingBoxDescent >= 0) item.yTintaFim = Math.round((item.y + item.h - Math.max(0, mt.fontBoundingBoxDescent - mt.actualBoundingBoxDescent) * escala) * 10) / 10;
       } catch (e) {}
+      // A caixa do próprio texto (card, tarja, placa, botão...): o ancestral mais próximo marcado com
+      // data-qa-card/data-qa-caixa que tem fundo visível ou borda (não conta a tela cheia nem o
+      // marcador "texto", que é o próprio texto sem fundo). Correção visual 2: texto fora do card.
+      for (var pai = el; pai && pai !== main; pai = pai.parentElement) {
+        if (!pai.hasAttribute('data-qa-card') && !pai.hasAttribute('data-qa-caixa')) continue;
+        var papel = pai.getAttribute('data-qa-caixa') || 'card';
+        if (papel === 'tela-cheia' || papel === 'texto' || papel === 'legenda') continue;
+        var cp = getComputedStyle(pai);
+        var fb = rgba(cp.backgroundColor);
+        var borda = (parseFloat(cp.borderLeftWidth) || 0) > 0 && rgba(cp.borderLeftColor) && rgba(cp.borderLeftColor).a > 0.3;
+        if (!((fb && fb.a >= 0.5) || borda)) continue;
+        var pr = pai.getBoundingClientRect();
+        if (pr.width < 2 || pr.height < 2) break;
+        item.caixaPai = { papel: papel, x: Math.round((pr.left - rr.left) * 10) / 10, y: Math.round((pr.top - rr.top) * 10) / 10, w: Math.round(pr.width * 10) / 10, h: Math.round(pr.height * 10) / 10 };
+        break;
+      }
       if (nomeBloco === 'legenda-palavra-ativa') {
         var fr = el.closest('[data-frase]');
         var li = el.closest('.linha');
@@ -419,13 +478,29 @@ const SCRIPT_PAGINA = `
         var k = 0;
         while (k < pilha.length && pilha[k] !== el) k++;
         if (k >= pilha.length) k = 0;
+        // Correção visual 2: um filho do texto com z-index negativo (a tarja dentro do destaque) vem
+        // antes do texto na pilha, mas é pintado atrás dele: entra na frente da busca.
+        var atras = [];
+        for (var c0 = 0; c0 < k; c0++) {
+          if (pilha[c0] !== el && el.contains(pilha[c0]) && parseInt(getComputedStyle(pilha[c0]).zIndex, 10) < 0) atras.push(pilha[c0]);
+        }
+        if (atras.length) pilha = atras.concat(pilha.slice(k));
+        else pilha = pilha.slice(k);
+        k = 0;
         var veu = null, achado = null;
         for (var c = k; c < pilha.length && !achado; c++) {
           var e2 = pilha[c];
           if (e2 === main || e2.contains(main)) break;
-          if (e2 !== el && el.contains(e2)) continue;
+          // O filho pintado atrás do texto (z-index negativo: a tarja dentro do destaque) é fundo dele.
+          if (e2 !== el && el.contains(e2) && !(parseInt(getComputedStyle(e2).zIndex, 10) < 0)) continue;
           var tag = e2.tagName;
-          if (tag === 'VIDEO' || tag === 'IMG' || tag === 'CANVAS' || tag === 'svg') { achado = { tipo: 'video' }; break; }
+          // Traço em SVG dentro de um bloco (grade, arco, ícone): é desenho de linha, não fundo; o fundo
+          // é o que está embaixo dele (correção visual 2). Fora dos blocos, o SVG conta como imagem.
+          if (tag === 'svg' || (e2.namespaceURI === 'http://www.w3.org/2000/svg')) {
+            if (e2.closest('[data-seueditor-bloco]')) continue;
+            achado = { tipo: 'video' }; break;
+          }
+          if (tag === 'VIDEO' || tag === 'IMG' || tag === 'CANVAS') { achado = { tipo: 'video' }; break; }
           var f = fundoDe(e2);
           if (!f || f.a < 0.05) continue;
           if (f.a >= 0.85) achado = { tipo: 'cor', cor: f.cor };

@@ -88,6 +88,8 @@
       var titulo = document.getElementById(ID + '-titulo');
       var texto = document.getElementById(ID + '-texto');
       titulo.textContent = v.titulo || '';
+      // Correção visual 2: o título no acento 2 escurece até ler a 3:1 no papel do post-it (claro).
+      titulo.style.color = SE.corLegivel('var(--cor-acento-2, #FF3D7F)', 'var(--cor-acento, #FFE14D)', 3);
       if (!v.titulo) titulo.style.display = 'none';
       else SE.caber(titulo, 420 - 68, 0, 22);
       // Papel, não giz: as palavras se escrevem na caneta (sem pó e sem o grão do giz).
@@ -110,7 +112,7 @@
       var T_COLA = 0.1;
       var tl = gsap.timeline({ paused: true });
       tl.set(postit, { opacity: 1 }, 0);
-      tl.fromTo(postit, { y: -60, rotation: giro + (esquerda ? -12 : 12), scale: s * 1.08 }, { y: 0, rotation: giro, scale: s, duration: T_COLA, ease: 'power2.in', immediateRender: false }, 0);
+      tl.fromTo(postit, { y: -16, rotation: giro + (esquerda ? -12 : 12), scale: s * 1.08 }, { y: 0, rotation: giro, scale: s, duration: T_COLA, ease: 'power2.in', immediateRender: false }, 0);
       tl.fromTo(postit, { scale: s * 0.97 }, { scale: s, duration: 0.2, ease: 'back.out(2)', immediateRender: false }, T_COLA);
       var fimEscrita = SE.giz.escrita(palavras, tl, SE.giz.janelas(palavras.map(function (p) { return p.textContent; }), 0.3, Math.max(0.6, Math.min(dur * 0.6, 0.3 + palavras.length * 0.5))), { po: 0 });
       var inicioSaida = Math.max(fimEscrita + 0.6, fimSaida - saida - Q);
