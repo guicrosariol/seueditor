@@ -1,0 +1,240 @@
+<!--
+  V27 (Placar): séries × repetições. Escrito do zero segundo motion/CONTRATO.md.
+  Placa preta de cantos vivos (faixa de segurança do estilo na borda de cima) que abre na horizontal. Em cima, o nome do exercício (opcional) e a carga (opcional, "20 kg"); no meio, "4 × 12"
+  na fonte dos números em amarelo (sem repetições, some); embaixo, uma caixa por série, numerada, que
+  é riscada uma a uma no instante em que a fala diz a série ("primeira série… segunda…"): um traço
+  diagonal grosso cruza a caixa e o número apaga.
+  Tempos dos riscos (`riscar_em`): segundos a partir do início do bloco, separados por espaço ou ";"
+  (vírgula decimal vale: "0,8 2,1 3,4"), tirados da timeline (a palavra de cada série). Sem eles, um
+  risco a cada 0,6 s a partir de 0,7 s. Riscos depois do fim do bloco não acontecem.
+  Pico (catálogo): t = 0 (a placa entra, whoosh-curto). O som de cada risco depende de quando a fala
+  diz a série: fica para o acervo novo (V20-proposta-sfx.md).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .placa {
+      position: relative;
+      flex: none;
+      width: max-content;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--espaco-sm, 16px);
+      box-sizing: border-box;
+      padding: calc(var(--espaco-md, 32px) + 10px) var(--espaco-lg, 56px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      overflow: hidden;
+      opacity: 0;
+    }
+    #__BLOCO__ .topo {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .carga {
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, var(--peso-display-forte, 400));
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.1;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .esquema {
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, var(--peso-display-forte, 400));
+      font-size: calc(var(--tamanho-titulo, 100px) * 1.2);
+      line-height: 1;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .caixas {
+      display: flex;
+      gap: var(--espaco-sm, 16px);
+    }
+    #__BLOCO__ .caixa {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 5px solid var(--cor-acento, #FFE14D);
+      border-radius: var(--raio-pequeno, 12px);
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, var(--peso-display-forte, 400));
+      font-size: 56px;
+      line-height: 1;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .caixa svg {
+      position: absolute;
+      inset: -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 16px);
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="series-reps"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":2,"max":12},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"series","type":"number","label":"Séries","default":4,"min":1,"max":6},
+      {"id":"reps","type":"number","label":"Repetições (0 esconde)","default":0,"min":0,"max":99},
+      {"id":"titulo","type":"string","label":"Exercício","default":"","maxLength":20},
+      {"id":"carga","type":"string","label":"Carga","default":"","maxLength":8},
+      {"id":"riscar_em","type":"string","label":"Riscar em (s, a partir do início do bloco)","default":"","maxLength":40}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-placa" class="placa" data-qa-caixa="series" data-qa-card>
+        <div id="__BLOCO__-topo" class="topo">
+          <div id="__BLOCO__-titulo" class="titulo"></div>
+          <div id="__BLOCO__-carga" class="carga"></div>
+        </div>
+        <div id="__BLOCO__-esquema" class="esquema"></div>
+        <div id="__BLOCO__-caixas" class="caixas"></div>
+        <svg id="__BLOCO__-ns" width="0" height="0" style="position: absolute"></svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var n = Math.max(1, Math.min(6, Math.round(Number(v.series) || 4)));
+      var reps = Math.max(0, Math.min(99, Math.round(Number(v.reps) || 0)));
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+
+      var placa = document.getElementById(ID + '-placa');
+      var topo = document.getElementById(ID + '-topo');
+      var titulo = document.getElementById(ID + '-titulo');
+      var carga = document.getElementById(ID + '-carga');
+      var esquema = document.getElementById(ID + '-esquema');
+      var caixasEl = document.getElementById(ID + '-caixas');
+      var NS = document.getElementById(ID + '-ns').namespaceURI;
+      SE.faixaSeguranca(placa);
+
+      titulo.textContent = v.titulo || '';
+      carga.textContent = v.carga || '';
+      if (!v.titulo) titulo.style.display = 'none';
+      if (!v.carga) carga.style.display = 'none';
+      if (!v.titulo && !v.carga) topo.style.display = 'none';
+      esquema.textContent = reps ? n + ' × ' + reps : '';
+      if (!reps) esquema.style.display = 'none';
+
+      var corRisco = SE.token('--cor-acento-2', '#FF3D7F');
+      var caixas = [];
+      for (var i = 0; i < n; i++) {
+        var c = document.createElement('div');
+        c.className = 'caixa';
+        c.id = ID + '-caixa-' + i;
+        var num = document.createElement('span');
+        num.id = ID + '-num-' + i;
+        num.textContent = String(i + 1);
+        c.appendChild(num);
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 112 112');
+        var linha = document.createElementNS(NS, 'line');
+        linha.setAttribute('x1', '10'); linha.setAttribute('y1', '102'); linha.setAttribute('x2', '102'); linha.setAttribute('y2', '10');
+        linha.setAttribute('stroke', corRisco);
+        linha.setAttribute('stroke-width', '14');
+        linha.setAttribute('stroke-linecap', 'square');
+        linha.setAttribute('pathLength', '100');
+        linha.setAttribute('stroke-dasharray', '100 100');
+        linha.setAttribute('stroke-dashoffset', '100');
+        svg.appendChild(linha);
+        c.appendChild(svg);
+        caixasEl.appendChild(c);
+        caixas.push({ el: c, num: num, linha: linha });
+      }
+
+      // Instantes dos riscos: do parâmetro (segundos do bloco, vírgula decimal) ou automáticos.
+      var tempos = String(v.riscar_em || '').trim().split(/[\s;]+/).map(function (x) { return parseFloat(x.replace(',', '.')); }).filter(function (x) { return isFinite(x) && x >= 0; });
+      if (!tempos.length) for (var k = 0; k < n; k++) tempos.push(0.7 + 0.6 * k);
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var folga = 2 * 56 + 24;
+      SE.caber(titulo, z.w - folga - (v.carga ? 200 : 0), 0, 26);
+      SE.caber(esquema, z.w - folga, z.h * 0.4, 60);
+      function encaixar() {
+        pos.style.scale = '';
+        var w = placa.offsetWidth, h = placa.offsetHeight;
+        var s = Math.min(1, (z.w - 16) / Math.max(1, w), (z.h - 8) / Math.max(1, h));
+        pos.style.scale = s < 1 ? String(s.toFixed(4)) : '';
+      }
+      encaixar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixar, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada + 0.1, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a placa abre na horizontal (pico: whoosh-curto).
+      tl.set(placa, { opacity: 1 }, 0);
+      // Abre na horizontal (escala a partir do centro, a mesma origem do encaixe), sem sair da zona.
+      tl.fromTo(placa, { scaleX: 0.55 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, placa, 0, entrada, eEntrada);
+      // Cada série é riscada no seu instante (no quadro; nada depois da saída começar).
+      caixas.forEach(function (c, i) {
+        var t = tempos[i];
+        if (t === undefined) return;
+        t = Math.max(entrada, noQuadro(t));
+        if (t >= inicioSaida) return;
+        tl.to(c.linha, { attr: { 'stroke-dashoffset': 0 }, duration: 0.12, ease: 'power2.out' }, t);
+        tl.set(c.num, { opacity: 0.35 }, t);
+        tl.fromTo(c.el, { scale: 1.18 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, t);
+      });
+      tl.fromTo(placa, { scaleX: 1, opacity: 1 }, { scaleX: 0.9, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

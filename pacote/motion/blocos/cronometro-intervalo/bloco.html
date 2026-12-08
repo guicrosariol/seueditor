@@ -1,0 +1,271 @@
+<!--
+  V27 (Placar): cronômetro de intervalo de academia. Escrito do zero segundo motion/CONTRATO.md.
+  Placa preta de cantos vivos (com a faixa de segurança do estilo na borda de cima) que abre na horizontal
+  com um tranco, como um sprint. Dentro: o rótulo da fase ("TRABALHO" / "DESCANSO"), o tempo em dígitos de
+  7 segmentos (M:SS; vermelho no trabalho, verde no descanso; os segmentos apagados ficam fantasmas) e
+  um anel de progresso da fase.
+  A contagem é regressiva e presa ao tempo do vídeo: no quadro q do bloco (tempo local t = q / 30), a
+  fase de trabalho mostra ceil(trabalho_s − t) e a de descanso ceil(trabalho_s + descanso_s − t). Cada
+  troca de número cai exatamente no quadro do segundo inteiro (erro zero; o critério é ≤ 1 quadro por
+  minuto). O valor mostrado fica também em `data-valor` (ex.: "0:40"), para teste. Passado o fim das
+  fases, fica em 0:00. Nos 3 últimos segundos de cada fase, os dígitos e o anel piscam a cada segundo
+  (o bipe dos 3 últimos segundos depende da família de SFX `cronometro`, ainda fora do acervo).
+  Pico (catálogo): t = 0 (a placa entra, whoosh-curto). Sai deslizando para o lado no fim.
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .placa {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-md, 32px);
+      box-sizing: border-box;
+      padding: calc(var(--espaco-md, 32px) + 10px) var(--espaco-lg, 56px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      overflow: hidden;
+      opacity: 0;
+    }
+    #__BLOCO__ .anel {
+      position: relative;
+      flex: none;
+      width: 150px;
+      height: 150px;
+    }
+    #__BLOCO__ .coluna {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .rotulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 36px);
+      line-height: 1.1;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .digitos {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #__BLOCO__ .digitos svg {
+      display: block;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="cronometro-intervalo"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":6,"min":2,"max":60},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"trabalho_s","type":"number","label":"Trabalho (s)","default":40,"min":1,"max":600},
+      {"id":"descanso_s","type":"number","label":"Descanso (s)","default":0,"min":0,"max":600},
+      {"id":"rotulo_trabalho","type":"string","label":"Rótulo do trabalho","default":"TRABALHO","maxLength":14},
+      {"id":"rotulo_descanso","type":"string","label":"Rótulo do descanso","default":"DESCANSO","maxLength":14}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-placa" class="placa" data-qa-caixa="cronometro" data-qa-card>
+        <svg id="__BLOCO__-anel" class="anel" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="62" fill="none" stroke-width="12" opacity="0.18" id="__BLOCO__-trilho"></circle>
+          <circle cx="75" cy="75" r="62" fill="none" stroke-width="12" stroke-linecap="butt" pathLength="1000" stroke-dasharray="1000 1000" transform="rotate(-90 75 75)" id="__BLOCO__-progresso"></circle>
+        </svg>
+        <div class="coluna">
+          <div id="__BLOCO__-rotulo" class="rotulo"></div>
+          <div id="__BLOCO__-digitos" class="digitos"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var FPS = 30;
+      var Q = 1 / FPS;
+      var T = Math.max(1, Math.round(Number(v.trabalho_s) || 40));
+      var D = Math.max(0, Math.round(Number(v.descanso_s) || 0));
+      var rotT = String(v.rotulo_trabalho == null ? 'TRABALHO' : v.rotulo_trabalho);
+      var rotD = String(v.rotulo_descanso == null ? 'DESCANSO' : v.rotulo_descanso);
+
+      var corTrabalho = SE.token('--cor-acento-2', '#FF3D7F');
+      var corDescanso = SE.token('--cor-sucesso', '#2BE38B');
+      var placa = document.getElementById(ID + '-placa');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var caixaDig = document.getElementById(ID + '-digitos');
+      var trilho = document.getElementById(ID + '-trilho');
+      var prog = document.getElementById(ID + '-progresso');
+      var NS = document.getElementById(ID + '-anel').namespaceURI;
+      SE.faixaSeguranca(placa);
+
+      // ------------------------------------------------ dígitos de 7 segmentos
+      // Segmentos a b c d e f g (horário a partir do de cima; g no meio), num dígito de 64×120.
+      var SEG = {
+        a: '10,4 54,4 46,14 18,14', b: '56,6 60,10 60,56 54,60 48,54 48,16', c: '54,64 60,68 60,114 56,118 48,108 48,70',
+        d: '18,110 46,110 54,120 10,120', e: '8,64 14,70 14,108 6,118 4,114 4,68', f: '6,6 14,16 14,54 8,60 4,56 4,10',
+        g: '12,62 18,56 46,56 52,62 46,68 18,68',
+      };
+      var MAPA = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd' };
+      function digito() {
+        var s = document.createElementNS(NS, 'svg');
+        s.setAttribute('viewBox', '0 0 64 124');
+        s.setAttribute('width', '64');
+        s.setAttribute('height', '124');
+        var segs = {};
+        'abcdefg'.split('').forEach(function (k) {
+          var p = document.createElementNS(NS, 'polygon');
+          p.setAttribute('points', SEG[k]);
+          s.appendChild(p);
+          segs[k] = p;
+        });
+        caixaDig.appendChild(s);
+        return segs;
+      }
+      function doisPontos() {
+        var s = document.createElementNS(NS, 'svg');
+        s.setAttribute('viewBox', '0 0 16 124');
+        s.setAttribute('width', '16');
+        s.setAttribute('height', '124');
+        [40, 84].forEach(function (y) {
+          var r = document.createElementNS(NS, 'rect');
+          r.setAttribute('x', '2'); r.setAttribute('y', String(y - 6)); r.setAttribute('width', '12'); r.setAttribute('height', '12');
+          s.appendChild(r);
+        });
+        caixaDig.appendChild(s);
+        return s;
+      }
+      // M:SS (até 9:59) ou MM:SS (até 99:59).
+      var total = T + D;
+      var nMin = Math.floor(Math.max(T, D) / 60) >= 10 ? 2 : 1;
+      var digs = [];
+      for (var i = 0; i < nMin; i++) digs.push(digito());
+      var pontos = doisPontos();
+      digs.push(digito());
+      digs.push(digito());
+
+      // Valor da contagem no tempo local t (s): fase e segundos que faltam (ceil, troca no segundo inteiro).
+      function estado(t) {
+        var q = Math.round(t * FPS);
+        if (q < T * FPS) return { fase: 'trabalho', resta: Math.ceil((T * FPS - q) / FPS), frac: q / (T * FPS) };
+        if (D > 0 && q < total * FPS) return { fase: 'descanso', resta: Math.ceil((total * FPS - q) / FPS), frac: (q - T * FPS) / (D * FPS) };
+        return { fase: D > 0 ? 'descanso' : 'trabalho', resta: 0, frac: 1 };
+      }
+      function texto(resta) {
+        var m = Math.floor(resta / 60), s = resta % 60;
+        var mm = String(m);
+        while (mm.length < nMin) mm = '0' + mm;
+        return mm + ':' + (s < 10 ? '0' : '') + s;
+      }
+      var APAGADO = 0.1;
+      function pintarDigitos(tl, t, str, cor, aceso) {
+        var algarismos = str.replace(':', '').split('');
+        algarismos.forEach(function (ch, k) {
+          var on = MAPA[ch] || '';
+          'abcdefg'.split('').forEach(function (seg) {
+            tl.set(digs[k][seg], { attr: { fill: cor }, opacity: on.indexOf(seg) >= 0 ? aceso : APAGADO }, t);
+          });
+        });
+        Array.prototype.forEach.call(pontos.children, function (r) { tl.set(r, { attr: { fill: cor }, opacity: aceso }, t); });
+        tl.set(caixaDig, { attr: { 'data-valor': str } }, t);
+      }
+
+      // Posição.
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      rotulo.textContent = rotT;
+      // O rótulo mais largo das duas fases cabe; a placa inteira cabe na zona (escala, nunca maior).
+      var maior = rotD.length > rotT.length && D > 0 ? rotD : rotT;
+      rotulo.textContent = maior;
+      SE.caber(rotulo, z.w - 150 - 2 * 56 - 32 - 24, 0, 22, function (el) { el.style.minWidth = Math.ceil(el.scrollWidth) + 'px'; });
+      rotulo.textContent = rotT;
+      function encaixar() {
+        pos.style.scale = '';
+        var w = placa.offsetWidth, h = placa.offsetHeight;
+        var s = Math.min(1, (z.w - 16) / Math.max(1, w), (z.h - 8) / Math.max(1, h));
+        pos.style.scale = s < 1 ? String(s.toFixed(4)) : '';
+      }
+      encaixar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixar, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(entrada + 0.1, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a placa abre na horizontal (pico: whoosh-curto).
+      tl.set(placa, { opacity: 1 }, 0);
+      // Abre na horizontal (escala a partir do centro, a mesma origem do encaixe), sem sair da zona.
+      tl.fromTo(placa, { scaleX: 0.55 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, placa, 0, entrada, eEntrada);
+
+      // Contagem: estado no quadro 0 e a cada mudança (segundo inteiro, troca de fase, piscar).
+      var ultimo = null;
+      var nQ = Math.max(1, Math.round(dur * FPS));
+      for (var q = 0; q < nQ; q++) {
+        var t = q / FPS;
+        var e = estado(t);
+        var str = texto(e.resta);
+        // Pisca nos 3 últimos segundos de cada fase: aceso no 1º meio segundo de cada segundo.
+        var dentro = q - (e.fase === 'descanso' ? T * FPS : 0);
+        var fimFase = e.fase === 'descanso' ? D * FPS : T * FPS;
+        var faltaQ = fimFase - dentro;
+        var pisca = e.resta > 0 && e.resta <= 3 && faltaQ > 0 && (faltaQ - 1) % FPS < FPS / 2 ? 0.35 : 1;
+        var cor = e.fase === 'descanso' ? corDescanso : corTrabalho;
+        var chave = str + '|' + e.fase + '|' + pisca;
+        if (chave === ultimo) continue;
+        if (!ultimo || ultimo.split('|')[1] !== e.fase) {
+          tl.set(rotulo, { textContent: e.fase === 'descanso' ? rotD : rotT, color: e.fase === 'descanso' ? corDescanso : SE.token('--cor-texto', '#FFFFFF') }, t);
+          tl.set([prog, trilho], { attr: { stroke: cor } }, t);
+        }
+        pintarDigitos(tl, t, str, cor, pisca);
+        ultimo = chave;
+      }
+      // Anel: enche linear com a fase (de 0 a 1000 no pathLength), preso ao tempo.
+      tl.set(prog, { attr: { 'stroke-dashoffset': 1000 } }, 0);
+      tl.to(prog, { attr: { 'stroke-dashoffset': 0 }, duration: Math.min(T, dur), ease: 'none' }, 0);
+      if (D > 0 && T < dur) {
+        tl.set(prog, { attr: { 'stroke-dashoffset': 1000 } }, T);
+        tl.to(prog, { attr: { 'stroke-dashoffset': 0 }, duration: Math.min(D, dur - T), ease: 'none' }, T);
+      }
+      // Saída: desliza para o lado e some, um quadro antes do fim.
+      tl.fromTo(placa, { scaleX: 1, opacity: 1 }, { scaleX: 0.9, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

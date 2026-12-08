@@ -22,6 +22,7 @@
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
+//   --roteiro v27       Blocos do Placar (V27), com valores de exemplo marcados como EXEMPLO, e os que entram no estilo
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -155,6 +156,26 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+
+/**
+ * V27 (Placar): os 6 blocos exclusivos com valores de exemplo (fora da prova, que só mostra o que a
+ * fala diz: o rótulo de cada um avisa "EXEMPLO") e os blocos que entram no estilo.
+ */
+const ROTEIRO_V27: Cena[] = [
+  { bloco: 'gancho-cartaz', duracao: 2.4 },
+  { bloco: 'cronometro-intervalo', duracao: 5.0, extra: { trabalho_s: 3, descanso_s: 2, rotulo_trabalho: 'EXEMPLO' }, nota: 'exemplo: 3 s + 2 s' },
+  { bloco: 'series-reps', duracao: 3.2, extra: { series: 4, reps: 12, titulo: 'EXEMPLO', carga: '20 kg' }, nota: 'exemplo' },
+  { bloco: 'barra-esforco', duracao: 2.6, extra: { valor: 9, rotulo: 'EXEMPLO · RPE' }, nota: 'exemplo' },
+  { bloco: 'zoom-impacto', duracao: 1.2 },
+  { bloco: 'pace-placar', duracao: 3.0, extra: { pace: '5:30', distancia: '10 km', tempo: '55:00', rotulo: 'EXEMPLO /KM' }, nota: 'exemplo' },
+  { bloco: 'execucao-certa-errada', duracao: 3.6, extra: { errado_s: 1, linhas_errado: '30 40, 50 62, 42 85', linhas_certo: '40 40, 50 62, 50 85', rotulo_errado: 'EXEMPLO ✗', rotulo_certo: 'EXEMPLO ✓' }, nota: 'exemplo (sem o compor, as janelas mostram o vídeo de fundo)' },
+  { bloco: 'card-numero', duracao: 2.6, extra: { valor: 12, prefixo: '', sufixo: 'kg', rotulo: 'EXEMPLO' }, nota: 'stencil' },
+  { bloco: 'carimbo-pr', duracao: 2.0, extra: { texto: 'PR', rotulo: 'EXEMPLO' }, nota: 'exemplo' },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
+  { bloco: 'palavra-por-batida', duracao: 2.0 },
+  { bloco: 'seta-desenhada', duracao: 1.8 },
+  { bloco: 'cta-arroba', duracao: 2.4 },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -560,7 +581,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v27' ? ROTEIRO_V27 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

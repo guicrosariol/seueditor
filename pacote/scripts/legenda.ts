@@ -90,6 +90,10 @@ export type ConfigLegenda = {
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   /** V20: legenda `composicao`: no máximo `maxPalavras` por frase e o desenho de cada papel. */
   composicao?: { maxPalavras: number; papeis: Record<PapelPalavra, PapelComposicao> };
+  /** V27 (só quando o estilo liga): a legenda em itálico. */
+  italico?: true;
+  /** V27 (só quando o estilo liga): `font-family` das palavras com algarismos (`var(--fonte-numeros)`). */
+  fonteNumeros?: string;
 };
 
 /** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
@@ -164,6 +168,9 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
   if (leg.entrada_palavra && leg.entrada_palavra !== 'seca') v20.entrada = leg.entrada_palavra;
   if (leg.disposicao && leg.disposicao !== 'linha') v20.disposicao = leg.disposicao;
   if (leg.ancora && leg.ancora !== 'safe' && leg.ancora !== 'cenario') v20.ancora = leg.ancora;
+  // V27: itálico e números na fonte `numeros` (Placar); só entram quando o estilo liga.
+  if (leg.italico === true) v20.italico = true;
+  if (leg.fonte_numeros === true) v20.fonteNumeros = 'var(--fonte-numeros)';
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
@@ -457,6 +464,9 @@ export type PlanoLegenda = {
   disposicao?: 'escada' | 'pilha';
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   composicao?: Record<PapelPalavra, PapelComposicao>;
+  /** V27 (só quando o estilo liga): legenda em itálico e a fonte das palavras com algarismos. */
+  italico?: true;
+  fonteNumeros?: string;
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
@@ -1176,6 +1186,8 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     ...(cfg.disposicao ? { disposicao: cfg.disposicao } : {}),
     ...(cfg.ancora ? { ancora: cfg.ancora } : {}),
     ...(cfg.composicao ? { composicao: cfg.composicao.papeis } : {}),
+    ...(cfg.italico ? { italico: true as const } : {}),
+    ...(cfg.fonteNumeros ? { fonteNumeros: cfg.fonteNumeros } : {}),
     frases,
     ...(ocultas.length ? { ocultas } : {}),
     avisos,

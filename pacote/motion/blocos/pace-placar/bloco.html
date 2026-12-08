@@ -1,0 +1,221 @@
+<!--
+  V27 (Placar): placar de corrida. Escrito do zero segundo motion/CONTRATO.md.
+  Placa preta de cantos vivos (faixa de segurança do estilo na borda de cima) que abre na horizontal. Em cima, o pace grande (min/km) na fonte dos números, em amarelo; embaixo, duas células
+  (distância e tempo, opcionais) com o rótulo pequeno. Os números contam como num relógio esportivo,
+  de 0,20 s até 1,20 s: cada parte numérica do texto sobe do zero até o valor ("5:30" em segundos,
+  "10 km" em unidades, "10,5 km" com a casa decimal), mantendo o formato; em 1,20 s chegam juntos e o
+  pace bate com sobra. Rótulos fixos curtos: "PACE /KM", "DISTÂNCIA" e "TEMPO" (o `rotulo` troca o do pace).
+  Picos (catálogo): t = 0 (a placa entra, whoosh-curto) e t = 1,20 (os números chegam, impacto-grave).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .placa {
+      position: relative;
+      flex: none;
+      width: max-content;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--espaco-sm, 16px);
+      box-sizing: border-box;
+      padding: calc(var(--espaco-md, 32px) + 10px) var(--espaco-lg, 56px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      overflow: hidden;
+      opacity: 0;
+    }
+    #__BLOCO__ .celula {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    #__BLOCO__ .rot {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 36px);
+      line-height: 1.1;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .num {
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, var(--peso-display-forte, 400));
+      font-size: var(--tamanho-titulo, 100px);
+      line-height: 1;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    #__BLOCO__ .pace .num {
+      font-size: calc(var(--tamanho-numero, 240px) * 0.8);
+      color: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .baixo {
+      display: flex;
+      gap: var(--espaco-lg, 56px);
+      padding-top: var(--espaco-sm, 16px);
+      border-top: 3px solid color-mix(in srgb, var(--cor-texto, #FFFFFF) 18%, transparent);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="pace-placar"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":2,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"pace","type":"string","label":"Pace (min/km)","default":"5:30","maxLength":6},
+      {"id":"distancia","type":"string","label":"Distância","default":"","maxLength":8},
+      {"id":"tempo","type":"string","label":"Tempo","default":"","maxLength":8},
+      {"id":"rotulo","type":"string","label":"Rótulo do pace","default":"PACE /KM","maxLength":14}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-placa" class="placa" data-qa-caixa="placar" data-qa-card>
+        <div class="celula pace">
+          <div id="__BLOCO__-rot-pace" class="rot"></div>
+          <div id="__BLOCO__-num-pace" class="num"></div>
+        </div>
+        <div id="__BLOCO__-baixo" class="baixo">
+          <div id="__BLOCO__-cel-dist" class="celula">
+            <div id="__BLOCO__-rot-dist" class="rot">Distância</div>
+            <div id="__BLOCO__-num-dist" class="num"></div>
+          </div>
+          <div id="__BLOCO__-cel-tempo" class="celula">
+            <div id="__BLOCO__-rot-tempo" class="rot">Tempo</div>
+            <div id="__BLOCO__-num-tempo" class="num"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+
+      // Um texto com números vira um molde: "5:30" → relógio (segundos totais); "10,5 km" → número
+      // com 1 casa e o resto como está. f(x) devolve o texto com a fração x (0 a 1) do valor.
+      function molde(s) {
+        s = String(s || '').trim();
+        var rel = /^(\d{1,3}):(\d{2})(?::(\d{2}))?$/.exec(s);
+        if (rel) {
+          var h = rel[3] !== undefined;
+          var tot = h ? (+rel[1]) * 3600 + (+rel[2]) * 60 + (+rel[3]) : (+rel[1]) * 60 + (+rel[2]);
+          return function (x) {
+            var t = Math.round(tot * x);
+            var a = h ? Math.floor(t / 3600) : Math.floor(t / 60);
+            var b = h ? Math.floor((t % 3600) / 60) : t % 60;
+            var out = a + ':' + (b < 10 ? '0' : '') + b;
+            if (h) { var c = t % 60; out += ':' + (c < 10 ? '0' : '') + c; }
+            return out;
+          };
+        }
+        var m = /^(\D*?)(\d+(?:[.,]\d+)?)(.*)$/.exec(s);
+        if (!m) return function () { return s; };
+        var num = parseFloat(m[2].replace(',', '.'));
+        var dec = (m[2].split(/[.,]/)[1] || '').length;
+        var sep = m[2].indexOf(',') >= 0 ? ',' : '.';
+        return function (x) { return m[1] + (num * x).toFixed(dec).replace('.', sep) + m[3]; };
+      }
+      var celulas = [
+        { num: document.getElementById(ID + '-num-pace'), f: molde(v.pace), valor: String(v.pace || '') },
+        { num: document.getElementById(ID + '-num-dist'), f: molde(v.distancia), valor: String(v.distancia || ''), cel: document.getElementById(ID + '-cel-dist') },
+        { num: document.getElementById(ID + '-num-tempo'), f: molde(v.tempo), valor: String(v.tempo || ''), cel: document.getElementById(ID + '-cel-tempo') },
+      ];
+      document.getElementById(ID + '-rot-pace').textContent = v.rotulo == null ? 'PACE /KM' : String(v.rotulo);
+      if (!v.rotulo) document.getElementById(ID + '-rot-pace').style.display = 'none';
+      celulas.forEach(function (c) {
+        c.num.textContent = c.valor;
+        if (c.cel && !c.valor) c.cel.style.display = 'none';
+      });
+      if (!v.distancia && !v.tempo) document.getElementById(ID + '-baixo').style.display = 'none';
+
+      var placa = document.getElementById(ID + '-placa');
+      SE.faixaSeguranca(placa);
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // Largura fixa de cada número (a do valor final; a contagem nunca passa dele em algarismos).
+      function fixar() {
+        celulas.forEach(function (c) {
+          c.num.style.minWidth = '';
+          c.num.textContent = c.valor;
+          c.num.style.minWidth = Math.ceil(c.num.scrollWidth) + 'px';
+        });
+      }
+      SE.caber(celulas[0].num, z.w - 2 * 56 - 24, z.h * 0.45, 60);
+      fixar();
+      function encaixar() {
+        fixar();
+        pos.style.scale = '';
+        var w = placa.offsetWidth, h = placa.offsetHeight;
+        var s = Math.min(1, (z.w - 16) / Math.max(1, w), (z.h - 8) / Math.max(1, h));
+        pos.style.scale = s < 1 ? String(s.toFixed(4)) : '';
+      }
+      encaixar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixar, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_CONTA = 0.2;
+      var T_CHEGA = 1.2; // pico: impacto-grave
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_CHEGA + enfase, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a placa abre na horizontal (pico: whoosh-curto).
+      tl.set(placa, { opacity: 1 }, 0);
+      // Abre na horizontal (escala a partir do centro, a mesma origem do encaixe), sem sair da zona.
+      tl.fromTo(placa, { scaleX: 0.55 }, { scaleX: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, placa, 0, entrada, eEntrada);
+      // Contagem quadro a quadro, parando 2 quadros antes do pico; os valores finais no pico.
+      celulas.forEach(function (c) {
+        if (!c.valor) return;
+        tl.set(c.num, { textContent: c.f(0) }, 0);
+        for (var q = 1; T_CONTA + q * Q < T_CHEGA - 2 * Q - 1e-6; q++) {
+          tl.set(c.num, { textContent: c.f(ePadrao((q * Q) / (T_CHEGA - T_CONTA))) }, T_CONTA + q * Q);
+        }
+        tl.set(c.num, { textContent: c.valor }, T_CHEGA);
+      });
+      // t = 1,20: o pace bate com sobra.
+      tl.fromTo(celulas[0].num, { scale: 1.2 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_CHEGA);
+      tl.fromTo(placa, { scaleX: 1, opacity: 1 }, { scaleX: 0.9, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

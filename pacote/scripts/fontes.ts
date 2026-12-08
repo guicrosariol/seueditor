@@ -52,6 +52,9 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   'Inter Tight': 'OFL-1.1',
   'JetBrains Mono': 'OFL-1.1',
   Archivo: 'OFL-1.1',
+  // V27 (Placar)
+  'Saira Semi Condensed': 'OFL-1.1',
+  'Saira Stencil One': 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

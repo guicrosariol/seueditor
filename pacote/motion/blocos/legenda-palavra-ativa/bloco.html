@@ -93,6 +93,21 @@
       -webkit-text-stroke-width: 0;
       text-shadow: none;
     }
+    /* V27: tarja da palavra ativa inclinada (--tarja-inclinacao ≠ 0, Placar): o fundo vira um
+       ::before inclinado atrás do texto (o texto fica reto). Só com a classe .tarja-inclinada. */
+    #__BLOCO__ .modo-caixa.tarja-inclinada .p[data-ativa="1"] {
+      position: relative;
+      background: transparent;
+    }
+    #__BLOCO__ .modo-caixa.tarja-inclinada .p[data-ativa="1"]::before {
+      content: "";
+      position: absolute;
+      inset: 0 -0.04em;
+      background: var(--legenda-fundo-ativa, #FFE14D);
+      border-radius: var(--raio-pequeno, 12px);
+      transform: skewX(var(--tarja-inclinacao, 0deg));
+      z-index: -1;
+    }
     /* Fonte mista (V02): só com a classe .mista (--legenda-mista: 1). */
     #__BLOCO__ .mista .p {
       text-align: center;
@@ -218,6 +233,8 @@
       else {
         var modo = SE.token('--legenda-destaque-ativa', 'cor');
         frases.classList.add('modo-' + (['cor', 'caixa', 'sublinhado'].indexOf(modo) >= 0 ? modo : 'cor'));
+        // V27: tarja inclinada (só quando o estilo inclina; 0deg fica como antes).
+        if (modo === 'caixa' && (parseFloat(SE.token('--tarja-inclinacao', '0deg')) || 0) !== 0) frases.classList.add('tarja-inclinada');
       }
       // Fonte mista (V02): a palavra ativa muda de fonte; cada palavra reserva a largura das duas formas.
       var mista = tipo === 'mista';
@@ -383,6 +400,8 @@
           frase.style.height = f.caixa.h + 'px';
           var texto = document.createElement('div');
           texto.className = 'texto';
+          // V27: legenda em itálico (só quando o plano pede).
+          if (plano && plano.italico) texto.style.fontStyle = 'italic';
           texto.setAttribute('data-qa-caixa', 'legenda');
           // Caixa progressiva: a caixa é um card (texto-na-borda do QA, folga do padding).
           if (progressiva) texto.setAttribute('data-qa-card', '');
@@ -416,6 +435,12 @@
               s.style.textTransform = c.caixa === 'alta' ? 'uppercase' : c.caixa === 'baixa' ? 'lowercase' : 'none';
               s.style.fontStyle = c.italico ? 'italic' : 'normal';
               if (c.cor) s.style.color = c.cor;
+            }
+            // V27: palavra com algarismo na fonte dos números (só quando o plano pede; Placar: stencil).
+            if (plano && plano.fonteNumeros && /[0-9]/.test(p.exibido)) {
+              s.style.fontFamily = plano.fonteNumeros;
+              s.style.fontStyle = 'normal';
+              s.style.fontWeight = '400';
             }
             linha.appendChild(s);
             spans.push(s);

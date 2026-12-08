@@ -32,6 +32,8 @@
  *   traco()                          perfil do traço à mão do estilo (--ornamento, V04/V20):
  *                                    { nome, tremor, ferve, espessura, opacidade, ponta, filtro }
  *   aplicarTraco(svg, opcoes)        aplica o perfil num <svg> de traço (filtro, opacidade, ponta; V20)
+ *   inclinarTarja(el)                skew da tarja do destaque (--tarja-inclinacao; 0deg não muda nada; V27)
+ *   faixaSeguranca(el, opcoes)       tira zebrada na borda da placa (--faixa-seguranca: 1; senão nada; V27)
  *   cantosCenario(texto)             "x y, x y, x y, x y" (% do quadro) → 4 pontos em px, ou null (V20)
  *   planoCenario(el, w, h, cantos)   projeta el (w×h px) no quadrilátero dos cantos com matrix3d (V20)
  *   ocupar(esc, z, opcoes)           abre espaço vertical até a cena em tela cheia ocupar a área (V10)
@@ -373,6 +375,38 @@
   }
 
   var TEXTURAS_V20 = ['prancheta', 'papel-ecg', 'papel-oficio', 'led-escuro', 'papel-pautado', 'piso-emborrachado', 'papel-manteiga', 'quadro-giz', 'linho'];
+
+  // ------------------------------------------------------------ tarja inclinada (V20/V27)
+
+  // Inclinação da tarja do destaque (`--tarja-inclinacao`, `tokens.tipografia.tarja_inclinacao_graus`;
+  // Placar: -6deg). Põe o skew no elemento da tarja pelo GSAP (que o guarda junto com as escalas que
+  // a timeline anima). Com 0deg (todos os estilos de antes), não faz nada. Devolve os graus aplicados.
+  function inclinarTarja(el) {
+    var g = parseFloat(token('--tarja-inclinacao', '0deg')) || 0;
+    if (!el || !g || !window.gsap) return 0;
+    window.gsap.set(el, { skewX: g });
+    return g;
+  }
+
+  // Faixa de segurança (V20/V27, `tokens.faixa_seguranca`, Placar): uma tira zebrada amarelo/preto a
+  // 45° na borda de cima (ou de baixo) da placa `el`. Só com `--faixa-seguranca: 1`; nos outros
+  // estilos não acrescenta nada e devolve null. A tira não tem texto (não entra no texto-na-borda).
+  function faixaSeguranca(el, opcoes) {
+    if (!el || numero('--faixa-seguranca', 0) !== 1) return null;
+    var o = opcoes || {};
+    var alt = o.altura || 14;
+    var passo = o.passo || 16;
+    var f = document.createElement('div');
+    f.className = 'seueditor-faixa-seguranca';
+    f.setAttribute('aria-hidden', 'true');
+    var acento = token('--cor-acento', '#FFD400');
+    var escuro = token('--cor-fundo', '#0B0B0B');
+    f.style.cssText =
+      'position:absolute;left:0;right:0;' + (o.lado === 'base' ? 'bottom' : 'top') + ':0;height:' + alt + 'px;pointer-events:none;' +
+      'background:repeating-linear-gradient(-45deg,' + acento + ' 0 ' + passo + 'px,' + escuro + ' ' + passo + 'px ' + 2 * passo + 'px);';
+    el.appendChild(f);
+    return f;
+  }
 
   // ------------------------------------------------------------ traço à mão (V04, V20)
 
@@ -1034,6 +1068,8 @@
     cenaCheia: cenaCheia,
     traco: traco,
     aplicarTraco: aplicarTraco,
+    inclinarTarja: inclinarTarja,
+    faixaSeguranca: faixaSeguranca,
     cantosCenario: cantosCenario,
     planoCenario: planoCenario,
     ocupar: ocupar,

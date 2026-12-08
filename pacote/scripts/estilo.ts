@@ -202,6 +202,10 @@ export type Estilo = {
       tipo?: TipoLegenda;
       /** Tokens da `caixa-progressiva` (todos opcionais; padrões em `progressivaEfetiva`). */
       progressiva?: ProgressivaEstilo;
+      /** V27: a legenda inteira em itálico. Ausente = normal. */
+      italico?: boolean;
+      /** V27: palavras com algarismos na fonte `numeros` (Placar: stencil). Ausente = como as outras. */
+      fonte_numeros?: boolean;
       /** V20: como cada palavra aparece. Ausente = `seca`. */
       entrada_palavra?: EntradaPalavra;
       /** V20: arranjo das linhas. Ausente = `linha`. */

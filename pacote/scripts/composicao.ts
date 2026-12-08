@@ -121,6 +121,7 @@ import {
   type ContornoTrecho,
 } from './efeitos-mascara.ts';
 import { faixaHorizontal, LARGURA_QUADRO } from './faixa.ts';
+import { videosExecucao } from './execucao-placar.ts';
 
 export const PASTA_COMPOSICAO = 'composicao';
 export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
@@ -1565,6 +1566,8 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     const dur = (e.quadros[1] - e.quadros[0]) / FPS;
     const z = zDoEvento(e);
     const valores = valoresDaInstancia(e.def ?? (e.nivel === 3 ? padroesDaCena(e.origemHtml) : null), e.parametros, { duracao_s: q2s(e.quadros[1] - e.quadros[0]), inicio_s: q2s(e.quadros[0]), zona: e.zonaFinal });
+    // V27: as duas cópias do vídeo da execução certa × errada, logo abaixo do bloco ([] nos outros).
+    hosts.push(...videosExecucao(e, { fps: FPS, duracaoEdicaoS: duracaoS, z, tempo: `data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}"`, trilha: () => trilha++ }));
     hosts.push(
       `      <div id="${e.id}" data-composition-id="${e.id}" data-composition-src="blocos/${e.id}/bloco.html" class="clip" style="z-index: ${z}"` +
         ` data-start="${f4(Math.max(0, ini - ADIANTO_S))}" data-duration="${f4(dur + (ini > 0 ? ADIANTO_S : 0))}" data-track-index="${trilha++}" data-width="1080" data-height="1920"\n` +

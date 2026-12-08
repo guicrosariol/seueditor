@@ -68,7 +68,8 @@
         "--legenda-caixa-filete-lado",
         "--legenda-entrada",
         "--legenda-disposicao",
-        "--legenda-ancora"
+        "--legenda-ancora",
+        "--tarja-inclinacao"
       ],
       "caminho": "blocos/legenda-palavra-ativa",
       "origem": {
@@ -403,7 +404,9 @@
         "--legenda-linha-base",
         "--legenda-max-linhas",
         "--desfoque-entrada",
-        "--raio-pequeno"
+        "--raio-pequeno",
+        "--fonte-numeros",
+        "--peso-numeros-forte"
       ],
       "caminho": "blocos/card-numero",
       "origem": {
@@ -3483,7 +3486,8 @@
       ],
       "estilos": [
         "pop-cor",
-        "dinamico-creator"
+        "dinamico-creator",
+        "placar"
       ],
       "usa_rastreamento": "mascara",
       "tokens_consumidos": [
@@ -5486,6 +5490,671 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
+      }
+    },
+    {
+      "id": "cronometro-intervalo",
+      "nome": "Cronômetro de intervalo (Placar)",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        60
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Placa preta de academia (faixa de segurança na borda) que abre na horizontal, com um cronômetro de dígitos de 7 segmentos (M:SS) e um anel de progresso. Conta de verdade, preso ao tempo do vídeo: trabalho (vermelho) e, se houver, descanso (verde); cada número troca no quadro do segundo inteiro. Nos 3 últimos segundos de cada fase os dígitos piscam. O rótulo mostra a fase.",
+      "quando_usar": "Placar: no \"treine comigo\", enquanto a pessoa executa ou descansa, com o tempo que ela falou (\"40 segundos\", \"90 de descanso\"). O bloco dura o trecho que você quer mostrar (até 60 s); a contagem começa no início do bloco.",
+      "parametros": {
+        "trabalho_s": {
+          "tipo": "number",
+          "rotulo": "Trabalho (s)",
+          "descricao": "Segundos da fase de trabalho (o número dito na fala).",
+          "obrigatorio": true,
+          "min": 1,
+          "max": 600,
+          "exemplo": 40
+        },
+        "descanso_s": {
+          "tipo": "number",
+          "rotulo": "Descanso (s)",
+          "descricao": "Segundos de descanso depois do trabalho; 0 = sem descanso.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 600,
+          "padrao": 0,
+          "exemplo": 20
+        },
+        "rotulo_trabalho": {
+          "tipo": "string",
+          "rotulo": "Rótulo do trabalho",
+          "descricao": "Em cima do tempo na fase de trabalho. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "TRABALHO",
+          "exemplo": "TRABALHO"
+        },
+        "rotulo_descanso": {
+          "tipo": "string",
+          "rotulo": "Rótulo do descanso",
+          "descricao": "Em cima do tempo na fase de descanso.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "DESCANSO",
+          "exemplo": "DESCANSO"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "placar"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-fundo",
+        "--cor-acento",
+        "--faixa-seguranca",
+        "--cor-acento-2",
+        "--cor-sucesso",
+        "--cor-texto",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/cronometro-intervalo",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
+      }
+    },
+    {
+      "id": "series-reps",
+      "nome": "Séries × repetições (Placar)",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        12
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Placa preta (faixa de segurança na borda) com o exercício e a carga (opcionais), o esquema \"4 × 12\" na fonte dos números em amarelo e uma caixa numerada por série; cada caixa é riscada por um traço vermelho grosso no instante em que a fala diz a série, e o número apaga. Abre na horizontal.",
+      "quando_usar": "Placar: quando a fala conta as séries (\"primeira série… segunda…\") ou lista itens numerados que vão sendo cumpridos. Os instantes dos riscos (`riscar_em`) saem da timeline, em segundos a partir do início do bloco.",
+      "parametros": {
+        "series": {
+          "tipo": "number",
+          "rotulo": "Séries",
+          "descricao": "Quantas caixas (1 a 6).",
+          "obrigatorio": true,
+          "min": 1,
+          "max": 6,
+          "exemplo": 4
+        },
+        "reps": {
+          "tipo": "number",
+          "rotulo": "Repetições",
+          "descricao": "Repetições por série, para o \"4 × 12\"; 0 esconde o esquema.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 99,
+          "padrao": 0,
+          "exemplo": 12
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Exercício",
+          "descricao": "Nome do exercício (ou do assunto) em cima. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "",
+          "exemplo": "Agachamento"
+        },
+        "carga": {
+          "tipo": "string",
+          "rotulo": "Carga",
+          "descricao": "Carga ao lado do nome (\"20 kg\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "",
+          "exemplo": "20 kg"
+        },
+        "riscar_em": {
+          "tipo": "string",
+          "rotulo": "Riscar em",
+          "descricao": "Segundos (a partir do início do bloco) em que cada série é riscada, separados por espaço (\"0,8 2,1 3,4\"). Vazio: um risco a cada 0,6 s a partir de 0,7 s.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": "0,8 1,6 2,4 3,2"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "placar"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-fundo",
+        "--cor-acento",
+        "--faixa-seguranca",
+        "--cor-acento-2",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--raio-pequeno",
+        "--duracao-enfase",
+        "--easing-enfase",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/series-reps",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
+      }
+    },
+    {
+      "id": "barra-esforco",
+      "nome": "Barra de esforço (Placar)",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Placa preta (faixa de segurança na borda) com 10 gomos inclinados que enchem do verde ao amarelo e ao vermelho até o valor, e o número na fonte dos números contando junto; ao chegar, o número bate e a placa treme. Padrão: esforço percebido de 1 a 10 (RPE); mínimo, máximo e sufixo trocam a escala (0 a 100 com \"%\").",
+      "quando_usar": "Placar: quando a fala dá a intensidade (\"nível 8 de 10\", \"esforço máximo\") ou um progresso numa escala (\"de 30% para 55%\", com `de`).",
+      "parametros": {
+        "valor": {
+          "tipo": "number",
+          "rotulo": "Valor",
+          "descricao": "Até onde a barra enche (o número dito).",
+          "obrigatorio": true,
+          "min": 0,
+          "max": 1000,
+          "exemplo": 8
+        },
+        "de": {
+          "tipo": "number",
+          "rotulo": "Começa em",
+          "descricao": "De onde a barra e o número partem; -1 = do mínimo.",
+          "obrigatorio": false,
+          "min": -1,
+          "max": 1000,
+          "padrao": -1,
+          "exemplo": -1
+        },
+        "minimo": {
+          "tipo": "number",
+          "rotulo": "Mínimo da escala",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 1000,
+          "padrao": 1,
+          "exemplo": 1
+        },
+        "maximo": {
+          "tipo": "number",
+          "rotulo": "Máximo da escala",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 1000,
+          "padrao": 10,
+          "exemplo": 10
+        },
+        "sufixo": {
+          "tipo": "string",
+          "rotulo": "Sufixo",
+          "descricao": "Depois do número (\"%\").",
+          "obrigatorio": false,
+          "max_chars": 4,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Em cima da barra. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 22,
+          "padrao": "",
+          "exemplo": "Esforço"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 1,
+          "familia": "impacto-grave",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "placar"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-fundo",
+        "--cor-acento",
+        "--faixa-seguranca",
+        "--cor-acento-2",
+        "--cor-sucesso",
+        "--cor-texto",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--duracao-enfase",
+        "--easing-enfase",
+        "--easing-padrao",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/barra-esforco",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
+      }
+    },
+    {
+      "id": "carimbo-pr",
+      "nome": "Carimbo de recorde (Placar)",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        3.5
+      ],
+      "zona_padrao": "centro",
+      "descricao": "Selo inclinado com borda dupla na cor de acento e o texto (\"PR\") na fonte dos números, com rótulo opcional numa faixa (\"NOVO RECORDE\"). Bate de cima em 0,20 s, grande, assenta em 3 quadros, a tela pisca na cor de acento e o selo treme. Sai encolhendo.",
+      "quando_usar": "Placar: no instante do recorde pessoal (bateu a marca, a carga nova, o tempo novo). No máximo um por vídeo. O texto pode ser o próprio número dito (\"55%\").",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto do selo",
+          "descricao": "Curto, na fonte dos números (\"PR\", \"55%\").",
+          "obrigatorio": false,
+          "max_chars": 6,
+          "padrao": "PR",
+          "exemplo": "PR"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Faixa embaixo do texto (\"Novo recorde\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "",
+          "exemplo": "Novo recorde"
+        },
+        "flash": {
+          "tipo": "boolean",
+          "rotulo": "Flash",
+          "descricao": "A tela pisca na cor de acento quando o selo bate.",
+          "obrigatorio": false,
+          "padrao": true,
+          "exemplo": true
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "impacto-grave",
+          "ganho_db": -12
+        }
+      ],
+      "estilos": [
+        "placar"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-fundo",
+        "--cor-sobre-acento",
+        "--raio-medio",
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--espaco-lg",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-numero",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--duracao-saida",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/carimbo-pr",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
+      }
+    },
+    {
+      "id": "execucao-certa-errada",
+      "nome": "Execução certa × errada (Placar)",
+      "funcao": "comparacao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        8
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Tela dividida sobre o piso do estilo: o mesmo movimento duas vezes, lado a lado, em duas janelas 9:16 recortadas no fundo. À esquerda o trecho do vídeo em que a pessoa faz errado (moldura vermelha, \"ERRADO\" com um X que se desenha), à direita o trecho em que faz certo (moldura verde, \"CERTO\" com check). O compor monta as duas cópias do vídeo da edição, cada uma começando no seu trecho. Linhas de ângulo opcionais (3 pontos em % da janela) se desenham sobre o corpo.",
+      "quando_usar": "Placar: quando a fala compara a execução errada e a certa do mesmo exercício e o vídeo mostra as duas (grave as duas do mesmo ângulo). `errado_s` e `certo_s` são os inícios dos trechos em tempo editado (os da timeline); −1 no certo usa o próprio trecho do bloco.",
+      "parametros": {
+        "errado_s": {
+          "tipo": "number",
+          "rotulo": "Início do trecho errado (s)",
+          "descricao": "Tempo editado em que começa a execução errada.",
+          "obrigatorio": true,
+          "min": 0,
+          "max": 3600,
+          "exemplo": 2
+        },
+        "certo_s": {
+          "tipo": "number",
+          "rotulo": "Início do trecho certo (s)",
+          "descricao": "Tempo editado da execução certa; −1 = o trecho do próprio bloco.",
+          "obrigatorio": false,
+          "min": -1,
+          "max": 3600,
+          "padrao": -1,
+          "exemplo": -1
+        },
+        "rotulo_errado": {
+          "tipo": "string",
+          "rotulo": "Rótulo do errado",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "ERRADO",
+          "exemplo": "ERRADO"
+        },
+        "rotulo_certo": {
+          "tipo": "string",
+          "rotulo": "Rótulo do certo",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "CERTO",
+          "exemplo": "CERTO"
+        },
+        "linhas_errado": {
+          "tipo": "string",
+          "rotulo": "Ângulo no errado",
+          "descricao": "3 pontos \"x y, x y, x y\" em % da janela (ex.: quadril, joelho, tornozelo). Vazio: sem linhas.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "linhas_certo": {
+          "tipo": "string",
+          "rotulo": "Ângulo no certo",
+          "descricao": "Como o do errado.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": ""
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.4,
+          "familia": "erro-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.8,
+          "familia": "ding-positivo",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "placar"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-texto",
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--raio-pequeno",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-corpo",
+        "--safe-topo",
+        "--safe-base",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida"
+      ],
+      "caminho": "blocos/execucao-certa-errada",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
+      }
+    },
+    {
+      "id": "pace-placar",
+      "nome": "Placar de corrida (Placar)",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Placa preta de relógio esportivo (faixa de segurança na borda): o pace (min/km) grande em amarelo na fonte dos números e, embaixo, distância e tempo (opcionais). Os números contam do zero ao valor como num relógio (o formato M:SS e a casa decimal ficam) e chegam juntos em 1,20 s, quando o pace bate.",
+      "quando_usar": "Placar: corrida e provas, quando a fala diz o pace, a distância ou o tempo (\"5 e 30 o quilômetro\", \"10 km em 55 minutos\").",
+      "parametros": {
+        "pace": {
+          "tipo": "string",
+          "rotulo": "Pace",
+          "descricao": "Minutos por km, como se lê no relógio (\"5:30\").",
+          "obrigatorio": true,
+          "max_chars": 6,
+          "exemplo": "5:30"
+        },
+        "distancia": {
+          "tipo": "string",
+          "rotulo": "Distância",
+          "descricao": "\"10 km\", \"21,1 km\". Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "",
+          "exemplo": "10 km"
+        },
+        "tempo": {
+          "tipo": "string",
+          "rotulo": "Tempo",
+          "descricao": "\"55:00\", \"1:52:10\". Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "",
+          "exemplo": "55:00"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo do pace",
+          "descricao": "Em cima do pace. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "PACE /KM",
+          "exemplo": "PACE /KM"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 1.2,
+          "familia": "impacto-grave",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "placar"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-xs",
+        "--espaco-sm",
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-fundo",
+        "--cor-acento",
+        "--faixa-seguranca",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--tamanho-numero",
+        "--duracao-enfase",
+        "--easing-enfase",
+        "--easing-padrao",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/pace-placar",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
       }
     }
   ]
