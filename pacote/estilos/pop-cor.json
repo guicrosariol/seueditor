@@ -35,9 +35,9 @@
     },
     "raios": { "pequeno": 8, "medio": 20, "grande": 28, "pilula": 999 },
     "sombras": {
-      "texto": "0 3px 0 rgba(0, 0, 0, 0.55), 0 6px 22px rgba(0, 0, 0, 0.5)",
+      "texto": "0 3px 0 rgba(0, 0, 0, 0.6)",
       "card": "10px 10px 0 var(--cor-acento)",
-      "brilho": "0 0 32px color-mix(in srgb, var(--cor-acento) 45%, transparent)"
+      "brilho": "0 0 0 rgba(0, 0, 0, 0)"
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },

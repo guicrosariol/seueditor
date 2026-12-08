@@ -57,7 +57,8 @@
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       line-height: 1.2;
       color: var(--cor-texto, #FFFFFF);
-      white-space: nowrap;
+      /* Correção visual: com o piso de 30 px, o nome e a credencial longos quebram a linha. */
+      overflow-wrap: anywhere;
     }
     #__BLOCO__ .nome {
       font-weight: var(--peso-corpo-forte, 800);
@@ -65,7 +66,7 @@
     }
     #__BLOCO__ .credencial {
       font-weight: var(--peso-corpo-normal, 500);
-      font-size: calc(var(--tamanho-corpo, 46px) * 0.68);
+      font-size: max(30px, calc(var(--tamanho-corpo, 46px) * 0.68));
       color: var(--cor-texto-suave, #B8B8C8);
     }
   </style>
@@ -108,7 +109,8 @@
       window.__timelines = window.__timelines || {};
       window.__timelines[ID] = tl;
 
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda');
+      // Nunca no rosto (correção visual): a faixa livre abaixo do queixo ou acima da cabeça.
+      var z = SE.foraDoRosto(SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda'), Number(v.inicio_s), dur, 260);
       var pos = document.getElementById(ID + '-posicao');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
@@ -130,8 +132,8 @@
       if (!cred.textContent) cred.style.display = 'none';
       var ajustar = function () {
         SE.caber(ass, z.w - 96, z.h * 0.5, 40);
-        SE.caber(nome, z.w - 96, 0, 22);
-        SE.caber(cred, z.w - 96, 0, 18);
+        SE.caber(nome, z.w - 96, 0, 30);
+        SE.caber(cred, z.w - 96, 0, 30);
         linha.style.width = Math.min(z.w - 96, Math.max(ass.offsetWidth, nome.offsetWidth) + 24) + 'px';
       };
       ajustar();

@@ -37,9 +37,9 @@
     },
     "raios": { "pequeno": 10, "medio": 22, "grande": 28, "pilula": 999 },
     "sombras": {
-      "texto": "0 0 18px rgba(255, 255, 255, 0.18), 0 2px 12px rgba(0, 0, 0, 0.55)",
-      "card": "0 24px 40px rgba(0, 0, 0, 0.28), 0 6px 10px rgba(0, 0, 0, 0.18)",
-      "brilho": "0 0 28px color-mix(in srgb, var(--cor-acento) 60%, transparent)"
+      "texto": "2px 3px 0 rgba(0, 0, 0, 0.6)",
+      "card": "0 14px 24px rgba(0, 0, 0, 0.28), 0 4px 8px rgba(0, 0, 0, 0.18)",
+      "brilho": "0 0 8px color-mix(in srgb, var(--cor-acento) 45%, transparent)"
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
@@ -51,7 +51,7 @@
       "contorno_titulo_px": 0,
       "destaque": "manuscrita",
       "caixa_destaque": "original",
-      "brilho_destaque": { "cor": "acento", "raio_px": 28, "intensidade": 0.85 }
+      "brilho_destaque": { "cor": "acento", "raio_px": 6, "intensidade": 0.6 }
     },
     "reforco_texto": { "cor": "fundo", "opacidade": 0.62, "modo": "auto" }
   },

@@ -41,10 +41,10 @@ describe('V22: diario-de-cinema.json', () => {
     assert.equal(estilo.som.sfx.intensidade, 'sutil');
     assert.equal(estilo.gravacao?.broll_por_frase, true);
   });
-  it('legenda composicao: ligação 34 px, normal 52, chave 120, emoção 96 (manuscrita), virada 104 (condensada, caixa alta)', () => {
+  it('legenda composicao (correção visual): ligação 39 px, normal 52, chave 86, emoção 83 (manuscrita), virada 83 (condensada, caixa alta)', () => {
     const p = papeisComposicao(estilo);
     const px = (k: keyof typeof p) => Math.round((52 * p[k].tamanhoPct) / 100);
-    assert.deepEqual([px('ligacao'), px('normal'), px('chave'), px('emocao'), px('virada')], [34, 52, 120, 96, 104]);
+    assert.deepEqual([px('ligacao'), px('normal'), px('chave'), px('emocao'), px('virada')], [39, 52, 86, 83, 83]);
     assert.equal(p.emocao.fonte, 'var(--fonte-manuscrita)');
     assert.equal(p.virada.fonte, 'var(--fonte-extra)');
     assert.equal(p.virada.caixa, 'alta');

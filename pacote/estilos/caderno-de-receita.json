@@ -40,9 +40,9 @@
     },
     "raios": { "pequeno": 4, "medio": 14, "grande": 20, "pilula": 999 },
     "sombras": {
-      "texto": "0 0 10px rgba(255, 248, 236, 0.6), 0 1px 2px rgba(255, 248, 236, 0.8)",
+      "texto": "0 1px 0 rgba(255, 248, 236, 0.7)",
       "card": "0 2px 0 rgba(59,42,32,0.06), 0 14px 24px rgba(59,42,32,0.14)",
-      "brilho": "0 0 22px color-mix(in srgb, var(--cor-acento) 45%, transparent)"
+      "brilho": "0 0 0 rgba(0, 0, 0, 0)"
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
@@ -107,7 +107,7 @@
       "composicao": {
         "ligacao": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
         "normal": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
-        "chave": { "fonte": "manuscrita", "peso": 700, "tamanho_pct": 120, "caixa": "original", "cor": "acento" },
+        "chave": { "fonte": "manuscrita", "peso": 700, "tamanho_pct": 150, "caixa": "original", "cor": "#7E2216" },
         "virada": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original", "italico": false },
         "emocao": { "fonte": "legenda", "peso": 700, "tamanho_pct": 100, "caixa": "original" },
         "max_palavras": 7

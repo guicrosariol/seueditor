@@ -73,7 +73,8 @@ import {
   type PalavraClipe,
   type ResumoQa,
 } from '../qa.ts';
-import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
+import { ALTURA_FUNDO, decodificarAudio, finaisDoProjeto, fotografarComposicao, FPS_QA, jsonDoIndex, LARGURA_FUNDO, medirComposicao, medirLoudness, medirTextos, quadrosCinza, sondarMp4 } from '../qa-medicao.ts';
+import { analisarContrasteTexto, analisarLegendaSolta, analisarRostoCredencial, analisarSombrasEstilo, analisarTamanhoTexto, analisarTextoNoTopo, type FundoVideo, type TextoMedido } from '../qa-acabamento.ts';
 import { amostraEm, type ArquivoRosto, type Caixa } from '../rastreamento.ts';
 import { alvosAreaLivre, cinzaComLayout, easingLayout, LAYOUT_DO_ESTILO, LAYOUTS_COM_AREA_LIVRE, MIN_ENQUADRAMENTO, quadroLayout, type PlanoLayout } from '../layout.ts';
 import { avaliarLeitura, LIMIARES_LEITURA, type PlanoColagem } from '../colagem.ts';
@@ -198,6 +199,15 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   };
   itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm, entradaMs: estilo?.movimento.duracoes_ms.entrada }));
   itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
+  // Correção visual (QA de acabamento): credencial fora do rosto, texto no topo, tamanho efetivo,
+  // palavra solta da legenda e sombras do estilo. O contraste real dos textos vem depois, com o vídeo.
+  progresso('QA: medindo os textos (tamanho, posição e o que está atrás)...');
+  const textos: TextoMedido[] = await medirTextos(comp, join(pasta, 'trabalho', 'qa', 'textos'), { quadros });
+  itens.push(...analisarRostoCredencial(medicao, fps, zonasEm));
+  itens.push(...analisarTextoNoTopo(textos, fps, safe));
+  itens.push(...analisarTamanhoTexto(textos, fps));
+  itens.push(...analisarLegendaSolta(textos, fps));
+  if (estilo) itens.push(...analisarSombrasEstilo(estilo));
   // V25: família com tamanho mínimo (a Doto do Pregão) nunca abaixo dele.
   itens.push(...analisarFonteMinima(medicao.fontes ?? [], fps, minimos));
   // V10: a legenda não atravessa a entrada nem a saída de uma tela cheia (cena de nível 3 ou colagem que cobre).
@@ -392,6 +402,9 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       }
     }
   }
+  // Textos sobre o vídeo base (QA de acabamento): o quadro do base sob cada um.
+  const naBase = (q: number) => !emComposto(q) && !brolls.some((x) => q >= x.quadros[0] && q < x.quadros[1]);
+  for (const t of textos) if (t.fundos.some((f) => f.tipo === 'video') && naBase(t.q)) pedidosBase.push(t.q);
   const base = join(comp, 'assets', 'base.mp4');
   const cinzas = new Map<string, Map<number, Uint8Array>>();
   if (pedidosBase.length && existsSync(base)) cinzas.set('base', await quadrosCinza(base, pedidosBase));
@@ -410,6 +423,17 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     const g = quadroLayout(planoLayout, q, easeL);
     return g ? cinzaComLayout(img, { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO }, g, cinzaFundoLayout) : img;
   };
+  {
+    const fundoVideo: FundoVideo = (q, caixa) => {
+      if (!naBase(q)) return null;
+      const img = comLayout('base', q, cinzas.get('base')?.get(q));
+      if (!img) return null;
+      const p10 = percentilCinza(img, LARGURA_FUNDO, ALTURA_FUNDO, caixa, 0.1);
+      const p90 = percentilCinza(img, LARGURA_FUNDO, ALTURA_FUNDO, caixa, 0.9);
+      return p10 === null || p90 === null ? null : { p10, p90 };
+    };
+    itens.push(...analisarContrasteTexto(textos, fps, fundoVideo));
+  }
   const amostrasContraste: AmostraContraste[] = [];
   for (const a of amostrasFrase) {
     const img = comLayout(a.fonte, a.qFonte, cinzas.get(a.fonte)?.get(a.qFonte));

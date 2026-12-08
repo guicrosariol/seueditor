@@ -219,8 +219,9 @@
         reforco.setAttribute('data-qa-card', px + ' ' + py);
         titulo.setAttribute('data-qa-card-de', ID + '-reforco');
       }
-      // Até 3 linhas dentro da zona (menos a folga da placa); nenhuma palavra quebrada no meio.
-      SE.caber(titulo, z.w - 2 * folgaX, z.h - 2 * folgaY, 56, ajustarReforco);
+      // Até 3 linhas dentro da zona (menos a folga da placa e 40 px para os acentos das maiúsculas,
+      // que passam da caixa da linha: "NINGUÉM" no topo da safe area); nenhuma palavra quebrada no meio.
+      SE.caber(titulo, z.w - 2 * folgaX, z.h - 2 * folgaY - 40, 56, ajustarReforco);
 
       var entrada = SE.segundos('--duracao-entrada', 0.26);
       var enfase = SE.segundos('--duracao-enfase', 0.22);
@@ -256,7 +257,10 @@
         // Destaque em itálico: aparece seco em t = 0,50, já na cor de acento, e assenta com sobra
         // saindo do desfoque (pico: impacto-grave).
         var sd = spans[iDestaque];
-        tl.set(textoDestaque, { color: SE.token('--cor-acento', '#FFE14D') }, 0);
+        // Correção visual: sobre a placa clara, o acento que não contrasta (< 3:1) vira a cor do texto.
+        var corDestaque = SE.token('--cor-acento', '#FFE14D');
+        if (comTarja && SE.contraste(corDestaque, SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F'))) < 3) corDestaque = SE.token('--cor-texto', '#FFFFFF');
+        tl.set(textoDestaque, { color: corDestaque }, 0);
         tl.set(sd, { opacity: 1 }, T_DESTAQUE);
         tl.fromTo(sd, { y: 40, scale: 1.25 }, { y: 0, scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
         SE.entrarDesfocado(tl, sd, T_DESTAQUE, enfase, eEntrada);
@@ -273,8 +277,9 @@
         tl.fromTo(tarja, { scaleX: 1.35, scaleY: 1.6 }, { scaleX: 1, scaleY: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
         tl.fromTo(spans[iDestaque], { scale: 1.22 }, { scale: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);
       }
-      // Saída: sobe e some, terminando um quadro antes do fim.
-      tl.fromTo(comTarja ? [titulo, reforco] : titulo, { y: 0, opacity: 1 }, { y: -60, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      // Saída: desce um pouco e some, terminando um quadro antes do fim (subir passava do topo da
+      // safe area no terço superior; correção visual).
+      tl.fromTo(comTarja ? [titulo, reforco] : titulo, { y: 0, opacity: 1 }, { y: 24, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
 
       window.__timelines = window.__timelines || {};
       window.__timelines[ID] = tl;

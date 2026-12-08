@@ -38,9 +38,9 @@
     },
     "raios": { "pequeno": 0, "medio": 2, "grande": 4, "pilula": 999 },
     "sombras": {
-      "texto": "0 0 2px rgba(247, 243, 234, 0.95), 0 0 14px rgba(247, 243, 234, 0.75)",
-      "card": "0 1px 2px rgba(43, 43, 43, 0.12), 0 16px 32px rgba(43, 43, 43, 0.10)",
-      "brilho": "0 0 18px rgba(198, 93, 59, 0.28)"
+      "texto": "0 0 2px rgba(247, 243, 234, 0.9)",
+      "card": "0 1px 2px rgba(43, 43, 43, 0.12), 0 10px 22px rgba(43, 43, 43, 0.12)",
+      "brilho": "0 0 0 rgba(0, 0, 0, 0)"
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
@@ -105,7 +105,7 @@
         "opacidade_futura": 0.3,
         "transicao_ms": 160,
         "fundo": "superficie",
-        "opacidade_fundo": 0,
+        "opacidade_fundo": 0.88,
         "raio": "pequeno",
         "padding_x_px": 18,
         "padding_y_px": 14,

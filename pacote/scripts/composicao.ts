@@ -40,7 +40,8 @@ import {
   type PlanoResolvido,
 } from './decupagem.ts';
 import { ErroSeuEditor } from './erros.ts';
-import { tipoLegenda, variaveisCss, type TipoLegenda } from './estilo.ts';
+import { CONTORNO_TITULO_PX, tipoLegenda, variaveisCss, type Estilo, type TipoLegenda } from './estilo.ts';
+import { LIMIARES_ACABAMENTO } from './qa-acabamento.ts';
 import {
   configDoEstilo,
   FOLGA_CONTRASTE,
@@ -72,7 +73,7 @@ import {
 } from './montagem.ts';
 import { executarBinario, executarHyperframes } from './motor.ts';
 import { pastaSeuEditor } from './pastas.ts';
-import { cinzaDeHex, corHex, LIMIARES_QA, luminanciaComVeu, luminanciaHex, percentilCinza, razaoContraste } from './qa.ts';
+import { cinzaDeHex, corHex, LIMIARES_QA, linear, luminanciaComVeu, luminanciaHex, percentilCinza, razaoContraste } from './qa.ts';
 import { amostrarCinza, fotografarComposicao, quadrosCinza } from './qa-medicao.ts';
 import { caminhoNormalizado, lerProjeto, type Clipe, type Projeto } from './projeto.ts';
 import {
@@ -261,6 +262,58 @@ export function zonaPx(nome: string, tk: Tokens, lateral = false): Caixa | null 
     default:
       return null;
   }
+}
+
+/**
+ * Correção visual (V20): blocos de credencial, aviso e carimbo nunca cobrem o rosto. Altura mínima
+ * da faixa livre de cada um (px), a mesma que o bloco passa a `SeuEditor.foraDoRosto`.
+ */
+export const ALTURA_FORA_DO_ROSTO: Readonly<Record<string, number>> = {
+  'assinatura-profissional': 150,
+  'assinatura-oab': 260,
+  'carimbo-medico': 220,
+  'carimbo-decisao': 200,
+  'carimbo-pr': 360,
+};
+
+/**
+ * União (px) da zona do rosto (com cabelo) de `inicio` a `fim` (s), amostrada a cada 0,1 s como
+ * `SeuEditor.foraDoRosto`; null sem rosto no trecho.
+ */
+export function rostoNoTrecho(rosto: Pick<ArquivoRosto, 'amostras'> | null, inicio: number, fim: number): Caixa | null {
+  if (!rosto) return null;
+  let u: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  const passos = Math.max(1, Math.ceil((fim - inicio) / 0.1));
+  for (let k = 0; k <= passos; k++) {
+    const z = rostoDaEdicaoEmArquivoZonas(rosto, inicio + Math.min(fim - inicio, k * 0.1));
+    const zr = z?.rosto;
+    if (!zr) continue;
+    const c = { x0: zr.x * LARGURA_QUADRO, y0: zr.y * 1920, x1: (zr.x + zr.w) * LARGURA_QUADRO, y1: (zr.y + zr.h) * 1920 };
+    u = u ? { x0: Math.min(u.x0, c.x0), y0: Math.min(u.y0, c.y0), x1: Math.max(u.x1, c.x1), y1: Math.max(u.y1, c.y1) } : c;
+  }
+  return u ? { x: u.x0, y: u.y0, w: u.x1 - u.x0, h: u.y1 - u.y0 } : null;
+}
+
+/**
+ * A zona `z`, ou, se ela cruza o rosto `u` (px), a faixa livre abaixo do queixo (no pé da safe area,
+ * com pelo menos `altMin`) ou o topo da safe area acima da cabeça. Mesma conta de
+ * `SeuEditor.foraDoRosto` (motion/seueditor-bloco.js).
+ */
+export function zonaForaDoRosto(z: Caixa, u: Caixa | null, tk: Tokens, altMin: number): Caixa {
+  if (!u) return z;
+  if (!(z.y < u.y + u.h && u.y < z.y + z.h && z.x < u.x + u.w && u.x < z.x + z.w)) return z;
+  const topo = num(tk, '--safe-topo', 240);
+  const base = 1920 - num(tk, '--safe-base', 440);
+  const folga = 24;
+  const abaixoH = base - (u.y + u.h + folga);
+  const acimaH = u.y - folga - topo;
+  if (abaixoH >= altMin) {
+    const h = Math.min(z.h, abaixoH);
+    return { x: z.x, y: base - h, w: z.w, h };
+  }
+  if (acimaH >= altMin) return { x: z.x, y: topo, w: z.w, h: Math.min(z.h, acimaH) };
+  if (abaixoH > acimaH) return { x: z.x, y: base - altMin, w: z.w, h: altMin };
+  return { x: z.x, y: topo, w: z.w, h: altMin };
 }
 
 /** Curva cubic-bezier do CSS (x → y), como `SeuEditor.easing`. */
@@ -649,8 +702,20 @@ export function blocosTextoDoPlano(
 export type DecisaoReforco = { contraste: number | null; fundo: 'tarja' | 'nenhum' };
 
 /**
+ * Mínimo de contraste do reforço automático (correção visual): só a palavra grande da ênfase, sem
+ * frase de apoio, leva o contorno do estilo (`contorno_titulo_px`); com contorno de pelo menos 3 px
+ * ela vale o mínimo antigo do QA (1,5:1). Todo o resto (gancho, frase de apoio, texto sem contorno)
+ * precisa de 3:1 contra o fundo (o `contraste-texto` do QA de acabamento): a sombra não conta.
+ */
+export function minimoReforco(tokens: Pick<Estilo['tokens'], 'tipografia'>, bloco: string | null, parametros: Record<string, unknown>): number {
+  const soContorno = bloco === 'enfase-palavra' && !String(parametros.apoio ?? '').trim();
+  return soContorno && (tokens.tipografia?.contorno_titulo_px ?? CONTORNO_TITULO_PX) >= 3 ? LIMIARES_QA.contrasteMinBlocoTexto : LIMIARES_ACABAMENTO.contrasteMin;
+}
+
+/**
  * Reforço automático (`fundo: "auto"`): o pior contraste estimado do texto (cor `luminanciaTexto`)
- * com o fundo sob `caixa` nos quadros amostrados (percentil 90, como o QA), já com o véu próprio
+ * com o fundo sob `caixa` nos quadros amostrados (percentil 90 para texto claro e 10 para texto
+ * escuro, como o QA de acabamento), já com o véu próprio
  * do bloco. Abaixo do mínimo do QA × a folga da legenda, liga a tarja.
  */
 export function decidirReforco(
@@ -660,14 +725,46 @@ export function decidirReforco(
   opcoes: { luminanciaTexto: number; veu: number; cinzaVeu: number; minimo?: number },
 ): DecisaoReforco {
   let pior: number | null = null;
+  // Texto claro: o pior fundo é o mais claro (percentil 90); texto escuro, o mais escuro (10).
+  const p = opcoes.luminanciaTexto >= 0.4 ? 0.9 : 0.1;
   for (const img of imagens) {
-    const v = percentilCinza(img, dims.largura, dims.altura, caixa);
+    const v = percentilCinza(img, dims.largura, dims.altura, caixa, p);
     if (v === null) continue;
     const c = razaoContraste(opcoes.luminanciaTexto, luminanciaComVeu(v, opcoes.veu, opcoes.cinzaVeu));
     if (pior === null || c < pior) pior = c;
   }
   const alvo = (opcoes.minimo ?? LIMIARES_QA.contrasteMinBlocoTexto) * FOLGA_CONTRASTE;
   return { contraste: pior === null ? null : Math.round(pior * 100) / 100, fundo: pior !== null && pior < alvo ? 'tarja' : 'nenhum' };
+}
+
+/**
+ * Cor do texto no cenário (correção visual): entre o texto, o acento, o fundo e o contorno do estilo, a que tem
+ * o melhor pior-caso de contraste com a superfície sob `caixa` (percentis 10 e 90 dos quadros, sem
+ * sombra). Branco numa parede clara vira a cor escura do estilo.
+ */
+export function corNoCenario(imagens: readonly Uint8Array[], dims: { largura: number; altura: number }, caixa: Caixa, tk: Tokens): 'texto' | 'acento' | 'fundo' | 'contorno' {
+  const p10: number[] = [];
+  const p90: number[] = [];
+  for (const img of imagens) {
+    const a = percentilCinza(img, dims.largura, dims.altura, caixa, 0.1);
+    const b = percentilCinza(img, dims.largura, dims.altura, caixa, 0.9);
+    if (a !== null) p10.push(a);
+    if (b !== null) p90.push(b);
+  }
+  if (!p10.length || !p90.length) return 'texto';
+  const escuro = linear(Math.min(...p10));
+  const claro = linear(Math.max(...p90));
+  let melhor: { cor: 'texto' | 'acento' | 'fundo' | 'contorno'; c: number } = { cor: 'texto', c: -1 };
+  for (const [cor, token] of [['texto', '--cor-texto'], ['acento', '--cor-acento'], ['fundo', '--cor-fundo'], ['contorno', '--cor-contorno']] as const) {
+    const hex = corHex(resolverToken(tk, token));
+    if (!hex) continue;
+    const l = luminanciaHex(hex);
+    const c = Math.min(razaoContraste(l, escuro), razaoContraste(l, claro));
+    // O texto do estilo vence se já passa de 3:1 (a cor pedida pelo estilo).
+    if (cor === 'texto' && c >= LIMIARES_ACABAMENTO.contrasteMin) return 'texto';
+    if (c > melhor.c) melhor = { cor, c };
+  }
+  return melhor.cor;
 }
 
 /** Valor de um token CSS, seguindo `var(--outro)`. */
@@ -1450,7 +1547,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     const pedido = typeof e.parametros.fundo === 'string' ? e.parametros.fundo : 'auto';
     if (pedido !== 'auto') continue;
     const ok = avaliacoes.get(e.id)?.ok ?? true;
-    const caixa = e.bloco === 'texto-atras-pessoa' ? caixaDoBloco(e, tk, rosto, ok, caixaZona) : caixaZona(e.zonaFinal, e.quadros[0]);
+    const caixa = e.bloco === 'texto-atras-pessoa' || (e.bloco && ALTURA_FORA_DO_ROSTO[e.bloco]) ? caixaDoBloco(e, tk, rosto, ok, caixaZona) : caixaZona(e.zonaFinal, e.quadros[0]);
     let decisao: DecisaoReforco = { contraste: null, fundo: 'nenhum' };
     if (caixa && caixa.w > 0 && caixa.h > 0) {
       const fundo = await obterFundo();
@@ -1465,6 +1562,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
           luminanciaTexto: luminanciaHex(resolverToken(tk, cor) ?? '#FFFFFF'),
           veu: veuProprio(e.bloco, ok),
           cinzaVeu: cinzaDeHex(corHex(resolverToken(tk, '--reforco-texto-cor')) ?? corHex(resolverToken(tk, '--cor-fundo')) ?? '#0A0A0F'),
+          minimo: minimoReforco(estilo.estilo.tokens, e.bloco, e.parametros),
         });
         if (decisao.contraste === null || (d.contraste !== null && d.contraste < decisao.contraste)) decisao = { contraste: d.contraste, fundo: decisao.fundo };
         if (d.fundo === 'tarja') decisao = { contraste: decisao.contraste, fundo: 'tarja' };
@@ -1577,6 +1675,14 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         detalhes: { evento: e.id, derivaPx: Number(deriva.toFixed(1)) },
       });
       e.parametros = { ...e.parametros, cantos: '' };
+      continue;
+    }
+    // Correção visual: sem `cor` no plano, o texto no cenário usa a cor do estilo que lê na superfície.
+    if (e.bloco === 'texto-no-cenario' && e.parametros.cor === undefined) {
+      const xs = cantos.map((c) => c.x);
+      const ys = cantos.map((c) => c.y);
+      const caixa = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+      e.parametros = { ...e.parametros, cor: corNoCenario(todas, fundo, caixa, tk) };
     }
   }
 
@@ -2141,7 +2247,11 @@ function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null,
     if (e.nivel !== 3) return null;
     return zonaPx('cena-tela-cheia', tk);
   }
-  return caixaZona ? caixaZona(e.zonaFinal, e.quadros[0]) : zonaPx(e.zonaFinal, tk);
+  const z = caixaZona ? caixaZona(e.zonaFinal, e.quadros[0]) : zonaPx(e.zonaFinal, tk);
+  // Credencial, aviso e carimbo saem do rosto (o bloco faz a mesma conta no render).
+  const alt = e.bloco ? ALTURA_FORA_DO_ROSTO[e.bloco] : undefined;
+  if (z && alt) return zonaForaDoRosto(z, rostoNoTrecho(rosto, e.quadros[0] / FPS, e.quadros[1] / FPS), tk, alt);
+  return z;
 }
 
 /** Altura máxima do card da marca no rosto (rótulo de 72 px + detalhe de 36 px + padding), em px. */

@@ -38,9 +38,9 @@
     },
     "raios": { "pequeno": 2, "medio": 6, "grande": 10, "pilula": 999 },
     "sombras": {
-      "texto": "0 2px 0 rgba(0, 0, 0, 0.6), 0 4px 18px rgba(0, 0, 0, 0.55)",
+      "texto": "0 2px 0 rgba(0, 0, 0, 0.6)",
       "card": "inset 0 0 0 1px #262626",
-      "brilho": "0 0 18px color-mix(in srgb, var(--cor-acento) 70%, transparent)"
+      "brilho": "0 0 6px color-mix(in srgb, var(--cor-acento) 55%, transparent)"
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
@@ -51,7 +51,7 @@
       "contorno_titulo_px": 0,
       "destaque": "cor",
       "caixa_destaque": "alta",
-      "brilho_destaque": { "cor": "acento", "raio_px": 18, "intensidade": 0.7 }
+      "brilho_destaque": { "cor": "acento", "raio_px": 6, "intensidade": 0.6 }
     },
     "reforco_texto": { "cor": "fundo", "opacidade": 0.8, "modo": "auto" }
   },

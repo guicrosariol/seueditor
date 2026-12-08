@@ -86,6 +86,19 @@
       box-shadow: none;
       mix-blend-mode: multiply;
     }
+    /* Correção visual: palavra sem contorno cuja cor não contrasta com o acento: a tarja cobre a
+       palavra inteira e a palavra vai para --cor-sobre-acento (nada de branco sobre amarelo). */
+    #__BLOCO__ .posicao.cheia .marca-texto,
+    #__BLOCO__ .posicao.marca.cheia .marca-texto {
+      top: 6%;
+      bottom: 2%;
+    }
+    #__BLOCO__ .posicao.marca.cheia .marca-texto {
+      mix-blend-mode: normal;
+    }
+    #__BLOCO__ .posicao.cheia .palavra {
+      text-shadow: none;
+    }
     /* Destaque em itálico (V02): só com a classe .italico na posição. */
     #__BLOCO__ .posicao.italico .marca-texto {
       top: auto;
@@ -154,6 +167,16 @@
       // V20/V24: marca-texto (só com --marca-texto: 1; os estilos sem o campo não mudam).
       var marcaTexto = !pos.classList.contains('italico') && SE.numero('--marca-texto', 0) === 1;
       if (marcaTexto) pos.classList.add('marca');
+      // Correção visual: sem contorno (< 3 px), a palavra precisa contrastar com a tarja do acento.
+      if (!pos.classList.contains('italico') && SE.numero('--contorno-titulo', 6) < 3) {
+        var acento = SE.token('--cor-acento', '#FFE14D');
+        if (SE.contraste(SE.token('--cor-texto', '#FFFFFF'), acento) < 3) {
+          var sobre = [SE.token('--cor-sobre-acento', ''), SE.token('--cor-contorno', ''), SE.token('--cor-fundo', ''), '#111111']
+            .filter(function (c) { return c && SE.contraste(c, acento) >= 4.5; })[0] || '#111111';
+          pos.classList.add('cheia');
+          palavra.style.color = sobre;
+        }
+      }
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
       pos.style.width = z.w + 'px';
@@ -165,6 +188,8 @@
       // Reforço: placa escura atrás da palavra e do apoio (o compor resolve `auto` em `tarja` ou `nenhum`).
       var reforco = document.getElementById(ID + '-reforco');
       var comTarja = v.fundo === 'tarja';
+      // Correção visual: no itálico, o apoio na cor de acento sobre a placa precisa de 3:1; se não, vai na cor do texto.
+      if (comTarja && pos.classList.contains('italico') && SE.contraste(SE.token('--cor-acento', '#FFE14D'), SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F'))) < 3) apoio.style.color = SE.token('--cor-texto', '#FFFFFF');
       var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
       if (comTarja) {
         reforco.style.display = 'block';
@@ -222,7 +247,11 @@
       // t = 0,10: o marca-texto corre da esquerda para a direita, por trás da palavra.
       // V27: tarja inclinada (--tarja-inclinacao ≠ 0, Placar); fora do itálico. 0deg não muda nada.
       if (!pos.classList.contains('italico')) SE.inclinarTarja(marca);
-      if (marcaTexto) {
+      if (pos.classList.contains('cheia')) {
+        // Tarja cheia (correção visual): a palavra na cor sobre o acento já nasce sobre a tarja.
+        tl.set(marca, { opacity: marcaTexto ? 0.92 : 1, rotation: marcaTexto ? -1.2 : 0 }, 0);
+        tl.fromTo(marca, { scaleX: 0.92 }, { scaleX: 1, duration: enfase, ease: eEnfase, immediateRender: false }, 0);
+      } else if (marcaTexto) {
         // Marca-texto: 85%, torto, 240 ms da esquerda para a direita, em velocidade constante.
         tl.set(marca, { opacity: 0.85, rotation: -1.2 }, 0.1);
         tl.fromTo(marca, { scaleX: 0 }, { scaleX: 1, duration: 0.24, ease: 'none', immediateRender: false }, 0.1);

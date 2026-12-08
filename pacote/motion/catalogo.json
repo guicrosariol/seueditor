@@ -246,6 +246,7 @@
         "--cor-texto",
         "--cor-acento",
         "--cor-contorno",
+        "--cor-sobre-acento",
         "--fonte-display",
         "--peso-display-forte",
         "--fonte-corpo",
@@ -3288,12 +3289,13 @@
         "cor": {
           "tipo": "enum",
           "rotulo": "Cor",
-          "descricao": "Cor da frase.",
+          "descricao": "Cor da frase. Sem `cor` no plano, o compor escolhe a cor do estilo que lê na superfície (3:1, sem sombra): branco numa parede clara vira a cor escura do estilo.",
           "obrigatorio": false,
           "opcoes": [
             "texto",
             "acento",
-            "fundo"
+            "fundo",
+            "contorno"
           ],
           "padrao": "texto",
           "exemplo": "texto"
@@ -3320,6 +3322,7 @@
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
+        "--safe-topo",
         "--cor-texto",
         "--cor-acento",
         "--cor-fundo",

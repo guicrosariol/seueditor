@@ -146,7 +146,7 @@ const corCss = (c: string | undefined) => (!c ? null : c.startsWith('#') ? c : `
 
 /** Os papéis da `composicao` do estilo, com os padrões e as fontes de reserva (V20). */
 /** Menor fonte legível da palavra de ligação na composição (px no quadro de 1080). */
-const LIGACAO_MIN_PX = 30;
+const LIGACAO_MIN_PX = 36;
 
 export function papeisComposicao(estilo: Estilo): Record<PapelPalavra, PapelComposicao> {
   const doEstilo = estilo.camera_e_legenda.legenda.composicao ?? {};
@@ -693,7 +693,25 @@ export type ContrasteLegenda = {
   caixa?: { cinza: number; opacidade: number } | null;
 };
 
-type FraseBruta = { indices: number[]; linhas: number[][] };
+export type FraseBruta = { indices: number[]; linhas: number[][] };
+
+/**
+ * Correção visual: a frase em 2+ linhas não termina com uma palavra sozinha embaixo de uma linha de
+ * 3+ palavras ("E se eu / fosse" vira "E se / eu fosse"). A última palavra da linha de cima desce
+ * enquanto a de baixo couber (caracteres e palavras por linha) e continuar menor que a de cima.
+ */
+export function equilibrarLinhas(f: FraseBruta, largura: (linha: number[]) => number, cfg: Pick<ConfigLegenda, 'maxCharsLinha' | 'maxPalavrasLinha'>): FraseBruta {
+  if (f.linhas.length < 2) return f;
+  const linhas = f.linhas.map((l) => [...l]);
+  const ult = linhas[linhas.length - 1]!;
+  const pen = linhas[linhas.length - 2]!;
+  while (ult.length === 1 && pen.length >= 3) {
+    const nova = [pen[pen.length - 1]!, ...ult];
+    if (largura(nova) > cfg.maxCharsLinha || nova.length > cfg.maxPalavrasLinha) break;
+    ult.unshift(pen.pop()!);
+  }
+  return { ...f, linhas };
+}
 
 /** Agrupa as palavras em frases curtas. Puro; exportado para teste. */
 export function agruparFrases(palavras: readonly PalavraLegenda[], cfg: ConfigLegenda, quebras: readonly number[] = []): FraseBruta[] {
@@ -701,7 +719,7 @@ export function agruparFrases(palavras: readonly PalavraLegenda[], cfg: ConfigLe
   let atual: FraseBruta | null = null;
   const textoLinha = (l: number[]) => l.map((k) => textoExibido(palavras[k]!.texto)).join(' ');
   const fechar = () => {
-    if (atual && atual.indices.length) frases.push(atual);
+    if (atual && atual.indices.length) frases.push(equilibrarLinhas(atual, (l) => tamanho(textoLinha(l)), cfg));
     atual = null;
   };
   for (let k = 0; k < palavras.length; k++) {

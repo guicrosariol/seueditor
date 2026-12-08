@@ -6,8 +6,8 @@
   em que cada palavra fica ativa e a faixa de cada frase, escolhida fora da safe area, da boca, dos
   olhos e dos blocos ativos. Uma instância mostra as frases do intervalo [inicio_s, inicio_s + duracao_s):
   o compositor pode dividir a legenda em várias instâncias (catálogo: no máximo 60 s cada).
-  Contraste sobre qualquer fundo: contorno (--legenda-contorno-*) colado à letra, sombra e um halo
-  escuro suave atrás da frase. A frase entra e sai seca; cada troca de palavra é seca, no quadro da palavra (sem SFX).
+  Contraste sobre qualquer fundo: contorno (--legenda-contorno-*) colado à letra e a sombra curta do
+  estilo (sem halo borrado atrás da frase: correção visual). A frase entra e sai seca; cada troca de palavra é seca, no quadro da palavra (sem SFX).
   Fonte mista (V02, `--legenda-mista: 1`, ex.: Editorial): a palavra ativa troca de fonte, estilo,
   peso, caixa e tamanho (--legenda-ativa-*), por exemplo serifa itálica no meio da grotesca. Para a
   linha não pular a cada troca, cada palavra reserva a largura da maior das duas formas (min-width)
@@ -63,13 +63,14 @@
       text-transform: var(--legenda-caixa, uppercase);
       color: var(--legenda-cor-inativa, #FFFFFF);
     }
-    /* Halo escuro atrás da frase: garante leitura sobre fundo claro e muito texturizado. */
+    /* Camada atrás da frase: só a caixa da `caixa-progressiva` pinta aqui. Sem halo borrado atrás
+       das palavras (correção visual): a leitura vem do contorno colado à letra e da sombra curta. */
     #__BLOCO__ .texto::before {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: var(--raio-grande, 40px);
-      background: radial-gradient(closest-side, color-mix(in srgb, var(--legenda-contorno-cor, #000000) 34%, transparent), transparent);
+      background: none;
       z-index: -1;
     }
     #__BLOCO__ .linha {
@@ -580,9 +581,9 @@
           frases.appendChild(frase);
           // Palavra longa ou número grande: a fonte encolhe até a frase caber na faixa.
           var linhasVivas = linhas.filter(Boolean);
-          // Escada (V20): as linhas alternam entre a esquerda e a direita da faixa.
+          // Escada (V20): as linhas alternam entre a esquerda e a direita da própria frase (a largura
+          // da linha mais larga), nunca da faixa inteira: a palavra não sai da legenda para a borda.
           if (disposicao === 'escada') {
-            texto.style.width = '100%';
             linhasVivas.forEach(function (l, i) { l.style.margin = i % 2 ? '0 0 0 auto' : '0 auto 0 0'; });
           }
           // V22: a âncora pode mudar por frase (trechos do plano); `cenario` projeta a frase nos 4 cantos.

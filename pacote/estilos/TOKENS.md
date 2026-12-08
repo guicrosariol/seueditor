@@ -75,9 +75,11 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--raio-medio` | `tokens.raios.medio` | Cards. |
 | `--raio-grande` | `tokens.raios.grande` | Cards de tela cheia, prints. |
 | `--raio-pilula` | `tokens.raios.pilula` | Botões e barras arredondadas. |
-| `--sombra-texto` | `tokens.sombras.texto` | `text-shadow` de texto sobre vídeo. |
-| `--sombra-card` | `tokens.sombras.card` | `box-shadow` de cards. |
-| `--sombra-brilho` | `tokens.sombras.brilho` | Brilho do acento. |
+| `--sombra-texto` | `tokens.sombras.texto` | `text-shadow` de texto sobre vídeo: curta e nítida (cada camada com desfoque até 4 px e deslocamento até 6 px). Não é ela que dá contraste: o QA mede o texto sem sombra. |
+| `--sombra-card` | `tokens.sombras.card` | `box-shadow` de cards: macia mas contida (desfoque até 24 px, opacidade até 0,3). |
+| `--sombra-brilho` | `tokens.sombras.brilho` | Brilho do acento (tarja do destaque, card do número): no máximo 8 px de desfoque. Sem brilho, `0 0 0 rgba(0, 0, 0, 0)` (nunca `none`: os blocos somam outras camadas depois dela). |
+
+Correção visual dos 14 estilos: o QA de acabamento (`sombra-estilo`, em `scripts/qa-acabamento.ts`) reprova halo nestes três tokens e em `tipografia.brilho_destaque` (raio até 6 px).
 | `--espaco-xs` | `tokens.espacamentos.xs` | |
 | `--espaco-sm` | `tokens.espacamentos.sm` | |
 | `--espaco-md` | `tokens.espacamentos.md` | |

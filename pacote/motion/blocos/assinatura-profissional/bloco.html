@@ -48,21 +48,23 @@
       display: block;
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-forte, 800);
-      font-size: calc(var(--tamanho-corpo, 46px) * 0.82);
+      font-size: max(36px, calc(var(--tamanho-corpo, 46px) * 0.86));
       line-height: 1.1;
       color: var(--cor-texto, #FFFFFF);
-      white-space: nowrap;
+      /* Correção visual: com o piso de 30 px, o nome e a credencial longos quebram a linha em vez de encolher. */
+      overflow-wrap: anywhere;
     }
     #__BLOCO__ .credencial {
       display: block;
       margin-top: 6px;
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-normal, 500);
-      font-size: calc(var(--tamanho-corpo, 46px) * 0.58);
+      font-size: max(30px, calc(var(--tamanho-corpo, 46px) * 0.66));
       line-height: 1.2;
       letter-spacing: 0.02em;
       color: var(--cor-texto-suave, #B8B8C8);
-      white-space: nowrap;
+      /* Correção visual: com o piso de 30 px, o nome e a credencial longos quebram a linha em vez de encolher. */
+      overflow-wrap: anywhere;
     }
     #__BLOCO__ .aviso .filete,
     #__BLOCO__ .aviso .nome {
@@ -113,7 +115,8 @@
       var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
       var dur = Number(v.duracao_s);
       var Q = 1 / 30;
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda');
+      // Nunca no rosto: se a zona cruza o rosto no trecho, vai para a faixa livre (correção visual).
+      var z = SE.foraDoRosto(SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('acima-da-legenda'), Number(v.inicio_s), dur, 150);
       var pos = document.getElementById(ID + '-posicao');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
@@ -143,10 +146,10 @@
       }
       if (aviso) {
         cartao.style.maxWidth = Math.round(z.w * 0.9) + 'px';
-        SE.caber(cred, z.w * 0.9 - 32, z.h * 0.9, 24);
+        SE.caber(cred, z.w * 0.9 - 32, z.h * 0.9, 30);
       } else {
-        SE.caber(nome, z.w - 96, 0, 18);
-        SE.caber(cred, z.w - 96, 0, 16);
+        SE.caber(nome, z.w - 96, 0, 30);
+        SE.caber(cred, z.w - 96, 0, 30);
       }
 
       var entrada = SE.segundos('--duracao-entrada', 0.26);

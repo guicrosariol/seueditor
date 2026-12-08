@@ -35,9 +35,9 @@
     },
     "raios": { "pequeno": 12, "medio": 24, "grande": 40, "pilula": 999 },
     "sombras": {
-      "texto": "0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55)",
-      "card": "0 18px 48px rgba(0, 0, 0, 0.45)",
-      "brilho": "0 0 36px rgba(255, 225, 77, 0.45)"
+      "texto": "0 4px 0 rgba(0, 0, 0, 0.9)",
+      "card": "0 12px 24px rgba(0, 0, 0, 0.3)",
+      "brilho": "0 0 0 rgba(0, 0, 0, 0)"
     },
     "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
     "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },

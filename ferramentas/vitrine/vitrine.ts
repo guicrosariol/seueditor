@@ -46,7 +46,10 @@ import { parseArgs } from 'node:util';
 import type { BlocoMotion, SfxBloco } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
-import { zonaPx } from '../../pacote/scripts/composicao.ts';
+import { ALTURA_FORA_DO_ROSTO, corNoCenario, decidirReforco, minimoReforco, rostoNoTrecho, zonaForaDoRosto, zonaPx } from '../../pacote/scripts/composicao.ts';
+import { lerCantos } from '../../pacote/scripts/plano-cenario.ts';
+import { cinzaDeHex, corHex, luminanciaHex } from '../../pacote/scripts/qa.ts';
+import { ALTURA_FUNDO, FPS_QA, LARGURA_FUNDO, quadrosCinza } from '../../pacote/scripts/qa-medicao.ts';
 import { carregarEstilo, listarEstilos, luminancia, variaveisCss } from '../../pacote/scripts/estilo.ts';
 import { configDoEstilo, planejarLegenda, type BlocoAtivo, type PalavraLegenda, type PlanoLegenda } from '../../pacote/scripts/legenda.ts';
 import { sfxExtrasCaderno } from '../../pacote/scripts/caderno-de-receita.ts';
@@ -166,7 +169,7 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'lista-progressiva', duracao: 3.0 },
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
-  { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+  { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '10 14, 90 13, 90 26, 10 27', frase: 'O plano' }, nota: 'na parede' },
 ];
 /**
  * V23: os blocos do Prontuário (saúde): carimbo, laudo, faixa de referência, mito-fato, régua e a
@@ -491,7 +494,9 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): Plano
     if (i.bloco.camada !== 'sobreposto' || i.bloco.id === 'spotlight-rosto') continue;
     // Texto atrás da pessoa e callout ficam acima da cabeça: a legenda foge da metade de cima inteira.
     const z = i.bloco.usa_rastreamento ? zonaPx('terco-superior', tk) : zonaPx(String(i.valores.zona ?? i.bloco.zona_padrao), tk);
-    const caixa = z && i.bloco.usa_rastreamento ? { ...z, h: 2 * z.h } : z;
+    const alt = ALTURA_FORA_DO_ROSTO[i.bloco.id];
+    // Credencial, aviso e carimbo saem do rosto (mesma conta do bloco).
+    const caixa = z && i.bloco.usa_rastreamento ? { ...z, h: 2 * z.h } : z && alt ? zonaForaDoRosto(z, rostoNoTrecho(rosto, i.inicio, i.inicio + i.duracao), tk, alt) : z;
     if (caixa) blocos.push({ id: i.id, inicio: i.inicio, fim: i.inicio + i.duracao, caixa });
   }
   return planejarLegenda({
@@ -510,8 +515,63 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): Plano
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 const html = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/**
+ * Correção visual: o que o compor decide medindo o vídeo, a vitrine também decide medindo o vídeo
+ * base: o reforço `fundo: "auto"` (tarja ou nenhum, com o mínimo do estilo, `minimoReforco`) e a cor
+ * do texto no cenário sem `cor` (`corNoCenario`). Antes a vitrine ligava a placa só no texto escuro.
+ */
+async function decisoesDaVitrine(marca: Marca, plano: ReturnType<typeof planejar>): Promise<Map<string, Record<string, unknown>>> {
+  const { estilo } = estiloDaMarca(marca);
+  const tk = new Map(variaveisCss(estilo).map((x) => [x.nome, x.valor]));
+  const rosto = rostoDaComposicao(plano.total, plano.corte);
+  const quadroMidia = (t: number) => Math.round((t < plano.corte ? MIDIA_1 + t : MIDIA_2 + (t - plano.corte)) * FPS_QA);
+  const tempos = (i: Instancia) => Array.from({ length: Math.max(2, Math.ceil(i.duracao / 0.2)) }, (_, k) => i.inicio + Math.min(i.duracao - 0.05, k * 0.2));
+  const alvo = plano.instancias.filter((i) => i.valores.fundo === 'auto' || (i.bloco.id === 'texto-no-cenario' && i.cena.extra?.cor === undefined));
+  const imgs = await quadrosCinza(VIDEO, alvo.flatMap((i) => tempos(i).map(quadroMidia)));
+  const dims = { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO };
+  const out = new Map<string, Record<string, unknown>>();
+  for (const i of alvo) {
+    const imagens = tempos(i).map((t) => imgs.get(quadroMidia(t))).filter((x): x is Uint8Array => !!x);
+    if (i.bloco.id === 'texto-no-cenario') {
+      const c = lerCantos(String(i.valores.cantos ?? ''));
+      if (!c) continue;
+      const xs = c.map((p) => p.x);
+      const ys = c.map((p) => p.y);
+      out.set(i.id, { cor: corNoCenario(imagens, dims, { x: Math.min(...xs), y: Math.max(Math.min(...ys), num(tk, '--safe-topo', 240)), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }, tk) });
+      continue;
+    }
+    if (estilo.tokens.reforco_texto?.modo === 'sempre') {
+      out.set(i.id, { fundo: 'tarja' });
+      continue;
+    }
+    const z = zonaPx(String(i.valores.zona ?? i.bloco.zona_padrao), tk);
+    const alt = ALTURA_FORA_DO_ROSTO[i.bloco.id];
+    const caixa = z && alt ? zonaForaDoRosto(z, rostoNoTrecho(rosto, i.inicio, i.inicio + i.duracao), tk, alt) : z;
+    if (!caixa) continue;
+    const cores = ['--cor-texto'];
+    if (tk.get('--destaque-estilo') === 'italico' && (i.bloco.id === 'enfase-palavra' || i.bloco.id === 'gancho-cinetico')) cores.push('--cor-acento');
+    let fundo: 'tarja' | 'nenhum' = 'nenhum';
+    for (const cor of cores) {
+      const d = decidirReforco(imagens, dims, caixa, {
+        luminanciaTexto: luminanciaHex(corHex(tk.get(cor) ?? '') ?? '#FFFFFF'),
+        veu: 0,
+        cinzaVeu: cinzaDeHex(corHex(tk.get('--reforco-texto-cor') ?? '') ?? corHex(tk.get('--cor-fundo') ?? '') ?? '#0A0A0F'),
+        minimo: minimoReforco(estilo.tokens, i.bloco.id, i.valores),
+      });
+      if (d.fundo === 'tarja') fundo = 'tarja';
+    }
+    out.set(i.id, { fundo });
+  }
+  return out;
+}
+
+function num(tk: Map<string, string>, nome: string, padrao: number): number {
+  const n = parseFloat(tk.get(nome) ?? '');
+  return Number.isFinite(n) ? n : padrao;
+}
+
 /** `fundo: 'liso'` monta sem o vídeo (cinza liso), para medir o movimento só dos blocos. */
-function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>, fundo: 'video' | 'liso' = 'video', comLegenda = false): void {
+function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>, fundo: 'video' | 'liso' = 'video', comLegenda = false, decisoes: Map<string, Record<string, unknown>> = new Map()): void {
   rmSync(pasta, { recursive: true, force: true });
   mkdirSync(join(pasta, 'assets'), { recursive: true });
   gravarAssets(marca, join(pasta, 'assets'));
@@ -520,14 +580,11 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
 
   const hosts: string[] = [];
   const rotulos: string[] = [];
-  // Reforço de legibilidade (V03): a vitrine não mede o fundo como o compor. Com texto escuro
-  // (Tech/Mono, texto grafite), o compor ligaria a placa sobre este vídeo (escuro) em todos os
-  // blocos de texto; a vitrine liga direto. Texto claro: fica o `auto` do catálogo, como antes.
-  const { estilo: estiloMarca } = estiloDaMarca(marca);
-  // V15: com `reforco_texto.modo: "sempre"` (Pop/Cor), a placa liga como no compor.
-  const placa = luminancia(estiloMarca.tokens.cores.texto) < 0.2 || estiloMarca.tokens.reforco_texto?.modo === 'sempre';
+  // Reforço de legibilidade e cor do texto no cenário: decididos medindo o vídeo, como no compor
+  // (`decisoesDaVitrine`; sem decisão, no fundo liso, fica o valor do catálogo).
   for (const [i, original] of instancias.entries()) {
-    const inst = placa && original.valores.fundo === 'auto' ? { ...original, valores: { ...original.valores, fundo: 'tarja' } } : original;
+    const d = decisoes.get(original.id);
+    const inst = d ? { ...original, valores: { ...original.valores, ...d } } : original;
     const dir = join(pasta, 'blocos', inst.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'bloco.html'), htmlDoBloco(inst.bloco, inst.id));
@@ -810,7 +867,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   };
   for (const marca of marcas) {
     const comp = join(saida, `comp-${marca.id}`);
-    montar(marca, comp, plano, 'video', values.legenda);
+    montar(marca, comp, plano, 'video', values.legenda, await decisoesDaVitrine(marca, plano));
     if (values.roteiro === 'v21' && existsSync(FOTO_V21_ORIGEM)) {
       mkdirSync(join(comp, 'assets', 'imagens'), { recursive: true });
       copyFileSync(FOTO_V21_ORIGEM, join(comp, FOTO_V21));

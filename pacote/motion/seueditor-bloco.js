@@ -16,6 +16,9 @@
  *   zona(nome, t, opcoes)            retângulo {x, y, w, h} em px (quadro 1080×1920) de uma zona;
  *                                    faixa horizontal simétrica no quadro, { lateral: true } = safe assimétrica (V11)
  *                                    ("area-livre": a área livre do layout do vídeo no instante t, V05)
+ *   foraDoRosto(z, inicio, dur, altMin)
+ *                                    a zona z, ou a faixa livre abaixo do queixo / acima da cabeça se z cruzar
+ *                                    o rosto no trecho (credencial, aviso e carimbo; correção visual do V20)
  *   faixaHorizontal(lateral)         {x, w} da faixa horizontal (V11; mesma conta de scripts/faixa.ts)
  *   layout()                         plano do layout do vídeo (#seueditor-layout, V05), ou null na tela cheia
  *   caber(el, largura, altura, min, aoAjustar)
@@ -32,6 +35,7 @@
  *   textoSobreSuperficie(raiz)       texto (e acento) legíveis sobre a superfície dentro de raiz, se o
  *                                    texto do estilo não contrasta com ela (V21; cenaCheia e variaveis
  *                                    dos blocos de card já chamam)
+ *   contraste(a, b)                  razão de contraste WCAG entre duas cores (#hex ou rgb), 21 se não ler
  *   traco()                          perfil do traço à mão do estilo (--ornamento, V04/V20):
  *                                    { nome, tremor, ferve, espessura, opacidade, ponta, filtro }
  *   aplicarTraco(svg, opcoes)        aplica o perfil num <svg> de traço (filtro, opacidade, ponta; V20)
@@ -316,6 +320,41 @@
     return null;
   }
 
+  // Correção visual (V20): credencial, aviso e carimbo nunca cobrem o rosto. Se a zona `z` cruza a
+  // união da zona do rosto (com cabelo) no trecho [inicio, inicio + dur] (amostras a cada 0,1 s),
+  // o bloco vai para a faixa livre abaixo do queixo (no pé da safe area, como um terço inferior)
+  // ou, sem altura `altMin` ali, para o topo da safe area, acima da cabeça. Mesma conta de
+  // scripts/composicao.ts (zonaForaDoRosto), que avisa a legenda. Sem rosto, devolve `z`.
+  function foraDoRosto(z, inicio, dur, altMin) {
+    if (!z) return z;
+    var u = null;
+    var passos = Math.max(1, Math.ceil((dur || 0) / 0.1));
+    for (var k = 0; k <= passos; k++) {
+      var r = rostoEm((inicio || 0) + Math.min(dur || 0, k * 0.1));
+      var zr = r && r.zonas && r.zonas.rosto ? r.zonas.rosto : r && r.caixa ? r.caixa : null;
+      if (!zr) continue;
+      var c = { x0: zr.x * LARGURA, y0: zr.y * ALTURA, x1: (zr.x + zr.w) * LARGURA, y1: (zr.y + zr.h) * ALTURA };
+      u = u ? { x0: Math.min(u.x0, c.x0), y0: Math.min(u.y0, c.y0), x1: Math.max(u.x1, c.x1), y1: Math.max(u.y1, c.y1) } : c;
+    }
+    return caixaForaDoRosto(z, u, numero('--safe-topo', 240), ALTURA - numero('--safe-base', 440), altMin || 150);
+  }
+
+  function caixaForaDoRosto(z, u, topo, base, altMin) {
+    if (!u) return z;
+    if (!(z.y < u.y1 && u.y0 < z.y + z.h && z.x < u.x1 && u.x0 < z.x + z.w)) return z;
+    var folga = 24;
+    var abaixoY = u.y1 + folga;
+    var abaixoH = base - abaixoY;
+    var acimaH = u.y0 - folga - topo;
+    if (abaixoH >= altMin) {
+      var h1 = Math.min(z.h, abaixoH);
+      return { x: z.x, y: base - h1, w: z.w, h: h1 };
+    }
+    if (acimaH >= altMin) return { x: z.x, y: topo, w: z.w, h: Math.min(z.h, acimaH) };
+    if (abaixoH > acimaH) return { x: z.x, y: base - altMin, w: z.w, h: altMin };
+    return { x: z.x, y: topo, w: z.w, h: altMin };
+  }
+
   // ------------------------------------------------------------ texto que cabe
 
   // Reduz a fonte de `el` (de 2 em 2 px, a partir do tamanho do CSS) até o texto
@@ -401,6 +440,12 @@
   // Luminância relativa de uma cor CSS em hex (#rgb/#rrggbb) ou rgb(); null se não der para ler.
   function luzCor(c) {
     c = String(c || '').trim();
+    // `var(--outra)` (ex.: --reforco-texto-cor: var(--cor-superficie)): segue a variável.
+    for (var i = 0; i < 6; i++) {
+      var mv = /^var\(\s*(--[a-z0-9-]+)\s*(?:,\s*(.+))?\)$/i.exec(c);
+      if (!mv) break;
+      c = token(mv[1], mv[2] || '').trim();
+    }
     var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c), v;
     if (m) {
       var h = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1];
@@ -424,15 +469,24 @@
   // V21: dentro de `raiz` (cena em tela cheia sobre a superfície), se o texto do estilo não contrasta
   // com a superfície (< 3:1), o texto vira a cor mais legível entre texto-suave, contorno e fundo, e o
   // acento também, se ele não contrastar (a cena clara fica em P&B). Devolve true se trocou.
+  // Correção visual: o texto na cor de acento sobre a superfície (número do card, título da lista)
+  // usa --_cor-acento-texto, que é o acento se ele contrastar com a superfície (≥ 3:1) e, se não, a
+  // cor de tinta (o texto do estilo): amarelo sobre papel creme vira número na cor do texto.
   function textoSobreSuperficie(raiz) {
     if (!raiz) return false;
     var sup = token('--cor-superficie', '#1A1A24');
-    if (contrasteCores(token('--cor-texto', '#FFFFFF'), sup) >= 3) return false;
+    var texto = token('--cor-texto', '#FFFFFF');
+    var acento = token('--cor-acento', '#FFE14D');
+    if (contrasteCores(texto, sup) >= 3) {
+      raiz.style.setProperty('--_cor-acento-texto', contrasteCores(acento, sup) >= 3 ? acento : texto);
+      return false;
+    }
     var melhor = ['--cor-texto-suave', '--cor-contorno', '--cor-fundo']
       .map(function (n) { return token(n, ''); })
       .filter(function (c) { return contrasteCores(c, sup) >= 4.5; })[0] || '#1E1E1E';
     raiz.style.setProperty('--cor-texto', melhor);
-    if (contrasteCores(token('--cor-acento', '#FFE14D'), sup) < 3) raiz.style.setProperty('--cor-acento', melhor);
+    if (contrasteCores(acento, sup) < 3) raiz.style.setProperty('--cor-acento', melhor);
+    raiz.style.setProperty('--_cor-acento-texto', contrasteCores(acento, sup) < 3 ? melhor : acento);
     return true;
   }
 
@@ -563,9 +617,10 @@
       '<defs>' +
       '<filter id="se-texto-giz" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB">' +
       '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5" result="r"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="r" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="r" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
       '<feTurbulence type="fractalNoise" baseFrequency="1.9 1.1" numOctaves="1" seed="9" result="g"/>' +
-      '<feComponentTransfer in="g" result="m"><feFuncA type="discrete" tableValues="0.15 0.55 0.9 1 1 1 1 1"/></feComponentTransfer>' +
+      // Correção visual: o giz é uma textura discreta sobre a letra cheia (nada de letra oca).
+      '<feComponentTransfer in="g" result="m"><feFuncA type="discrete" tableValues="0.74 0.86 0.94 1 1 1 1 1"/></feComponentTransfer>' +
       '<feComposite in="d" in2="m" operator="in"/></filter>' +
       '</defs>';
     document.body.appendChild(svg);
@@ -1441,6 +1496,7 @@
     rosto: dadosRosto,
     legenda: legenda,
     zona: zona,
+    foraDoRosto: foraDoRosto,
     faixaHorizontal: faixaHorizontal,
     layout: layout,
     caber: caber,
@@ -1450,6 +1506,7 @@
     encaixar: encaixar,
     cenaCheia: cenaCheia,
     textoSobreSuperficie: textoSobreSuperficie,
+    contraste: contrasteCores,
     traco: traco,
     aplicarTraco: aplicarTraco,
     inclinarTarja: inclinarTarja,

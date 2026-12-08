@@ -57,7 +57,7 @@
       {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia (os cantos decidem)"}]},
       {"id":"frase","type":"string","label":"Frase","default":"O PLANO","maxLength":32},
       {"id":"cantos","type":"string","label":"Cantos (% do quadro)","default":"18 58, 82 58, 96 76, 4 76","maxLength":64},
-      {"id":"cor","type":"enum","label":"Cor","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"},{"value":"fundo","label":"Cor do fundo"}]},
+      {"id":"cor","type":"enum","label":"Cor","default":"texto","options":[{"value":"texto","label":"Cor do texto"},{"value":"acento","label":"Cor de acento"},{"value":"fundo","label":"Cor do fundo"},{"value":"contorno","label":"Cor do contorno"}]},
       {"id":"acabamento","type":"enum","label":"Acabamento","default":"solido","options":[{"value":"solido","label":"Sólido"},{"value":"tinta","label":"Tinta (multiplica)"}]}
     ]'
   >
@@ -86,8 +86,13 @@
         SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'plano-cenario-cantos', mensagem: 'O texto no cenário saiu sem texto: faltam os 4 cantos da superfície (ou o compor o desligou porque a câmera anda no trecho).', fallback: 'desligado', medidas: null });
         return;
       }
+      // Correção visual: a frase nunca sobe além do topo da safe area (a interface da plataforma
+      // cobre o alto do quadro). Cantos acima dela descem juntos, sem deformar a superfície.
+      var topoSafe = SE.numero('--safe-topo', 240);
+      var minY = Math.min.apply(null, cantos.map(function (c) { return c.y; }));
+      if (minY < topoSafe) cantos = cantos.map(function (c) { return { x: c.x, y: c.y + (topoSafe - minY) }; });
       if (v.acabamento === 'tinta') raiz.classList.add('tinta');
-      frase.style.color = SE.token(v.cor === 'acento' ? '--cor-acento' : v.cor === 'fundo' ? '--cor-fundo' : '--cor-texto', '#FFFFFF');
+      frase.style.color = SE.token(v.cor === 'acento' ? '--cor-acento' : v.cor === 'fundo' ? '--cor-fundo' : v.cor === 'contorno' ? '--cor-contorno' : '--cor-texto', '#FFFFFF');
       frase.textContent = String(v.frase || '').trim();
 
       // Placa com a proporção média da superfície (larguras e alturas dos lados opostos).

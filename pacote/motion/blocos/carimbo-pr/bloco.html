@@ -104,7 +104,8 @@
       if (!v.rotulo) rotulo.style.display = 'none';
       var comFlash = !(v.flash === false || v.flash === 'false');
 
-      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro');
+      // Nunca no rosto (correção visual): a faixa livre abaixo do queixo ou acima da cabeça.
+      var z = SE.foraDoRosto(SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro'), Number(v.inicio_s), dur, 360);
       var pos = document.getElementById(ID + '-posicao');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';

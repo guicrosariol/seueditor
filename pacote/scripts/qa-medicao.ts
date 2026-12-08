@@ -21,6 +21,7 @@ import { pathToFileURL } from 'node:url';
 import { ErroSeuEditor } from './erros.ts';
 import { abrirChrome, executarBinario, type PaginaChrome } from './motor.ts';
 import type { CaixaMedida, ConteudoMedido, InstanciaMedida, MedicaoVisual, QuadroMedido } from './qa.ts';
+import type { TextoMedido } from './qa-acabamento.ts';
 
 export const FPS_QA = 30;
 export const LARGURA_FUNDO = 270;
@@ -288,6 +289,157 @@ const SCRIPT_PAGINA = `
     }
     return Object.keys(menor).map(function (k) { return menor[k]; });
   }
+  // Correção visual (QA de acabamento): cada texto visível dos blocos e da legenda no quadro
+  // posicionado, com o tamanho efetivo (fonte × escala), a cor, o contorno, a sombra, a linha e a
+  // frase da legenda e o que está atrás dele em 3 pontos (cor de card/tarja ou o vídeo), sem contar
+  // a sombra nem o halo. A página precisa de viewport 1080×1920 (elementsFromPoint).
+  var estiloAlvo = null;
+  function rgba(cor) {
+    // color-mix(...) sai como color(srgb r g b / a), com os canais de 0 a 1.
+    var cm = /color\\(srgb ([^)]+)\\)/.exec(cor || '');
+    if (cm) {
+      var q = cm[1].split(/[ \\/]+/).filter(Boolean).map(parseFloat);
+      return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length >= 4 ? q[3] : 1 };
+    }
+    var m = /rgba?\\(([^)]+)\\)/.exec(cor || '');
+    if (!m) return null;
+    var p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(parseFloat);
+    return { r: p[0], g: p[1], b: p[2], a: p.length >= 4 ? p[3] : 1 };
+  }
+  function hex(c) {
+    return '#' + [c.r, c.g, c.b].map(function (v) { var s = Math.round(v).toString(16); return s.length < 2 ? '0' + s : s; }).join('');
+  }
+  function opacidadeAte(el) {
+    var o = 1;
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      var cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
+      o *= parseFloat(cs.opacity);
+    }
+    return o;
+  }
+  function desfocado(el) {
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      var f = getComputedStyle(e).filter || '';
+      var m = /blur\\(([0-9.]+)px\\)/.exec(f);
+      if (m && parseFloat(m[1]) > 1) return true;
+    }
+    return false;
+  }
+  // Fundo pintado por um elemento (ou pelo ::before/::after dele), com a opacidade efetiva.
+  function fundoDe(e) {
+    var lista = [getComputedStyle(e)];
+    var antes = getComputedStyle(e, '::before');
+    if (antes.content && antes.content !== 'none') lista.push(antes);
+    var depois = getComputedStyle(e, '::after');
+    if (depois.content && depois.content !== 'none') lista.push(depois);
+    var melhor = null;
+    for (var i = 0; i < lista.length; i++) {
+      var c = rgba(lista[i].backgroundColor);
+      if (!c || c.a <= 0.02) continue;
+      var op = i === 0 ? 1 : parseFloat(lista[i].opacity);
+      var a = c.a * op * opacidadeAte(e);
+      if (!melhor || a > melhor.a) melhor = { cor: hex(c), a: a };
+    }
+    return melhor;
+  }
+  window.__qaTextos = function () {
+    if (!estiloAlvo) {
+      estiloAlvo = document.createElement('style');
+      estiloAlvo.textContent = '#main, #main * { pointer-events: auto !important; } .rotulo-cena, .rotulo-cena * { pointer-events: none !important; }';
+      document.head.appendChild(estiloAlvo);
+    }
+    var main = document.getElementById('main');
+    var rr = main.getBoundingClientRect();
+    var out = [];
+    var todos = main.querySelectorAll('[data-seueditor-bloco] *');
+    for (var i = 0; i < todos.length; i++) {
+      var el = todos[i];
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'TEMPLATE') continue;
+      var nos = [];
+      for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) nos.push(n);
+      if (!nos.length) continue;
+      var op = opacidadeAte(el);
+      if (op < 0.5 || desfocado(el)) continue;
+      var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      nos.forEach(function (t) {
+        var rg = document.createRange();
+        rg.selectNodeContents(t);
+        var r = rg.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) return;
+        x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+      });
+      if (!(x1 > x0)) continue;
+      var cs = getComputedStyle(el);
+      var cor = rgba(cs.color);
+      if (!cor || cor.a < 0.3) continue;
+      var er = el.getBoundingClientRect();
+      var sx = el.offsetWidth > 0 ? er.width / el.offsetWidth : 1;
+      var sy = el.offsetHeight > 0 ? er.height / el.offsetHeight : 1;
+      var escala = Math.min(sx > 0 ? sx : 1, sy > 0 ? sy : 1);
+      var bloco = el.closest('[data-seueditor-bloco]');
+      var inst = el.closest('[data-composition-id]');
+      var nomeBloco = bloco ? bloco.getAttribute('data-seueditor-bloco') : null;
+      var item = {
+        instancia: inst ? inst.getAttribute('data-composition-id') : null,
+        bloco: nomeBloco,
+        texto: nos.map(function (t) { return t.nodeValue; }).join(' ').trim().slice(0, 60),
+        x: Math.round((x0 - rr.left) * 10) / 10, y: Math.round((y0 - rr.top) * 10) / 10, w: Math.round((x1 - x0) * 10) / 10, h: Math.round((y1 - y0) * 10) / 10,
+        px: Math.round(parseFloat(cs.fontSize) * escala * 10) / 10,
+        cor: hex(cor),
+        contornoPx: Math.round((parseFloat(cs.webkitTextStrokeWidth) || 0) * escala * 10) / 10,
+        corContorno: rgba(cs.webkitTextStrokeColor) ? hex(rgba(cs.webkitTextStrokeColor)) : null,
+        sombra: cs.textShadow && cs.textShadow !== 'none' ? cs.textShadow : null,
+        opacidade: Math.round(op * 100) / 100,
+      };
+      // Topo da tinta (o alto das letras): a caixa do Range vai até a ascendente da fonte, acima
+      // das maiúsculas. Medido com o canvas na fonte do elemento (primeira linha).
+      try {
+        var ctx = window.__qaCtx || (window.__qaCtx = document.createElement('canvas').getContext('2d'));
+        ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        var tx = item.texto;
+        if (cs.textTransform === 'uppercase') tx = tx.toUpperCase();
+        else if (cs.textTransform === 'lowercase') tx = tx.toLowerCase();
+        var mt = ctx.measureText(tx);
+        if (mt.fontBoundingBoxAscent > 0 && mt.actualBoundingBoxAscent > 0) item.yTinta = Math.round((item.y + Math.max(0, mt.fontBoundingBoxAscent - mt.actualBoundingBoxAscent) * escala) * 10) / 10;
+      } catch (e) {}
+      if (nomeBloco === 'legenda-palavra-ativa') {
+        var fr = el.closest('[data-frase]');
+        var li = el.closest('.linha');
+        item.frase = fr ? fr.getAttribute('data-frase') : null;
+        item.linha = li && li.parentElement ? Array.prototype.indexOf.call(li.parentElement.children, li) : null;
+      }
+      // O que está atrás do texto em 3 pontos (25%, 50%, 75% da largura, a 60% da altura).
+      var fundos = [];
+      [0.25, 0.5, 0.75].forEach(function (fx) {
+        var px = x0 + (x1 - x0) * fx, py = y0 + (y1 - y0) * 0.6;
+        var pilha = document.elementsFromPoint(px, py);
+        // Na ordem de pintura (de cima para baixo), a partir do próprio texto: o fundo dele, o do
+        // card/tarja logo abaixo, até achar uma cor opaca ou o vídeo. Os filhos do texto não contam.
+        var k = 0;
+        while (k < pilha.length && pilha[k] !== el) k++;
+        if (k >= pilha.length) k = 0;
+        var veu = null, achado = null;
+        for (var c = k; c < pilha.length && !achado; c++) {
+          var e2 = pilha[c];
+          if (e2 === main || e2.contains(main)) break;
+          if (e2 !== el && el.contains(e2)) continue;
+          var tag = e2.tagName;
+          if (tag === 'VIDEO' || tag === 'IMG' || tag === 'CANVAS' || tag === 'svg') { achado = { tipo: 'video' }; break; }
+          var f = fundoDe(e2);
+          if (!f || f.a < 0.05) continue;
+          if (f.a >= 0.85) achado = { tipo: 'cor', cor: f.cor };
+          else if (!veu) veu = f;
+        }
+        if (!achado) achado = { tipo: 'video' };
+        if (veu) achado.veu = veu;
+        fundos.push(achado);
+      });
+      item.fundos = fundos;
+      out.push(item);
+    }
+    return out;
+  };
 })();
 `;
 
@@ -395,6 +547,41 @@ export async function medirComposicao(
   } catch (erro) {
     if (erro instanceof ErroSeuEditor) throw erro;
     throw new ErroSeuEditor('falha-medicao-visual', `Não consegui medir a composição no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {
+      dica: 'Rode `seueditor compor` de novo; se repetir, rode `seueditor motor verificar`.',
+    });
+  } finally {
+    await nav.close();
+  }
+}
+
+// ------------------------------------------------------------ textos (QA de acabamento)
+
+/**
+ * Correção visual: mede cada texto visível dos blocos e da legenda a cada `passo` quadros (padrão
+ * 3, 10 vezes por segundo: a sobra das entradas aparece), em viewport 1080×1920. Ver `qa-acabamento.ts`.
+ */
+export async function medirTextos(comp: string, pastaQa: string, opcoes: { quadros: number; passo?: number; lista?: readonly number[] }): Promise<TextoMedido[]> {
+  const passo = Math.max(1, Math.round(opcoes.passo ?? 3));
+  const pagina = montarPaginaQa(comp, pastaQa);
+  const nav = await abrirChrome({ args: ['--allow-file-access-from-files', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+  try {
+    const p = await nav.newPage();
+    await p.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+    await p.goto(pathToFileURL(pagina).href, { waitUntil: 'load', timeout: 60_000 });
+    await p.evaluate('window.__qaMontar()');
+    await p.evaluate('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 400)))');
+    const qs: number[] = opcoes.lista ? [...opcoes.lista] : [];
+    if (!opcoes.lista) for (let q = 0; q < opcoes.quadros; q += passo) qs.push(q);
+    const out: TextoMedido[] = [];
+    for (const q of qs) {
+      await p.evaluate(`window.__qaMedir(${q}, ${q + 1}, ${FPS_QA})`);
+      const r = await p.evaluate<Omit<TextoMedido, 'q'>[]>('window.__qaTextos()');
+      for (const t of r) out.push({ q, ...t });
+    }
+    return out;
+  } catch (erro) {
+    if (erro instanceof ErroSeuEditor) throw erro;
+    throw new ErroSeuEditor('falha-medicao-visual', `Não consegui medir os textos da composição no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {
       dica: 'Rode `seueditor compor` de novo; se repetir, rode `seueditor motor verificar`.',
     });
   } finally {
