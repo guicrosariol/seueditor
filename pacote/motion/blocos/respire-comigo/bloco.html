@@ -1,0 +1,303 @@
+<!--
+  V30 (Sessão): respire comigo. Escrito do zero segundo motion/CONTRATO.md.
+  Tela de linho (--cor-fundo + --textura-fundo) com formas orgânicas ao fundo e um círculo que cresce
+  em `inspirar` s e diminui em `expirar` s (o relógio do estilo, movimento.respiracao; sem ele, 4 s e
+  6 s), com a palavra no centro (`texto_inspirar` / `texto_expirar`, trocando devagar) e, embaixo, um
+  contador de ciclos discreto ("1 de 3"). Faz de 1 a 3 ciclos inteiros, os que cabem na duração.
+  - `pessoa: "janela"` (padrão): o linho tem uma janela redonda onde está o rosto (a pessoa continua
+    ali, guiando a respiração); o círculo fica no meio de baixo.
+  - `pessoa: "sai"`: só o círculo, no centro da área.
+  O compor esconde a legenda enquanto o bloco está na tela (a fala do exercício é a contagem) e o QA
+  confere que o trecho do vídeo não tem corte (regra sessao-respire-com-corte).
+  Pico (catálogo): t = 0 (o linho e o círculo aparecem; ding-positivo, no lugar da tigela tibetana
+  até o acervo ganhar a família, V20-proposta-sfx.md).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .linho {
+      position: absolute;
+      inset: 0;
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      opacity: 0;
+    }
+    #__BLOCO__ .anel-janela {
+      position: absolute;
+      border-radius: 50%;
+      border: 4px solid var(--cor-acento, #FFE14D);
+      box-sizing: border-box;
+      opacity: 0;
+    }
+    #__BLOCO__ svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      opacity: 0;
+    }
+    #__BLOCO__ .centro {
+      position: absolute;
+      width: 0;
+      height: 0;
+    }
+    #__BLOCO__ .halo {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, color-mix(in srgb, var(--cor-acento-2, #FF3D7F) 38%, transparent), transparent);
+      opacity: 0;
+    }
+    #__BLOCO__ .circulo {
+      position: absolute;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 92%, transparent);
+      border: 5px solid color-mix(in srgb, var(--cor-acento-2, #FF3D7F) 80%, transparent);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      box-sizing: border-box;
+      opacity: 0;
+    }
+    #__BLOCO__ .palavra {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 50% 50%;
+      white-space: nowrap;
+      text-align: center;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-style: italic;
+      font-size: 76px;
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+    #__BLOCO__ .contador {
+      position: absolute;
+      left: 0;
+      top: 0;
+      white-space: nowrap;
+      text-align: center;
+      font-family: var(--fonte-corpo, "Montserrat", sans-serif);
+      font-weight: var(--peso-corpo-normal, 400);
+      font-size: var(--tamanho-rotulo, 32px);
+      letter-spacing: 0.08em;
+      color: var(--cor-texto-suave, #C9CCD6);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="respire-comigo"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":11.4,"min":11.2,"max":32},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"texto_inspirar","type":"string","label":"Palavra ao inspirar","default":"inspire","maxLength":12},
+      {"id":"texto_expirar","type":"string","label":"Palavra ao expirar","default":"expire","maxLength":12},
+      {"id":"contador","type":"boolean","label":"Contador de ciclos","default":true},
+      {"id":"pessoa","type":"enum","label":"A pessoa","default":"janela","options":[{"value":"janela","label":"Numa janela redonda, no lugar do rosto"},{"value":"sai","label":"Sai (só o círculo)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-linho" class="linho"></div>
+    <div id="__BLOCO__-anel" class="anel-janela"></div>
+    <svg id="__BLOCO__-svg" viewBox="0 0 1080 1920"></svg>
+    <div id="__BLOCO__-centro" class="centro">
+      <div id="__BLOCO__-halo" class="halo"></div>
+      <div id="__BLOCO__-circulo" class="circulo" data-qa-caixa="card"></div>
+      <div id="__BLOCO__-inspirar" class="palavra" data-qa-caixa="texto"></div>
+      <div id="__BLOCO__-expirar" class="palavra" data-qa-caixa="texto"></div>
+      <div id="__BLOCO__-contador" class="contador"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var NS = document.getElementById(ID + '-svg').namespaceURI;
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var inicio = Number(v.inicio_s) || 0;
+      var Q = 1 / 30;
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+      var janela = v.pessoa !== 'sai';
+      var comContador = !(v.contador === false || v.contador === 'false');
+
+      var r = SE.respiracao();
+      if (!r.ativa) r = { inspirar: 4, expirar: 6, ciclo: 10, ativa: true };
+      var entrada = Math.max(0.4, SE.segundos('--duracao-entrada', 0.26));
+      var saida = Math.max(0.4, SE.segundos('--duracao-saida', 0.16));
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var fimSaida = dur - Q;
+      var t0 = noQuadro(entrada);
+      var ciclos = Math.max(1, Math.min(3, Math.floor((fimSaida - saida - t0 + 1e-6) / r.ciclo)));
+
+      // Área: a da cena em tela cheia (acima da faixa da legenda). Na janela, o rosto fica em cima.
+      var z = SE.zona('cena-tela-cheia', inicio) || { x: 64, y: 240, w: 866, h: 1100 };
+      var rostoMed = null;
+      if (janela) {
+        var serie = SE.trajetoria(inicio, dur, function (a) {
+          if (!a || !a.caixa) return null;
+          return { x: (a.caixa.x + a.caixa.w / 2) * 1080, y: (a.caixa.y + a.caixa.h / 2) * 1920, r: Math.max(a.caixa.w * 1080, a.caixa.h * 1920) * 0.78 };
+        }, 0.6);
+        if (serie && serie.length) {
+          rostoMed = serie;
+        } else janela = false;
+      }
+      var cx = 540, cy, rMin, rMax;
+      if (janela) {
+        // A janela tem no máximo 22% da altura da área de raio. O círculo fica do lado dela que tiver
+        // mais espaço (embaixo ou em cima); sem 360 px livres, a pessoa sai e o círculo vai ao centro.
+        var rJanela = z.h * 0.22;
+        rostoMed.forEach(function (p) { p.r = Math.min(p.r, rJanela); });
+        var cima = Infinity, baixo = 0;
+        rostoMed.forEach(function (p) { cima = Math.min(cima, p.y - p.r); baixo = Math.max(baixo, p.y + p.r); });
+        var livreBaixo = z.y + z.h - (baixo + 50), livreCima = cima - 50 - z.y;
+        var livre = Math.max(livreBaixo, livreCima);
+        if (livre < 360) janela = false;
+        else {
+          // Raio do círculo cheio com espaço para o contador (~70 px) embaixo dele.
+          rMax = Math.max(150, Math.min(250, (livre - 80) / 2));
+          cy = Math.round(livreBaixo >= livreCima ? baixo + 50 + (livre - 70) / 2 : z.y + (livre - 70) / 2);
+        }
+      }
+      if (!janela) {
+        cy = Math.round(z.y + z.h / 2);
+        rMax = Math.min(330, z.w / 2 - 40, z.h / 2 - 60);
+      }
+      rMin = Math.round(rMax * 0.58);
+      var centro = document.getElementById(ID + '-centro');
+      centro.style.left = cx + 'px';
+      centro.style.top = cy + 'px';
+      var circulo = document.getElementById(ID + '-circulo');
+      var halo = document.getElementById(ID + '-halo');
+      [circulo].forEach(function (e) {
+        e.style.width = e.style.height = 2 * rMax + 'px';
+        e.style.left = e.style.top = -rMax + 'px';
+      });
+      halo.style.width = halo.style.height = 2 * rMax * 1.5 + 'px';
+      halo.style.left = halo.style.top = -rMax * 1.5 + 'px';
+      var sMin = rMin / rMax;
+
+      var pIns = document.getElementById(ID + '-inspirar');
+      var pExp = document.getElementById(ID + '-expirar');
+      pIns.textContent = String(v.texto_inspirar || '').trim();
+      pExp.textContent = String(v.texto_expirar || '').trim();
+      var palavras = [pIns, pExp].filter(function (e) { return e.textContent; });
+      [pIns, pExp].forEach(function (e) {
+        if (!e.textContent) { e.style.display = 'none'; e.removeAttribute('data-qa-caixa'); return; }
+        // Cabe no círculo pequeno (a palavra não escala com ele).
+        var f = 76;
+        e.style.fontSize = f + 'px';
+        while (e.offsetWidth > rMin * 1.7 && f > 40) { f -= 2; e.style.fontSize = f + 'px'; }
+        e.style.left = -e.offsetWidth / 2 + 'px';
+        e.style.top = -e.offsetHeight / 2 + 'px';
+      });
+      var contador = document.getElementById(ID + '-contador');
+      function posContador() {
+        contador.style.left = -contador.offsetWidth / 2 + 'px';
+        contador.style.top = rMax + 36 + 'px';
+      }
+      if (!comContador) contador.style.display = 'none';
+
+      // Linho com a janela do rosto (máscara radial) e o anel fino em volta.
+      var linho = document.getElementById(ID + '-linho');
+      var anel = document.getElementById(ID + '-anel');
+      if (!janela) anel.style.display = 'none';
+      function janelaEm(t) {
+        if (!janela) return;
+        var k = Math.max(0, Math.min(rostoMed.length - 1, Math.round(t * 30)));
+        var p = rostoMed[k];
+        var m = 'radial-gradient(circle ' + Math.round(p.r) + 'px at ' + Math.round(p.x) + 'px ' + Math.round(p.y) + 'px, transparent 97%, #000 100%)';
+        linho.style.webkitMaskImage = m;
+        linho.style.maskImage = m;
+        anel.style.left = Math.round(p.x - p.r - 2) + 'px';
+        anel.style.top = Math.round(p.y - p.r - 2) + 'px';
+        anel.style.width = anel.style.height = Math.round(2 * p.r + 4) + 'px';
+      }
+
+      // Formas orgânicas ao fundo (respiram junto com o círculo, mais devagar na forma).
+      var svg = document.getElementById(ID + '-svg');
+      var cores = [SE.token('--cor-acento', '#FFE14D'), SE.token('--cor-acento-2', '#FF3D7F')];
+      var formas = [[130, cy + 260, 230], [960, cy - 380, 200]].map(function (lg, k) {
+        var p = document.createElementNS(NS, 'path');
+        p.setAttribute('fill', cores[k]);
+        p.setAttribute('fill-opacity', k ? '0.42' : '0.5');
+        svg.appendChild(p);
+        return { el: p, lg: lg, semente: 211 + k * 97 };
+      });
+      function formasEm(t) {
+        var tc = inicio + t;
+        var resp = 1 + 0.03 * SE.respirar(tc, r);
+        formas.forEach(function (f, k) {
+          f.el.setAttribute('d', SE.formaOrganica(f.lg[0], f.lg[1], f.lg[2] * resp, f.semente, tc + k * 5, { amplitude: 0.16, velocidade: 1.2 }));
+        });
+      }
+      var estado = { t: 0 };
+      // Contador: o ciclo do instante (função do tempo, vale em qualquer ordem de busca).
+      var cicloAtual = 0;
+      function contadorEm(t) {
+        if (!comContador) return;
+        var n = Math.max(1, Math.min(ciclos, Math.floor((t - t0) / r.ciclo) + 1));
+        if (n === cicloAtual) return;
+        cicloAtual = n;
+        contador.textContent = n + ' de ' + ciclos;
+        posContador();
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo(estado, { t: 0 }, { t: dur, duration: dur, ease: 'none', immediateRender: false, onUpdate: function () { formasEm(estado.t); janelaEm(estado.t); contadorEm(estado.t); } }, 0);
+      // t = 0: o linho, as formas e o círculo (pequeno) aparecem secos e assentam (pico: ding-positivo).
+      tl.set([linho, svg, circulo], { opacity: 1 }, 0);
+      if (janela) tl.set(anel, { opacity: 0.85 }, 0);
+      tl.fromTo(circulo, { scale: sMin * 0.82 }, { scale: sMin, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, [circulo], 0, entrada, eEntrada);
+      // Ciclos: inspira (cresce) e expira (diminui), em seno; o halo acompanha; a palavra troca devagar.
+      var troca = Math.min(0.5, r.inspirar / 4);
+      for (var i = 0; i < ciclos; i++) {
+        var a = t0 + i * r.ciclo;
+        var b = a + r.inspirar;
+        tl.fromTo(circulo, { scale: sMin }, { scale: 1, duration: r.inspirar, ease: 'sine.inOut', immediateRender: false }, a);
+        tl.fromTo(circulo, { scale: 1 }, { scale: sMin, duration: r.expirar, ease: 'sine.inOut', immediateRender: false }, b);
+        tl.fromTo(halo, { opacity: 0.25, scale: 0.7 }, { opacity: 0.9, scale: 1, duration: r.inspirar, ease: 'sine.inOut', immediateRender: false }, a);
+        tl.fromTo(halo, { opacity: 0.9, scale: 1 }, { opacity: 0.25, scale: 0.7, duration: r.expirar, ease: 'sine.inOut', immediateRender: false }, b);
+        if (pIns.textContent) {
+          tl.fromTo(pIns, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: troca, ease: ePadrao, immediateRender: false }, a);
+          tl.fromTo(pIns, { opacity: 1 }, { opacity: 0, duration: troca, ease: ePadrao, immediateRender: false }, b - troca / 2);
+        }
+        if (pExp.textContent) {
+          tl.fromTo(pExp, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: troca, ease: ePadrao, immediateRender: false }, b);
+          tl.fromTo(pExp, { opacity: 1 }, { opacity: 0, duration: troca, ease: ePadrao, immediateRender: false }, Math.min(fimSaida - troca, b + r.expirar - troca / 2));
+        }
+      }
+      if (comContador) {
+        contadorEm(0);
+        tl.fromTo(contador, { opacity: 0 }, { opacity: 1, duration: entrada, ease: ePadrao, immediateRender: false }, t0);
+      }
+      // Saída: tudo se desfaz junto, terminando um quadro antes do fim.
+      var iniSaida = Math.max(t0 + ciclos * r.ciclo, fimSaida - saida);
+      var tudo = [linho, svg, circulo, halo, contador].concat(janela ? [anel] : []);
+      tl.to(tudo, { opacity: 0, duration: Math.max(Q, fimSaida - iniSaida), ease: ePadrao }, iniSaida);
+      formasEm(0);
+      janelaEm(0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

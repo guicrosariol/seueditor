@@ -20,6 +20,7 @@ import type { CatalogoMotion } from './catalogo.ts';
 import type { PlanoResolvido } from './decupagem.ts';
 import { BLOCOS_V07 } from './efeitos-mascara.ts';
 import { TRANSICOES_SO_TELA_CHEIA, type NomeLayout } from './layout.ts';
+import { batidasDoBloco, type MovimentoSessao } from './sessao.ts';
 import { arred, type ItemQa } from './qa.ts';
 import { criarImagem, desenharTexto, medirTexto, pintarRetangulo, type Cor, type ImagemRgb } from './texto-bitmap.ts';
 import { batidasDasEtapas } from './qa-planta-baixa.ts';
@@ -159,7 +160,7 @@ const LADOS = ['esquerda', 'direita'];
 export function eventosDensidade(
   plano: PlanoResolvido,
   catalogo: Pick<CatalogoMotion, 'blocos'>,
-  opcoes: { layoutEstilo?: NomeLayout | null; descartados?: ReadonlySet<string>; brollPorFrase?: boolean } = {},
+  opcoes: { layoutEstilo?: NomeLayout | null; descartados?: ReadonlySet<string>; brollPorFrase?: boolean; movimento?: MovimentoSessao | null } = {},
 ): EventoDensidade[] {
   const porId = new Map(catalogo.blocos.map((b) => [b.id, b]));
   const out: EventoDensidade[] = [];
@@ -201,6 +202,10 @@ export function eventosDensidade(
       ...(e.nivel === 3 ? { batidas: batidasDaCena(e.parametros, s(e.quadros[0]), s(e.quadros[1])) } : {}),
       // V28: as etapas da planta (mudanças de estado na palavra) contam como as marcas de uma cena.
       ...(def?.id === 'planta-desenhando' ? { batidas: batidasDasEtapas(e.parametros, s(e.quadros[0]), s(e.quadros[1])) } : {}),
+      // V30: passos e fases dos blocos do Sessão mudam a tela por dentro.
+      ...(e.nivel !== 3 && batidasDoBloco(e.bloco, e.parametros, s(e.quadros[0]), s(e.quadros[1]), opcoes.movimento).length
+        ? { batidas: batidasDoBloco(e.bloco, e.parametros, s(e.quadros[0]), s(e.quadros[1]), opcoes.movimento) }
+        : {}),
     });
   }
   for (const x of plano.extras) {
@@ -317,7 +322,11 @@ function ok(regra: string, mensagem: string, medidas?: Record<string, unknown>):
  * - `densidade-respiro`: nada novo logo depois de uma virada;
  * - `densidade-sem-motivo`: evento sem `fala` ou sem `nota` (densidade não é enfeite).
  */
-export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS: number, meta: MetaDensidade): ResultadoDensidade {
+/**
+ * `opcoes.pausas` (V30, Sessão com `movimento.respiracao`): as pausas que o corte manteve
+ * (`pausasPreservadas`); o tempo delas não conta como "parado" (o respiro é intencional).
+ */
+export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS: number, meta: MetaDensidade, opcoes: { pausas?: readonly [number, number][] } = {}): ResultadoDensidade {
   const L = LIMIARES_DENSIDADE;
   const itens: ItemQa[] = [];
   const ev = [...eventos].sort((a, b) => a.inicio - b.inicio);
@@ -358,7 +367,8 @@ export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS:
   for (let i = 1; i < marcas.length; i++) {
     const a = marcas[i - 1]!;
     const b = marcas[i]!;
-    const d = b - a;
+    const pausa = (opcoes.pausas ?? []).reduce((acc, [x, y]) => acc + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0);
+    const d = b - a - pausa;
     maiorParado = Math.max(maiorParado, d);
     if (d > meta.paradoMaxS + 1e-6) {
       const falha = d > meta.paradoMaxS * 2 + 1e-6;
@@ -367,7 +377,7 @@ export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS:
         t: arred((a + b) / 2), inicio: arred(a), fim: arred(b),
         mensagem: `Trecho parado: ${num(d)} s sem nenhum evento visual novo, de ${fmt(a)} a ${fmt(b)} (no ritmo ${meta.nivel}, até ${num(meta.paradoMaxS)} s).`,
         dica: 'Leia a fala desse trecho e ache o que ilustrar (um número, um nome, uma lista, uma pergunta, uma ênfase). Câmera (punch-in, layout) e cor (look) também valem, sempre com a frase que pede.',
-        medidas: { duracaoS: arred(d, 2), limiteS: meta.paradoMaxS },
+        medidas: { duracaoS: arred(d, 2), limiteS: meta.paradoMaxS, ...(pausa > 0 ? { pausasS: arred(pausa, 2) } : {}) },
       });
     }
   }

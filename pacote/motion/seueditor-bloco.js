@@ -38,6 +38,11 @@
  *   inclinarTarja(el)                skew da tarja do destaque (--tarja-inclinacao; 0deg não muda nada; V27)
  *   faixaSeguranca(el, opcoes)       tira zebrada na borda da placa (--faixa-seguranca: 1; senão nada; V27)
  *   cantosCenario(texto)             "x y, x y, x y, x y" (% do quadro) → 4 pontos em px, ou null (V20)
+ *   respiracao()                     relógio de respiração do estilo (V30): { inspirar, expirar, ciclo, ativa } em s
+ *   respirar(t, r)                   fase da respiração no instante t: 0 (vazio) → 1 (cheio) em `inspirar`,
+ *                                    volta a 0 em `expirar` (cosseno); 0 sem respiração no estilo
+ *   formaOrganica(cx, cy, r, semente, t, opcoes)
+ *                                    "d" de uma forma orgânica fechada (blob) que muda devagar com t (V30)
  *   planoCenario(el, w, h, cantos)   projeta el (w×h px) no quadrilátero dos cantos com matrix3d (V20)
  *   ocupar(esc, z, opcoes)           abre espaço vertical até a cena em tela cheia ocupar a área (V10)
  *   digitacao(el, texto)             texto digitado caractere a caractere, com cursor (V08)
@@ -794,6 +799,52 @@
     el.appendChild(m);
   }
 
+  // ------------------------------------------------------------ respiração e formas orgânicas (V30)
+
+  // Relógio de respiração do estilo (`movimento.respiracao`, V20; Sessão): sem o campo, as variáveis
+  // valem 0s e `ativa` é falso (os blocos ficam parados, como em todo estilo de antes).
+  function respiracao() {
+    var i = Math.max(0, segundos('--respiracao-inspirar', 0));
+    var e = Math.max(0, segundos('--respiracao-expirar', 0));
+    return { inspirar: i, expirar: e, ciclo: i + e, ativa: i > 0 && e > 0 };
+  }
+  // Fase no instante t (s): sobe de 0 a 1 em `inspirar` e desce a 0 em `expirar`, em cosseno (sem tranco).
+  function respirar(t, r) {
+    r = r || respiracao();
+    if (!r.ativa) return 0;
+    var p = ((t % r.ciclo) + r.ciclo) % r.ciclo;
+    if (p < r.inspirar) return 0.5 - 0.5 * Math.cos((Math.PI * p) / r.inspirar);
+    return 0.5 + 0.5 * Math.cos((Math.PI * (p - r.inspirar)) / r.expirar);
+  }
+  // Forma orgânica fechada: `pontos` raios em volta do centro, cada um ondulando com fases tiradas da
+  // semente (LCG, nunca Math.random), lentamente com t (`velocidade` em voltas por minuto, padrão 1,5),
+  // ligados por curvas suaves (Catmull-Rom → Bézier). Mesma semente e mesmo t: o mesmo desenho.
+  function formaOrganica(cx, cy, r, semente, t, opcoes) {
+    var o = opcoes || {};
+    var n = o.pontos || 7;
+    var amp = o.amplitude === undefined ? 0.14 : o.amplitude;
+    var vel = ((o.velocidade === undefined ? 1.5 : o.velocidade) * 2 * Math.PI) / 60;
+    var sx = o.achatar === undefined ? 1 : o.achatar;
+    var s = (Math.abs(Math.round(semente || 1)) % 2147483646) + 1;
+    function sorte() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+    var pts = [];
+    for (var k = 0; k < n; k++) {
+      var f1 = sorte() * 2 * Math.PI, f2 = sorte() * 2 * Math.PI, base = 1 + (sorte() - 0.5) * amp;
+      var a = (k / n) * 2 * Math.PI + (sorte() - 0.5) * 0.3;
+      var rr = r * (base + amp * 0.6 * Math.sin(vel * t + f1) + amp * 0.4 * Math.sin(vel * 0.63 * t + f2));
+      pts.push([cx + rr * Math.cos(a) * sx, cy + rr * Math.sin(a)]);
+    }
+    var d = '';
+    for (var i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      if (i === 0) d += 'M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1);
+      var c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      var c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ' C' + c1[0].toFixed(1) + ' ' + c1[1].toFixed(1) + ' ' + c2[0].toFixed(1) + ' ' + c2[1].toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    return d + ' Z';
+  }
+
   // ------------------------------------------------------------ texto preso ao cenário (V20)
 
   // Mesma conta de scripts/plano-cenario.ts (lerCantos, matrizCenario).
@@ -1404,6 +1455,9 @@
     inclinarTarja: inclinarTarja,
     faixaSeguranca: faixaSeguranca,
     cantosCenario: cantosCenario,
+    respiracao: respiracao,
+    respirar: respirar,
+    formaOrganica: formaOrganica,
     planoCenario: planoCenario,
     ocupar: ocupar,
     digitacao: digitacao,

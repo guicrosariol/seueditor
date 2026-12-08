@@ -93,7 +93,10 @@ describe('blocos exclusivos no catálogo', () => {
       assert.ok(existsSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html')), id);
     }
     const ids = cat.blocos.map((b) => b.id);
-    assert.deepEqual(ids.slice(-BLOCOS_V28.length), BLOCOS_V28, 'no fim do catálogo');
+    // Integração V21–V30: juntos, depois dos blocos da base (o Sessão, V30, entra depois deles).
+    const pos = ids.indexOf(BLOCOS_V28[0]!);
+    assert.deepEqual(ids.slice(pos, pos + BLOCOS_V28.length), BLOCOS_V28, 'juntos no catálogo');
+    assert.ok(pos > ids.indexOf('assinatura-profissional'));
   });
   it('a planta leva o selo "Planta ilustrativa" sempre', () => {
     assert.match(readFileSync(join(PASTA_MOTION, 'blocos', 'planta-desenhando', 'bloco.html'), 'utf8'), /Planta ilustrativa/);

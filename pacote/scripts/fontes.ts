@@ -83,6 +83,9 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   // V28 (Planta Baixa)
   Jost: 'OFL-1.1',
   'Architects Daughter': 'OFL-1.1',
+  // V30 (Sessão)
+  Literata: 'OFL-1.1',
+  Figtree: 'OFL-1.1',
 };
 
 /**

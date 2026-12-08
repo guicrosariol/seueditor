@@ -164,6 +164,10 @@
     #__BLOCO__ .caixa-progressiva .p[data-ativa="1"] {
       transform: none;
     }
+    /* V30: caixa progressiva sem caixa (opacidade 0, Sessão): o texto volta a ter a sombra da legenda. */
+    #__BLOCO__ .caixa-progressiva.sem-caixa .p {
+      text-shadow: var(--legenda-sombra, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+    }
     /* V20: filete só à esquerda (caixa progressiva). */
     #__BLOCO__ .caixa-progressiva.filete-esquerda .texto::after {
       inset: 0.14em auto 0.14em 0.14em;
@@ -314,6 +318,7 @@
         frases.classList.add('caixa-progressiva');
         if (SE.token('--legenda-caixa-filete-lado', 'todo') === 'esquerda') frases.classList.add('filete-esquerda');
         else if (SE.token('--legenda-caixa-filete-lado', 'todo') === 'acima-abaixo') frases.classList.add('filete-acima-abaixo');
+        if (SE.numero('--legenda-caixa-opacidade', 0.9) < 0.05) frases.classList.add('sem-caixa');
       } else if (composicao) frases.classList.add('composicao');
       else {
         var modo = SE.token('--legenda-destaque-ativa', 'cor');
@@ -548,8 +553,10 @@
               }
             }
             // Composição (V20): fonte, peso, tamanho (em em da linha), caixa, itálico e cor do papel.
-            if (composicao && p.papel && composicao[p.papel]) {
-              var c = composicao[p.papel];
+            // V30: na caixa progressiva, só a palavra de emoção marcada no plano (`plano.emocao`).
+            var desenhoPapel = composicao && p.papel ? composicao[p.papel] : progressiva && plano && plano.emocao && p.papel === 'emocao' ? plano.emocao : null;
+            if (desenhoPapel) {
+              var c = desenhoPapel;
               s.setAttribute('data-papel', p.papel);
               s.style.fontFamily = c.fonte;
               s.style.fontWeight = String(c.peso);

@@ -155,15 +155,22 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['ficha-imovel', 'numero_dado', 'sobreposto', null],
   ['traco-lapiseira', 'transicao', 'tela_cheia', null],
   ['moodboard', 'broll_grafico', 'sobreposto', null],
+  // V30: exclusivos do Sessão (testados a fundo em estilo-sessao.test.ts).
+  ['formas-respirando', 'overlay_ambiente', 'sobreposto', null],
+  ['respire-comigo', 'broll_grafico', 'tela_cheia', 'rosto'],
+  ['pergunta-para-voce', 'gancho', 'tela_cheia', 'rosto'],
+  ['nomeando-emocao', 'enfase_palavra', 'sobreposto', null],
+  ['linha-calma', 'enfase_palavra', 'sobreposto', null],
+  ['exercicio-passos', 'lista_passos', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 113 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22, 7 do V26, 6 do V27 e 7 do V28) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 119 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22, 7 do V26, 6 do V27, 7 do V28 e 6 do V30) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 113);
+    assert.equal(cat.blocos.length, 119);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -249,7 +256,7 @@ describe('blocos base (T14): catálogo', () => {
     }
     // Ambientes, câmera, legenda e texturas (V04) não têm picos; os demais declaram pelo menos um.
     // V21: o arco-desenhado (ornamento da prancheta) é silencioso.
-    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'arco-desenhado', 'folha-dos-autos'];
+    const semPicos = ['barra-progresso', 'punch-in-olhos', 'legenda-palavra-ativa', 'grao-filme', 'scanlines', 'vinheta', 'arco-desenhado', 'folha-dos-autos', 'formas-respirando', 'linha-calma'];
     for (const b of cat.blocos) {
       if (semPicos.includes(b.id)) assert.equal(b.sfx.length, 0, b.id);
       else assert.ok(b.sfx.length >= 1, b.id);

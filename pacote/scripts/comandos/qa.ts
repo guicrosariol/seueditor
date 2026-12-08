@@ -15,7 +15,9 @@ import { analisarCadernoDeReceita, ID_CADERNO_DE_RECEITA } from '../qa-caderno-d
 import { analisarPlacar, ESTILO_PLACAR } from '../qa-placar.ts';
 import { analisarPlantaBaixa, ID_PLANTA_BAIXA } from '../qa-planta-baixa.ts';
 import { pastaSeuEditor } from '../pastas.ts';
-import { lerPerfil, type Credencial } from '../perfil.ts';
+import { lerPerfil, textoCredencial, type Credencial } from '../perfil.ts';
+import { analisarSessao } from '../qa-sessao.ts';
+import { BLOCOS_LENTOS_SESSAO, pausasPreservadas } from '../sessao.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Comando, Mensagem } from '../cli.ts';
@@ -456,7 +458,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const eventos: EventoRitmo[] = [
     ...plano.eventos.map((e) => {
       const funcao = e.bloco ? catalogo.get(e.bloco)?.funcao ?? 'cena' : 'cena';
-      return { id: e.id, inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps, pesado: e.camadaFinal !== 'camera' && !LEVES.has(funcao), tipo: funcao };
+      return { id: e.id, inicio: e.quadros[0] / fps, fim: e.quadros[1] / fps, pesado: e.camadaFinal !== 'camera' && !LEVES.has(funcao) && !(estilo?.id === 'sessao' && BLOCOS_LENTOS_SESSAO.has(e.bloco ?? '')), tipo: funcao };
     }),
     ...plano.extras.map((x) => ({ id: x.id, inicio: x.quadros[0] / fps, fim: x.quadros[1] / fps, pesado: true, tipo: `extra-${x.tipo}` })),
   ];
@@ -473,7 +475,12 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   // Densidade (V11): eventos/min, trechos parados e poluídos, repetição, lugar, respiro e motivo.
   const layoutEstilo = LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null;
   const descartados = planoLayout?.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : undefined;
-  itens.push(...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados, brollPorFrase: estilo?.gravacao?.broll_por_frase === true }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo)).itens);
+  itens.push(
+    ...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados, brollPorFrase: estilo?.gravacao?.broll_por_frase === true, movimento: estilo?.movimento ?? null }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo), {
+      // V30: as pausas que o corte manteve não são "parado" (só com `movimento.respiracao`).
+      pausas: estilo ? pausasPreservadas(estilo.movimento, tl.transcricao.palavras, estilo.cortes.silencio_min_ms) : [],
+    }).itens,
+  );
 
   // ---------------------------------------------------------------- sincronia
   const bordas: BordaCorte[] = tl.juncoes.flatMap((j) => [
@@ -552,6 +559,17 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
     : null;
+  // V30: regras próprias do Sessão.
+  if (estilo?.id === 'sessao') {
+    let temCredencial = false;
+    try {
+      const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
+      temCredencial = existsSync(arqPerfil) && !!textoCredencial(lerPerfil(arqPerfil).marca.credencial);
+    } catch {
+      temCredencial = false;
+    }
+    itens.push(...analisarSessao({ fps, juncoes: tl.juncoes.map((j) => j.t), eventos: plano.eventos, looks: plano.looks ?? [], sfx: mix?.sfx?.disparos ?? [], intervaloSfxMs: estilo.som.sfx.intervalo_min_ms ?? null, palavras: palavrasDaTimeline(tl), temCredencial }));
+  }
   if (mix?.sfx?.disparos) {
     const ev = new Map([...plano.eventos, ...plano.extras].map((e) => [e.id, { inicio: e.quadros[0] / fps - 0.0005, fim: e.quadros[1] / fps }]));
     itens.push(...analisarSfx(mix.sfx.disparos, ev, fps));

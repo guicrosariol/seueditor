@@ -59,7 +59,7 @@
       "opcoes": { "vista": "frente, costas ou auto (padrão): auto vira de costas quando os músculos pedidos são de costas (tríceps, trapézio, dorsal, glúteo, posterior). Peitoral, bíceps, abdômen e quadríceps só de frente; deltoide, antebraço e panturrilha nas duas (V27)" },
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario", "placar"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario", "placar", "sessao"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Quem sente dor no joelho quase sempre tem a lombar fraca.", "parametros": { "ilustracao": "corpo", "partes": ["regiao[joelho]", "regiao[lombar]"], "rotulos": ["Joelho", "Lombar"], "ancoras": ["joelho", "lombar"] } }
     },
     {
@@ -247,6 +247,18 @@
           ]
         }
       }
+    },
+    {
+      "id": "roda-emocoes",
+      "arquivo": "roda-emocoes.js",
+      "nome": "Roda de emoções",
+      "quando": "A frase nomeia uma emoção (\"isso é culpa\", \"o medo vem antes\", \"a raiva é um sinal\"). Psicologia, terapia, autoconhecimento. O setor da família da emoção acende; o nome sai só no rótulo, tirado da fala.",
+      "partes": ["roda", "setor[alegria]", "setor[confianca]", "setor[medo]", "setor[surpresa]", "setor[tristeza]", "setor[aversao]", "setor[raiva]", "setor[expectativa]"],
+      "opcoes": {},
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "sessao"],
+      "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Antes da raiva, quase sempre vem o medo.", "parametros": { "ilustracao": "roda-emocoes", "partes": ["setor[raiva]", "setor[medo]"], "rotulos": ["Raiva", "Medo"], "ancoras": ["raiva", "medo"] } }
     }
   ]
 }

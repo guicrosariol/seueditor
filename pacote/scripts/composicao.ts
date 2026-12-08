@@ -103,7 +103,7 @@ import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Cai
 import { gravarJson } from './transcricao.ts';
 import { preencherMarcasLousa } from './lousa.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
-import { animDeriva, derivaDaCamera, escalaDeriva, planosDaEdicao } from './deriva.ts';
+import { animDeriva, derivaDaCamera, escalaDeriva, planosDaEdicao, planosDeriva } from './deriva.ts';
 import { prepararFotosFita } from './caderno-de-receita.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
 import { conferirArtigosDeLei, conferirTextosNaFala, credencialOab, preencherPausasFolhas } from './autos.ts';
@@ -127,6 +127,7 @@ import {
 } from './efeitos-mascara.ts';
 import { faixaHorizontal, LARGURA_QUADRO } from './faixa.ts';
 import { videosExecucao } from './execucao-placar.ts';
+import { LEGENDA_OCULTA_POR_PADRAO, pausasPreservadas } from './sessao.ts';
 
 export const PASTA_COMPOSICAO = 'composicao';
 export const PASTA_TRABALHO_COMPOSICAO = 'trabalho/composicao';
@@ -520,6 +521,8 @@ export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
   'texto-decodifica': 'texto',
   'frase-reorganiza': 'depois',
   'logo-revelacao': 'nome',
+  // V30: a linha calma do Sessão (a frase, quando há).
+  'linha-calma': 'frase',
 };
 
 /**
@@ -566,6 +569,10 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'rotulo-bancada': ['texto'],
   'pagina-virando': ['titulo'],
   'dica-da-vo': ['texto'],
+  // V30: exclusivos do Sessão que mostram a fala.
+  'pergunta-para-voce': ['pergunta', 'apoio'],
+  'nomeando-emocao': ['emocao', 'vizinhas'],
+  'exercicio-passos': ['titulo', 'passos', 'tempos'],
 };
 
 /**
@@ -623,9 +630,12 @@ export function blocosTextoDoPlano(
   const out: BlocoTexto[] = [];
   for (const e of eventos) {
     const texto = textoQueRepete(e.bloco, e.parametros);
-    if (texto === null && (e.legenda ?? 'auto') === 'auto' && !(e.bloco && OCULTAM_LEGENDA.has(e.bloco))) continue;
+    // V21 (`OCULTAM_LEGENDA`) e V30 (`LEGENDA_OCULTA_POR_PADRAO`, o respire-comigo): blocos que escondem a
+    // legenda por padrão; o `legenda` do evento (V26: "ocultar"; ou "manter") sempre vence.
+    const ocultaPorPadrao = !!e.bloco && (OCULTAM_LEGENDA.has(e.bloco) || LEGENDA_OCULTA_POR_PADRAO.has(e.bloco));
+    const modo = (e.legenda ?? 'auto') === 'auto' && ocultaPorPadrao ? 'ocultar' : (e.legenda ?? 'auto');
+    if (texto === null && modo === 'auto') continue;
     const soFrases = !!e.bloco && e.bloco in TEXTO_DO_BLOCO_COM_FUNDO;
-    const modo = (e.legenda ?? 'auto') === 'auto' && !!e.bloco && OCULTAM_LEGENDA.has(e.bloco) ? 'ocultar' : (e.legenda ?? 'auto');
     out.push({ id: e.id, inicio: e.quadros[0] / FPS, fim: e.quadros[1] / FPS, texto, modo, ...(soFrases ? { soFrases } : {}) });
   }
   for (const x of extras) {
@@ -1179,9 +1189,12 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       layoutEstilo: layoutDoEstilo,
       descartados: planoLayout.ativo ? foraDaTela : undefined,
       brollPorFrase: estilo.estilo.gravacao?.broll_por_frase === true,
+      movimento: estilo.estilo.movimento,
     }),
     tl.duracaoS,
     metaDensidade(estilo.estilo.movimento.ritmo.densidade, plano.ritmo),
+    // V30: as pausas que o corte manteve não são "parado" (só com `movimento.respiracao`).
+    { pausas: pausasPreservadas(estilo.estilo.movimento, tl.transcricao.palavras, estilo.estilo.cortes.silencio_min_ms) },
   );
   for (const i of densidade.itens.filter((x) => x.estado !== 'ok')) {
     avisos.push({ codigo: i.regra, mensagem: i.mensagem, ...(i.dica ? { dica: i.dica } : {}), detalhes: { estado: i.estado, ...(i.instancia ? { evento: i.instancia } : {}) } });
@@ -1748,10 +1761,14 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Extras.
   const extras: string[] = [];
   const animExtras: string[] = [];
-  // V22: `punch_in.modo: "deriva"` (Diário de Cinema): zoom lento e contínuo em cada plano da pessoa
-  // (só com período longo; com o curto, do V28, a deriva fica nos punch-ins: deriva.ts).
+  // V22/V30: `punch_in.modo: "deriva"` (Diário de Cinema, Sessão): zoom lento e contínuo em cada plano da
+  // pessoa, fora dos efeitos de câmera e das telas cheias (V30); só com período longo (com o curto, do V28,
+  // a deriva fica nos punch-ins). Uma implementação só: deriva.ts.
   const derivaEstilo = derivaDaCamera(estilo.estilo.movimento.punch_in);
-  if (derivaEstilo) animExtras.push(...animDeriva(planosDaEdicao(tl.juncoes, duracaoS), '[data-seueditor-camera]', derivaEstilo.escala, derivaEstilo.periodoS, ADIANTO_S));
+  if (derivaEstilo) {
+    const bloqueios = plano.eventos.filter((e) => e.camadaFinal === 'camera' || e.camadaFinal === 'tela_cheia').map((e): [number, number] => [e.quadros[0] / FPS, e.quadros[1] / FPS]);
+    animExtras.push(...animDeriva(planosDeriva(planosDaEdicao(tl.juncoes, duracaoS), bloqueios), '[data-seueditor-camera]', derivaEstilo.escala, derivaEstilo.periodoS, ADIANTO_S));
+  }
   const pastaExtras = join(assets, 'extras');
   mkdirSync(pastaExtras, { recursive: true });
   const vivosExtras = new Set<string>();

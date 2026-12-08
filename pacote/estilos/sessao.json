@@ -1,0 +1,187 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "sessao",
+  "nome": "Sessão",
+  "descricao": "Um consultório com luz de fim de tarde: areia, argila e sálvia sobre linho, serifa Literata (perguntas e a palavra de emoção em itálico) e Figtree nos textos de apoio. Formas orgânicas que respiram no ritmo de uma respiração lenta (4 s para entrar, 6 s para sair), legenda sem caixa que aparece como uma brisa, pausas preservadas em vez de cortadas, perguntas que ficam na tela para o espectador responder por dentro e um círculo de respiração que convida a respirar junto. O único estilo em que a edição desacelera de propósito.",
+  "quando_usar": "Sugira para psicologia, terapia, ansiedade, relacionamentos, autoconhecimento, maternidade, luto, meditação, autocuidado e espiritualidade não religiosa. Tom acolhedor, íntimo e sem pressa; o criador fala devagar e faz pausas. Evite em qualquer conteúdo que precise de energia e ritmo (aí é o Dinâmico/Creator ou o Pop/Cor), em saúde clínica com exames (aí é o Prontuário) e em história pessoal com virada dramática (aí é o Estúdio Noir ou o Diário de Cinema).",
+  "nichos": ["psicologia", "bem-estar", "relacionamentos", "meditacao"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#EFE6DA",
+      "superficie": "#F7F1E8",
+      "texto": "#3E3A36",
+      "texto_suave": "#7D746B",
+      "acento": "#C08A6B",
+      "acento_2": "#8FA58B",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#3E3A36",
+      "sucesso": "#8FA58B",
+      "alerta": "#B7795F",
+      "lavanda": "#A9A3C2",
+      "legenda": "#FFF9F2"
+    },
+    "fontes": {
+      "display": { "familia": "Literata", "pesos": [400, 600], "italico": true, "fallback": "Georgia, 'Times New Roman', serif" },
+      "corpo": { "familia": "Figtree", "pesos": [400, 600], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Figtree", "pesos": [500], "fallback": "'Helvetica Neue', Arial, sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 104,
+      "titulo": 84,
+      "destaque": 120,
+      "numero": 180,
+      "corpo": 44,
+      "rotulo": 32
+    },
+    "raios": { "pequeno": 18, "medio": 32, "grande": 48, "pilula": 999 },
+    "sombras": {
+      "texto": "0 1px 2px rgba(46, 36, 28, 0.55), 0 2px 14px rgba(46, 36, 28, 0.6), 0 0 34px rgba(46, 36, 28, 0.38)",
+      "card": "0 20px 50px rgba(62, 58, 54, 0.10)",
+      "brilho": "0 0 36px rgba(192, 138, 107, 0.30)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "linho",
+    "ornamento": "organico",
+    "ilustracoes": { "render": "aquarela" },
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "italico", "caixa_destaque": "original" },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.82 }
+  },
+  "movimento": {
+    "personalidade": "suave",
+    "easings": {
+      "entrada": "cubic-bezier(0.33, 1, 0.68, 1)",
+      "saida": "cubic-bezier(0.32, 0, 0.67, 0)",
+      "enfase": "cubic-bezier(0.33, 1, 0.68, 1)",
+      "padrao": "cubic-bezier(0.37, 0, 0.63, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 600,
+      "saida": 500,
+      "enfase": 600,
+      "transicao": 400,
+      "stagger": 140,
+      "permanencia_min": 1400
+    },
+    "mola": { "rigidez": 90, "amortecimento": 30, "massa": 1, "overshoot": 0 },
+    "desfoque_entrada_px": 12,
+    "punch_in": { "escala": 1.02, "duracao_ms": 10000, "modo": "deriva" },
+    "ritmo": {
+      "transicao_padrao": "dissolver",
+      "intervalo_corte_s": [3, 7],
+      "densidade_motion": "baixa",
+      "max_motion_seguido_s": 6,
+      "densidade": "calmo"
+    },
+    "respiracao": { "inspirar_s": 4, "expirar_s": 6 }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 500,
+      "tamanho_px": 50,
+      "caixa": "original",
+      "cor_ativa": "legenda",
+      "cor_inativa": "legenda",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": { "cor": "contorno", "largura_px": 0 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 70,
+      "max_palavras_por_linha": 5,
+      "max_linhas": 2,
+      "max_chars_por_linha": 28,
+      "tipo": "caixa-progressiva",
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 500,
+        "caixa": "original",
+        "tamanho_pct": 100,
+        "opacidade_futura": 0.1,
+        "transicao_ms": 400,
+        "fundo": "texto",
+        "opacidade_fundo": 0.6,
+        "raio": "grande",
+        "padding_x_px": 24,
+        "padding_y_px": 10
+      },
+      "entrada_palavra": "brisa",
+      "composicao": {
+        "emocao": { "fonte": "display", "peso": 400, "tamanho_pct": 112, "caixa": "original", "italico": true }
+      }
+    },
+    "punch_in": { "ativo": false, "nos_cortes": false, "alternar": false, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "tela-cheia",
+    "looks": { "sugeridos": ["quente"], "cor_tinta": "acento", "cor_flash": "acento" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 70, "compressao": "suave" },
+    "musica": {
+      "climas": ["calmo", "emocional", "inspirador"],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -16,
+      "fade_entrada_ms": 1500,
+      "fade_saida_ms": 2500
+    },
+    "ducking": { "ativo": true, "ataque_ms": 200, "liberacao_ms": 900 },
+    "sfx": {
+      "volume_db": -22,
+      "intensidade": "sutil",
+      "familias": ["ding-positivo", "tick-sutil", "papel"],
+      "intervalo_min_ms": 8000
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 700,
+    "respiro_ms": 260,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 1800
+  },
+  "regras_conteudo": {
+    "conselho": "CRP (psicólogos)",
+    "norma": "Código de Ética Profissional do Psicólogo (Resolução CFP nº 010/2005) e as resoluções do CFP sobre publicidade e serviços psicológicos por meios de tecnologia da informação (Resolução CFP nº 11/2018)",
+    "proibidos": [
+      {
+        "id": "promessa",
+        "termos": ["cure sua ansiedade", "curar a ansiedade", "cura da ansiedade", "cura para a ansiedade", "acabe com a depressão", "acabar com a depressão", "cura da depressão", "em 7 dias", "em sete dias", "em 21 dias", "garantido", "garantida", "garantia de resultado", "100%", "cem por cento", "nunca mais vai sentir", "para sempre"],
+        "mensagem": "Promessa de resultado: o psicólogo não pode prometer cura, prazo ou resultado garantido (Código de Ética do Psicólogo, art. 2º, e normas do CFP sobre publicidade)."
+      },
+      {
+        "id": "depoimento",
+        "termos": ["meu paciente", "minha paciente", "um paciente meu", "uma paciente minha", "um paciente me disse", "uma paciente me disse", "na sessão de hoje", "relato de paciente", "depoimento de paciente", "print da conversa", "mensagem de paciente"],
+        "mensagem": "Depoimento ou relato de paciente: expõe o sigilo profissional (Código de Ética do Psicólogo, arts. 9º e 20). Confira se a fala identifica alguém, mesmo sem nome."
+      },
+      {
+        "id": "diagnostico",
+        "termos": ["você tem tdah", "você tem transtorno", "você tem depressão", "você tem ansiedade generalizada", "você é narcisista", "ele é narcisista", "ela é narcisista", "você é bipolar", "você é borderline", "isso é sinal de transtorno", "se você faz isso você tem"],
+        "mensagem": "Diagnóstico pelo vídeo: a avaliação psicológica não se faz por um conteúdo nas redes. Fale de sinais e convide a procurar ajuda, sem rotular quem assiste."
+      }
+    ],
+    "exigidos": ["aviso"],
+    "aviso_padrao": "Este conteúdo não substitui acompanhamento psicológico. Se você estiver em sofrimento, procure ajuda. CVV: 188."
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave num canto calmo e claro, com luz de janela de lado (fim de tarde é o ideal): tons quentes combinam com o estilo.",
+      "Fale devagar e deixe as pausas: o estilo mantém a pausa de quem pensa antes de falar (até 1,8 s).",
+      "No exercício de respiração, conte em voz alta (inspira em 4, solta em 6) e não pare a gravação no meio: o trecho não é cortado.",
+      "Diga a pergunta para o espectador olhando para a câmera e espere 2 ou 3 segundos em silêncio antes de seguir.",
+      "Ao citar uma emoção, diga o nome dela (culpa, alívio, medo): é a palavra que ganha destaque na tela.",
+      "Não conte casos de paciente, nem sem o nome: o sigilo vale também nas redes."
+    ],
+    "planos_extra": [
+      "Mãos segurando uma xícara ou repousando no colo",
+      "Janela com luz de fim de tarde, cortina mexendo",
+      "Planta, vela ou caderno sobre a mesa (detalhe do ambiente)"
+    ]
+  }
+}

@@ -1,5 +1,6 @@
-/* Render `aquarela` das ilustrações (V26, Caderno de Receita): traço de caneta marrom com aquarela
- * chapada, como o desenho de um caderno de receitas.
+/* Render `aquarela` das ilustrações (V26, Caderno de Receita; também o do V30, Sessão): traço de caneta
+ * com aquarela chapada, como o desenho de um caderno. Integração: o V30 trouxe uma versão própria do
+ * mesmo modo; ficou esta (os testes dos dois estilos aceitam as duas, e esta já tinha a prova do V26).
  *
  * Colado pelo `seueditor cena criar` depois de base.js e cena.js quando o estilo tem
  * `tokens.ilustracoes.render: "aquarela"` (ponto de extensão do V21: B.registrarRender). As cores

@@ -31,6 +31,7 @@
 //   --roteiro v26       Blocos do Caderno de Receita (V26) e os que entram no estilo (valores de exemplo)
 //   --roteiro v27       Blocos do Placar (V27), com valores de exemplo marcados como EXEMPLO, e os que entram no estilo
 //   --roteiro v28       Roteiro com os 7 blocos do Planta Baixa (V28), com valores de exemplo
+//   --roteiro v30       Blocos do Sessão (V30) com valores de exemplo do catálogo e os que entram no estilo
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -331,6 +332,25 @@ const ROTEIRO_V28: Cena[] = [
   { bloco: 'ficha-imovel', duracao: 3.6, nota: 'exemplo' },
   { bloco: 'moodboard', duracao: 3.2, extra: { itens: ['Porcelanato|porcelanato', 'Freijó|madeira', 'Linho|linho', 'Sálvia|verde'].join('\n') }, nota: 'exemplo' },
   { bloco: 'planta-desenhando', duracao: 4.4, extra: { variante: 'reforma', titulo: 'Reforma' }, nota: 'variante reforma (exemplo)' },
+];
+
+/**
+ * V30 (Sessão): os 6 blocos exclusivos com os valores de exemplo do catálogo (marcados "exemplo": não
+ * saem de uma fala) e os blocos que entram no estilo.
+ */
+const ROTEIRO_V30: Cena[] = [
+  { bloco: 'formas-respirando', duracao: 4.0, nota: 'bordas (exemplo)' },
+  { bloco: 'linha-calma', duracao: 3.2, nota: 'exemplo' },
+  { bloco: 'nomeando-emocao', duracao: 3.6, nota: 'com vizinhas (exemplo)' },
+  { bloco: 'pergunta-para-voce', duracao: 4.5, nota: 'exemplo' },
+  { bloco: 'exercicio-passos', duracao: 7.5, nota: '3 passos com tempo (exemplo)' },
+  { bloco: 'linha-calma', duracao: 2.4, extra: { frase: '', zona: 'centro' }, nota: 'só a linha, separador' },
+  { bloco: 'respire-comigo', duracao: 11.4, nota: '1 ciclo (exemplo)' },
+  { bloco: 'frase-desfoque', duracao: 2.4 },
+  { bloco: 'formas-respirando', duracao: 3.0, extra: { posicao: 'fundo' }, nota: 'fundo de linho (exemplo)' },
+  { bloco: 'lista-progressiva', duracao: 3.4 },
+  { bloco: 'card-vidro', duracao: 2.6 },
+  { bloco: 'cta-arroba', duracao: 2.4 },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -771,7 +791,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29, v30: ROTEIRO_V30 };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   roteiroAtual = values.roteiro ?? '';
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));

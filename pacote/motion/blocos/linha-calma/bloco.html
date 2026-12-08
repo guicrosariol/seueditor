@@ -1,0 +1,214 @@
+<!--
+  V30 (Sessão): linha calma. Escrito do zero segundo motion/CONTRATO.md.
+  Uma linha ondulada fina, na cor de acento, que se desenha devagar (da esquerda para a direita, em
+  ~1,6 s, sem pulo nem batida) sob uma frase curta em display itálico, ou sozinha, separando duas
+  partes do vídeo. Substitui o sublinhado-desenhado e as setas no Sessão: marca sem apontar.
+  A frase entra por opacidade e desfoque; a linha "respira" de leve no relógio do estilo
+  (movimento.respiracao) enquanto está na tela. Placa de reforço como na ênfase.
+  Sem SFX: o desenho é lento demais para ter um ataque (fica em `semPicos` no teste dos blocos).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .conjunto {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--espaco-xs, 8px);
+    }
+    #__BLOCO__ .frase {
+      box-sizing: border-box;
+      padding: 0 var(--espaco-sm, 16px);
+      max-width: 100%;
+      text-align: center;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-style: italic;
+      font-size: var(--tamanho-titulo, 96px);
+      line-height: 1.12;
+      text-transform: var(--destaque-caixa, none);
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+      text-wrap: balance;
+      opacity: 0;
+    }
+    #__BLOCO__ .traco {
+      display: block;
+      overflow: visible;
+    }
+    #__BLOCO__ .traco path {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="linha-calma"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.2,"min":2.2,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"frase","type":"string","label":"Frase (vazio: só a linha)","default":"","maxLength":36},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <div id="__BLOCO__-conjunto" class="conjunto">
+        <div id="__BLOCO__-frase" class="frase" data-qa-caixa="texto" data-qa-fundo="0"></div>
+        <svg id="__BLOCO__-traco" class="traco" aria-hidden="true" data-qa-caixa="linha"><path id="__BLOCO__-linha" /></svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var durSaida = Math.max(saida, 0.4);
+      var inicioSaida = Math.max(1, fimSaida - durSaida);
+
+      var frase = document.getElementById(ID + '-frase');
+      var svg = document.getElementById(ID + '-traco');
+      var linha = document.getElementById(ID + '-linha');
+      var conjunto = document.getElementById(ID + '-conjunto');
+      var texto = String(v.frase || '').trim();
+      var textos = [];
+      if (texto) {
+        frase.textContent = texto;
+        textos.push(frase);
+      } else {
+        frase.style.display = 'none';
+        frase.removeAttribute('data-qa-caixa');
+      }
+      var ORN = SE.traco();
+
+      // A frase cabe em até 2 linhas na largura da zona.
+      if (texto) {
+        frase.style.maxWidth = z.w + 'px';
+        SE.caber(frase, z.w, Math.min(z.h * 0.62, 2.3 * 1.12 * parseFloat(getComputedStyle(frase).fontSize)), 36);
+      }
+
+      // A onda: 2,5 períodos de seno com amplitude pequena e uma leve variação (semente fixa), da
+      // largura da frase (ou 70% da zona, sozinha). Amostrada em 48 pontos.
+      var larg = Math.round(Math.min(z.w * 0.92, Math.max(texto ? frase.offsetWidth * 0.86 : 0, z.w * (texto ? 0.42 : 0.7))));
+      var esp = Math.max(4, 5 * ORN.espessura);
+      var amp = 9;
+      var alt = 2 * amp + 2 * esp;
+      svg.setAttribute('width', String(larg));
+      svg.setAttribute('height', String(alt));
+      svg.setAttribute('viewBox', '0 0 ' + larg + ' ' + alt);
+      function onda(fase) {
+        var n = 48, s = '';
+        for (var i = 0; i <= n; i++) {
+          var u = i / n;
+          // Pontas mais baixas (envelope seno): a linha nasce e morre no eixo.
+          var env = Math.sin(Math.PI * u);
+          var y = alt / 2 + amp * env * (0.85 * Math.sin(u * 2.5 * 6.283 + fase) + 0.15 * Math.sin(u * 7 * 6.283 + 1.3));
+          var x = esp + u * (larg - 2 * esp);
+          s += (i ? ' L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+        }
+        return s;
+      }
+      linha.setAttribute('d', onda(0));
+      linha.style.strokeWidth = String(esp);
+      SE.aplicarTraco(svg);
+
+      // Reforço de legibilidade (`fundo: "tarja"`; o compor resolve `auto`): placa translúcida atrás.
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja' && textos.length > 0;
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); });
+        var px = 28, py = 14;
+        var cx = conjunto.offsetLeft, cy = conjunto.offsetTop, cw = conjunto.offsetWidth, ch = conjunto.offsetHeight;
+        var l = Math.max(0, cx - px), r = Math.min(z.w, cx + cw + px), t = Math.max(0, cy - py), b = Math.min(z.h, cy + ch + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        reforco.setAttribute('data-qa-card', Math.min(px, cx - l, r - cx - cw) + ' ' + Math.min(py, cy - t, b - cy - ch));
+        textos.forEach(function (e) { e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      if (comTarja) {
+        tl.fromTo(reforco, { opacity: 0 }, { opacity: 1, duration: Math.max(entrada, 0.5), ease: ePadrao, immediateRender: false }, 0);
+        tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      }
+      // A frase entra devagar: opacidade, subida curta e desfoque (sem pulo).
+      var T_LINHA = 0;
+      if (texto) {
+        var dFrase = Math.max(entrada, 0.6);
+        tl.fromTo(frase, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: dFrase, ease: eEntrada, immediateRender: false }, 0);
+        SE.entrarDesfocado(tl, frase, 0, dFrase, eEntrada);
+        T_LINHA = Math.min(0.4, dFrase * 0.6);
+      }
+      // A linha se desenha devagar (em ~1,6 s, ou menos em bloco curto), em ritmo constante e suave.
+      var dLinha = Math.max(0.8, Math.min(1.6, inicioSaida - T_LINHA - 0.2));
+      linha.setAttribute('pathLength', '100');
+      linha.style.strokeDasharray = '100 100';
+      tl.set(linha, { opacity: 1, strokeDashoffset: 100 }, T_LINHA);
+      tl.fromTo(linha, { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: dLinha, ease: ePadrao, immediateRender: false }, T_LINHA);
+      // Enquanto está na tela, a onda ondula de leve no relógio da respiração do estilo.
+      var r = SE.respiracao();
+      var inicio = Number(v.inicio_s) || 0;
+      if (r.ativa) {
+        var estado = { t: 0 };
+        tl.fromTo(estado, { t: 0 }, { t: dur, duration: dur, ease: 'none', immediateRender: false, onUpdate: function () {
+          linha.setAttribute('d', onda(0.5 * SE.respirar(inicio + estado.t, r)));
+        } }, 0);
+      }
+      tl.fromTo(conjunto, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
