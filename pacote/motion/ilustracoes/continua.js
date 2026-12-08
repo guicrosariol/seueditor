@@ -592,7 +592,7 @@ B.continua = function (cfg) {
         var d = 0.5;
         if (par === 'predio>mapa') {
           // O prédio "deita" no chão e o mapa se abre dele (a câmera vira para cima).
-          tl.to(antes.wrap, { scaleY: 0.06, opacity: 0, duration: d * 0.8, ease: 'power2.in', transformOrigin: '50% 92%' }, t);
+          tl.to(antes.wrap, { scaleY: 0.06, opacity: 0, duration: d * 0.8, ease: 'power1.in', transformOrigin: '50% 92%' }, t);
           tEntra = t + d * 0.45;
           if (x) {
             tl.set(x.wrap, { opacity: 1 }, tEntra);
