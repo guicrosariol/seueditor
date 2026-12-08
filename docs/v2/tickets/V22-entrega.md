@@ -16,6 +16,32 @@ Também entraram:
 
 A prova de ponta a ponta usa o IMG_8467 do corpus com 5 B-rolls recortados de outros vídeos do corpus. **Falta a gravação do dono** (entrevista em luz baixa e B-roll de história). O QA final passou sem falhas.
 
+## Rodada de ajustes da prova (pedido do maestro)
+1. **B-rolls.** Saíram os 5 recortes de outros vídeos: meio rosto no canto, roupão, a camiseta branca no meio do vídeo de camiseta cinza. Ficaram **2 B-rolls de detalhe recortados do próprio IMG_8467**, sem rosto:
+   - teto com a luminária (9,6–11,5 s, com as palavras na parede);
+   - mãos gesticulando (14,6–16,6 s).
+   - O corpus não tem nenhum plano de quarto vazio, porta, cadeira ou plano aberto sem a pessoa. **Falta o B-roll do dono.**
+   - Para manter o ritmo sem os B-rolls, entraram:
+     - `vinheta` no trecho baixo (18,5–21,5 s);
+     - `palavras-na-parede` no teto acima da cabeça ("ela vai substituir / A PARTE CHATA");
+     - `texto-no-plano` no teto ("a cara no vídeo continua sendo SUAS").
+2. **Palavras pequenas.**
+   - `palavras-na-parede`:
+     - as palavras ficam numa coluna de até 640 px no meio da região, em vez de espalhadas pelo quadro;
+     - têm halo escuro;
+     - nunca ficam abaixo de **44 px**.
+     - Se não cabem, o bloco fica em 44 px e avisa `palavras-na-parede-apertada` no QA (aviso de fallback do bloco). O aviso só sai depois que as fontes carregam.
+   - `texto-no-plano`: as palavras de ligação passaram de 0,32 em para 0,44 em e as normais de 0,5 em para 0,56 em, com o mesmo halo.
+   - **Ainda pequeno:** no celular, as palavras soltas a 44 px e as de ligação projetadas no teto continuam discretas no fundo claro. Subir o mínimo (por exemplo, 56 px) é decisão do dono.
+3. **Close-ups da boca.** Não vinham da deriva: eram o B-roll de mãos recortado alto demais, que pegava o queixo e a boca. O novo recorte começa abaixo do queixo.
+   - A deriva já parava na escala do punch-in do estilo (1,04).
+   - Teste novo: a deriva nunca passa de `punch_in.escala` (≤ 1,04), nem num plano de 600 s.
+
+**Nova prova:** `testes/saidas/v22/prova-celular.mp4` (render v2, normal, 120 s).
+- QA `--final`: aprovado, 34 ok, **0 falhas**, 3 avisos de densidade (`parado` 3,9–9,6 s, `poluido` e `mesmo-lugar` no início).
+- Folha: `testes/saidas/v22/prova-folha.png`.
+- Testes: `estilo-diario-de-cinema` 25/25, `blocos` + `blocos-rastreamento` 32/32, `contrato-v20` + `densidade` ok, typecheck ok.
+
 ## 2. Critérios de aceite
 - [x] **`diario-de-cinema.json` valida; fontes OFL; render sem rede.**
   - `estilo validar diario-de-cinema` dá `valido: true`.
@@ -116,7 +142,7 @@ Arquivos novos:
 - `testes/estilo-diario-de-cinema.test.ts`
 
 ## 5. Testes
-- `testes/estilo-diario-de-cinema.test.ts`: 24/24.
+- `testes/estilo-diario-de-cinema.test.ts`: 25/25 (após a rodada de ajustes).
 - `npm run typecheck`: ok.
 - `npm test`: 920 testes, 910 passam, 8 pulados, 2 falham (`testes/saidas/v22/logs/npm-test.log`).
   - `gerar-zip.test.ts` (2 testes): "Link simbólico no pacote não é suportado: pacote/som/faixas". É o link da worktree que o brief manda manter; igual no V21; não é do V22.

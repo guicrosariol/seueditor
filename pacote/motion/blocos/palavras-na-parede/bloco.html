@@ -6,8 +6,9 @@
   de quadros do trecho onde não há pessoa nem objeto. As palavras descem em escada pela área (uma por
   linha, alternando esquerda, meio e direita, sempre na mesma sequência: determinístico) e acendem
   uma a uma (45% → 100%, sem movimento) até 55% da duração; o destaque entra por último, embaixo,
-  grande, em `--fonte-extra` (a condensada do estilo; sem ela, o corpo). Tudo cabe na área: a fonte
-  encolhe até caber. A frase inteira sai num fade de 120 ms.
+  grande, em `--fonte-extra` (a condensada do estilo; sem ela, o corpo). As palavras ficam numa coluna
+  de até 640 px no meio da área, com halo escuro, e nunca abaixo de 44 px (se não cabem, aviso
+  `palavras-na-parede-apertada` no QA). A frase inteira sai num fade de 120 ms.
   Pico (catálogo): t = 0 (a primeira palavra acende, tick-sutil).
 -->
 <template>
@@ -36,7 +37,7 @@
       font-weight: var(--peso-corpo-forte, 700);
       font-size: 1em;
       color: var(--cor-texto, #FFFFFF);
-      text-shadow: var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
+      text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
       opacity: 0;
     }
     #__BLOCO__ .destaque {
@@ -51,7 +52,7 @@
       letter-spacing: 0.02em;
       text-transform: uppercase;
       color: rgba(255, 255, 255, 0.7);
-      text-shadow: var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
+      text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
       opacity: 0;
     }
   </style>
@@ -95,6 +96,10 @@
       var x0 = Math.max(sE, (n4[0] / 100) * W), y0 = Math.max(sT, (n4[1] / 100) * H);
       var x1 = Math.min(W - sD, ((n4[0] + n4[2]) / 100) * W), y1 = Math.min(H - sB, ((n4[1] + n4[3]) / 100) * H);
       if (x1 - x0 < 200) { x0 = sE; x1 = W - sD; }
+      // As palavras ficam juntas numa coluna de até LARG_MAX px no meio da região (espalhadas pelo
+      // quadro inteiro elas se perdem; prova do V22).
+      var LARG_MAX = 640;
+      if (x1 - x0 > LARG_MAX) { var cxr = (x0 + x1) / 2; x0 = cxr - LARG_MAX / 2; x1 = cxr + LARG_MAX / 2; }
       if (y1 - y0 < 160) { y0 = sT; y1 = sT + 420; }
       area.style.left = x0 + 'px';
       area.style.top = y0 + 'px';
@@ -123,17 +128,28 @@
         els.push(d);
       }
       // Cabe na área: a fonte da área encolhe (as palavras e o destaque em em) até caber.
-      function caber() {
-        var fs = SE.numero('--tamanho-corpo', 52) * 1.2;
+      // Tamanho mínimo das palavras soltas: FONTE_MIN px (menores somem na parede clara). Se nem assim
+      // cabe, fica no mínimo e avisa no QA (`palavras-na-parede-apertada`): encurte a frase ou aumente a região.
+      var FONTE_MIN = 44;
+      var avisado = false;
+      function caber(final) {
+        var fs = Math.max(FONTE_MIN, SE.numero('--tamanho-corpo', 52) * 1.2);
         area.style.fontSize = fs + 'px';
         var w = x1 - x0, h = y1 - y0;
-        while ((area.scrollWidth > w + 1 || area.scrollHeight > h + 1 || [].some.call(area.children, function (c) { return c.scrollWidth > w + 1; })) && fs > 24) {
+        var transborda = function () { return area.scrollWidth > w + 1 || area.scrollHeight > h + 1 || [].some.call(area.children, function (c) { return c.scrollWidth > w + 1; }); };
+        while (transborda() && fs > FONTE_MIN) {
           fs -= 2;
           area.style.fontSize = fs + 'px';
         }
+        if (final && transborda() && !avisado) {
+          avisado = true;
+          SE.qa.aviso({ instancia: ID, bloco: 'palavras-na-parede', codigo: 'palavras-na-parede-apertada', mensagem: 'As palavras não cabem na região com ' + FONTE_MIN + ' px: encurte a frase ou aumente a região.', fallback: 'fonte-minima', medidas: { fontePx: fs, regiao: [x0, y0, x1 - x0, y1 - y0] } });
+        }
       }
-      caber();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(caber, function () {});
+      // O aviso só sai com as fontes carregadas (antes, a fonte de reserva é mais larga).
+      caber(false);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { caber(true); }, function () { caber(true); });
+      else caber(true);
 
       var n = els.length;
       var janela = Math.max(Q, dur * 0.55);

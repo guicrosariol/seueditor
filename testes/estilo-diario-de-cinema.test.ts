@@ -184,6 +184,13 @@ describe('V22: deriva da câmera', () => {
     assert.match(linhas[1]!, /immediateRender: false/);
     assert.deepEqual(animDeriva([[0, 2]], '#x', 1, 6), []);
   });
+  it('a deriva nunca passa da escala do punch-in do estilo (≤ 1,04), nem num plano longo: os olhos ficam no quadro', () => {
+    const pi = carregarEstilo(ID).estilo.movimento.punch_in;
+    assert.equal(pi.modo, 'deriva');
+    assert.ok(pi.escala <= 1.04, String(pi.escala));
+    for (const d of [0.5, 6, 30, 600]) assert.ok(escalaFinalDeriva(d, pi.escala, pi.duracao_ms / 1000) <= pi.escala + 1e-9);
+    for (const l of animDeriva([[0, 60]], '#x', pi.escala, pi.duracao_ms / 1000)) assert.ok(Number(/scale: ([\d.]+) }?,/.exec(l)?.[1] ?? /scale: ([\d.]+)/.exec(l.split('{ scale: 1 }')[1]!)![1]) <= pi.escala + 1e-9);
+  });
 });
 
 describe('V22: ambiência do B-roll', () => {

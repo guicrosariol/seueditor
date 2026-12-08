@@ -36,7 +36,7 @@
       font-size: 120px;
       line-height: 0.98;
       color: var(--cor-texto, #FFFFFF);
-      text-shadow: var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
+      text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
     }
     #__BLOCO__ .linha {
       display: block;
@@ -49,10 +49,11 @@
       color: var(--cor-texto, #FFFFFF);
       font-family: var(--fonte-corpo, "Nunito", sans-serif);
       font-weight: var(--peso-corpo-forte, 700);
-      font-size: 0.5em;
+      font-size: 0.56em;
     }
+    /* Prova V22 (maestro): as de ligação a 0,32 em sumiam no teto claro; agora 0,44 em e com halo. */
     #__BLOCO__ .p.ligacao {
-      font-size: 0.32em;
+      font-size: 0.44em;
       text-transform: lowercase;
     }
     #__BLOCO__ .p.chave {
