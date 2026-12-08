@@ -90,7 +90,18 @@ export type ConfigLegenda = {
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   /** V20: legenda `composicao`: no máximo `maxPalavras` por frase e o desenho de cada papel. */
   composicao?: { maxPalavras: number; papeis: Record<PapelPalavra, PapelComposicao> };
+  /**
+   * V22: âncora por trecho (`legenda.trechos[]` do plano), em quadros [q0, q1). A frase que começa
+   * dentro de um trecho usa a âncora dele; `cenario` leva os 4 cantos da superfície (o bloco projeta a
+   * frase nela). As bordas dos trechos quebram a frase.
+   */
+  trechosAncora?: TrechoAncora[];
+  /** V22: a frase inteira sai num fade desta duração (ms), em vez de sumir seca. */
+  saidaMs?: number;
 };
+
+/** Trecho do plano com outra âncora da legenda (V22). `cantos`: "x y, x y, x y, x y" em % (só `cenario`). */
+export type TrechoAncora = { q0: number; q1: number; ancora: AncoraLegenda; cantos?: string };
 
 /** Desenho de um papel de palavra na legenda `composicao` (V20), já resolvido para o CSS do bloco. */
 export type PapelComposicao = { fonte: string; peso: number; tamanhoPct: number; caixa: 'alta' | 'baixa' | 'original'; italico: boolean; cor: string | null };
@@ -164,6 +175,7 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
   if (leg.entrada_palavra && leg.entrada_palavra !== 'seca') v20.entrada = leg.entrada_palavra;
   if (leg.disposicao && leg.disposicao !== 'linha') v20.disposicao = leg.disposicao;
   if (leg.ancora && leg.ancora !== 'safe' && leg.ancora !== 'cenario') v20.ancora = leg.ancora;
+  if (typeof leg.saida_ms === 'number' && leg.saida_ms > 0) v20.saidaMs = leg.saida_ms;
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
@@ -438,6 +450,10 @@ export type FrasePlano = {
   sobreRosto: number;
   /** Contraste estimado do texto com o fundo (pior quadro amostrado), quando o fundo é conhecido. */
   contraste?: number;
+  /** V22: âncora desta frase (de um trecho de `legenda.trechos`); só sai quando o plano troca a âncora. */
+  ancora?: AncoraLegenda;
+  /** V22: cantos da superfície (âncora `cenario`), "x y, ..." em % do quadro. */
+  cantos?: string;
 };
 
 export type PlanoLegenda = {
@@ -457,6 +473,8 @@ export type PlanoLegenda = {
   disposicao?: 'escada' | 'pilha';
   ancora?: Exclude<AncoraLegenda, 'safe'>;
   composicao?: Record<PapelPalavra, PapelComposicao>;
+  /** V22: fade de saída da frase (ms). */
+  saidaMs?: number;
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
@@ -484,6 +502,30 @@ function linhaBaseDaAncora(q0: number, q1: number, h: number, e: EntradaLegenda)
   const y = ys[Math.floor(ys.length / 2)]! * H;
   const folga = cfg.margemBocaPx * 2;
   return cfg.ancora === 'peito' ? (y + folga + h / 2) / H : (y - folga - h / 2) / H;
+}
+
+/** V22: o trecho de âncora em que a frase começa (quadro `q0`), ou null. */
+function trechoAncoraEm(cfg: ConfigLegenda, q0: number): TrechoAncora | null {
+  return cfg.trechosAncora?.find((t) => q0 >= t.q0 && q0 < t.q1) ?? null;
+}
+
+/** V22: campos da frase com âncora de trecho (só saem dentro de um trecho). */
+function ancoraDaFrase(tr: TrechoAncora | null): Pick<FrasePlano, 'ancora' | 'cantos'> {
+  if (!tr) return {};
+  return tr.ancora === 'cenario' && tr.cantos ? { ancora: 'cenario', cantos: tr.cantos } : { ancora: tr.ancora };
+}
+
+/**
+ * V22: linha de base pela âncora de um trecho. `safe`: a do estilo; `cenario`: o centro dos cantos
+ * (a caixa reservada fica sobre a superfície; o bloco projeta a frase nela); as outras, como a do estilo.
+ */
+function linhaBaseDoTrecho(tr: TrechoAncora, q0: number, q1: number, h: number, e: EntradaLegenda): number | null {
+  if (tr.ancora === 'safe') return null;
+  if (tr.ancora === 'cenario') {
+    const ys = (tr.cantos ?? '').split(/[,;]/).map((p) => Number(p.trim().split(/\s+/)[1])).filter((y) => Number.isFinite(y));
+    return ys.length === 4 ? (Math.min(...ys) + Math.max(...ys)) / 200 : null;
+  }
+  return linhaBaseDaAncora(q0, q1, h, { ...e, config: { ...e.config, ancora: tr.ancora } });
 }
 
 /** Zonas do rosto em px no instante `t`, ou `null` sem rosto. */
@@ -980,8 +1022,10 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       if (!achadas.has(normalizarPalavra(m.palavra))) avisos.push({ codigo: 'papel-sem-palavra', mensagem: `O papel ${m.papel} de "${m.palavra}" (legenda.papeis) não achou essa palavra na fala.` });
     }
   }
-  const cortesQ = (e.cortes ?? []).map((c) => Math.round(c * fps));
-  const brutas = agruparFrases(palavras, cfg, [...(e.quebras ?? []), ...(e.cortes ?? [])].sort((a, b) => a - b));
+  // V22: as bordas dos trechos de âncora também quebram a frase (a frase não muda de lugar no meio).
+  const bordasAncora = (cfg.trechosAncora ?? []).flatMap((t) => [t.q0 / fps, t.q1 / fps]).filter((t) => t > 0 && t < e.duracaoS);
+  const cortesQ = [...(e.cortes ?? []), ...bordasAncora].map((c) => Math.round(c * fps));
+  const brutas = agruparFrases(palavras, cfg, [...(e.quebras ?? []), ...(e.cortes ?? []), ...bordasAncora].sort((a, b) => a - b));
 
   // Quadro de cada palavra: estritamente crescente (cada palavra fica ativa pelo menos um quadro).
   const quadroPalavra: number[] = [];
@@ -1100,7 +1144,8 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
         : b.linhas.map((l) => l.map((k) => textoExibido(palavras[k]!.texto)).join(' '));
     const h = alturaFrase(linhas.length, cfg);
     const est = e.contraste ? estimadorContraste(e.contraste, q0, q1, caixaTexto(linhas, cfg), cfg) : null;
-    const lb = e.linhaBaseEm?.(q0, q1) ?? linhaBaseDaAncora(q0, q1, h, e);
+    const tr = trechoAncoraEm(cfg, q0);
+    const lb = e.linhaBaseEm?.(q0, q1) ?? (tr ? linhaBaseDoTrecho(tr, q0, q1, h, e) : linhaBaseDaAncora(q0, q1, h, e));
     preps.push({ b, q0, q1, h, linhas, cands: candidatos(h, obstaculos(q0, q1, e), lb === null ? cfg : { ...cfg, linhaBase: lb }, est, e.contraste?.minimo ?? 0) });
   });
 
@@ -1155,6 +1200,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
       motivo,
       sobreRosto: Math.round(c.rosto * 1000) / 1000,
       ...(c.contraste !== null ? { contraste: Math.round(c.contraste * 100) / 100 } : {}),
+      ...ancoraDaFrase(trechoAncoraEm(cfg, q0)),
     });
   });
   return {
@@ -1176,6 +1222,7 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     ...(cfg.disposicao ? { disposicao: cfg.disposicao } : {}),
     ...(cfg.ancora ? { ancora: cfg.ancora } : {}),
     ...(cfg.composicao ? { composicao: cfg.composicao.papeis } : {}),
+    ...(cfg.saidaMs ? { saidaMs: cfg.saidaMs } : {}),
     frases,
     ...(ocultas.length ? { ocultas } : {}),
     avisos,

@@ -25,6 +25,22 @@
           "enum": ["safe", "peito", "arco-cabeca", "topo"],
           "description": "Opcional, só deste vídeo (V20): onde a legenda mora. safe: a posição de sempre. peito: logo abaixo do queixo. arco-cabeca: acima da cabeça, as palavras num arco. topo: no alto da safe zone. Sem ele, vale a do estilo. linha_base_pct vence a âncora."
         },
+        "trechos": {
+          "type": "array",
+          "description": "Opcional (V22): trechos com outra âncora. A frase que começa dentro de um trecho mora na âncora dele; as bordas quebram a frase. cenario: a frase é projetada na superfície dos 4 `cantos` (mesa, parede, céu; câmera parada). Fora dos trechos, vale a âncora do vídeo.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["inicio", "fim", "ancora"],
+            "properties": {
+              "inicio": { "$ref": "#/$defs/segundos" },
+              "fim": { "$ref": "#/$defs/segundos" },
+              "ancora": { "enum": ["safe", "peito", "arco-cabeca", "cenario", "topo"] },
+              "cantos": { "type": "string", "description": "Só com cenario: os 4 cantos da superfície, \"x y\" em % do quadro, separados por vírgula (em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda). Marque numa folha de quadros do trecho." },
+              "nota": { "type": "string" }
+            }
+          }
+        },
         "papeis": {
           "type": "array",
           "description": "Opcional, só na legenda composicao (V20): o papel de palavras escolhidas da fala. Sem marcação, uma heurística em PT-BR escolhe (conectivos viram ligacao, a palavra mais longa vira chave). Uma chave, uma emocao e uma virada por frase.",
@@ -88,7 +104,7 @@
     "arco": {
       "type": "array",
       "items": { "$ref": "#/$defs/trechoArco" },
-      "description": "Opcional (V20; o compor passa a usar no V22). O arco emocional do vídeo: o tom de cada trecho, que guia looks e trilha (ex.: frio nos trechos baixos, natural nos altos). Trechos sem sobreposição; fora deles, neutro."
+      "description": "Opcional (V20, ligado no V22). O arco emocional do vídeo: o tom de cada trecho. O compor põe o look `frio` nos trechos baixos e um `quente` leve no último trecho alto (sem passar o teto de looks e sem cobrir um look do plano); o mixar desce a trilha 4 dB nos baixos e alinha a virada da faixa ao último trecho alto. Trechos sem sobreposição; fora deles, neutro."
     },
     "eventos": { "type": "array", "items": { "$ref": "#/$defs/evento" } },
     "extras": { "type": "array", "items": { "$ref": "#/$defs/extra" } }
@@ -209,7 +225,7 @@
         "regiao": { "type": "string", "pattern": "^[A-Za-z]+[0-9]+(\\s*[:\\-–]\\s*[A-Za-z]+[0-9]+)?$", "x-formato": "uma célula ou um intervalo da grade do T10 (ex.: \"C5\" ou \"C5:F8\"; veja `seueditor folha <arquivo> --grade`)", "description": "Janela e dispositivo: o trecho da mídia que ganha destaque (moldura na cor de acento, o resto escurece) no meio do extra. zoom-em-detalhe: a região aproximada (obrigatória)." },
         "rotulo": { "type": "string", "minLength": 1, "description": "Colagem (V09): rótulo curto (até 40 caracteres) numa pílula acima da colagem, ex.: \"3 ORÇAMENTOS\". Opcional." },
         "midia_inicio": { "$ref": "#/$defs/segundos", "description": "B-roll: segundo do arquivo em que o trecho começa (padrão: 0)." },
-        "manter_ambiencia_db": { "type": "number", "minimum": -60, "maximum": 0, "description": "Opcional, só B-roll (V20; o mixar passa a usar no V22): o som original do B-roll entra filtrado neste volume (ex.: -28). Sem ele, o B-roll é mudo (D16)." },
+        "manter_ambiencia_db": { "type": "number", "minimum": -60, "maximum": 0, "description": "Opcional, só B-roll (V20, ligado no V22): o som original do B-roll entra filtrado (passa-alta 150 Hz, passa-baixa 6 kHz) neste volume em relação à voz (ex.: -28). Sem ele, o B-roll é mudo (D16)." },
         "descricao": { "type": "string", "description": "O que o extra mostra (o agente descreve; vai para o plano.md). Num print, escreva o texto principal que aparece nele: a legenda usa a descrição para saber se o print repete a fala." },
         "legenda": {
           "enum": ["auto", "manter", "ocultar"],

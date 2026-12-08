@@ -71,7 +71,7 @@ export type Estilo = {
   /** Regras de conteúdo do nicho (V20): o agente confere o roteiro e o QA avisa. */
   regras_conteudo?: RegrasConteudo;
   /** Dicas de gravação do estilo e limiares próprios do `conferir-gravacao` (V20). */
-  gravacao?: { dicas?: string[]; planos_extra?: string[]; fundo_max_luminancia?: number };
+  gravacao?: { dicas?: string[]; planos_extra?: string[]; fundo_max_luminancia?: number; /** V22: lista de B-roll por frase no `tomadas`. */ broll_por_frase?: boolean };
   versao: number;
   formato: '9:16';
   tokens: {
@@ -204,6 +204,8 @@ export type Estilo = {
       progressiva?: ProgressivaEstilo;
       /** V20: como cada palavra aparece. Ausente = `seca`. */
       entrada_palavra?: EntradaPalavra;
+      /** V22: a frase inteira sai num fade desta duração (ms) em vez de sumir seca. */
+      saida_ms?: number;
       /** V20: arranjo das linhas. Ausente = `linha`. */
       disposicao?: 'linha' | 'escada' | 'pilha';
       /** V20: onde a legenda mora. Ausente = `safe`. */

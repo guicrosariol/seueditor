@@ -5,6 +5,7 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { analisarDiarioDeCinema, ID_DIARIO_DE_CINEMA } from '../qa-diario-de-cinema.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -458,7 +459,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   // Densidade (V11): eventos/min, trechos parados e poluídos, repetição, lugar, respiro e motivo.
   const layoutEstilo = LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null;
   const descartados = planoLayout?.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : undefined;
-  itens.push(...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo)).itens);
+  itens.push(...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados, brollPorFrase: estilo?.gravacao?.broll_por_frase === true }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo)).itens);
 
   // ---------------------------------------------------------------- sincronia
   const bordas: BordaCorte[] = tl.juncoes.flatMap((j) => [
@@ -505,6 +506,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     }
     itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
   }
+  // V22: direção do Diário de Cinema (hierarquia da composição, B-roll na fronteira de palavra). Só avisos.
+  if (estilo?.id === ID_DIARIO_DE_CINEMA) itens.push(...analisarDiarioDeCinema({ legenda, extras: plano.extras, palavras: palavrasDaTimeline(tl), fps }));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

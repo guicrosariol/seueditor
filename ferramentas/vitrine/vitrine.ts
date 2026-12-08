@@ -22,6 +22,7 @@
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
+//   --roteiro v22       Diário de Cinema: a mesma frase nas 4 âncoras da legenda e os 4 blocos do V22
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -157,6 +158,26 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
 ];
 
+/**
+ * V22 (Diário de Cinema): a mesma frase da legenda nas 4 âncoras (peito, arco sobre a cabeça, projetada
+ * no teto e no topo), sobre cenas sem texto (vinheta e grão), e os 4 blocos exclusivos do estilo.
+ */
+const ROTEIRO_V22: Cena[] = [
+  { bloco: 'vinheta', duracao: 2.8, nota: 'legenda no peito' },
+  { bloco: 'grao-filme', duracao: 2.8, nota: 'legenda em arco' },
+  { bloco: 'vinheta', duracao: 2.8, nota: 'legenda no cenário (teto)' },
+  { bloco: 'grao-filme', duracao: 2.8, nota: 'legenda no topo' },
+  { bloco: 'texto-no-plano', duracao: 3.0, extra: { cantos: '6 10, 94 10, 80 27, 20 27', frase: 'Os cursos estão indo bem', chave: 'cursos' }, nota: 'no teto' },
+  { bloco: 'texto-em-arco', duracao: 2.4 },
+  { bloco: 'palavras-na-parede', duracao: 2.6, extra: { regiao: '8 12 84 24' } },
+  { bloco: 'cartela-capitulo', duracao: 1.4 },
+];
+/** V22: a frase da vitrine nas 4 âncoras, com os papéis da composição. */
+const FRASE_V22 = ['a', 'jornada', 'é', 'longa', 'mas', 'vale', 'muito'];
+const ANCORAS_V22 = ['peito', 'arco-cabeca', 'cenario', 'topo'] as const;
+const CANTOS_V22 = '4 10, 96 10, 82 27, 18 27';
+let roteiroAtual = '';
+
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
 const MIDIA_1 = 8.0;
@@ -256,6 +277,37 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): Plano
     }
   }
   const rosto = rostoDaComposicao(total, corte);
+  // V22: a mesma frase nas 4 primeiras cenas, cada uma numa âncora (trechos da legenda).
+  if (roteiroAtual === 'v22') {
+    const cenas = instancias.slice(0, 4);
+    const sint: PalavraLegenda[] = [];
+    for (const c of cenas) {
+      FRASE_V22.forEach((w, k) => {
+        const ini = c.inicio + 0.1 + k * 0.28;
+        sint.push({ texto: w, inicio: Number(ini.toFixed(3)), fim: Number((ini + 0.26).toFixed(3)) });
+      });
+    }
+    const config = configDoEstilo(estilo, FPS);
+    config.trechosAncora = cenas.map((c, k) => ({ q0: Math.round(c.inicio * FPS), q1: Math.round((c.inicio + c.duracao) * FPS), ancora: ANCORAS_V22[k]!, ...(ANCORAS_V22[k] === 'cenario' ? { cantos: CANTOS_V22 } : {}) }));
+    return planejarLegenda({
+      palavras: sint,
+      duracaoS: total,
+      config,
+      zonasEm: (t) => {
+        const a = amostraEm(rosto, t);
+        return a && a.detectado ? a.zonas : null;
+      },
+      quebras: [corte],
+      // Os mesmos papéis em cada cena (`inicio` desempata a palavra repetida).
+      papeis: cenas.flatMap((c) =>
+        ([['jornada', 'chave'], ['longa', 'emocao'], ['vale', 'virada']] as const).map(([palavra, papel]) => ({
+          palavra,
+          papel,
+          inicio: Number((c.inicio + 0.1 + FRASE_V22.indexOf(palavra) * 0.28).toFixed(3)),
+        })),
+      ),
+    });
+  }
   const blocos: BlocoAtivo[] = [];
   for (const i of instancias) {
     if (i.bloco.camada !== 'sobreposto' || i.bloco.id === 'spotlight-rosto') continue;
@@ -560,7 +612,8 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v22' ? ROTEIRO_V22 : ROTEIRO;
+  roteiroAtual = values.roteiro ?? '';
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

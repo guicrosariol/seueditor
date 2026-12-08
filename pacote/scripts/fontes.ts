@@ -52,6 +52,10 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   'Inter Tight': 'OFL-1.1',
   'JetBrains Mono': 'OFL-1.1',
   Archivo: 'OFL-1.1',
+  // V22 (Diário de Cinema)
+  Nunito: 'OFL-1.1',
+  'Great Vibes': 'OFL-1.1',
+  'Barlow Condensed': 'OFL-1.1',
 };
 
 /** `italico`: também as faces itálicas dos pesos (só aparece quando verdadeiro). */

@@ -5487,6 +5487,270 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
+    },
+    {
+      "id": "texto-no-plano",
+      "nome": "Composição no plano do cenário",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        6
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "A frase vira uma composição tipográfica (palavras de ligação pequenas, a palavra-chave enorme em display, as outras normais) projetada numa superfície do vídeo com perspectiva: deitada na mesa, subindo a parede, no céu. O agente marca os 4 cantos da superfície em % do quadro. As palavras acendem uma a uma (45% → 100%, sem movimento) até 60% da duração; as linhas do lado mais longe da câmera ganham um desfoque de profundidade de até 1,5 px. Sai num fade de 120 ms. Só com a câmera parada: o compor desliga com `plano-cenario-instavel` ou `plano-cenario-cantos`, como o `texto-no-cenario`.",
+      "quando_usar": "Diário de Cinema: a frase que descreve o cenário ou a rotina (\"os cursos estão indo bem\") num B-roll ou entrevista de câmera parada com uma mesa, parede ou céu limpos. Uma ou duas vezes por vídeo, nunca junto da legenda da mesma frase (a legenda some: o bloco repete a fala).",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "A frase, como é falada (curta).",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "exemplo": "Os cursos estão indo bem"
+        },
+        "chave": {
+          "tipo": "string",
+          "rotulo": "Palavra-chave",
+          "descricao": "A palavra da frase que fica enorme. Vazio: a mais longa que não é conectivo.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "",
+          "exemplo": "cursos"
+        },
+        "cantos": {
+          "tipo": "string",
+          "rotulo": "Cantos (% do quadro)",
+          "descricao": "Os 4 cantos da superfície, \"x y\" em % do quadro, separados por vírgula, na ordem: em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda. Marque numa folha de quadros do trecho (`seueditor folha`).",
+          "obrigatorio": true,
+          "max_chars": 64,
+          "exemplo": "14 60, 86 60, 98 78, 2 78"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "estilos": [
+        "diario-de-cinema"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-texto",
+        "--sombra-texto",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--fonte-display",
+        "--peso-display-forte"
+      ],
+      "caminho": "blocos/texto-no-plano",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V22, Diário de Cinema), a partir da análise do R7 (só os quadros de referência; nenhum código de terceiros)."
+      }
+    },
+    {
+      "id": "texto-em-arco",
+      "nome": "Frase em arco sobre a cabeça",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1,
+        4
+      ],
+      "zona_padrao": "ancorado-rosto",
+      "descricao": "As palavras da frase, uma a uma, num arco acima da cabeça: centro no rosto, raio de 1,4× a largura do rosto, cada palavra girada para a tangente do arco. Acendem (45% → 100%, sem movimento) até 70% da duração e saem num fade de 120 ms. O arco fica dentro da safe area (encolhe e desce se precisar). Variante do `texto-contorno` sem recorte. Fallback seguro: com rastreamento fraco, o arco fica fixo no terço de cima e registra um aviso.",
+      "quando_usar": "Diário de Cinema: uma frase curta de ressalva ou respiro (\"mas por um bom motivo\") na entrevista, com a cabeça parada e espaço acima dela. Uma vez por vídeo.",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Frase",
+          "descricao": "A frase curta (3 a 6 palavras), como é falada.",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "exemplo": "mas por um bom motivo"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "estilos": [
+        "diario-de-cinema"
+      ],
+      "usa_rastreamento": "rosto",
+      "tokens_consumidos": [
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--cor-texto",
+        "--sombra-texto",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/texto-em-arco",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V22, Diário de Cinema), a partir da análise do R7 (só os quadros de referência; nenhum código de terceiros)."
+      }
+    },
+    {
+      "id": "cartela-capitulo",
+      "nome": "Cartela de capítulo",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1,
+        2.5
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Tela preta (cor de fundo do estilo) com um número pequeno espaçado (\"02\", a 70%) e um título curto em manuscrita com o brilho do destaque. O preto corta seco; o número e o título acendem (45% → 100%) e tudo sai num fade de 120 ms.",
+      "quando_usar": "Diário de Cinema, para dividir capítulos em vídeos de mais de 45 s (\"o começo\", \"o fundo do poço\", \"a virada\"). Opcional; no máximo 1 a cada ~20 s.",
+      "parametros": {
+        "numero": {
+          "tipo": "string",
+          "rotulo": "Número",
+          "descricao": "O número do capítulo (\"01\", \"02\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 3,
+          "padrao": "02",
+          "exemplo": "02"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "O título curto do capítulo (sai em manuscrita).",
+          "obrigatorio": true,
+          "max_chars": 20,
+          "exemplo": "o recomeço"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-longo",
+          "ganho_db": -22
+        }
+      ],
+      "estilos": [
+        "diario-de-cinema"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--safe-esquerda",
+        "--espaco-sm",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--cor-texto",
+        "--fonte-manuscrita",
+        "--fonte-display",
+        "--tamanho-titulo",
+        "--sombra-brilho"
+      ],
+      "caminho": "blocos/cartela-capitulo",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V22, Diário de Cinema), a partir da análise do R7 (só os quadros de referência; nenhum código de terceiros)."
+      }
+    },
+    {
+      "id": "palavras-na-parede",
+      "nome": "Palavras soltas na parede",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        5
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Palavras soltas descendo em escada pela área vazia de um plano (a parede, o céu, o teto), uma por linha, alternando esquerda, meio e direita, e por último a expressão de destaque em condensada caixa alta, grande, em branco a 70%. Cada palavra acende (45% → 100%) até 55% da duração; sai num fade de 120 ms. O agente marca a área vazia (`regiao`, onde não há pessoa nem objeto) numa folha de quadros; a fonte encolhe até tudo caber nela.",
+      "quando_usar": "Diário de Cinema: a frase do momento baixo ou da virada num B-roll com uma parede ou céu vazio (\"você vai se sentir / PRA BAIXO\"). Uma ou duas vezes por vídeo.",
+      "parametros": {
+        "frase": {
+          "tipo": "string",
+          "rotulo": "Palavras soltas",
+          "descricao": "As palavras que entram soltas (o começo da frase).",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "exemplo": "você vai se sentir"
+        },
+        "destaque": {
+          "tipo": "string",
+          "rotulo": "Destaque",
+          "descricao": "O fim da frase, em condensada caixa alta, grande e cinza. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "pra baixo",
+          "exemplo": "pra baixo"
+        },
+        "regiao": {
+          "tipo": "string",
+          "rotulo": "Região vazia (% do quadro)",
+          "descricao": "Retângulo vazio do plano, \"x y largura altura\" em % do quadro (preso à safe area). Marque numa folha de quadros do trecho, onde não há pessoa nem objeto.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "12 16 74 30",
+          "exemplo": "12 16 74 30"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -20
+        }
+      ],
+      "estilos": [
+        "diario-de-cinema"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--tamanho-corpo",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--cor-texto",
+        "--sombra-texto",
+        "--fonte-extra",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/palavras-na-parede",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V22, Diário de Cinema), a partir da análise do R7 (só os quadros de referência; nenhum código de terceiros)."
+      }
     }
   ]
 }

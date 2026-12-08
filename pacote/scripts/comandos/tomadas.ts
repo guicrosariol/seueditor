@@ -9,6 +9,7 @@ import type { Comando, Mensagem } from '../cli.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { analisarRoteiro, montarTomadas, tabelaTomadas } from '../tomadas.ts';
 import { carregarEstilo } from '../estilo.ts';
+import { brollPorFrase, tabelaBroll } from '../tomadas-broll.ts';
 
 /** Acima disso (segundos estimados), o roteiro passa do tamanho comum de um Reels. */
 export const DURACAO_LONGA_S = 90;
@@ -47,8 +48,10 @@ export const tomadas: Comando = {
     const gravacao = typeof ctx.opcoes.estilo === 'string' ? (carregarEstilo(ctx.opcoes.estilo).estilo.gravacao ?? null) : null;
     const dicas = gravacao?.dicas ?? [];
     const planosExtra = gravacao?.planos_extra ?? [];
+    // V22: estilo com `broll_por_frase` (Diário de Cinema): um plano de história por frase do roteiro.
+    const broll = gravacao?.broll_por_frase ? brollPorFrase(frases, planosExtra) : [];
     return {
-      dados: { roteiro: arquivo, ...lista, tabela, dicasEstilo: dicas, planosExtra },
+      dados: { roteiro: arquivo, ...lista, tabela, dicasEstilo: dicas, planosExtra, ...(broll.length ? { brollPorFrase: broll, tabelaBroll: tabelaBroll(broll) } : {}) },
       avisos,
       texto: [
         `Roteiro: ${frases.length} frases, ~${Math.round(lista.duracaoEstimadaS)} s de fala`,
@@ -59,6 +62,7 @@ export const tomadas: Comando = {
         ...lista.material.map((m) => `- ${m}`),
         ...(dicas.length ? ['', 'Dicas de gravação do estilo:', ...dicas.map((d) => `- ${d}`)] : []),
         ...(planosExtra.length ? ['', 'Planos extras (B-roll) do estilo:', ...planosExtra.map((d) => `- ${d}`)] : []),
+        ...(broll.length ? ['', 'B-roll de história, um por frase (grave depois da fala, sem falar, câmera parada):', '', tabelaBroll(broll)] : []),
       ].join('\n'),
     };
   },
