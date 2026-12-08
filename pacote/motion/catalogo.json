@@ -13,7 +13,7 @@
       ],
       "duracao_recomendada_s": [
         0.5,
-        60.0
+        60
       ],
       "zona_padrao": "terco-inferior",
       "descricao": "Legenda da fala em frases curtas (até --legenda-max-chars caracteres e --legenda-max-palavras palavras por linha, até --legenda-max-linhas linhas), com a palavra falada destacada (cor, caixa ou sublinhado do estilo, e escala) no quadro em que ela começa. Cada frase entra e sai seca, e a palavra ativa ganha a escala do estilo. A posição de cada frase vem do plano (scripts/legenda.ts): a linha-base do estilo (terco-inferior-safe) quando está livre; senão, a posição mais próxima fora da boca, dos olhos e dos blocos ativos, preferindo não cobrir o rosto. Palavras longas e números grandes encolhem a fonte até caber. Contraste por contorno, sombra e halo escuro.",
@@ -83,7 +83,7 @@
       ],
       "duracao_recomendada_s": [
         1.5,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Frase de gancho em display, caixa alta, até 3 linhas. As palavras entram uma a uma, secas, subindo (passo de --stagger, no mínimo 50 ms); em 0,50 s o destaque (uma ou mais palavras) ganha uma tarja na cor de acento que bate com sobra. Sai subindo e sumindo no último quadro.",
@@ -122,7 +122,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -224,7 +224,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -12
         }
@@ -287,8 +287,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        2.0,
-        5.0
+        2,
+        5
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Card na cor de superfície que entra seco subindo; o número, em display na cor de acento, conta até o valor em 1,0 s (de 0,20 a 1,20 s, --easing-padrao, formato brasileiro 12.000 / 2,5) e, ao chegar, bate com sobra e acende um brilho de acento no contorno do card. A contagem começa em ~20% do valor arredondado a 1 algarismo significativo (68 → 10, 2,5 → 0,5), nunca do zero. Variantes: contador (padrão); flip, sem separador de milhar (\"2026\") e com cada algarismo numa placa que vira como um calendário, parando em escada até 1,20 s; timecode, com o valor em segundos mostrado como M:SS ou H:MM:SS. Rótulo opcional embaixo. Sai descendo.",
@@ -356,7 +356,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -419,7 +419,7 @@
       ],
       "duracao_recomendada_s": [
         2.2,
-        6.0
+        6
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Painel na cor de superfície com título opcional em display de acento. Os itens (2 a 4) aparecem um a um em 0,40 / 0,80 / 1,20 / 1,60 s, deslizando da esquerda, com o número num quadrado de acento que bate com sobra; o item anterior fica mais apagado quando o próximo chega. Os itens encolhem juntos para caber na zona. Sai descendo. Com marcador check (V08), vira lista de checagem: os itens entram com o painel, apagados e com uma caixa vazia, e cada um é marcado no mesmo instante (caixa de sucesso com o check, que bate com sobra) e fica aceso.",
@@ -463,7 +463,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -536,8 +536,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        2.0,
-        5.0
+        2,
+        5
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Dois cards lado a lado. O \"antes\" entra seco da esquerda (etiqueta na cor de alerta, texto suave) e é riscado em 0,50 s; em 0,80 s o \"depois\" bate da direita com sobra (etiqueta na cor de sucesso, contorno de acento) e uma seta de acento gira para o lugar entre os dois. Os textos (até 3 linhas) ficam com o mesmo tamanho. Sai descendo.",
@@ -580,7 +580,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -646,7 +646,7 @@
       ],
       "duracao_recomendada_s": [
         0.8,
-        8.0
+        8
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Não desenha nada: amplia os vídeos da pessoa (data-seueditor-camera) com a escala do estilo (--punch-in-escala) em torno do ponto entre os olhos do rosto da edição, quadro a quadro, puxando os olhos até a metade do caminho para o centro e o terço superior, sem nunca mostrar borda. Modo \"seco\": salta para a escala no 1º quadro (no corte) e respira +3% até o fim. Modo \"suave\": aproxima de 1 até a escala ao longo do bloco (--easing-padrao). Volta a 1 no quadro seguinte ao fim. Sem rosto, mira o centro no terço superior.",
@@ -702,7 +702,7 @@
       ],
       "duracao_recomendada_s": [
         0.3,
-        1.0
+        1
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Flash de tela cheia no quadro do corte: os 2 primeiros quadros ficam cobertos (cor do texto, ou de acento no tom \"acento\") e o flash se apaga em 2× --duracao-transicao (--easing-padrao), com um núcleo central mais forte que abre e some primeiro. Monte o bloco começando exatamente no quadro do corte.",
@@ -723,7 +723,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "flash-estalo",
           "ganho_db": -12
         }
@@ -754,8 +754,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        3.0,
-        60.0
+        3,
+        60
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Barra fina em pílula no topo da zona (logo abaixo da interface do app), na largura útil, que enche em ritmo constante (sem easing) de inicio_pct a fim_pct ao longo do bloco, com marcos opcionais e um rótulo pequeno. Entra e sai com fade curto. Ambiente: sem picos, sem SFX.",
@@ -843,8 +843,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        2.0,
-        6.0
+        2,
+        6
       ],
       "zona_padrao": "acima-da-legenda",
       "descricao": "Card na cor de superfície: à esquerda o logo da marca (--marca-logo; sem logo, a inicial do @ num círculo de acento); à direita o @, uma chamada curta e, embaixo, um botão de acento. Entra seco subindo; o logo bate com sobra em 0,50 s; em 1,00 s o botão é apertado (afunda, inverte as cores e solta um anel). O @ vem do parâmetro ou do perfil (--marca-arroba). Sai descendo. Com botao_depois (V08), o texto do botão troca no clique (\"SEGUIR\" → \"SEGUINDO\"): é o card de perfil com o botão seguir.",
@@ -889,7 +889,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -899,7 +899,7 @@
           "ganho_db": -16
         },
         {
-          "t": 1.0,
+          "t": 1,
           "familia": "tick-sutil",
           "ganho_db": -10
         }
@@ -959,7 +959,7 @@
       ],
       "duracao_recomendada_s": [
         1.5,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Título enorme (display, caixa alta, uma linha) ENTRE o fundo e a pessoa: o bloco escurece a parede e desenha o título, e o compositor monta por cima o recorte da pessoa (assets/pessoa.webm com a máscara como alfa, data-seueditor-pessoa). A base das letras fica um pouco abaixo do topo da cabeça (mediana do topo da máscara no trecho), então o cabelo cobre só a parte de baixo das letras do meio (até 38% da altura) e o título continua legível. Bate seco em t = 0 (escala 1,16 → 1, subindo) e respira devagar até sair. Fallback seguro: com rastreamento fraco, sem máscara ou sem espaço acima da cabeça, esconde o recorte e põe o título na frente, no topo da zona, e registra um aviso (SeuEditor.qa.avisos()).",
@@ -1001,7 +1001,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "impacto-grave",
           "ganho_db": -12
         }
@@ -1047,7 +1047,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        5.0
+        5
       ],
       "zona_padrao": "ancorado-rosto",
       "descricao": "Rótulo em pílula na cor de acento, ligado por uma linha a um ponto na borda da cabeça (ou na testa, nos olhos ou na boca, com o parâmetro alvo), que acompanha a cabeça quadro a quadro com suavização gaussiana (0,2 s, sem atraso) e nunca sai da safe zone. O lado (acima à direita, acima à esquerda, à direita ou à esquerda) é escolhido uma vez para o trecho: o que menos cobre a zona do rosto. A pílula salta seca em t = 0 e a linha cresce até a cabeça em 0,2 s, quando o ponto aparece. Fallback seguro: com rastreamento fraco, o bloco se desliga e registra um aviso (SeuEditor.qa.avisos()).",
@@ -1091,7 +1091,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -14
         }
@@ -1140,7 +1140,7 @@
       ],
       "duracao_recomendada_s": [
         0.8,
-        6.0
+        6
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Vinheta na cor de fundo do estilo que escurece as bordas e deixa uma elipse clara em volta do rosto, seguindo a cabeça quadro a quadro com suavização gaussiana (0,3 s, sem atraso). Escurece de uma vez em t = 0 (70% da força) e assenta na força pedida; some no fim. Decorativo (sem caixa de QA). Fallback seguro: com rastreamento fraco, vira uma vinheta fixa no terço de cima, mais suave, e registra um aviso (SeuEditor.qa.avisos()).",
@@ -1162,7 +1162,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "impacto-grave",
           "ganho_db": -16
         }
@@ -1194,7 +1194,7 @@
       ],
       "duracao_recomendada_s": [
         0.3,
-        1.0
+        1
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "No quadro do corte, o próprio vídeo se parte: os canais vermelho e azul se separam para os lados e faixas horizontais deslizam (uma camada com backdrop-filter dentro do bloco, sobre a imagem que está embaixo dele), com barras finas nas cores de acento piscando por cima e uma lavagem de acento-2 nos 2 primeiros quadros. A intensidade é sorteada por quadro com semente fixa (determinística) e decai até zero em ~0,4 s; depois o vídeo fica limpo.",
@@ -1216,7 +1216,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "glitch",
           "ganho_db": -16
         }
@@ -1251,7 +1251,7 @@
       ],
       "duracao_recomendada_s": [
         0.4,
-        1.0
+        1
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "No quadro do corte, a imagem chega borrada na direção do movimento, levemente ampliada e deslocada, e desliza até parar nítida em ~0,4 s (como um chicote de câmera). Riscos de velocidade na cor do texto correm por cima e somem junto. Age sobre a imagem embaixo do bloco (backdrop-filter com filtro SVG); nada fora do bloco muda.",
@@ -1274,7 +1274,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -14
         }
@@ -1334,7 +1334,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "impacto-grave",
           "ganho_db": -12
         }
@@ -1384,7 +1384,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -1425,8 +1425,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        60.0
+        1,
+        60
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Textura de grão de película em tons de cinza sobre o vídeo inteiro (modo overlay), com o grão trocando a cada 2 quadros. Entra e sai suave. Não ocupa área nem tem caixa de QA.",
@@ -1476,8 +1476,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        60.0
+        1,
+        60
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Linhas horizontais finas sobre o vídeo inteiro, uma faixa clara que desce devagar (rolo de monitor de tubo), cantos um pouco mais escuros e uma tremulação leve do brilho. Entra e sai suave. Não ocupa área nem tem caixa de QA.",
@@ -1526,8 +1526,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        60.0
+        1,
+        60
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Escurece as bordas do quadro com a cor mais escura do estilo, deixando claro um oval centrado no terço de cima. Entra e sai suave. Não ocupa área nem tem caixa de QA.",
@@ -1577,8 +1577,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        5.0
+        1,
+        5
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Uma pílula (ou etiqueta retangular levemente inclinada, em caixa alta) com um texto curto entra com a mola do estilo e fica parada; um ponto marcador pulsa a cada 0,8 s. Cor de acento com texto em --cor-sobre-acento, ou cor de superfície com texto claro e ponto de acento. Alinhada à esquerda, ao centro ou à direita da zona. Com --ornamento: rabisco (Pop/Cor), três riscos à mão saem do canto.",
@@ -1640,7 +1640,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -16
         }
@@ -1697,7 +1697,7 @@
       ],
       "duracao_recomendada_s": [
         1.4,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "A frase vira um cartaz: uma a três palavras por linha (até 4 linhas), cada linha esticada para encher a largura da zona, em caixa alta na fonte display. As linhas entram secas de cima para baixo até 0,4 s; o destaque (a última linha, ou a palavra de `destaque`) bate em 0,6 s com sobra e uma tarja de acento corre por trás (ou em itálico de acento, com --destaque-estilo: italico).",
@@ -1736,7 +1736,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -16
         },
@@ -1843,7 +1843,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -16
         },
@@ -1916,8 +1916,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        3.0
+        1,
+        3
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Uma palavra enorme bate seca já no 1º quadro (1,5× → 1× em 0,16 s), treme 4 quadros ao assentar e solta oito riscos de impacto na cor de acento em volta. Frase de apoio opcional sobe embaixo em 0,3 s. Sai encolhendo.",
@@ -1956,7 +1956,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "impacto-grave",
           "ganho_db": -12
         }
@@ -2022,7 +2022,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        3.0
+        3
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Uma palavra em display com duas cópias fantasmas nas cores de acento e acento-2 e duas fatias da principal que escorregam: rajada de glitch na entrada (0 a 0,3 s) e outra mais curta em 0,9 s, com deslocamentos sorteados por quadro com semente fixa. Entre as rajadas fica uma franja fixa de 3 px.",
@@ -2052,7 +2052,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "glitch",
           "ganho_db": -16
         },
@@ -2119,7 +2119,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Uma palavra em tubo de neon na cor de acento (ou acento-2): o tubo apagado aparece em t = 0 e pisca numa sequência fixa de quadros até acender de vez em 0,3 s, com o brilho feito de sombras na cor do tubo; depois só tremula duas vezes. Pede fundo escuro: a placa de reforço ajuda em vídeo claro.",
@@ -2161,7 +2161,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "tick-sutil",
           "ganho_db": -18
         },
@@ -2224,7 +2224,7 @@
       ],
       "duracao_recomendada_s": [
         1.6,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "A frase (até 2 linhas, display) entra palavra a palavra: cada uma surge desfocada e um pouco maior e fica nítida em ~0,3 s, com 2× --stagger entre elas. Na saída, as palavras sobem e se desfazem no desfoque, na mesma ordem.",
@@ -2254,7 +2254,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         }
@@ -2312,7 +2312,7 @@
       ],
       "duracao_recomendada_s": [
         1.6,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Uma janela (card na cor de superfície) mostra as opções rolando de baixo para cima, cada vez mais devagar, até parar seca na palavra final em 1,0 s; a final acende na cor de acento, a borda da janela também, e a janela dá um tranco. A rolagem é função do tempo, sem sorteio.",
@@ -2344,12 +2344,12 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "tick-sutil",
           "ganho_db": -18
         },
         {
-          "t": 1.0,
+          "t": 1,
           "familia": "pop-seco",
           "ganho_db": -12
         }
@@ -2400,8 +2400,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        2.0,
-        5.0
+        2,
+        5
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Card na cor de superfície com uma grade de 10 × 10 pontos apagados e, ao lado, a porcentagem e o rótulo. Os pontos acendem na cor de acento em ordem de leitura junto com o número (de 0,20 a 1,20 s, começando em ~20% do valor, nunca do zero); em 1,20 s o número bate com sobra e os pontos acesos pulsam.",
@@ -2428,7 +2428,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -2489,7 +2489,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "Um texto curto entra seco; em 0,2 s uma seta curva à mão na cor de acento é desenhada a partir dele na direção escolhida e a ponta fecha logo depois; a seta dá dois empurrões leves na direção dela. Com --ornamento: rabisco, o traço é mais solto e ferve.",
@@ -2533,7 +2533,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -16
         },
@@ -2598,7 +2598,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "A palavra entra seca; em 0,3 s um círculo à mão (1,1 volta, tremor sorteado com semente fixa) é desenhado em volta dela na cor de acento. Frase de apoio opcional embaixo. Com --ornamento: rabisco (Pop/Cor), o traço é mais solto e ferve.",
@@ -2637,7 +2637,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -16
         },
@@ -2706,7 +2706,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        4.0
+        4
       ],
       "zona_padrao": "terco-superior",
       "descricao": "A frase (até 2 linhas) entra seca; em 0,4 s um traço à mão na cor de acento marca o destaque: sublinhado, marca-texto (faixa larga translúcida atrás das letras) ou zigue-zague. Com --ornamento: rabisco, o traço é mais solto e ferve.",
@@ -2758,7 +2758,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "pop-seco",
           "ganho_db": -16
         },
@@ -2823,7 +2823,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        6.0
+        6
       ],
       "zona_padrao": "centro",
       "descricao": "Uma moldura tracejada de cantos arredondados, na cor de acento, se desenha em volta da zona em 0,5 s e o tracejado segue andando devagar; em 0,4 s um rótulo em pílula bate no canto de cima. Com --ornamento: rabisco, a moldura sai à mão e ferve.",
@@ -2841,7 +2841,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -2896,7 +2896,7 @@
       ],
       "duracao_recomendada_s": [
         1.2,
-        4.0
+        4
       ],
       "zona_padrao": "centro",
       "descricao": "Variante faixas: cinco faixas com a palavra repetida (as de fora só com contorno, as vizinhas cheias na cor de acento) entram varrendo dos lados e seguem deslizando em sentidos alternados, com a palavra nítida na faixa do meio. Variante eco: a palavra no centro e dois ecos vazados para cima e dois para baixo, que saem de trás dela e se abrem devagar. As faixas e os ecos são decorativos: ocupam a largura do quadro e passam um quarto da altura da zona em cima e embaixo.",
@@ -2938,7 +2938,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -16
         }
@@ -2998,7 +2998,7 @@
       ],
       "duracao_recomendada_s": [
         0.8,
-        6.0
+        6
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "A pessoa continua falando, recortada, sobre um fundo novo que cobre o quadro: liso, degradê, raios, retícula, grade ou arcos, nas cores do estilo (fundo, acento ou acento 2). Com pessoa: silhueta, ela vira uma silhueta chapada na cor que mais contrasta com o fundo. O fundo troca seco no corte e o padrão se move devagar (raios giram, retícula e grade derivam, arcos respiram). A borda do recorte é refinada (sem o halo da parede no cabelo). Cards, textos e legenda continuam por cima. Versão sem recorte (máscara ruim no trecho, fonte ampliada, rastreamento fraco): o mesmo fundo com um vão de cantos arredondados em volta da cabeça, por onde aparece o vídeo original, com aviso.",
@@ -3048,7 +3048,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -16
         }
@@ -3086,8 +3086,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        6.0
+        1,
+        6
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Um traço que segue a borda da pessoa quadro a quadro, 16 px para fora dela: tracejado (as formigas andam devagar) ou de luz (traço claro com brilho que se desenha de uma ponta à outra, por cima da cabeça). O caminho é a borda da máscara, suavizada ao longo da curva e no tempo (0,1 s, sem atraso), sem a borda do quadro e sem a faixa da legenda; fica atrás do recorte, então a pessoa cobre o que entra nela e a borda continua limpa. Versão sem recorte: uma elipse em volta da cabeça (com rastreamento do rosto) ou desligado, com aviso.",
@@ -3120,7 +3120,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "tick-sutil",
           "ganho_db": -18
         }
@@ -3162,7 +3162,7 @@
       ],
       "duracao_recomendada_s": [
         1.5,
-        6.0
+        6
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "A frase contorna a cabeça por um caminho tirado da borda da pessoa, 30 px para fora dela, com um fio tracejado fino embaixo. O caminho é a borda da máscara suavizada ao longo da curva e no tempo, cortada antes do pescoço e dos ombros (onde a curva fecha e as letras se encostariam). A frase se repete com um separador só em repetições inteiras que cabem no caminho, centrada nele; o texto fica atrás do recorte. A legenda some enquanto a frase repete a fala. Versão sem recorte: a frase corre num arco em volta da cabeça (com rastreamento do rosto) ou desliga, com aviso.",
@@ -3199,7 +3199,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         }
@@ -3238,8 +3238,8 @@
         "9:16"
       ],
       "duracao_recomendada_s": [
-        1.0,
-        5.0
+        1,
+        5
       ],
       "zona_padrao": "tela-cheia",
       "descricao": "Cópias da pessoa recortada (1 a 3) saem de trás dela para os lados, um pouco menores e mais escuras, e repetem o que ela faz com um atraso (eco de 0 a 0,6 s por cópia). A pessoa continua na frente. Cenário: o próprio vídeo, o fundo liso do estilo ou um degradê. Versão sem recorte: desligado, com aviso.",
@@ -3281,7 +3281,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -16
         }
@@ -3316,7 +3316,7 @@
       ],
       "duracao_recomendada_s": [
         0.8,
-        5.0
+        5
       ],
       "zona_padrao": "ancorado-rosto",
       "descricao": "Mira de visão de máquina presa ao rosto: quatro cantos em volta da cabeça, um alvo no centro dos olhos e uma etiqueta ao lado com os dados reais do rastreamento (rótulo e confiança do detector, coordenadas do centro dos olhos e, no modo completo, a rotação da cabeça), atualizados a 10 Hz. Segue a cabeça com suavização de 0,12 s, sem atraso, dentro da safe zone. A mira fecha sobre o rosto em t = 0. Fallback: com rastreamento fraco, desliga e avisa.",
@@ -3346,7 +3346,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "tick-sutil",
           "ganho_db": -16
         }
@@ -3420,7 +3420,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -3522,7 +3522,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -3669,7 +3669,7 @@
       },
       "sfx": [
         {
-          "t": 0.0,
+          "t": 0,
           "familia": "whoosh-curto",
           "ganho_db": -18
         },
@@ -4135,6 +4135,1159 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V08) a partir da descrição das referências R1, R2, R3 e P2, P7, P8, P9 (docs/v2/referencias), sem copiar código nem interface de app real: visual genérico com os tokens do estilo e ícones de linha próprios."
+      }
+    },
+    {
+      "id": "palavra-por-batida",
+      "nome": "Uma palavra por batida",
+      "funcao": "gancho",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "De 2 a 6 palavras, uma de cada vez, no mesmo lugar: a cada 0,40 s a palavra da vez substitui a anterior seca, com um punch curto de escala (1,14 → 1). A última fica até a saída, quando sobe um pouco e some. Cada palavra encolhe sozinha até caber na zona. Com placa: acento, uma placa chapada na cor de acento, da largura da zona, fica atrás (texto em --cor-sobre-acento) e dá o mesmo punch em cada batida. Palavras que não cabem na duração (a 0,40 s cada) são cortadas.",
+      "quando_usar": "Gancho em staccato ou frase curta dita palavra a palavra, com força (\"Pare. De. Adiar.\"). Alinhe o início com a 1ª palavra falada: as batidas são fixas em 0,40 s.",
+      "parametros": {
+        "palavras": {
+          "tipo": "string_list",
+          "rotulo": "Palavras (uma por linha)",
+          "descricao": "As palavras, na ordem, uma por batida de 0,40 s. De 2 a 6.",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "max_itens": 6,
+          "exemplo": [
+            "Pare",
+            "de",
+            "adiar"
+          ]
+        },
+        "placa": {
+          "tipo": "enum",
+          "rotulo": "Placa",
+          "descricao": "nenhuma (padrão): texto sobre o vídeo, com contorno e sombra. acento: placa chapada na cor de acento atrás, da largura da zona; o reforço (fundo) é ignorado.",
+          "obrigatorio": false,
+          "opcoes": [
+            "nenhuma",
+            "acento"
+          ],
+          "padrao": "nenhuma",
+          "exemplo": "acento"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais (sem placa). auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        },
+        {
+          "t": 0.4,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.8,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-pequeno",
+        "--cor-acento",
+        "--sombra-card",
+        "--cor-sobre-acento",
+        "--raio-medio",
+        "--cor-texto",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-destaque",
+        "--destaque-caixa",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--duracao-saida",
+        "--duracao-enfase",
+        "--easing-entrada",
+        "--easing-saida",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/palavra-por-batida",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). A ideia (uma palavra por batida, troca seca, cor chapada) vem da parte word-punch do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado."
+      }
+    },
+    {
+      "id": "palavra-janela",
+      "nome": "Palavra-janela (o vídeo dentro das letras)",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        5
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Uma camada de cor sólida do estilo cobre o quadro com a palavra vazada: o vídeo aparece só dentro das letras. Entra com as letras gigantes (no 1º quadro a cobertura só aparece nas bordas) que fecham em 0,5 s até o estado parado: a palavra com ~900 px de largura e ~48% da altura do quadro, esticada na vertical (2× a 4× conforme a largura da fonte, menos numa serifa fina), centrada no rosto (ou em 42% da altura), entre o topo da safe e a faixa da legenda; a palavra respira 5% parada; nos últimos 0,5 s as letras abrem até o vídeo voltar a ocupar o quadro (o último quadro também é igual ao vídeo). O zoom é ancorado dentro do traço de uma letra, em progressão geométrica.",
+      "quando_usar": "Na palavra que resume o trecho ou abre um capítulo (\"FOCO\", \"PARTE 2\" curta, \"AGORA\"), como transição que entra e sai do próprio vídeo. Uma palavra curta (até 10 letras); funciona melhor com 3 a 6. No máximo uma por vídeo.",
+      "parametros": {
+        "palavra": {
+          "tipo": "string",
+          "rotulo": "Palavra (caixa alta)",
+          "descricao": "Uma palavra curta, sai em caixa alta. A fonte é a maior que cabe na faixa útil.",
+          "obrigatorio": true,
+          "max_chars": 10,
+          "exemplo": "FOCO"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor da cobertura",
+          "descricao": "fundo (padrão): --cor-fundo. acento: --cor-acento. superficie: --cor-superficie.",
+          "obrigatorio": false,
+          "opcoes": [
+            "fundo",
+            "acento",
+            "superficie"
+          ],
+          "padrao": "fundo",
+          "exemplo": "fundo"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.5,
+          "familia": "whoosh-curto",
+          "ganho_db": -18,
+          "ancora": "fim"
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-fundo",
+        "--cor-acento",
+        "--cor-superficie",
+        "--easing-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-max-linhas",
+        "--legenda-tamanho",
+        "--espaco-sm",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/palavra-janela",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Ideia das partes \"in-word\" e \"front\" do Prompt Motion Pro (prompt-motion.com/pro), vistas só na prévia; nenhum código ou prompt delas."
+      }
+    },
+    {
+      "id": "texto-decodifica",
+      "nome": "Texto que se decodifica",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        4
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "O texto (uma linha, display, caixa alta) aparece com todos os caracteres embaralhados na cor de acento; cada um troca de símbolo a cada 2 quadros (sorteio com semente fixa) e se resolve no caractere certo, da esquerda para a direita, entre 0,10 e 0,90 s, virando a cor do texto. Cada caractere ocupa uma célula de largura fixa, então o texto não muda de largura. Em 0,90 s o último resolve e o texto dá uma batida curta. Rótulo opcional pequeno acima.",
+      "quando_usar": "Para revelar uma palavra como senha, código ou segredo (\"a palavra é… PACIÊNCIA\"), ou um termo técnico. Combina com Tech/Mono e Creator; uma palavra ou duas.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "O texto que se decodifica (uma linha; a fonte encolhe para caber).",
+          "obrigatorio": true,
+          "max_chars": 18,
+          "exemplo": "Paciência"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo (acima, pequeno)",
+          "descricao": "Linha pequena acima do texto, fixa (ex.: \"o segredo é\"). Vazio: sem rótulo.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "o segredo é"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.9,
+          "familia": "pop-seco",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--raio-medio",
+        "--sombra-card",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-rotulo",
+        "--cor-texto",
+        "--sombra-texto",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-destaque",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--cor-acento",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/texto-decodifica",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"scramble\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Células de largura fixa nos tokens do estilo, embaralhamento por semente tirada do texto, resolução da esquerda para a direita com SFX no início e na resolução."
+      }
+    },
+    {
+      "id": "card-vidro",
+      "nome": "Card de vidro",
+      "funcao": "prova_social",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card de vidro fosco sobre o vídeo: o que está atrás fica desfocado e mais saturado, com uma tinta translúcida da cor de superfície do estilo, borda fina clara, brilho no topo e um reflexo que varre o vidro uma vez (0,20 a 0,62 s). Entra subindo, crescendo um pouco e resolvendo do desfoque. Variante avaliacao: a nota grande conta até o valor enquanto as 5 estrelas enchem até a fração da nota; em 0,80 s a nota bate na cor de acento. Variante info: ícone de linha num círculo de acento, título e texto; em 0,80 s o ícone acende e bate. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); o card diagrama no tamanho natural e é reduzido até caber.",
+      "quando_usar": "avaliacao: prova social com nota (\"nota 4,9 dos alunos\", \"5 estrelas na loja\"). info: um dado ou aviso curto que pede leveza sobre o vídeo (\"Aulas ao vivo toda terça\"). Mais elegante que a notificação: combina com Editorial e Tech/Mono. Título e texto saem da fala; nenhuma marca real.",
+      "parametros": {
+        "variante": {
+          "tipo": "enum",
+          "rotulo": "Variante",
+          "descricao": "avaliacao (nota e estrelas) ou info (ícone).",
+          "obrigatorio": false,
+          "opcoes": [
+            "avaliacao",
+            "info"
+          ],
+          "padrao": "avaliacao",
+          "exemplo": "avaliacao"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Título curto ao lado da nota ou do ícone.",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "Nota dos alunos"
+        },
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "Texto embaixo do título (até 2 linhas).",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "exemplo": "Mais de 300 avaliações"
+        },
+        "nota": {
+          "tipo": "number",
+          "rotulo": "Nota (0 a 5)",
+          "descricao": "Só na avaliacao: a nota (uma casa decimal) e a fração das estrelas.",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 5,
+          "padrao": 4.9,
+          "exemplo": 4.9
+        },
+        "icone": {
+          "tipo": "enum",
+          "rotulo": "Ícone",
+          "descricao": "Só na info: ícone de linha no círculo de acento.",
+          "obrigatorio": false,
+          "opcoes": [
+            "check",
+            "sino",
+            "coracao",
+            "pessoa",
+            "grafico",
+            "calendario",
+            "loja",
+            "ia"
+          ],
+          "padrao": "check",
+          "exemplo": "check"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 0.8,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-md",
+        "--raio-grande",
+        "--cor-superficie",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto",
+        "--raio-pilula",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--peso-corpo-normal",
+        "--cor-texto-suave",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/card-vidro",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Só a ideia vem das partes \"glass cards\" e \"glass drops\" do Prompt Motion Pro (prévias assistidas, nada baixado nem copiado; docs/v2/referencias/_prompt-motion-pro.md): vidro genérico com os tokens do estilo, estrelas e ícones de linha próprios, sem marca real."
+      }
+    },
+    {
+      "id": "fitas-cruzadas",
+      "nome": "Fitas cruzadas com letreiro",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        4
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Duas fitas diagonais (±11°) cruzam o quadro de ponta a ponta em X, no centro da zona (padrão: terço superior, com o X inteiro, inclinação incluída, acima do rosto; texto até 1,3× o --tamanho-titulo): uma na cor de acento (texto em --cor-sobre-acento, por cima) e outra em --cor-superficie (texto em --cor-texto). O texto, em caixa alta e repetido com \" · \", corre como letreiro em sentidos opostos, em velocidade constante. Entram varrendo de lados opostos em t = 0 e saem varrendo no fim. As fitas passam da safe nas laterais de propósito; a parte dentro da faixa útil conta para o QA como gráfico.",
+      "quando_usar": "Para anunciar: lançamento, novidade, promoção, \"últimas vagas\", \"saiu\". Texto curto e de impacto (até 24). Com `texto_2`, a segunda fita completa a primeira na fita escura (\"NOVO VÍDEO\" × \"LINK NA BIO\"). Não use em fala calma nem mais de uma vez por vídeo. Deixe no terço superior: no centro as fitas passam nos olhos.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto da fita de acento",
+          "descricao": "Sai em caixa alta, repetido com \" · \".",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "LANÇAMENTO"
+        },
+        "texto_2": {
+          "tipo": "string",
+          "rotulo": "Texto da segunda fita",
+          "descricao": "Texto da fita escura (de superfície). Vazio: o mesmo da fita de acento.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "SÓ ESSA SEMANA"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "pop-cor",
+        "dinamico-creator",
+        "tech-mono"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--sombra-card",
+        "--cor-acento",
+        "--cor-sobre-acento",
+        "--cor-texto",
+        "--cor-superficie",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/fitas-cruzadas",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Ideia da parte \"ribbons\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt dela."
+      }
+    },
+    {
+      "id": "palavra-pendulo",
+      "nome": "Palavra que balança (pêndulo)",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        4
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "De 1 a 3 palavras grandes, uma a cada 0,60 s, no mesmo lugar. Cada uma entra pendurada pelo topo (pivô no topo-centro), descendo um pouco e já inclinada (16°, alternando o lado), balança como um pêndulo amortecido e para reta; a frequência e o amortecimento vêm da mola do estilo (o pêndulo é mais solto que a mola). Quando a seguinte entra, a anterior some seca no mesmo quadro. Na saída, a última sobe um pouco e some. Display na caixa do destaque; com --destaque-estilo: italico (Editorial), itálico na cor de acento.",
+      "quando_usar": "Ênfase leve, com humor ou leveza (\"leve, solto, fácil\"), ou uma palavra que \"pendura\" a ideia. Ritmo mais solto que o titulo-impacto: combina com Editorial, Pop/Cor e Creator.",
+      "parametros": {
+        "palavras": {
+          "tipo": "string_list",
+          "rotulo": "Palavras (uma por linha)",
+          "descricao": "De 1 a 3 palavras, na ordem, uma a cada 0,60 s.",
+          "obrigatorio": true,
+          "max_chars": 12,
+          "max_itens": 3,
+          "exemplo": [
+            "Leve",
+            "solto",
+            "fácil"
+          ]
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.6,
+          "familia": "swoosh-texto",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.2,
+          "familia": "swoosh-texto",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-texto",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-destaque",
+        "--destaque-caixa",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--cor-acento",
+        "--destaque-estilo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--mola-overshoot",
+        "--mola-rigidez",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/palavra-pendulo",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). A ideia (palavra pendurada que balança e assenta) vem da parte swing do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. O pêndulo amortecido é calculado da mola do estilo."
+      }
+    },
+    {
+      "id": "frase-reorganiza",
+      "nome": "Frase que se reorganiza",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "A frase \"antes\" (até 2 linhas, display) entra palavra a palavra subindo. Em 1,00 s ela vira a frase \"depois\": as palavras em comum (casadas sem caixa, acentos e pontuação, na ordem) deslizam até o lugar novo; as que saem caem um pouco e se desfazem no desfoque; as novas surgem em sequência no lugar delas. Com destaque, um traço na cor de acento é desenhado embaixo dessas palavras em 1,50 s. As duas frases usam a mesma fonte, a maior que deixa as duas em até 2 linhas.",
+      "quando_usar": "Quando a fala transforma uma ideia em outra que reaproveita palavras (\"qualquer vídeo bruto\" → \"vídeo pronto em minutos\"; \"trabalhar mais\" → \"trabalhar melhor\"). Ponha o início em ~1 s antes da 2ª frase ser dita. Se as frases não têm palavra em comum, prefira a palavra-riscada.",
+      "parametros": {
+        "antes": {
+          "tipo": "string",
+          "rotulo": "Frase antes",
+          "descricao": "A frase que aparece primeiro (até 2 linhas).",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "exemplo": "Qualquer vídeo bruto"
+        },
+        "depois": {
+          "tipo": "string",
+          "rotulo": "Frase depois",
+          "descricao": "A frase em que ela se transforma em 1,00 s. Funciona melhor reaproveitando palavras da primeira.",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "exemplo": "Vídeo pronto em minutos"
+        },
+        "destaque": {
+          "tipo": "string",
+          "rotulo": "Palavras de depois sublinhadas",
+          "descricao": "Uma ou mais palavras seguidas da frase depois que ganham um traço de acento em 1,50 s. Vazio: sem traço.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "minutos"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 1,
+          "familia": "swoosh-texto",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-gancho",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--stagger",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/frase-reorganiza",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"change / settle\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Casamento das palavras pela maior subsequência comum, deslize das palavras que ficam (FLIP) com o easing do estilo, saída e entrada com desfoque, traço de acento opcional e reforço de legibilidade."
+      }
+    },
+    {
+      "id": "pilula-morph",
+      "nome": "Pílula que vira card",
+      "funcao": "ui_mockup",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.6,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma forma só, na cor de superfície, muda de tamanho e de raio com a mola do estilo (ilha dinâmica genérica). Em t = 0 surge como pílula pequena (ponto de acento e texto curto); em 0,60 s se expande num card com a pílula no cabeçalho, o título e o texto; em 1,60 s, com botao, se contrai num botão na cor de acento, que é apertado quando assenta; sem botao, volta a ser a pílula. No fim encolhe e some. O conteúdo nunca estica: o de antes some seco no quadro do pico (a forma dá um tranco de escala) e o novo aparece quando ela já não fica menor que ele. Zonas: terço superior (padrão), centro, terço inferior, acima da legenda e a área livre de um layout (V05); a interface diagrama no tamanho natural e é reduzida até caber.",
+      "quando_usar": "Quando a fala anuncia algo que se desdobra: um lembrete, um aviso, uma dica com ação (\"anota aí: posta às 18h\", \"e aí aparece o botão de comprar\"). pilula é o rótulo curto (\"Lembrete\", \"Dica\", \"Novo\"); título e texto saem da fala; botao só quando a fala pede uma ação.",
+      "parametros": {
+        "pilula": {
+          "tipo": "string",
+          "rotulo": "Pílula",
+          "descricao": "Texto curto da pílula (estado compacto); volta no cabeçalho do card.",
+          "obrigatorio": true,
+          "max_chars": 16,
+          "exemplo": "Lembrete"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título do card",
+          "descricao": "Título do card expandido (uma linha).",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "Postar às 18h"
+        },
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto do card",
+          "descricao": "Texto do card expandido (até 2 linhas).",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "exemplo": "É quando seu público mais assiste"
+        },
+        "botao": {
+          "tipo": "string",
+          "rotulo": "Botão",
+          "descricao": "Texto do botão em que o card se contrai em 1,60 s. Vazio: o card volta a ser a pílula.",
+          "obrigatorio": false,
+          "max_chars": 16,
+          "padrao": "",
+          "exemplo": "Ativar lembrete"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.6,
+          "familia": "notificacao",
+          "ganho_db": -14
+        },
+        {
+          "t": 1.6,
+          "familia": "click-ui",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--sombra-card",
+        "--raio-pilula",
+        "--cor-acento",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--peso-corpo-normal",
+        "--cor-texto",
+        "--cor-texto-suave",
+        "--espaco-md",
+        "--cor-sobre-acento",
+        "--raio-grande",
+        "--mola-rigidez",
+        "--mola-amortecimento",
+        "--mola-massa",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/pilula-morph",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Só a ideia vem da parte \"shape morph\" do Prompt Motion Pro (prévia assistida, nada baixado nem copiado; docs/v2/referencias/_prompt-motion-pro.md): uma forma genérica do estilo, com a mola do estilo, sem interface de marca real."
+      }
+    },
+    {
+      "id": "logo-revelacao",
+      "nome": "Revelação do logo",
+      "funcao": "cta",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "O símbolo da marca (--marca-logo; sem logo, a inicial do nome num círculo de acento, 288 px) entra no centro da zona com escala e um giro curto na mola do estilo; em 0,5 s ele desliza para a esquerda e o nome (até 1,6× o --tamanho-titulo, reduzido para o conjunto caber em ~92% da largura da zona) é revelado saindo de trás dele; em 0,9 s o subtítulo sobe. Zona padrão: terço superior (acima do rosto). O conjunto termina centrado em 540 px e sai apagando e descendo um pouco. Placa de reforço opcional atrás do conjunto.",
+      "quando_usar": "Na abertura (\"eu sou o…\", nome do canal ou do produto) ou no fecho, antes do CTA. Use o nome da marca do perfil e, no subtítulo, o que ela faz ou o @. Uma vez por vídeo.",
+      "parametros": {
+        "nome": {
+          "tipo": "string",
+          "rotulo": "Nome",
+          "descricao": "Nome da marca, do canal ou do produto (sai como foi escrito). A fonte encolhe para caber ao lado do símbolo.",
+          "obrigatorio": true,
+          "max_chars": 18,
+          "exemplo": "Seu Editor"
+        },
+        "subtitulo": {
+          "tipo": "string",
+          "rotulo": "Subtítulo",
+          "descricao": "Linha curta embaixo (o que a marca faz, o @). Vazio: sem subtítulo.",
+          "obrigatorio": false,
+          "max_chars": 28,
+          "padrao": "",
+          "exemplo": "edição de vídeo com IA"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do conjunto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -14
+        },
+        {
+          "t": 0.5,
+          "familia": "swoosh-texto",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-texto",
+        "--espaco-sm",
+        "--raio-pilula",
+        "--cor-acento",
+        "--marca-logo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-sobre-acento",
+        "--espaco-md",
+        "--tamanho-titulo",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--easing-padrao",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--marca-nome",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/logo-revelacao",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Ideia da parte \"logo-reveal\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt dela."
+      }
+    },
+    {
+      "id": "palavra-rolante",
+      "nome": "Frase com tambor de palavras",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        4
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Um prefixo fixo numa linha (opcional) e, embaixo, um tambor 3D de palavras: a atual fica de frente e nítida, e as vizinhas acima e abaixo aparecem inclinadas em perspectiva e apagadas. O tambor gira em passos secos (o easing de entrada do estilo, com pausas cada vez mais longas) e para na palavra final em 1,20 s; a final acende na cor de acento com um tranco curto (em itálico com --destaque-estilo: italico). As opções repetem se forem menos de 3. Na saída, tudo sobe um pouco e some.",
+      "quando_usar": "Quando a fala passa por opções até a certa dentro de uma frase (\"feito pra vendas, times… pra VOCÊ\"; \"não é sorte, não é talento: é MÉTODO\"). Diferente do palavra-roleta (janela fechada, sem frase): aqui a palavra completa o prefixo. Alinhe 1,2 s com a palavra final falada.",
+      "parametros": {
+        "prefixo": {
+          "tipo": "string",
+          "rotulo": "Frase fixa (em cima)",
+          "descricao": "O começo da frase, fixo, numa linha acima do tambor. Vazio: só o tambor.",
+          "obrigatorio": false,
+          "max_chars": 18,
+          "padrao": "",
+          "exemplo": "Feito para"
+        },
+        "opcoes": {
+          "tipo": "string_list",
+          "rotulo": "Palavras que passam (uma por linha)",
+          "descricao": "As palavras que passam no tambor antes da final, na ordem. De 2 a 5.",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "max_itens": 5,
+          "exemplo": [
+            "Vendas",
+            "Times",
+            "Agências"
+          ]
+        },
+        "final": {
+          "tipo": "string",
+          "rotulo": "Palavra final",
+          "descricao": "A palavra em que o tambor para em 1,20 s e que acende no acento.",
+          "obrigatorio": true,
+          "max_chars": 14,
+          "exemplo": "Você"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do prefixo e do tambor. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.2,
+          "familia": "pop-seco",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-texto",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--destaque-caixa",
+        "--destaque-estilo",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--desfoque-entrada",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/palavra-rolante",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). A ideia (frase fixa com a palavra final rolando num tambor, vizinhas visíveis em perspectiva) vem das partes rolling-word e reel do Prompt Motion Pro (prompt-motion.com/pro), vistas só na prévia; nenhum código ou prompt copiado."
+      }
+    },
+    {
+      "id": "numero-gigante",
+      "nome": "Número gigante (odômetro)",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Sem card: o número ocupa a largura da zona em display (1,4× o tamanho do card de número, encolhendo até caber), no formato brasileiro (12.480 · 2,5), com prefixo e sufixo menores ao lado. Cada algarismo é uma coluna de odômetro que rola de baixo para cima com desfoque vertical proporcional à velocidade e trava no algarismo certo, da esquerda para a direita, até 1,20 s, quando o número dá uma batida. Não começa em zero: cada coluna parte de alguns algarismos atrás do final. O rótulo entra embaixo com um filete de acento que se abre do centro.",
+      "quando_usar": "Quando um número é o assunto e merece a tela (\"12 mil seguidores em 30 dias\"): mais impacto e menos moldura que o card-numero. Ponha o início ~1,2 s antes de o número ser dito, para travar na fala.",
+      "parametros": {
+        "valor": {
+          "tipo": "number",
+          "rotulo": "Valor",
+          "descricao": "O número final (sem prefixo nem sufixo).",
+          "obrigatorio": true,
+          "min": 0,
+          "max": 999999999,
+          "exemplo": 12480
+        },
+        "casas_decimais": {
+          "tipo": "number",
+          "rotulo": "Casas decimais",
+          "descricao": "Casas depois da vírgula (0 a 2).",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 2,
+          "padrao": 0,
+          "exemplo": 0
+        },
+        "prefixo": {
+          "tipo": "string",
+          "rotulo": "Prefixo",
+          "descricao": "Texto menor antes do número (ex.: \"R$\", \"+\").",
+          "obrigatorio": false,
+          "max_chars": 6,
+          "padrao": "",
+          "exemplo": "+"
+        },
+        "sufixo": {
+          "tipo": "string",
+          "rotulo": "Sufixo",
+          "descricao": "Texto menor depois do número (ex.: \"%\", \"mil\", \"h\").",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Linha embaixo do número, com filete de acento. Vazio: sem rótulo.",
+          "obrigatorio": false,
+          "max_chars": 32,
+          "padrao": "",
+          "exemplo": "seguidores em 30 dias"
+        },
+        "fundo": {
+          "tipo": "enum",
+          "rotulo": "Reforço de legibilidade",
+          "descricao": "Reforço de legibilidade quando o fundo do vídeo é claro demais. auto (padrão): o compor mede o fundo sob a zona e liga a tarja sozinho se o contraste do texto ficar baixo. tarja: placa escura translúcida (--reforco-texto-cor, --reforco-texto-opacidade) atrás do texto. nenhum: sem reforço.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "nenhum",
+            "tarja"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-curto",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.2,
+          "familia": "pop-seco",
+          "ganho_db": -12
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--raio-medio",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-numero",
+        "--cor-texto",
+        "--contorno-titulo",
+        "--cor-contorno",
+        "--sombra-texto",
+        "--espaco-xs",
+        "--cor-acento",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--tamanho-corpo",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--reforco-texto-opacidade",
+        "--reforco-texto-cor",
+        "--cor-fundo",
+        "--desfoque-entrada",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md"
+      ],
+      "caminho": "blocos/numero-gigante",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
     }
   ]

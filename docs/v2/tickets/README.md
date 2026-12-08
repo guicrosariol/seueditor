@@ -7,7 +7,7 @@ Derivados de [`../planejamento.md`](../planejamento.md). **Só começam depois d
 | Fase | Tickets |
 | --- | --- |
 | A · Referência e direção | [V01](V01-banco-de-referencias.md) banco de referências · [V02](V02-estilo-editorial.md) estilo Editorial · [V03](V03-estilo-tech-mono.md) estilo Tech/Mono · [V15](V15-estilo-pop-cor.md) estilo Pop/Cor |
-| B · Repertório | [V04](V04-curadoria-registry.md) registry · [V05](V05-layouts-de-video.md) layouts de vídeo · [V06](V06-looks-de-cor.md) looks de cor · [V07](V07-efeitos-com-mascara.md) efeitos com máscara · [V08](V08-interfaces-recriadas.md) interfaces · [V09](V09-colagem-material-de-apoio.md) colagem |
+| B · Repertório | [V04](V04-curadoria-registry.md) registry · [V05](V05-layouts-de-video.md) layouts de vídeo · [V06](V06-looks-de-cor.md) looks de cor · [V07](V07-efeitos-com-mascara.md) efeitos com máscara · [V08](V08-interfaces-recriadas.md) interfaces · [V09](V09-colagem-material-de-apoio.md) colagem · [V16](V16-blocos-prompt-motion.md) blocos do Prompt Motion |
 | C · Direção | [V10](V10-cena-sob-medida.md) cena sob medida · [V11](V11-ritmo-denso.md) ritmo denso · [V12](V12-sound-design-denso.md) sound design · [V14](V14-guia-de-gravacao.md) guia de gravação |
 | D · Validação | [V13](V13-bateria-nivel-referencia.md) bateria "nível referência" |
 

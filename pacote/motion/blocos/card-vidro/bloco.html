@@ -1,0 +1,287 @@
+<!--
+  V16: card de vidro fosco sobre o vídeo. Escrito do zero (nível 3) segundo motion/CONTRATO.md; só a
+  ideia vem das partes "glass cards" e "glass drops" do Prompt Motion Pro (docs/v2/referencias/_prompt-motion-pro.md).
+  O card é vidro genérico: o vídeo atrás fica desfocado e mais saturado (backdrop-filter), com uma
+  tinta translúcida da cor de superfície do estilo (escura nos estilos escuros, clara nos claros),
+  borda fina clara, brilho no topo e um reflexo que varre o vidro uma vez.
+  - `avaliacao`: a nota grande conta até o valor enquanto as 5 estrelas enchem (até a fração da nota);
+    em 0,80 s a nota bate. Título e texto ao lado.
+  - `info`: ícone de linha num círculo de acento, título e texto; em 0,80 s o ícone bate.
+  Encaixa na zona pela escala (SE.encaixar).
+  Picos (catálogo): t = 0 (o card sobe e resolve do desfoque, whoosh-curto) e t = 0,80 (a nota ou o
+  ícone bate, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+    }
+    #__BLOCO__ .vidro {
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
+      padding: var(--espaco-md, 32px) calc(var(--espaco-md, 32px) + 4px);
+      border-radius: var(--raio-grande, 40px);
+      overflow: hidden;
+      background: color-mix(in srgb, var(--cor-superficie, #1A1A24) 66%, transparent);
+      -webkit-backdrop-filter: blur(30px) saturate(170%);
+      backdrop-filter: blur(30px) saturate(170%);
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -24px 48px rgba(0, 0, 0, 0.10), var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    /* Brilho do vidro: luz que entra pelo topo (decoração, sem caixa de QA). */
+    #__BLOCO__ .brilho {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 55%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+    /* Reflexo especular: uma faixa inclinada que atravessa o vidro uma vez. */
+    #__BLOCO__ .reflexo {
+      position: absolute;
+      top: -40%;
+      left: 0;
+      width: 34%;
+      height: 180%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.30) 50%, rgba(255, 255, 255, 0) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .conteudo {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-md, 32px);
+    }
+    #__BLOCO__ .nota {
+      flex: none;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 132px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--cor-texto, #FFFFFF);
+      text-align: center;
+    }
+    #__BLOCO__ .icone {
+      flex: none;
+      width: 112px;
+      height: 112px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+      color: var(--cor-sobre-acento, #0A0A0F);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .icone svg {
+      width: 60px;
+      height: 60px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .textos {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #__BLOCO__ .estrelas {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    #__BLOCO__ .estrela {
+      position: relative;
+      width: 46px;
+      height: 46px;
+    }
+    #__BLOCO__ .estrela svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 46px;
+      height: 46px;
+    }
+    #__BLOCO__ .estrela .vazia {
+      fill: color-mix(in srgb, var(--cor-texto, #FFFFFF) 22%, transparent);
+    }
+    #__BLOCO__ .estrela .cheia-clip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 46px;
+      overflow: hidden;
+    }
+    #__BLOCO__ .estrela .cheia {
+      fill: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 42px;
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 34px;
+      line-height: 1.25;
+      color: var(--cor-texto-suave, #C9CCD6);
+      overflow-wrap: anywhere;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="card-vidro"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.6,"min":1.6,"max":5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"variante","type":"enum","label":"Variante","default":"avaliacao","options":[{"value":"avaliacao","label":"Avaliação (nota e estrelas)"},{"value":"info","label":"Informação (ícone)"}]},
+      {"id":"titulo","type":"string","label":"Título","default":"Nota dos alunos","maxLength":24},
+      {"id":"texto","type":"string","label":"Texto","default":"Mais de 300 avaliações","maxLength":40},
+      {"id":"nota","type":"number","label":"Nota (0 a 5)","default":4.9,"min":0,"max":5},
+      {"id":"icone","type":"enum","label":"Ícone (variante info)","default":"check","options":[{"value":"check","label":"Certo"},{"value":"sino","label":"Sino"},{"value":"coracao","label":"Coração"},{"value":"pessoa","label":"Pessoa"},{"value":"grafico","label":"Gráfico"},{"value":"calendario","label":"Calendário"},{"value":"loja","label":"Loja"},{"value":"ia","label":"IA"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-vidro" class="vidro" data-qa-caixa="card" data-qa-card>
+          <div class="brilho"></div>
+          <div id="__BLOCO__-reflexo" class="reflexo"></div>
+          <div class="conteudo">
+            <div id="__BLOCO__-nota" class="nota"></div>
+            <div id="__BLOCO__-icone" class="icone"><svg id="__BLOCO__-ic" viewBox="0 0 24 24"></svg></div>
+            <div class="textos">
+              <div id="__BLOCO__-estrelas" class="estrelas"></div>
+              <div id="__BLOCO__-titulo" class="titulo"></div>
+              <div id="__BLOCO__-texto" class="texto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var avaliacao = v.variante !== 'info';
+      var nota = Math.max(0, Math.min(5, Number(v.nota) || 0));
+      function br(x) { return x.toFixed(1).replace('.', ','); }
+
+      $('titulo').textContent = v.titulo || '';
+      $('texto').textContent = v.texto || '';
+      $('ic').innerHTML = SE.icone(v.icone || 'check');
+      if (avaliacao) {
+        $('icone').style.display = 'none';
+        $('nota').textContent = br(nota);
+      } else {
+        $('nota').style.display = 'none';
+        $('estrelas').style.display = 'none';
+      }
+      var ESTRELA = '<path d="M12 2.6l2.85 6.03 6.6.8-4.87 4.53 1.27 6.54L12 17.3l-5.85 3.2 1.27-6.54L2.55 9.43l6.6-.8z"/>';
+      var cheias = [];
+      for (var k = 0; k < 5; k++) {
+        var e = document.createElement('div');
+        e.className = 'estrela';
+        e.innerHTML = '<svg class="vazia" viewBox="0 0 24 24">' + ESTRELA + '</svg><div class="cheia-clip"><svg class="cheia" viewBox="0 0 24 24">' + ESTRELA + '</svg></div>';
+        $('estrelas').appendChild(e);
+        cheias.push(e.querySelector('.cheia-clip'));
+      }
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var esc = $('escala');
+      var largura = Math.min(z.w, 860);
+      esc.style.width = largura + 'px';
+      var ajustar = SE.encaixar($('posicao'), esc, z);
+      var md = SE.numero('--espaco-md', 32);
+      // A nota ocupa a largura do valor final (dígitos tabulares: não pula enquanto conta).
+      var larguraNota = avaliacao ? $('nota').offsetWidth + 4 : 112;
+      if (avaliacao) $('nota').style.minWidth = larguraNota + 'px';
+      var colTexto = largura - 2 * (md + 4) - 4 - larguraNota - md;
+      SE.caber($('titulo'), colTexto, 0, 20, ajustar);
+      SE.caber($('texto'), colTexto, 2 * 34 * 1.25 + 2, 22, ajustar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var T_BATE = 0.8; // pico: pop-seco (a nota ou o ícone bate)
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_BATE + 0.4, fimSaida - saida - 2 * Q);
+      var vidro = $('vidro');
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o vidro sobe, cresce um pouco e resolve do desfoque (pico: whoosh-curto).
+      tl.set(vidro, { opacity: 1 }, 0);
+      tl.fromTo(vidro, { y: 70, scale: 0.94 }, { y: 0, scale: 1, duration: Math.max(entrada, 0.3), ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(vidro, { filter: 'blur(14px)' }, { filter: 'blur(0px)', duration: Math.max(entrada, 0.3), ease: eEntrada, immediateRender: false }, 0);
+      // O reflexo atravessa o vidro uma vez, da esquerda para a direita (0,20 a 0,62 s).
+      tl.set($('reflexo'), { opacity: 1, rotation: 18 }, 0);
+      tl.fromTo($('reflexo'), { x: -0.5 * largura }, { x: 1.25 * largura, duration: 0.42, ease: ePadrao, immediateRender: false }, 0.2);
+      if (avaliacao) {
+        // Estrelas enchem uma a uma até a fração da nota, de 0,10 a 0,70 s; a nota conta junto.
+        cheias.forEach(function (c, k) {
+          var f = Math.max(0, Math.min(1, nota - k));
+          tl.set(c, { width: 0 }, 0);
+          if (f > 0) tl.fromTo(c, { width: 0 }, { width: 46 * f, duration: 0.12, ease: 'power1.out', immediateRender: false }, 0.1 + k * 0.12);
+        });
+        for (var q = 0; q <= 18; q++) {
+          var p = q / 18;
+          tl.set($('nota'), { textContent: br(Math.round(nota * (1 - Math.pow(1 - p, 2)) * 10) / 10) }, q * Q);
+        }
+        tl.set($('nota'), { textContent: br(nota), color: SE.token('--cor-texto', '#FFFFFF') }, 19 * Q);
+        // t = 0,80: a nota bate na cor de acento (pico: pop-seco).
+        tl.set($('nota'), { color: SE.token('--cor-acento', '#FFE14D') }, T_BATE);
+        tl.fromTo($('nota'), { scale: 1.22 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_BATE);
+      } else {
+        tl.set($('icone'), { opacity: 0.35 }, 0);
+        // t = 0,80: o ícone acende e bate (pico: pop-seco).
+        tl.set($('icone'), { opacity: 1 }, T_BATE);
+        tl.fromTo($('icone'), { scale: 1.3 }, { scale: 1, duration: enfase + 0.08, ease: eEnfase, immediateRender: false }, T_BATE);
+      }
+      // Saída: sobe um pouco e some, um quadro antes do fim.
+      tl.fromTo(vidro, { y: 0, opacity: 1 }, { y: -40, opacity: 0, duration: Math.max(Q, fimSaida - inicioSaida), ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

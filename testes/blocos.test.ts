@@ -77,15 +77,27 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['timeline-editor', 'ui_mockup', 'sobreposto', null],
   ['cursor-clique', 'ui_mockup', 'sobreposto', null],
   ['menu-lateral', 'ui_mockup', 'sobreposto', null],
+  // V16: blocos inspirados no Prompt Motion Pro.
+  ['palavra-por-batida', 'gancho', 'sobreposto', null],
+  ['palavra-pendulo', 'enfase_palavra', 'sobreposto', null],
+  ['palavra-rolante', 'enfase_palavra', 'sobreposto', null],
+  ['texto-decodifica', 'enfase_palavra', 'sobreposto', null],
+  ['frase-reorganiza', 'enfase_palavra', 'sobreposto', null],
+  ['numero-gigante', 'numero_dado', 'sobreposto', null],
+  ['palavra-janela', 'transicao', 'tela_cheia', null],
+  ['fitas-cruzadas', 'enfase_palavra', 'sobreposto', null],
+  ['logo-revelacao', 'cta', 'sobreposto', null],
+  ['card-vidro', 'prova_social', 'sobreposto', null],
+  ['pilula-morph', 'ui_mockup', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 46 blocos (13 do T14/T15, 21 do V04, 5 do V07 e 7 do V08) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 57 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08 e 11 do V16) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 46);
+    assert.equal(cat.blocos.length, 57);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);
@@ -156,8 +168,9 @@ describe('blocos base (T14): catálogo', () => {
         assert.ok(x.t >= 0 && x.t < min, `${b.id}: sfx em ${x.t} s fora da menor duração (${min} s)`);
         assert.ok(Math.abs(x.t * 30 - Math.round(x.t * 30)) < 1e-6, `${b.id}: sfx em ${x.t} s não cai num quadro de 30 fps`);
         // V08: só o envio do prompt (que acompanha a fala até o fim do bloco) é ancorado no fim.
+        // V16: e a saída da palavra-janela (as letras abrem de volta para o vídeo no fim).
         if (x.ancora === 'fim') {
-          assert.equal(b.id, 'prompt-digitando', `${b.id}: os blocos base não usam SFX ancorado no fim`);
+          assert.ok(['prompt-digitando', 'palavra-janela'].includes(b.id), `${b.id}: os blocos base não usam SFX ancorado no fim`);
           assert.ok(min - x.t > anterior, `${b.id}: o SFX ancorado no fim cai antes de um SFX do início na menor duração`);
           assert.ok(familias.includes(x.familia), `${b.id}: família ${x.familia} fora do Creator`);
           continue;

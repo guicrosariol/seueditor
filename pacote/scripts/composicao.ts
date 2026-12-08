@@ -502,7 +502,21 @@ export const TEXTO_DO_BLOCO: Readonly<Record<string, string>> = {
   // V07: sem o parâmetro `fundo` (o texto já tem contorno e corre em volta da pessoa; o reforço
   // só vale nos blocos que têm `fundo`).
   'texto-contorno': 'texto',
+  // V16: blocos inspirados no Prompt Motion Pro (listas: as palavras juntas, na ordem).
+  'palavra-por-batida': 'palavras',
+  'palavra-pendulo': 'palavras',
+  'palavra-rolante': 'final',
+  'texto-decodifica': 'texto',
+  'frase-reorganiza': 'depois',
+  'logo-revelacao': 'nome',
 };
+
+/**
+ * Blocos sem fundo próprio que mostram a fala em vários parâmetros (por isso ficam em
+ * `TEXTO_DO_BLOCO_COM_FUNDO`, para a comparação com a fala) mas têm o reforço `fundo` que o
+ * compor resolve como os de `TEXTO_DO_BLOCO`. V16: o número gigante (sem card).
+ */
+export const REFORCO_SEM_FUNDO: ReadonlySet<string> = new Set(['numero-gigante']);
 
 /**
  * Blocos com fundo próprio que mostram a fala (lista, card de número, CTA) e os parâmetros
@@ -525,6 +539,11 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'card-app': ['nome', 'descricao'],
   'cursor-clique': ['botao'],
   'menu-lateral': ['itens'],
+  // V16: o número gigante entra como o card de número (o valor como aparece na tela).
+  'numero-gigante': ['prefixo', 'valor', 'sufixo', 'rotulo'],
+  'fitas-cruzadas': ['texto', 'texto_2'],
+  'card-vidro': ['titulo', 'texto'],
+  'pilula-morph': ['titulo', 'texto', 'botao'],
 };
 
 /** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */
@@ -537,7 +556,11 @@ function numeroBr(valor: number, casas: number): string {
 export function textoQueRepete(bloco: string | null, parametros: Readonly<Record<string, unknown>>): string | null {
   if (!bloco) return null;
   const um = TEXTO_DO_BLOCO[bloco];
-  if (um) return typeof parametros[um] === 'string' ? (parametros[um] as string) : null;
+  if (um) {
+    const v = parametros[um];
+    if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter(Boolean).join(' ') || null;
+    return typeof v === 'string' ? v.split('\n').map((x) => x.trim()).filter(Boolean).join(' ') || null : null;
+  }
   const varios = TEXTO_DO_BLOCO_COM_FUNDO[bloco];
   if (!varios) return null;
   const partes: string[] = [];
@@ -1370,7 +1393,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Reforço de legibilidade dos blocos de texto sem fundo próprio (`fundo: "auto"` → tarja ou nenhum).
   const reforcos: NonNullable<DadosCompor['reforcos']> = [];
   for (const e of plano.eventos) {
-    if (!e.bloco || !TEXTO_DO_BLOCO[e.bloco] || !e.def?.parametros.fundo) continue;
+    if (!e.bloco || !(TEXTO_DO_BLOCO[e.bloco] || REFORCO_SEM_FUNDO.has(e.bloco)) || !e.def?.parametros.fundo) continue;
     const pedido = typeof e.parametros.fundo === 'string' ? e.parametros.fundo : 'auto';
     if (pedido !== 'auto') continue;
     const ok = avaliacoes.get(e.id)?.ok ?? true;

@@ -83,18 +83,31 @@ async function principal(): Promise<void> {
       saida: { type: 'string', default: join(RAIZ, 'testes', 'saidas', 'v08', 'folhas') },
       marcas: { type: 'string', default: 'creator,editorial,tech-mono,pop-cor' },
       casos: { type: 'string', default: '' },
+      // V16: qualquer bloco do catálogo, com os parâmetros de exemplo (`id` ou `id:duração`).
+      blocos: { type: 'string', default: '' },
       cenarios: { type: 'string', default: 'terco,metade,janela' },
     },
   });
   const saida = values.saida!;
   mkdirSync(saida, { recursive: true });
-  const temp = join(saida, '.temp');
+  // Pasta temporária por processo: duas execuções na mesma saída não se atropelam (V16).
+  const temp = join(saida, `.temp-${process.pid}`);
   rmSync(temp, { recursive: true, force: true });
   mkdirSync(temp, { recursive: true });
   const quadro = join(temp, 'quadro.png');
   await ffmpeg(['-ss', '9', '-i', VIDEO, '-frames:v', '1', quadro]);
   const cat = lerCatalogoMotion();
-  const casos = values.casos ? CASOS.filter((c) => values.casos!.split(',').includes(c.id)) : CASOS;
+  const casos: typeof CASOS = values.blocos
+    ? values.blocos.split(',').map((item) => {
+        const [id, d] = item.split(':');
+        const b = cat.blocos.find((x) => x.id === id);
+        if (!b) throw new Error(`bloco ${id} não está no catálogo`);
+        const [min, max] = b.duracao_recomendada_s;
+        return { id: id!, bloco: id!, dur: d ? Number(d) : Math.min(max, Math.max(min, 2.4)) };
+      })
+    : values.casos
+      ? CASOS.filter((c) => values.casos!.split(',').includes(c.id))
+      : CASOS;
   const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
   const cenarios = values.cenarios!.split(',');
   const nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });

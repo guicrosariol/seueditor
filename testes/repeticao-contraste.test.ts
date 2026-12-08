@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { lerCatalogoMotion } from '../pacote/scripts/catalogo.ts';
-import { blocosTextoDoPlano, decidirReforco, TEXTO_DO_BLOCO, TEXTO_DO_BLOCO_COM_FUNDO, textoQueRepete } from '../pacote/scripts/composicao.ts';
+import { blocosTextoDoPlano, decidirReforco, REFORCO_SEM_FUNDO, TEXTO_DO_BLOCO, TEXTO_DO_BLOCO_COM_FUNDO, textoQueRepete } from '../pacote/scripts/composicao.ts';
 import { carregarEstilo, variaveisCss } from '../pacote/scripts/estilo.ts';
 import { blocosQueRepetem, chavesComparaveis, configDoEstilo, normalizarPalavra, palavrasSignificativas, planejarLegenda, type PalavraLegenda } from '../pacote/scripts/legenda.ts';
 import { analisarContrasteBlocos, cinzaDeHex, corHex, LIMIARES_QA, luminanciaComVeu, luminanciaHex, percentilCinza, type AmostraContrasteBloco } from '../pacote/scripts/qa.ts';
@@ -125,15 +125,23 @@ describe('legenda: bloco de texto que repete a fala', () => {
       ['x1', 'Orçamento: total R$ 68.000', 'auto'],
       ['x3', null, 'ocultar'],
     ]);
+    // V16: listas de palavras (no plano, lista JSON; no HyperFrames, uma por linha) viram a frase;
+    // o número gigante aparece como o card de número.
+    assert.equal(textoQueRepete('palavra-por-batida', { palavras: ['Pare.', 'De.', 'Adiar.'] }), 'Pare. De. Adiar.');
+    assert.equal(textoQueRepete('palavra-pendulo', { palavras: 'leve\nsolto' }), 'leve solto');
+    assert.equal(textoQueRepete('numero-gigante', { valor: 12480, prefixo: '+', sufixo: '', rotulo: 'seguidores', casas_decimais: 0 }), '+ 12.480 seguidores');
+    assert.ok(REFORCO_SEM_FUNDO.has('numero-gigante') && lerCatalogoMotion().blocos.find((x) => x.id === 'numero-gigante')!.parametros.fundo);
     // V04: os blocos de texto novos entram nas duas listas.
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO).sort(), [
-      'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'gancho-cartaz', 'gancho-cinetico', 'palavra-riscada',
-      'seta-desenhada', 'sublinhado-desenhado', 'texto-atras-pessoa', 'texto-contorno', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
+      'circulo-desenhado', 'enfase-palavra', 'frase-desfoque', 'frase-reorganiza', 'gancho-cartaz', 'gancho-cinetico', 'logo-revelacao',
+      'palavra-pendulo', 'palavra-por-batida', 'palavra-riscada', 'palavra-rolante', 'seta-desenhada', 'sublinhado-desenhado',
+      'texto-atras-pessoa', 'texto-contorno', 'texto-decodifica', 'texto-espalhado', 'texto-glitch', 'texto-neon', 'titulo-impacto',
     ]);
     // V08: as interfaces que mostram a fala entram na lista com fundo próprio (a timeline não).
     assert.deepEqual(Object.keys(TEXTO_DO_BLOCO_COM_FUNDO).sort(), [
-      'card-app', 'card-numero', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'lista-progressiva', 'menu-lateral',
-      'moldura-tracejada', 'notificacao', 'numero-pontos', 'palavra-roleta', 'prompt-digitando', 'rotulo-pilula',
+      'card-app', 'card-numero', 'card-vidro', 'comentario-cta', 'cta-arroba', 'cursor-clique', 'fitas-cruzadas', 'lista-progressiva',
+      'menu-lateral', 'moldura-tracejada', 'notificacao', 'numero-gigante', 'numero-pontos', 'palavra-roleta', 'pilula-morph',
+      'prompt-digitando', 'rotulo-pilula',
     ]);
     // Todo bloco de TEXTO_DO_BLOCO tem o parâmetro `fundo` (o compor resolve o `auto`) e o de texto no catálogo.
     // Exceção: o `texto-contorno` (V07), com contorno no próprio texto, não tem `fundo`.

@@ -1,0 +1,291 @@
+<!--
+  V16: pílula que muda de forma (ilha dinâmica). Escrito do zero (nível 3) segundo motion/CONTRATO.md;
+  só a ideia vem da parte "shape morph" do Prompt Motion Pro (docs/v2/referencias/_prompt-motion-pro.md).
+  Uma forma só, na cor de superfície, muda de tamanho e de raio com a mola do estilo (--mola-*):
+  - t = 0: surge como pílula pequena (ponto de acento + texto curto);
+  - t = 0,60: se expande num card com a pílula no cabeçalho, o título e o texto;
+  - t = 1,60: com `botao`, se contrai num botão na cor de acento (que depois é "apertado");
+    sem `botao`, volta a ser a pílula;
+  - no fim, encolhe e some.
+  O conteúdo nunca é esticado: o de antes some seco no quadro do pico, quando a forma começa a mudar
+  (com um tranco de escala), e o novo aparece quando a forma já não fica menor que ele.
+  Encaixa na zona pela escala (SE.encaixar).
+  Picos (catálogo): t = 0 (a pílula surge, pop-seco), t = 0,60 (vira card, notificacao) e t = 1,60
+  (vira botão ou volta a pílula, click-ui).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      flex: none;
+      position: relative;
+    }
+    #__BLOCO__ .forma {
+      position: absolute;
+      top: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+      background: var(--cor-superficie, #1A1A24);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .estado {
+      position: absolute;
+      left: 0;
+      top: 0;
+      box-sizing: border-box;
+      opacity: 0;
+    }
+    #__BLOCO__ .pilula {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 92px;
+      padding: 0 34px;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .ponto {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--raio-pilula, 999px);
+      background: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .pilula-texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 36px;
+      line-height: 1.2;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .card {
+      padding: var(--espaco-md, 32px) calc(var(--espaco-md, 32px) + 8px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #__BLOCO__ .cabeca {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cor-texto-suave, #C9CCD6);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .cabeca .ponto {
+      width: 16px;
+      height: 16px;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 46px;
+      line-height: 1.15;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-normal, 500);
+      font-size: 36px;
+      line-height: 1.25;
+      color: var(--cor-texto-suave, #C9CCD6);
+      overflow-wrap: anywhere;
+    }
+    #__BLOCO__ .botao {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 116px;
+      padding: 0 56px;
+      white-space: nowrap;
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 42px;
+      line-height: 1.2;
+      color: var(--cor-sobre-acento, #0A0A0F);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="pilula-morph"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.2,"min":2.6,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"pilula","type":"string","label":"Pílula (estado compacto)","default":"Lembrete","maxLength":16},
+      {"id":"titulo","type":"string","label":"Título do card","default":"Postar às 18h","maxLength":24},
+      {"id":"texto","type":"string","label":"Texto do card","default":"É quando seu público mais assiste","maxLength":40},
+      {"id":"botao","type":"string","label":"Botão (vazio: volta a pílula)","default":"","maxLength":16}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-forma" class="forma" data-qa-caixa="card" data-qa-card="28 20">
+          <div id="__BLOCO__-e-pilula" class="estado pilula"><span class="ponto"></span><span id="__BLOCO__-pilula-texto" class="pilula-texto"></span></div>
+          <div id="__BLOCO__-e-card" class="estado card">
+            <div class="cabeca"><span class="ponto"></span><span id="__BLOCO__-cabeca-texto"></span></div>
+            <div id="__BLOCO__-titulo" class="titulo"></div>
+            <div id="__BLOCO__-texto" class="texto"></div>
+          </div>
+          <div id="__BLOCO__-e-botao" class="estado botao"><span id="__BLOCO__-botao-texto"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var $ = function (s) { return document.getElementById(ID + '-' + s); };
+      var temBotao = String(v.botao || '').trim() !== '';
+
+      $('pilula-texto').textContent = v.pilula || '';
+      $('cabeca-texto').textContent = v.pilula || '';
+      $('titulo').textContent = v.titulo || '';
+      $('texto').textContent = v.texto || '';
+      $('botao-texto').textContent = v.botao || '';
+      if (!temBotao) $('e-botao').style.display = 'none';
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var md = SE.numero('--espaco-md', 32);
+      // Largura do card: abaixo da zona, para a sobra da mola caber nela.
+      var W = Math.round(Math.min(z.w * 0.9, 820));
+      var eCard = $('e-card'), ePil = $('e-pilula'), eBot = $('e-botao');
+      eCard.style.width = W + 'px';
+      var esc = $('escala');
+      var forma = $('forma');
+      var dims = {};
+      function medir() {
+        dims.pilula = { w: Math.min(W, ePil.offsetWidth), h: ePil.offsetHeight, r: ePil.offsetHeight / 2 };
+        dims.card = { w: W, h: eCard.offsetHeight, r: SE.numero('--raio-grande', 40) };
+        dims.botao = temBotao ? { w: Math.min(W, eBot.offsetWidth), h: eBot.offsetHeight, r: eBot.offsetHeight / 2 } : dims.pilula;
+        esc.style.width = W + 'px';
+        esc.style.height = Math.max(dims.card.h, dims.botao.h) + 'px';
+      }
+      medir();
+      var ajustarEscala = SE.encaixar($('posicao'), esc, z);
+      function ajustar() { medir(); ajustarEscala(); }
+      SE.caber($('pilula-texto'), W - 2 * 34 - 38, 0, 24, ajustar);
+      SE.caber($('cabeca-texto'), W - 2 * (md + 8) - 28, 0, 20, ajustar);
+      SE.caber($('titulo'), W - 2 * (md + 8), 0, 28, ajustar);
+      SE.caber($('texto'), W - 2 * (md + 8), 2 * 36 * 1.25 + 2, 24, ajustar);
+      SE.caber($('botao-texto'), W - 2 * 56, 0, 26, ajustar);
+      medir();
+      ajustarEscala();
+
+      // Mola do estilo (oscilador amortecido) como easing; `teto` limita a sobra (fração da distância).
+      var k = SE.numero('--mola-rigidez', 420), c = SE.numero('--mola-amortecimento', 24), m = SE.numero('--mola-massa', 1) || 1;
+      var w0 = Math.sqrt(k / m), zeta = c / (2 * Math.sqrt(k * m));
+      function x(t) {
+        if (zeta < 1) {
+          var wd = w0 * Math.sqrt(1 - zeta * zeta);
+          return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta * w0 / wd) * Math.sin(wd * t));
+        }
+        return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+      }
+      var TM = Math.max(0.3, Math.min(0.6, (zeta < 1 ? 4.6 / (zeta * w0) : 6.6 / w0)));
+      var fimMola = x(TM);
+      function mola(teto) {
+        return function (p) {
+          if (p >= 1) return 1;
+          var y = x(p * TM) + Math.pow(p, 8) * (1 - fimMola);
+          return teto == null ? y : Math.min(y, 1 + teto);
+        };
+      }
+      // Sobra máxima da largura: o card não passa da zona (na escala aplicada).
+      function tetoLargura(de, para) {
+        var s = parseFloat(esc.getAttribute('data-escala')) || 1;
+        var livre = z.w / s - para;
+        return para > de ? Math.max(0, livre / (para - de)) : 1;
+      }
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T1 = 0.6;  // pico: notificacao (vira card)
+      var T2 = 1.6;  // pico: click-ui (vira botão ou volta a pílula)
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T2 + TM + 0.15, fimSaida - Math.max(0.24, saida + 0.1));
+
+      function forma0(d) {
+        return { width: d.w, height: d.h, borderRadius: d.r, left: (W - d.w) / 2 };
+      }
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a pílula surge com a mola (pico: pop-seco).
+      tl.set(forma, Object.assign({ opacity: 1 }, forma0(dims.pilula)), 0);
+      tl.set(ePil, { opacity: 1 }, 0);
+      tl.fromTo(forma, { scale: 0.4, transformOrigin: '50% 50%' }, { scale: 1, duration: TM, ease: mola(0.12), immediateRender: false }, 0);
+
+      // Troca de estado: o conteúdo de antes some seco, a forma muda com a mola e o conteúdo
+      // novo aparece quando ela já não fica menor que ele.
+      function trocar(t, de, para, elDe, elPara, cor) {
+        // No quadro do pico o conteúdo de antes some seco e a forma dá um tranco (ataque no quadro).
+        tl.set(elDe, { opacity: 0 }, t);
+        tl.fromTo(forma, { scale: 1.06 }, { scale: 1, duration: Math.max(0.2, TM * 0.6), ease: eEntrada, immediateRender: false }, t);
+        var tw = tetoLargura(de.w, para.w);
+        tl.fromTo(forma, { width: de.w, left: (W - de.w) / 2 }, { width: para.w, left: (W - para.w) / 2, duration: TM, ease: mola(tw), immediateRender: false }, t);
+        tl.fromTo(forma, { height: de.h, borderRadius: de.r }, { height: para.h, borderRadius: para.r, duration: TM, ease: mola(0.15), immediateRender: false }, t);
+        if (cor) tl.fromTo(forma, { backgroundColor: SE.token('--cor-superficie', '#1A1A24') }, { backgroundColor: cor, duration: Math.min(0.2, TM * 0.5), ease: 'power1.out', immediateRender: false }, t);
+        // O conteúdo novo entra no 1º quadro a partir do qual a forma não fica menor que ele:
+        // crescendo, a 97% do caminho (a sobra só a deixa maior); encolhendo, quando a mola
+        // assenta (a sobra a deixaria menor que o conteúdo).
+        var cresce = para.w >= de.w;
+        var ultimoRuim = 0;
+        for (var q = 1; q <= Math.ceil(TM * 30); q++) {
+          var y = mola(cresce ? tw : 1)(Math.min(1, (q * Q) / TM));
+          if (cresce ? y < 0.97 : Math.abs(y - 1) > 0.03) ultimoRuim = q;
+        }
+        var tIn = t + (ultimoRuim + 1) * Q;
+        tl.fromTo(elPara, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'power1.out', immediateRender: false }, tIn);
+      }
+      // t = 0,60: a pílula se expande no card (pico: notificacao).
+      trocar(T1, dims.pilula, dims.card, ePil, eCard, null);
+      // t = 1,60: o card vira o botão de acento, ou volta a ser a pílula (pico: click-ui).
+      if (temBotao) {
+        trocar(T2, dims.card, dims.botao, eCard, eBot, SE.token('--cor-acento', '#FFE14D'));
+        // O botão é "apertado" quando assenta.
+        var tAperta = T2 + Math.ceil((TM + 0.12) * 30) / 30;
+        if (tAperta + 0.2 < inicioSaida) tl.fromTo(forma, { scale: 0.93 }, { scale: 1, duration: 0.2, ease: eEntrada, immediateRender: false }, tAperta);
+      } else {
+        trocar(T2, dims.card, dims.pilula, eCard, ePil, null);
+      }
+      // Saída: o conteúdo some, a forma encolhe numa pílula pequena e some, um quadro antes do fim.
+      var final = temBotao ? eBot : ePil;
+      var dFinal = temBotao ? dims.botao : dims.pilula;
+      var durSaida = Math.max(2 * Q, fimSaida - inicioSaida);
+      tl.fromTo(final, { opacity: 1 }, { opacity: 0, duration: Math.min(3 * Q, durSaida), ease: 'none', immediateRender: false }, inicioSaida);
+      tl.fromTo(forma, { width: dFinal.w, left: (W - dFinal.w) / 2, height: dFinal.h, borderRadius: dFinal.r, scale: 1, opacity: 1 },
+        { width: dims.pilula.h * 1.6, left: (W - dims.pilula.h * 1.6) / 2, height: dims.pilula.h * 0.8, borderRadius: dims.pilula.h * 0.4, scale: 0.85, opacity: 0, duration: durSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -161,6 +161,17 @@ Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro
 | `timeline-editor` | `titulo` (24), `clipes` (lista de 1 a 4, cada um até 12, obrigatório) | Linha do tempo de editor: clipes caem em 0,6 s, lâmina corta em 1,2 s. 2–6 s. |
 | `cursor-clique` | `botao` (20, obrigatório), `botao_depois` (20) | Cursor anda até o botão e clica em 0,6 s. 1,2–4 s. |
 | `menu-lateral` | `titulo` (20), `itens` (lista de 2 a 6, cada um até 18), `atual` (1 a 6) | Menu com o item atual realçado; o realce salta para ele em 0,6 s. 1,6–6 s. |
+| `palavra-por-batida` | `palavras` (lista de 2 a 6, cada uma até 12, obrigatório), `placa`: `nenhuma` ou `acento`; `fundo` | Uma palavra a cada 0,40 s, troca seca. Comece no quadro da 1ª palavra. 1,2–4 s. |
+| `palavra-pendulo` | `palavras` (lista de 1 a 3, cada uma até 12, obrigatório), `fundo` | Palavra pendurada que balança e assenta; uma a cada 0,6 s. 1,4–4 s. |
+| `palavra-rolante` | `prefixo` (18), `opcoes` (lista de 2 a 5, cada uma até 14, obrigatório), `final` (14, obrigatório), `fundo` | Tambor que completa a frase do prefixo e para na final em 1,2 s: alinhe com a fala da final. 1,6–4 s. |
+| `texto-decodifica` | `texto` (18, obrigatório), `rotulo` (28), `fundo` | Letras embaralhadas que resolvem até 0,9 s. 1,6–4 s. |
+| `frase-reorganiza` | `antes` (32, obrigatório), `depois` (32, obrigatório), `destaque` (32; palavras de `depois`), `fundo` | Em 1,0 s a frase `antes` vira a `depois` (as palavras em comum deslizam); sublinhado no destaque em 1,5 s. 2,4–5 s. |
+| `numero-gigante` | `valor` (número, obrigatório), `casas_decimais`, `prefixo` (6), `sufixo` (8), `rotulo` (32), `fundo` | Número enorme sem card, dígitos de odômetro que travam até 1,2 s. 2–5 s. |
+| `palavra-janela` | `palavra` (10, obrigatório), `cor`: `fundo`, `acento`, `superficie` | Transição: a tela fecha numa cor do estilo com o vídeo **dentro das letras** e abre de volta. Começo num corte ou batida. 1,4–5 s. |
+| `fitas-cruzadas` | `texto` (24, obrigatório), `texto_2` (24) | Duas fitas em X com o texto correndo. Lançamento, novidade, promoção. 1,2–4 s. |
+| `logo-revelacao` | `nome` (18, obrigatório), `subtitulo` (28), `fundo` | Símbolo da marca (logo do perfil) entra e o nome sai de trás dele em 0,5 s. 1,6–5 s. |
+| `card-vidro` | `variante`: `avaliacao` ou `info`; `titulo` (24), `texto` (40), `nota` (0 a 5), `icone` | Card de vidro fosco sobre o vídeo; na avaliação, a nota e as estrelas fecham em 0,8 s. 1,6–5 s. |
+| `pilula-morph` | `pilula` (16, obrigatório), `titulo` (24), `texto` (40), `botao` (16) | Pílula que vira card em 0,6 s e botão em 1,6 s (sem botão, volta a pílula). 2,6–6 s. |
 
 ### 5.1 Quando usar os blocos do V04
 
@@ -205,6 +216,27 @@ São telas genéricas desenhadas com o estilo (cores, fontes, raios e sombra del
 - **Legenda:** o pedido, a palavra do comentário, a notificação, o nome do app, o botão e os itens do menu escondem a legenda quando repetem a fala (seção 4). A linha do tempo não esconde.
 - **SFX:** tecla usa `tecla-ui`; clique, `click-ui`; envio, `envio-ui`; notificação, `notificacao`; entrada, `whoosh-curto`; curtida e marcação, `pop-seco`. Família que o estilo não usa toca a mais próxima que ele usa (V12: no Editorial, o `pop-seco` vira `tick-sutil`).
 - **Ritmo:** cada interface conta como motion pesado. Depois dela, um respiro com só a pessoa e a legenda.
+
+### 5.4 Blocos de mudança de estado (V16)
+
+Vêm da análise do Prompt Motion (`docs/v2/referencias/_prompt-motion-pro.md` no repositório). O que eles têm de diferente: **o bloco muda de estado na frente da pessoa** (uma frase vira outra, uma pílula vira card, a tela vira uma palavra). Por isso pedem uma fala que também muda.
+
+| A fala… | Bloco |
+| --- | --- |
+| Diz palavras soltas com força, em staccato ("Para. De. Adiar.") | `palavra-por-batida` (`placa: "acento"` no Pop/Cor e no Creator; `nenhuma` no Editorial) |
+| Diz uma palavra leve, com humor ou ironia ("leve, solto, fácil") | `palavra-pendulo` |
+| Completa uma frase passando por opções até a certa ("feito pra vendas, pra times… pra VOCÊ") | `palavra-rolante` (o `palavra-roleta` é para opções soltas, sem frase em volta) |
+| Revela um segredo, código, senha ou nome escondido | `texto-decodifica` (casa com o Tech/Mono) |
+| Transforma uma ideia em outra que reaproveita palavras ("qualquer vídeo bruto" → "vídeo pronto em minutos") | `frase-reorganiza`. Sem palavra em comum, `palavra-riscada`. Comece ~1 s antes da 2ª frase. |
+| Tem um número que é o assunto do trecho | `numero-gigante` (o `card-numero` quando o número é um dado entre outros). Comece ~1,2 s antes de dizer o número. |
+| Abre um capítulo ou resume o trecho numa palavra | `palavra-janela`, no máximo 1 por vídeo, num corte. Palavras de 3 a 6 letras. |
+| Anuncia lançamento, novidade, promoção, "últimas vagas" | `fitas-cruzadas`, no máximo 1 por vídeo. Nunca em fala calma. |
+| Se apresenta ("eu sou o…") ou fecha antes do CTA | `logo-revelacao` |
+| Cita uma nota, avaliação ou prova ("nota 4,9 dos alunos") | `card-vidro` (`avaliacao`); para um aviso leve, `info`. Mais elegante que a `notificacao`: combina com Editorial e Tech/Mono. |
+| Dá um lembrete ou dica que se desdobra ("anota aí: posta às 18h") | `pilula-morph`; `botao` só quando a fala pede uma ação. |
+
+- **Um por vez e com respiro:** cada um destes conta como motion pesado. Não ponha dois seguidos.
+- **Legenda:** como nos outros, a legenda some enquanto o bloco repete a fala (seção 4); o número gigante esconde só as frases repetidas, como o card de número.
 
 O catálogo completo (descrição de cada bloco, SFX e zonas permitidas) está em `$MOTOR/motion/catalogo.json`.
 

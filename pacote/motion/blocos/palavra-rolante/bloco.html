@@ -1,0 +1,298 @@
+<!--
+  V16: frase com a palavra final num tambor. Escrito do zero; a ideia vem das partes "rolling-word" e
+  "reel" do Prompt Motion Pro (só a ideia: nenhum código ou prompt copiado).
+  Um prefixo fixo numa linha (opcional) e, embaixo, um tambor 3D de palavras: cada palavra está numa
+  face de um cilindro (rotateX), então a atual fica de frente e nítida e as vizinhas, acima e abaixo,
+  aparecem inclinadas em perspectiva e apagadas (máscara em degradê). O tambor gira em passos secos
+  (cada passo com o easing de entrada do estilo, com pausa entre eles, cada vez mais longa) e para na
+  palavra final em 1,20 s, que acende na cor de acento com um tranco curto. Com --destaque-estilo:
+  italico, a final vai em itálico. Reforço `fundo` como nos outros blocos de texto.
+  Picos (catálogo): t = 0 (o bloco entra e o tambor começa a girar, whoosh-curto) e t = 1,20 (para na
+  final, pop-seco).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .reforco {
+      position: absolute;
+      display: none;
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      color: var(--cor-texto, #FFFFFF);
+      opacity: 0;
+    }
+    #__BLOCO__ .conteudo {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .prefixo {
+      display: block;
+      white-space: nowrap;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-normal, 400);
+      font-size: calc(var(--tamanho-titulo, 96px) * 0.72);
+      line-height: 1.1;
+      text-transform: var(--destaque-caixa, uppercase);
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: calc(var(--contorno-titulo, 6px) * 0.6) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+    }
+    #__BLOCO__ .janela {
+      position: relative;
+      overflow: hidden;
+      perspective: 900px;
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-mask-image: linear-gradient(transparent 0%, rgba(0, 0, 0, 0.55) 18%, #000 36%, #000 64%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
+      mask-image: linear-gradient(transparent 0%, rgba(0, 0, 0, 0.55) 18%, #000 36%, #000 64%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
+    }
+    #__BLOCO__ .eixo {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    #__BLOCO__ .giro {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 0;
+      transform-style: preserve-3d;
+    }
+    #__BLOCO__ .face {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: block;
+      text-align: center;
+      white-space: nowrap;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-titulo, 96px) * 1.5);
+      text-transform: var(--destaque-caixa, uppercase);
+      color: var(--cor-texto, #FFFFFF);
+      -webkit-text-stroke: var(--contorno-titulo, 6px) var(--cor-contorno, #000000);
+      paint-order: stroke fill;
+      text-shadow: var(--sombra-texto, 0 4px 0 rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.55));
+    }
+    #__BLOCO__ .face.italico {
+      font-style: italic;
+    }
+    #__BLOCO__ .medida {
+      position: absolute;
+      width: max-content;
+      visibility: hidden;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="palavra-rolante"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.6,"max":4.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"prefixo","type":"string","label":"Frase fixa (em cima)","default":"","maxLength":18},
+      {"id":"opcoes","type":"string","label":"Palavras que passam (uma por linha)","default":"Vendas\nTimes\nAgências","maxLength":74},
+      {"id":"final","type":"string","label":"Palavra final","default":"Você","maxLength":14},
+      {"id":"fundo","type":"enum","label":"Reforço de legibilidade","default":"auto","options":[{"value":"auto","label":"Automático (o compor decide pelo fundo)"},{"value":"nenhum","label":"Nenhum"},{"value":"tarja","label":"Tarja escura translúcida"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-reforco" class="reforco" data-qa-caixa="tarja"></div>
+      <div id="__BLOCO__-conteudo" class="conteudo">
+        <span id="__BLOCO__-prefixo" class="prefixo" data-qa-caixa="texto" data-qa-fundo="0"></span>
+        <div id="__BLOCO__-janela" class="janela" data-qa-caixa="texto" data-qa-fundo="0">
+          <div id="__BLOCO__-eixo" class="eixo"><div id="__BLOCO__-giro" class="giro"></div></div>
+        </div>
+      </div>
+      <span id="__BLOCO__-medida" class="face medida"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var durSaida = Math.max(0.14, Math.min(0.26, saida * 1.4));
+      var inicioSaida = fimSaida - durSaida;
+      var italico = SE.token('--destaque-estilo', 'tarja') === 'italico';
+
+      var conteudo = document.getElementById(ID + '-conteudo');
+      var prefixoEl = document.getElementById(ID + '-prefixo');
+      var janela = document.getElementById(ID + '-janela');
+      var eixo = document.getElementById(ID + '-eixo');
+      var giro = document.getElementById(ID + '-giro');
+      var medida = document.getElementById(ID + '-medida');
+      var prefixo = String(v.prefixo || '').trim();
+      if (prefixo) prefixoEl.textContent = prefixo;
+      else { prefixoEl.style.display = 'none'; prefixoEl.removeAttribute('data-qa-caixa'); }
+
+      var opcoes = SE.lista(v.opcoes).slice(0, 5);
+      var final = String(v.final || '').trim() || opcoes[opcoes.length - 1] || '...';
+      // Pelo menos 3 passos antes da final (as opções repetem se forem poucas), no máximo 6.
+      var seq = opcoes.slice();
+      while (seq.length && seq.length < 3) seq = seq.concat(opcoes);
+      seq = seq.slice(0, 6).concat([final]);
+      var n = seq.length - 1;
+      var THETA = 34;
+      var faces = seq.map(function (p, k) {
+        var e = document.createElement('span');
+        e.id = ID + '-f' + k;
+        e.className = 'face' + (k === n && italico ? ' italico' : '');
+        e.textContent = p;
+        giro.appendChild(e);
+        return e;
+      });
+      var finalEl = faces[n];
+
+      var reforco = document.getElementById(ID + '-reforco');
+      var comTarja = v.fundo === 'tarja';
+      var opTarja = Math.min(0.95, Math.max(0.3, SE.numero('--reforco-texto-opacidade', 0.7)));
+      var textos = [prefixoEl, janela];
+      if (comTarja) {
+        reforco.style.display = 'block';
+        reforco.style.background = 'color-mix(in srgb, ' + SE.token('--reforco-texto-cor', SE.token('--cor-fundo', '#0A0A0F')) + ' ' + Math.round(opTarja * 100) + '%, transparent)';
+        textos.forEach(function (e) { e.setAttribute('data-qa-fundo', String(opTarja)); e.setAttribute('data-qa-card-de', ID + '-reforco'); });
+      } else {
+        reforco.removeAttribute('data-qa-caixa');
+      }
+
+      // Diagramação: a maior palavra do tambor cabe em 88% da zona; o tambor mostra a atual e meia
+      // vizinha de cada lado (2,3 linhas); o prefixo encolhe até caber na largura.
+      var base = parseFloat(getComputedStyle(medida).fontSize);
+      var alturaLinha = 0, R = 0;
+      function diagramar() {
+        var maior = 0;
+        seq.forEach(function (p, k) {
+          medida.textContent = p;
+          medida.style.fontSize = base + 'px';
+          medida.style.fontStyle = k === n && italico ? 'italic' : 'normal';
+          maior = Math.max(maior, medida.scrollWidth);
+        });
+        // Respiro entre o prefixo e o tambor: ~0,3 linha do tambor (a vizinha de cima nunca encosta).
+        var alturaPrefixo = prefixo ? prefixoEl.offsetHeight : 0;
+        var JANELA = 1.6, RESPIRO = prefixo ? 0.42 : 0;
+        var tam = Math.max(40, Math.min(base, (base * z.w * 0.88) / (maior || 1), (z.h * 0.96 - alturaPrefixo) / (1.12 * (JANELA + RESPIRO))));
+        alturaLinha = tam * 1.12;
+        faces.forEach(function (e) { e.style.fontSize = tam + 'px'; e.style.lineHeight = alturaLinha + 'px'; e.style.height = alturaLinha + 'px'; e.style.top = -alturaLinha / 2 + 'px'; });
+        R = alturaLinha / (2 * Math.tan((THETA * Math.PI) / 360));
+        faces.forEach(function (e, k) { e.style.transform = 'rotateX(' + -k * THETA + 'deg) translateZ(' + R + 'px)'; });
+        // O eixo (estático) recua R: a face da frente fica no plano da tela; o GSAP só gira o `giro`.
+        eixo.style.transform = 'translateZ(' + -R + 'px)';
+        janela.style.width = Math.min(z.w, (maior * tam) / base + 40) + 'px';
+        janela.style.height = Math.round(alturaLinha * JANELA) + 'px';
+        prefixoEl.style.marginBottom = Math.round(alturaLinha * RESPIRO) + 'px';
+        ajustarReforco();
+      }
+      function relativo(el) {
+        var x = 0, y = 0, e = el;
+        while (e && e !== pos) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+        return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      function ajustarReforco() {
+        if (!comTarja) return;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        textos.forEach(function (e) {
+          if (e.style.display === 'none') return;
+          var r = relativo(e);
+          x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+        });
+        if (!(x1 > x0)) return;
+        var px = 28, py = 10;
+        var l = Math.max(0, x0 - px), r = Math.min(z.w, x1 + px);
+        var t = Math.max(0, y0 - py), b = Math.min(z.h, y1 + py);
+        reforco.style.left = l + 'px';
+        reforco.style.top = t + 'px';
+        reforco.style.width = r - l + 'px';
+        reforco.style.height = b - t + 'px';
+        reforco.setAttribute('data-qa-card', Math.min(px, x0 - l, r - x1) + ' ' + Math.min(py, y0 - t, b - y1));
+      }
+      if (prefixo) SE.caber(prefixoEl, z.w * 0.94, 0, 28, diagramar);
+      diagramar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(diagramar, function () {});
+
+      // Passos secos: o giro de cada passo ocupa 55% da sua janela (com o easing de entrada) e o
+      // resto é pausa; as janelas ficam mais longas a cada passo (o tambor desacelera).
+      var T_PARA = 1.2;
+      var pesos = [], soma = 0;
+      for (var i = 0; i < n; i++) { pesos.push(1 + 0.45 * i); soma += 1 + 0.45 * i; }
+      var limites = [0];
+      pesos.forEach(function (w) { limites.push(limites[limites.length - 1] + w / soma); });
+      function easeTambor(p) {
+        if (p >= 1) return 1;
+        for (var k = 0; k < n; k++) {
+          if (p < limites[k + 1]) {
+            var f = (p - limites[k]) / (limites[k + 1] - limites[k]);
+            var g = k === n - 1 ? f : Math.min(1, f / 0.55);
+            return (k + eEntrada(g)) / n;
+          }
+        }
+        return 1;
+      }
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o bloco aparece (pico: whoosh-curto) e o tambor começa a girar.
+      tl.set(conteudo, { opacity: 1 }, 0);
+      tl.fromTo(conteudo, { y: 24 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      SE.entrarDesfocado(tl, [conteudo], 0, entrada, eEntrada);
+      if (comTarja) {
+        tl.set(reforco, { opacity: 1 }, 0);
+        tl.fromTo(reforco, { scale: 0.94 }, { scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      }
+      tl.fromTo(giro, { rotationX: 0 }, { rotationX: n * THETA, duration: T_PARA, ease: easeTambor, immediateRender: true }, 0);
+      // t = 1,20: para na final, que acende no acento com um tranco curto (pico: pop-seco).
+      tl.set(finalEl, { color: SE.token('--cor-acento', '#FFE14D') }, T_PARA);
+      // Depois da parada, as vizinhas somem: fica só o prefixo e a final.
+      faces.forEach(function (e, k) {
+        if (k !== n) tl.fromTo(e, { opacity: 1 }, { opacity: 0, duration: 0.24, ease: eSaida, immediateRender: false }, T_PARA + Q);
+      });
+      tl.fromTo(janela, { scale: 1.1 }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, T_PARA);
+      // Saída: sobe um pouco e some, um quadro antes do fim.
+      tl.fromTo(conteudo, { opacity: 1, y: 0 }, { opacity: 0, y: -28, duration: durSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      if (comTarja) tl.fromTo(reforco, { opacity: 1 }, { opacity: 0, duration: durSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

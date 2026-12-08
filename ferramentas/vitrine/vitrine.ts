@@ -19,6 +19,7 @@
 //   --sem-provas        Não renderiza a versão sobre fundo liso nem as provas de SFX
 //   --roteiro v04       Roteiro com os blocos do V04 (curadoria do registry) no lugar do T14/T15
 //   --roteiro v08       Roteiro com as interfaces recriadas do V08 (com 4 marcas, a vitrine sai em grade 2×2)
+//   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //
 // Saídas em <saida>/: comp-<marca>/ (composição), vitrine-<marca>.mp4,
@@ -113,6 +114,24 @@ const ROTEIRO_V08: Cena[] = [
   { bloco: 'menu-lateral', duracao: 2.4 },
   { bloco: 'lista-progressiva', duracao: 3.0, extra: { marcador: 'check', titulo: 'Antes de postar', itens: 'Gancho em 3 s\nLegenda revisada\nCTA no fim' }, nota: 'lista de checagem' },
   { bloco: 'cta-arroba', duracao: 2.4, extra: { zona: 'terco-superior', botao_depois: 'SEGUINDO' }, nota: 'perfil + seguir' },
+];
+/**
+ * Roteiro do V16 (blocos inspirados no Prompt Motion Pro): os 11 blocos novos com os parâmetros
+ * de exemplo do catálogo. A janela vazada abre o roteiro sobre o 1º trecho do vídeo.
+ */
+const ROTEIRO_V16: Cena[] = [
+  { bloco: 'palavra-janela', duracao: 2.4 },
+  { bloco: 'palavra-por-batida', duracao: 2.0 },
+  { bloco: 'palavra-pendulo', duracao: 2.4 },
+  { bloco: 'palavra-rolante', duracao: 2.4 },
+  { bloco: 'texto-decodifica', duracao: 2.0 },
+  { bloco: 'frase-reorganiza', duracao: 3.0 },
+  { bloco: 'numero-gigante', duracao: 2.6 },
+  { bloco: 'card-vidro', duracao: 2.6 },
+  { bloco: 'card-vidro', duracao: 2.6, extra: { variante: 'info' }, nota: 'informação' },
+  { bloco: 'pilula-morph', duracao: 3.2 },
+  { bloco: 'fitas-cruzadas', duracao: 2.4 },
+  { bloco: 'logo-revelacao', duracao: 2.4 },
 ];
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
@@ -475,7 +494,7 @@ async function principal(): Promise<void> {
   const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

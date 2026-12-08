@@ -1,0 +1,264 @@
+<!--
+  V16: palavra-janela (o vídeo dentro das letras). Escrito do zero; a ideia vem das partes
+  "in-word" e "front" do Prompt Motion Pro (só a ideia, nenhum código).
+  Uma camada de cor sólida do estilo cobre o quadro com a palavra VAZADA (máscara SVG): o vídeo de
+  baixo aparece só dentro das letras. Entrada: as letras começam gigantes (no 1º quadro a cobertura só
+  aparece nas bordas, o vídeo quase inteiro) e encolhem até o estado parado: a palavra com ~900 px de largura e
+  ~48% da altura do quadro (esticada na vertical, 2× a 4× conforme a largura da fonte, menos numa
+  serifa fina), centrada no rosto (rosto da edição, se houver; senão em 42% da altura), entre o topo
+  da safe e a faixa da legenda, que continua no pé; a palavra respira um pouco parada; saída: o inverso (as letras crescem até o vídeo voltar a ocupar o quadro). O zoom é
+  ancorado num ponto DENTRO do traço de uma letra perto do centro (achado num canvas), para o vão
+  entre letras nunca encher a tela. A escala anda em progressão geométrica: na entrada desacelera (--easing-entrada); na saída salta um
+  passo no 1º quadro e abre em velocidade constante até o corte.
+  Picos (catálogo): t = 0 (as letras começam a fechar, whoosh-curto) e 0,5 s antes do fim (as letras
+  começam a abrir, whoosh-curto com "ancora": "fim").
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .tela {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    #__BLOCO__ .letras {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+    }
+    #__BLOCO__ .cobertura {
+      fill: var(--cor-fundo, #0A0A0F);
+    }
+    #__BLOCO__ .cobertura.acento {
+      fill: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .cobertura.superficie {
+      fill: var(--cor-superficie, #1A1A24);
+    }
+    /* Caixa da tinta da palavra, transparente: segue o mesmo zoom da máscara (os elementos de uma
+       <mask> não têm caixa no DOM; esta dá a geometria do vão para as medidas e o teste do ataque). */
+    #__BLOCO__ .vao {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+    }
+    #__BLOCO__ .medida {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: max-content;
+      white-space: nowrap;
+      line-height: 1;
+      font-size: 600px;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      text-transform: uppercase;
+      visibility: hidden;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="palavra-janela"
+    data-qa-caixa="tela-cheia"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.4,"max":5.0},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"palavra","type":"string","label":"Palavra (caixa alta)","default":"FOCO","maxLength":10},
+      {"id":"cor","type":"enum","label":"Cor da cobertura","default":"fundo","options":[{"value":"fundo","label":"Cor de fundo do estilo"},{"value":"acento","label":"Cor de acento"},{"value":"superficie","label":"Cor de superfície"}]}
+    ]'
+  >
+    <svg id="__BLOCO__-svg" class="tela" viewBox="0 0 1080 1920" width="1080" height="1920" aria-hidden="true">
+      <defs>
+        <mask id="__BLOCO__-mascara" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920">
+          <rect x="0" y="0" width="1080" height="1920" fill="#FFFFFF"></rect>
+          <g id="__BLOCO__-grupo">
+            <text id="__BLOCO__-texto" class="letras" x="540" y="960" text-anchor="middle" fill="#000000"></text>
+          </g>
+        </mask>
+      </defs>
+      <rect id="__BLOCO__-cobertura" class="cobertura" x="0" y="0" width="1080" height="1920" mask="url(#__BLOCO__-mascara)"></rect>
+    </svg>
+    <div id="__BLOCO__-vao" class="vao"></div>
+    <span id="__BLOCO__-medida" class="medida"></span>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var L = 1080, A = 1920;
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+
+      var cobertura = document.getElementById(ID + '-cobertura');
+      if (v.cor === 'acento') cobertura.classList.add('acento');
+      if (v.cor === 'superficie') cobertura.classList.add('superficie');
+      var grupo = document.getElementById(ID + '-grupo');
+      var texto = document.getElementById(ID + '-texto');
+      var medida = document.getElementById(ID + '-medida');
+      var vao = document.getElementById(ID + '-vao');
+      var palavra = String(v.palavra || '').trim().toUpperCase() || '•';
+      texto.textContent = palavra;
+      medida.textContent = palavra;
+
+      // Área útil: do topo da safe até a faixa da legenda (que continua no pé, zona cena-tela-cheia).
+      var area = SE.zona('cena-tela-cheia', Number(v.inicio_s));
+      var topo = SE.numero('--safe-topo', 240);
+      var fimArea = area.y + area.h;
+
+      // Diagramação do estado parado: a palavra ocupa ~900 px de largura e ~48% da altura do quadro
+      // (40–55%), esticada na vertical (2× a 4× conforme a largura da fonte; menos numa serifa fina),
+      // centrada onde está o rosto (rosto.json da edição, sem exigir rastreamento) ou em 42% da altura.
+      var LARGURA_PALAVRA = 900;
+      var ALTURA_ALVO = Math.min(0.55 * A, Math.max(0.40 * A, Math.min(0.48 * A, fimArea - topo)));
+      var r0 = SE.rostoEm(Number(v.inicio_s));
+      var cyAlvo = r0 && r0.caixa ? (r0.caixa.y + r0.caixa.h / 2) * A : 0.42 * A;
+      // A âncora do zoom: o ponto mais "fundo" (longe da borda da letra) perto do centro da palavra, e a
+      // escala em que a letra, ampliada em volta dele, cobre o quadro inteiro.
+      var tam = 300, cy = cyAlvo, sy = 1, ancora = { x: 540, y: cy }, escalaMax = 60;
+      var cs0 = null;
+      // Desenha a palavra (fonte `t`, esticada `e` em volta de `c`) num canvas e devolve a tinta.
+      function tinta(t, e, c) {
+        var cv = document.createElement('canvas');
+        cv.width = L; cv.height = A;
+        var g = cv.getContext('2d');
+        g.font = cs0.fontWeight + ' ' + t + 'px ' + cs0.fontFamily;
+        g.textAlign = 'center';
+        g.textBaseline = 'alphabetic';
+        var m = g.measureText(palavra);
+        var sobe = m.actualBoundingBoxAscent || t * 0.72;
+        var desce = m.actualBoundingBoxDescent || 0;
+        var base = c + (sobe - desce) / 2;           // a tinta centrada em c antes de esticar
+        g.setTransform(1, 0, 0, e, 0, c * (1 - e));   // estica em volta de c
+        g.fillStyle = '#000';
+        g.fillText(palavra, 540, base);
+        var img = g.getImageData(0, 0, L, A).data;
+        function cheio(x, y) {
+          if (x < 0 || y < 0 || x >= L || y >= A) return false;
+          return img[(y * L + x) * 4 + 3] > 200;
+        }
+        // Raio livre em volta de (x, y): distância até o 1º pixel vazio em 16 direções.
+        function raio(x, y) {
+          var r = 0;
+          for (; r < 400; r += 2) {
+            for (var k = 0; k < 16; k++) {
+              var a = (k / 16) * Math.PI * 2;
+              if (!cheio(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r))) return r;
+            }
+          }
+          return r;
+        }
+        var h = (sobe + desce) * e;
+        var y0 = Math.round(c - h / 2), y1 = Math.round(c + h / 2);
+        var melhor = null;
+        var passo = Math.max(3, Math.round(t / 60));
+        for (var y = y0; y <= y1; y += passo) {
+          for (var x = Math.round(540 - m.width / 2); x <= Math.round(540 + m.width / 2); x += passo) {
+            if (!cheio(x, y)) continue;
+            var r = raio(x, y);
+            var nota = r - Math.hypot(x - 540, y - c) * 0.08;
+            if (!melhor || nota > melhor.nota) melhor = { x: x, y: y, r: r, nota: nota };
+          }
+        }
+        return { largura: m.width, sobe: sobe, desce: desce, base: base, altura: h, melhor: melhor };
+      }
+      function diagramar() {
+        cs0 = getComputedStyle(medida);
+        var w = medida.scrollWidth || 1;
+        tam = Math.max(60, (600 * LARGURA_PALAVRA) / w);
+        // Sem esticar: a espessura do traço decide quanto a palavra pode esticar.
+        var t1 = tinta(tam, 1, cyAlvo);
+        var hTinta = t1.sobe + t1.desce;
+        if (hTinta > ALTURA_ALVO) { tam *= ALTURA_ALVO / hTinta; t1 = tinta(tam, 1, cyAlvo); hTinta = t1.sobe + t1.desce; }
+        var traco = t1.melhor ? (2 * t1.melhor.r) / tam : 0.2;   // traço / corpo (Anton ~0,2; serifa fina ~0,06)
+        // Fontes largas (Archivo, Space Grotesk) têm pouca altura a 900 px de largura: esticam mais para
+        // chegar aos 40–55% da altura; a serifa fina estica menos (o traço vertical não afina ao esticar).
+        var syMax = traco >= 0.14 ? 4.2 : traco >= 0.09 ? 3.2 : 2.7;
+        sy = Math.max(1, Math.min(syMax, ALTURA_ALVO / hTinta));
+        var h = hTinta * sy;
+        // Centro: o do rosto (ou 42%), com a palavra entre o topo da safe e a faixa da legenda.
+        cy = Math.max(topo + h / 2, Math.min(fimArea - h / 2, cyAlvo));
+        var t2 = tinta(tam, sy, cy);
+        texto.style.fontSize = tam + 'px';
+        texto.setAttribute('y', String(t2.base));
+        texto.setAttribute('transform', 'translate(0 ' + cy + ') scale(1 ' + sy + ') translate(0 ' + -cy + ')');
+        vao.style.left = 540 - t2.largura / 2 + 'px';
+        vao.style.top = cy - h / 2 + 'px';
+        vao.style.width = t2.largura + 'px';
+        vao.style.height = h + 'px';
+        if (t2.melhor) {
+          ancora = { x: t2.melhor.x, y: t2.melhor.y };
+          // A letra ampliada cobre o quadro quando o raio livre passa do canto mais longe (com folga).
+          var canto = Math.max(
+            Math.hypot(ancora.x, ancora.y), Math.hypot(L - ancora.x, ancora.y),
+            Math.hypot(ancora.x, A - ancora.y), Math.hypot(L - ancora.x, A - ancora.y));
+          escalaMax = Math.min(900, (canto / Math.max(2, t2.melhor.r - 2)) * 1.08);
+        }
+        aplicar(estado.s);
+      }
+
+      // Transformação do grupo da máscara: escala `s` em volta da âncora.
+      var estado = { s: 1 };
+      function aplicar(s) {
+        grupo.setAttribute('transform', 'translate(' + ancora.x + ' ' + ancora.y + ') scale(' + s + ') translate(' + -ancora.x + ' ' + -ancora.y + ')');
+        var ox = ancora.x - parseFloat(vao.style.left || 0), oy = ancora.y - parseFloat(vao.style.top || 0);
+        gsap.set(vao, { scale: s, transformOrigin: ox + 'px ' + oy + 'px' });
+      }
+      // Progressão geométrica: p = 0 → escalaMax, p = 1 → 1 (ou o "respiro" final).
+      function escalaDe(p, fim) { return Math.pow(escalaMax, 1 - p) * Math.pow(fim, p); }
+      // O 1º quadro (o do SFX) já mostra a cobertura entrando pelos cantos: a entrada começa um
+      // pedaço adiante na progressão (o ataque fica no quadro do corte, CONTRATO 2.4).
+      var P0 = 0.3;
+      // A saída também ataca no seu quadro (o do SFX ancorado no fim): as letras saltam um passo e aceleram.
+      var P1 = 0.12;
+
+      diagramar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(diagramar, function () {});
+
+      var T_FECHA = 0.5;           // as letras fecham em 0,5 s
+      var T_ABRE = 0.5;            // e abrem nos últimos 0,5 s (um quadro antes do fim)
+      var iniAbre = Math.max(T_FECHA + Q, dur - T_ABRE);
+      var fimAbre = dur - Q;
+      var respiro = 1.05;          // a palavra cresce 5% devagar enquanto está parada
+      var p = { entra: 0, para: 0, sai: 0, saindo: 0 };
+      function atualizar() {
+        var s;
+        if (p.saindo) s = escalaDe(1 - (P1 + (1 - P1) * p.sai), respiro);
+        else if (p.entra < 1) s = escalaDe(P0 + (1 - P0) * p.entra, 1);
+        else s = 1 + (respiro - 1) * p.para;
+        estado.s = s;
+        aplicar(s);
+      }
+
+      var tl = gsap.timeline({ paused: true, onUpdate: atualizar });
+      // t = 0: o 1º quadro já mostra as letras gigantes com a cobertura nas bordas; elas fecham (pico: whoosh-curto).
+      tl.fromTo(p, { entra: 0 }, { entra: 1, duration: T_FECHA, ease: eEntrada, immediateRender: false, onUpdate: atualizar }, 0);
+      tl.fromTo(p, { para: 0 }, { para: 1, duration: Math.max(Q, iniAbre - T_FECHA), ease: 'none', immediateRender: false, onUpdate: atualizar }, T_FECHA);
+      // 0,5 s antes do fim: as letras abrem até o vídeo voltar a ocupar o quadro (pico: whoosh-curto, âncora no fim).
+      tl.set(p, { saindo: 1 }, iniAbre);
+      tl.fromTo(p, { sai: 0 }, { sai: 1, duration: fimAbre - iniAbre, ease: 'none', immediateRender: false, onUpdate: atualizar }, iniAbre);
+      tl.set(p, { sai: 1 }, fimAbre);
+      atualizar();
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>
