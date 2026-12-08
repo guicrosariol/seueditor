@@ -104,6 +104,10 @@ export type ConfigLegenda = {
   trechosAncora?: TrechoAncora[];
   /** V22: a frase inteira sai num fade desta duração (ms), em vez de sumir seca. */
   saidaMs?: number;
+  /** V27 (só quando o estilo liga): a legenda em itálico. */
+  italico?: true;
+  /** V27 (só quando o estilo liga): `font-family` das palavras com algarismos (`var(--fonte-numeros)`). */
+  fonteNumeros?: string;
 };
 
 /** Trecho do plano com outra âncora da legenda (V22). `cantos`: "x y, x y, x y, x y" em % (só `cenario`). */
@@ -229,6 +233,9 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
     v20.mercado = { numeros: !!leg.numeros_destaque, setas: !!leg.setas_mercado, corFutura: corFutura ? refCor(corFutura) : null };
   }
   if (typeof leg.saida_ms === 'number' && leg.saida_ms > 0) v20.saidaMs = leg.saida_ms;
+  // V27: itálico e números na fonte `numeros` (Placar); só entram quando o estilo liga.
+  if (leg.italico === true) v20.italico = true;
+  if (leg.fonte_numeros === true) v20.fonteNumeros = 'var(--fonte-numeros)';
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
@@ -534,6 +541,9 @@ export type PlanoLegenda = {
   mercado?: PlanoMercado;
   /** V22: fade de saída da frase (ms). */
   saidaMs?: number;
+  /** V27 (só quando o estilo liga): legenda em itálico e a fonte das palavras com algarismos. */
+  italico?: true;
+  fonteNumeros?: string;
   frases: FrasePlano[];
   /** Trechos em que a legenda some porque um bloco de texto repete a fala (ou o plano mandou). */
   ocultas?: Ocultacao[];
@@ -1297,6 +1307,8 @@ export function planejarLegenda(e: EntradaLegenda): PlanoLegenda {
     ...(cfg.composicao ? { composicao: cfg.composicao.papeis } : {}),
     ...(cfg.mercado ? { mercado: cfg.mercado } : {}),
     ...(cfg.saidaMs ? { saidaMs: cfg.saidaMs } : {}),
+    ...(cfg.italico ? { italico: true as const } : {}),
+    ...(cfg.fonteNumeros ? { fonteNumeros: cfg.fonteNumeros } : {}),
     frases,
     ...(ocultas.length ? { ocultas } : {}),
     avisos,

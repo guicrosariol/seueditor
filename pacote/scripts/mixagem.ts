@@ -43,6 +43,7 @@ import { lerExtras } from './extras.ts';
 import { FILTRO_AMBIENCIA, ganhoAmbienciaDb, pedidosAmbiencia, rampasAmbiencia, rmsDbfs } from './ambiencia-broll.ts';
 import { executarBinario } from './motor.ts';
 import { interpretarEbur128, type Ebur128 } from './musica.ts';
+import { cortarNaBatida, instantesDeCorte, type RelatorioBatida } from './batida.ts';
 import { lerProjeto } from './projeto.ts';
 import { gravarJson } from './transcricao.ts';
 import { lerPadroes } from './cenas.ts';
@@ -792,6 +793,8 @@ export type RelatorioMixagem = {
     envoltoria: { falaDb: number; pausaDb: number; ducking: boolean; ataqueMs: number; liberacaoMs: number; fadeEntradaMs: number; fadeSaidaMs: number };
     regioesFala: { inicio: number; fim: number; correcaoDb: number }[];
     miniSilencios: { t: number; motivo: string }[];
+    /** V27: só com `movimento.ritmo.cortar_na_batida` (e BPM da faixa): o começo puxado para a batida. */
+    batida?: RelatorioBatida;
   };
   /** V22: ambiência dos B-rolls com `manter_ambiencia_db` (só quando algum pede). */
   ambiencia?: { extra: string; arquivo: string; inicioS: number; duracaoS: number; nivelDb: number; rmsDbfs: number | null; ganhoDb: number | null }[];
@@ -1085,7 +1088,10 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       const faixaPcm = await decodificar(ctx, 'decodificar a música', escolhida.caminho, tmp('faixa.f32'), f.duracao_s);
       const durReal = faixaPcm.length / 2 / TAXA;
       const faixaReal = { ...f, duracao_s: Math.min(f.duracao_s, durReal), viradas_s: f.viradas_s.filter((x) => x <= durReal), drops_s: f.drops_s.filter((x) => x <= durReal) };
-      const pt = planejarTrilha(faixaReal, D, ancoras);
+      const pt0 = planejarTrilha(faixaReal, D, ancoras);
+      // V27: cortar na batida (só com o campo do estilo ligado e o BPM da faixa conhecido).
+      const nb = estilo.movimento.ritmo.cortar_na_batida && f.bpm ? cortarNaBatida(pt0, faixaPcm, { taxa: TAXA, bpm: f.bpm, duracaoFaixaS: faixaReal.duracao_s, duracaoEdicaoS: D, instantes: instantesDeCorte(tl, planoSom), fps: FPS, crossfadeS: CROSSFADE_LOOP_S }) : null;
+      const pt = nb ? nb.plano : pt0;
       const base = montarTrilha(faixaPcm, pt.segmentos, N);
       gravarF32(tmp('trilha-base.f32'), base);
       const medBase = await medir(ctx, 'medir a trilha', tmp('trilha-base.f32'), D);
@@ -1160,6 +1166,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
         },
         regioesFala: regioes.map(([a, b], i) => ({ inicio: a, fim: b, correcaoDb: correcoes[i] ?? 0 })),
         miniSilencios: silenciosValidos.map((s) => ({ t: arred(s.t, 4), motivo: s.motivo })),
+        ...(nb ? { batida: nb.relatorio } : {}),
       };
       if (!pt.alinhamento && ancoras.length && (f.drops_s.length || f.viradas_s.length)) {
         avisos.push({ codigo: 'trilha-sem-alinhamento', mensagem: 'Nenhum drop ou virada da trilha coube no gancho ou no CTA; a música começa do início.' });

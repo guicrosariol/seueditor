@@ -55,11 +55,11 @@
       "arquivo": "corpo.js",
       "nome": "Corpo",
       "quando": "A frase fala de uma parte do corpo (\"a dor no joelho\", \"a coluna\", \"o abdômen\"). Fisioterapia, treino, saúde.",
-      "partes": ["regiao[coluna]", "regiao[joelho]", "regiao[abdomen]", "regiao[ombro]", "regiao[lombar]", "regiao[quadril]", "regiao[pescoco]", "regiao[peito]", "regiao[tornozelo]", "regiao[punho]", "corpo"],
-      "opcoes": {},
+      "partes": ["regiao[coluna]", "regiao[joelho]", "regiao[abdomen]", "regiao[ombro]", "regiao[lombar]", "regiao[quadril]", "regiao[pescoco]", "regiao[peito]", "regiao[tornozelo]", "regiao[punho]", "corpo", "musculo[peitoral]", "musculo[deltoide]", "musculo[biceps]", "musculo[triceps]", "musculo[antebraco]", "musculo[abdomen]", "musculo[trapezio]", "musculo[dorsal]", "musculo[gluteo]", "musculo[quadriceps]", "musculo[posterior]", "musculo[panturrilha]"],
+      "opcoes": { "vista": "frente, costas ou auto (padrão): auto vira de costas quando os músculos pedidos são de costas (tríceps, trapézio, dorsal, glúteo, posterior). Peitoral, bíceps, abdômen e quadríceps só de frente; deltoide, antebraço e panturrilha nas duas (V27)" },
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario", "placar"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Quem sente dor no joelho quase sempre tem a lombar fraca.", "parametros": { "ilustracao": "corpo", "partes": ["regiao[joelho]", "regiao[lombar]"], "rotulos": ["Joelho", "Lombar"], "ancoras": ["joelho", "lombar"] } }
     },
     {

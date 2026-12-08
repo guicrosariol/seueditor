@@ -220,6 +220,8 @@
       tl.fromTo(palavra, { scale: function () { return Math.max(1, Math.min(1.55, (z.w - 8) / Math.max(1, palavra.offsetWidth))); } }, { scale: 1, duration: enfase + 0.06, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, palavra, 0, enfase + 0.06, eEntrada);
       // t = 0,10: o marca-texto corre da esquerda para a direita, por trás da palavra.
+      // V27: tarja inclinada (--tarja-inclinacao ≠ 0, Placar); fora do itálico. 0deg não muda nada.
+      if (!pos.classList.contains('italico')) SE.inclinarTarja(marca);
       if (marcaTexto) {
         // Marca-texto: 85%, torto, 240 ms da esquerda para a direita, em velocidade constante.
         tl.set(marca, { opacity: 0.85, rotation: -1.2 }, 0.1);

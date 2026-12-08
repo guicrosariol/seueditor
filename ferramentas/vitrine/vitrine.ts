@@ -29,6 +29,7 @@
 //   --roteiro v25       Roteiro do Pregão (V25): os 6 blocos exclusivos e os de número com a fonte de pontos
 //   --roteiro v22       Diário de Cinema: a mesma frase nas 4 âncoras da legenda e os 4 blocos do V22
 //   --roteiro v26       Blocos do Caderno de Receita (V26) e os que entram no estilo (valores de exemplo)
+//   --roteiro v27       Blocos do Placar (V27), com valores de exemplo marcados como EXEMPLO, e os que entram no estilo
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -293,6 +294,26 @@ const ROTEIRO_V26: Cena[] = [
   { bloco: 'sublinhado-desenhado', duracao: 2.0 },
   { bloco: 'card-numero', duracao: 2.6 },
   { bloco: 'lista-ingredientes', duracao: 2.6, extra: { titulo: 'Resumo', itens: 'Farinha\nOvos\nLeite\nChocolate', quantidades: '2 xícaras\n3\n1 xícara\n4 colheres', modo: 'resumo' }, nota: 'resumo' },
+  { bloco: 'cta-arroba', duracao: 2.4 },
+];
+
+/**
+ * V27 (Placar): os 6 blocos exclusivos com valores de exemplo (fora da prova, que só mostra o que a
+ * fala diz: o rótulo de cada um avisa "EXEMPLO") e os blocos que entram no estilo.
+ */
+const ROTEIRO_V27: Cena[] = [
+  { bloco: 'gancho-cartaz', duracao: 2.4 },
+  { bloco: 'cronometro-intervalo', duracao: 5.0, extra: { trabalho_s: 3, descanso_s: 2, rotulo_trabalho: 'EXEMPLO' }, nota: 'exemplo: 3 s + 2 s' },
+  { bloco: 'series-reps', duracao: 3.2, extra: { series: 4, reps: 12, titulo: 'EXEMPLO', carga: '20 kg' }, nota: 'exemplo' },
+  { bloco: 'barra-esforco', duracao: 2.6, extra: { valor: 9, rotulo: 'EXEMPLO · RPE' }, nota: 'exemplo' },
+  { bloco: 'zoom-impacto', duracao: 1.2 },
+  { bloco: 'pace-placar', duracao: 3.0, extra: { pace: '5:30', distancia: '10 km', tempo: '55:00', rotulo: 'EXEMPLO /KM' }, nota: 'exemplo' },
+  { bloco: 'execucao-certa-errada', duracao: 3.6, extra: { errado_s: 1, linhas_errado: '30 40, 50 62, 42 85', linhas_certo: '40 40, 50 62, 50 85', rotulo_errado: 'EXEMPLO ✗', rotulo_certo: 'EXEMPLO ✓' }, nota: 'exemplo (sem o compor, as janelas mostram o vídeo de fundo)' },
+  { bloco: 'card-numero', duracao: 2.6, extra: { valor: 12, prefixo: '', sufixo: 'kg', rotulo: 'EXEMPLO' }, nota: 'stencil' },
+  { bloco: 'carimbo-pr', duracao: 2.0, extra: { texto: 'PR', rotulo: 'EXEMPLO' }, nota: 'exemplo' },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
+  { bloco: 'palavra-por-batida', duracao: 2.0 },
+  { bloco: 'seta-desenhada', duracao: 1.8 },
   { bloco: 'cta-arroba', duracao: 2.4 },
 ];
 
@@ -734,7 +755,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v29: ROTEIRO_V29 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v29: ROTEIRO_V29 };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   roteiroAtual = values.roteiro ?? '';
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));

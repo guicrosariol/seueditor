@@ -48,6 +48,7 @@
     }
     #__BLOCO__ .numero {
       position: relative;
+      /* V27: a fonte dos números do estilo (sem `numeros` no estilo, ela é a display, como antes). */
       font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
       font-weight: var(--peso-numeros-forte, var(--peso-display-forte, 400));
       font-size: var(--tamanho-numero, 240px);
@@ -165,6 +166,8 @@
       var numero = document.getElementById(ID + '-numero');
       var rotulo = document.getElementById(ID + '-rotulo');
       var brilho = document.getElementById(ID + '-brilho');
+      // V27: faixa de segurança na borda de cima do card (só com --faixa-seguranca: 1, Placar).
+      SE.faixaSeguranca(card);
       rotulo.textContent = v.rotulo || '';
       if (!v.rotulo) rotulo.style.display = 'none';
 

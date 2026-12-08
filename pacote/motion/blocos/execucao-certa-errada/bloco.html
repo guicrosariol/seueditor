@@ -1,0 +1,236 @@
+<!--
+  V27 (Placar): execução certa × errada. Escrito do zero segundo motion/CONTRATO.md.
+  Tela dividida com o mesmo movimento duas vezes, lado a lado: à esquerda o trecho do vídeo em que a
+  pessoa faz errado (moldura vermelha, "ERRADO" com um X), à direita o trecho em que faz certo
+  (moldura verde, "CERTO" com um check). O fundo é o piso do estilo (`--cor-fundo` com a textura), com
+  duas janelas recortadas por onde os vídeos aparecem.
+  Os vídeos: o compositor monta, logo abaixo do bloco, duas cópias do vídeo da edição
+  (`<video data-seueditor-execucao="<instância>" data-lado="errado|certo">`, `assets/base.mp4`) que
+  começam no tempo editado de `errado_s` e de `certo_s` (−1 = o próprio trecho do bloco). O bloco só as
+  encaixa nas janelas (escala e posição pelo embrulho, como os clones do V07). Sem as cópias (vitrine,
+  teste), as janelas mostram o vídeo que está embaixo.
+  Linhas de ângulo (opcionais, `linhas_errado` / `linhas_certo`): 3 pontos "x y, x y, x y" em % da
+  janela (ex.: quadril, joelho, tornozelo), desenhados sobre o corpo com o vértice marcado e um arco.
+  Sem pose no motor (o V07 só tem a máscara), os pontos vêm do plano.
+  Picos (catálogo): t = 0 (as janelas entram, whoosh-curto), t = 0,40 (o X do errado, erro-seco) e
+  t = 0,80 (o check do certo, ding-positivo).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .fundo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      opacity: 0;
+    }
+    #__BLOCO__ .moldura {
+      position: absolute;
+      box-sizing: border-box;
+      border: 8px solid var(--cor-texto, #FFFFFF);
+      border-radius: var(--raio-pequeno, 12px);
+      opacity: 0;
+    }
+    #__BLOCO__ .moldura svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .etiqueta {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-sizing: border-box;
+      padding: 10px 18px;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-corpo, 46px);
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .etiqueta svg {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="execucao-certa-errada"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":2,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"errado_s","type":"number","label":"Início do trecho errado (s, tempo editado)","default":0,"min":0,"max":3600},
+      {"id":"certo_s","type":"number","label":"Início do trecho certo (s; -1: o trecho do bloco)","default":-1,"min":-1,"max":3600},
+      {"id":"rotulo_errado","type":"string","label":"Rótulo do errado","default":"ERRADO","maxLength":12},
+      {"id":"rotulo_certo","type":"string","label":"Rótulo do certo","default":"CERTO","maxLength":12},
+      {"id":"linhas_errado","type":"string","label":"Ângulo no errado (3 pontos em % da janela)","default":"","maxLength":40},
+      {"id":"linhas_certo","type":"string","label":"Ângulo no certo (3 pontos em % da janela)","default":"","maxLength":40}
+    ]'
+  >
+    <div id="__BLOCO__-fundo" class="fundo"></div>
+    <div id="__BLOCO__-moldura-errado" class="moldura" data-qa-caixa="janela"><svg id="__BLOCO__-ang-errado"></svg></div>
+    <div id="__BLOCO__-moldura-certo" class="moldura" data-qa-caixa="janela"><svg id="__BLOCO__-ang-certo"></svg></div>
+    <div id="__BLOCO__-etq-errado" class="etiqueta" data-qa-caixa="rotulo"><svg id="__BLOCO__-ico-errado" viewBox="0 0 44 44"></svg><span id="__BLOCO__-txt-errado"></span></div>
+    <div id="__BLOCO__-etq-certo" class="etiqueta" data-qa-caixa="rotulo"><svg id="__BLOCO__-ico-certo" viewBox="0 0 44 44"></svg><span id="__BLOCO__-txt-certo"></span></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var W = 1080, H = 1920;
+      raiz.setAttribute('data-qa-caixa', 'tela-cheia');
+      var NS = document.getElementById(ID + '-ang-errado').namespaceURI;
+      function el(tag, attrs, pai) {
+        var e = document.createElementNS(NS, tag);
+        for (var k in attrs) e.setAttribute(k, String(attrs[k]));
+        if (pai) pai.appendChild(e);
+        return e;
+      }
+
+      // Janelas: duas colunas 9:16 lado a lado na faixa horizontal simétrica, centradas na safe area.
+      var fx = SE.faixaHorizontal(false);
+      var topoSafe = SE.numero('--safe-topo', 240);
+      var baseSafe = H - SE.numero('--safe-base', 440);
+      var VAO = 24;
+      var ETQ = 88; // altura da etiqueta + folga em cima da janela
+      var jw = Math.floor((fx.w - VAO) / 2);
+      var jh = Math.round((jw * 16) / 9);
+      var maxH = baseSafe - topoSafe - ETQ;
+      if (jh > maxH) { jh = maxH; jw = Math.round((jh * 9) / 16); }
+      var y0 = Math.round(topoSafe + ETQ + (maxH - jh) / 2);
+      var x0 = Math.round(W / 2 - VAO / 2 - jw);
+      var J = {
+        errado: { x: x0, y: y0, w: jw, h: jh, cor: SE.token('--cor-alerta', '#FF4545') },
+        certo: { x: Math.round(W / 2 + VAO / 2), y: y0, w: jw, h: jh, cor: SE.token('--cor-sucesso', '#2BE38B') },
+      };
+
+      // Fundo com as duas janelas recortadas (evenodd).
+      var fundo = document.getElementById(ID + '-fundo');
+      function ret(j) { return 'M' + j.x + ' ' + j.y + ' h' + j.w + ' v' + j.h + ' h' + -j.w + ' Z '; }
+      fundo.style.clipPath = "path(evenodd, 'M0 0 H" + W + ' V' + H + ' H0 Z ' + ret(J.errado) + ret(J.certo) + "')";
+
+      // Molduras, etiquetas, ícones e linhas de ângulo.
+      var lados = ['errado', 'certo'];
+      var partes = {};
+      lados.forEach(function (lado) {
+        var j = J[lado];
+        var m = document.getElementById(ID + '-moldura-' + lado);
+        m.style.left = j.x - 4 + 'px';
+        m.style.top = j.y - 4 + 'px';
+        m.style.width = j.w + 8 + 'px';
+        m.style.height = j.h + 8 + 'px';
+        m.style.borderColor = j.cor;
+        var etq = document.getElementById(ID + '-etq-' + lado);
+        var txt = document.getElementById(ID + '-txt-' + lado);
+        txt.textContent = String(v['rotulo_' + lado] == null ? lado.toUpperCase() : v['rotulo_' + lado]);
+        etq.style.left = j.x + 'px';
+        etq.style.width = j.w + 'px';
+        etq.style.top = j.y - ETQ + 8 + 'px';
+        etq.style.background = j.cor;
+        etq.style.color = SE.token('--cor-sobre-acento', '#0A0A0F');
+        SE.caber(txt, j.w - 44 - 12 - 36, 0, 24);
+        var ico = document.getElementById(ID + '-ico-' + lado);
+        var tinta = SE.token('--cor-sobre-acento', '#0A0A0F');
+        var tracos = lado === 'errado'
+          ? [el('path', { d: 'M8 8 L36 36', stroke: tinta, 'stroke-width': 7, 'stroke-linecap': 'square', fill: 'none', pathLength: 100, 'stroke-dasharray': '100 100', 'stroke-dashoffset': 100 }, ico),
+             el('path', { d: 'M36 8 L8 36', stroke: tinta, 'stroke-width': 7, 'stroke-linecap': 'square', fill: 'none', pathLength: 100, 'stroke-dasharray': '100 100', 'stroke-dashoffset': 100 }, ico)]
+          : [el('path', { d: 'M6 23 L17 34 L38 9', stroke: tinta, 'stroke-width': 7, 'stroke-linecap': 'square', 'stroke-linejoin': 'miter', fill: 'none', pathLength: 100, 'stroke-dasharray': '100 100', 'stroke-dashoffset': 100 }, ico)];
+        // Ângulo: 3 pontos em % da janela.
+        var svg = document.getElementById(ID + '-ang-' + lado);
+        svg.setAttribute('width', String(j.w + 8));
+        svg.setAttribute('height', String(j.h + 8));
+        var nums = String(v['linhas_' + lado] || '').replace(/,(?=\d)/g, '.').split(/[\s,;]+/).map(parseFloat).filter(isFinite);
+        var linha = null, arco = null, vert = null;
+        if (nums.length >= 6) {
+          var p = [0, 1, 2].map(function (k) { return [(nums[2 * k] / 100) * j.w - 4, (nums[2 * k + 1] / 100) * j.h - 4].map(function (x) { return x + 8; }); });
+          linha = el('polyline', { points: p.map(function (x) { return x.join(','); }).join(' '), fill: 'none', stroke: j.cor, 'stroke-width': 9, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', pathLength: 100, 'stroke-dasharray': '100 100', 'stroke-dashoffset': 100 }, svg);
+          var a1 = Math.atan2(p[0][1] - p[1][1], p[0][0] - p[1][0]);
+          var a2 = Math.atan2(p[2][1] - p[1][1], p[2][0] - p[1][0]);
+          var r = 46;
+          var dif = a2 - a1;
+          while (dif > Math.PI) dif -= 2 * Math.PI;
+          while (dif < -Math.PI) dif += 2 * Math.PI;
+          var ax = p[1][0] + r * Math.cos(a1), ay = p[1][1] + r * Math.sin(a1);
+          var bx = p[1][0] + r * Math.cos(a1 + dif), by = p[1][1] + r * Math.sin(a1 + dif);
+          arco = el('path', { d: 'M' + ax + ' ' + ay + ' A' + r + ' ' + r + ' 0 0 ' + (dif > 0 ? 1 : 0) + ' ' + bx + ' ' + by, fill: 'none', stroke: SE.token('--cor-acento', '#FFE14D'), 'stroke-width': 6, opacity: 0 }, svg);
+          vert = el('circle', { cx: p[1][0], cy: p[1][1], r: 12, fill: SE.token('--cor-acento', '#FFE14D'), opacity: 0 }, svg);
+        }
+        partes[lado] = { m: m, etq: etq, tracos: tracos, linha: linha, arco: arco, vert: vert };
+      });
+
+      // As cópias do vídeo (montadas pelo compositor) entram nas janelas: escala e posição no embrulho.
+      var copias = Array.prototype.slice.call(document.querySelectorAll('[data-seueditor-execucao]')).filter(function (e) {
+        return e.getAttribute('data-seueditor-execucao') === ID;
+      });
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_X = 0.4; // pico: erro-seco
+      var T_V = 0.8; // pico: ding-positivo
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_V + 0.4, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      copias.forEach(function (c) {
+        var j = J[c.getAttribute('data-lado') === 'certo' ? 'certo' : 'errado'];
+        var alvo = SE.embrulho(c);
+        tl.set(alvo, { transformOrigin: '0 0', x: j.x, y: j.y, scale: j.w / W, opacity: 1 }, 0);
+      });
+      // t = 0: o piso cobre o vídeo e as janelas entram de lado, inclinadas (pico: whoosh-curto).
+      tl.set(fundo, { opacity: 1 }, 0);
+      lados.forEach(function (lado, k) {
+        var p = partes[lado];
+        tl.set([p.m, p.etq], { opacity: 1 }, 0);
+        tl.fromTo([p.m, p.etq], { x: k ? 140 : -140, skewX: -8 }, { x: 0, skewX: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      });
+      // t = 0,40: o X do errado (pico: erro-seco); a linha de ângulo dele se desenha.
+      function marcar(lado, t) {
+        var p = partes[lado];
+        tl.fromTo(p.etq, { scale: 1.12 }, { scale: 1, duration: 0.2, ease: eEntrada, immediateRender: false }, t);
+        p.tracos.forEach(function (tr, i) { tl.to(tr, { attr: { 'stroke-dashoffset': 0 }, duration: 0.12, ease: 'power2.out' }, t + i * 0.06); });
+        if (p.linha) {
+          tl.to(p.linha, { attr: { 'stroke-dashoffset': 0 }, duration: 0.3, ease: 'power2.out' }, t);
+          tl.set([p.arco, p.vert], { opacity: 1 }, t + 0.3);
+        }
+      }
+      marcar('errado', T_X);
+      marcar('certo', T_V);
+      // Saída: tudo some junto, um quadro antes do fim.
+      tl.fromTo([fundo, partes.errado.m, partes.errado.etq, partes.certo.m, partes.certo.etq], { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      copias.forEach(function (c) { tl.to(SE.embrulho(c), { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida }, inicioSaida); });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

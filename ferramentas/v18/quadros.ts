@@ -31,6 +31,9 @@ export const CASOS: CasoIlustracao[] = [
   { id: 'planta', padrao: 'ilustracao-rotulada', ilustracao: 'planta', dur: 4.2, t0: 31, valores: { partes: 'planta\ncomodo[suite1]\ncomodo[varanda]', rotulos: '72 m²\nSuíte\nVaranda gourmet', marcas: '0.2\n1.7\n2.3' } },
   { id: 'rosto', padrao: 'ilustracao-rotulada', ilustracao: 'rosto-anatomia', dur: 7.4, t0: 44, valores: { partes: 'musculo[frontal]\nlinhas[testa]\nmusculo[corrugador]\nlinhas[11]', rotulos: 'Frontal\nLinha horizontal\nCorrugador\nO famoso 11', marcas: '0.9\n1.9\n5.4\n6.3' } },
   { id: 'corpo', padrao: 'ilustracao-rotulada', ilustracao: 'corpo', dur: 3.6, t0: 9, valores: { partes: 'regiao[joelho]\nregiao[lombar]', rotulos: 'Joelho\nLombar', marcas: '0.4\n1.6' } },
+  // V27: os músculos do corpo (frente e costas).
+  { id: 'corpo-musculos', padrao: 'ilustracao-rotulada', ilustracao: 'corpo', dur: 3.6, t0: 9, valores: { partes: 'musculo[peitoral]\nmusculo[quadriceps]', rotulos: 'Peitoral\nQuadríceps', marcas: '0.4\n1.6' } },
+  { id: 'corpo-costas', padrao: 'ilustracao-rotulada', ilustracao: 'corpo', dur: 3.6, t0: 9, valores: { partes: 'musculo[dorsal]\nmusculo[gluteo]', rotulos: 'Dorsal\nGlúteo', marcas: '0.4\n1.6' } },
   { id: 'produto', padrao: 'ilustracao-rotulada', ilustracao: 'produto', dur: 3.6, t0: 9, valores: { partes: 'conteudo\ntampa', rotulos: 'Vitamina C\nConta-gotas', marcas: '0.4\n1.6' } },
   // V29 (Lousa): as ilustrações de aula.
   { id: 'globo', padrao: 'ilustracao-rotulada', ilustracao: 'globo', dur: 3.6, t0: 9, valores: { partes: 'pino\ncontinente[america-do-sul]\nequador', rotulos: 'Brasil\nAmérica do Sul\nEquador', marcas: '0.4\n1.4\n2.4' } },

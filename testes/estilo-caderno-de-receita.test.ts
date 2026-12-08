@@ -205,7 +205,10 @@ describe('blocos e ilustrações do Caderno de Receita', () => {
       assert.deepEqual(b!.estilos, [ID], id);
       assert.ok(existsSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html')), id);
     }
-    assert.deepEqual(ids.slice(-7), BLOCOS);
+    // Juntos, depois dos blocos de antes (integração: os de outros estilos de nicho podem vir depois).
+    const pos = ids.indexOf(BLOCOS[0]!);
+    assert.deepEqual(ids.slice(pos, pos + BLOCOS.length), BLOCOS);
+    assert.ok(pos > ids.indexOf('assinatura-profissional'));
     for (const id of ['lista-ingredientes', 'medida-caseira', 'foto-fita', 'rotulo-bancada', 'pagina-virando', 'dica-da-vo']) assert.ok(TEXTO_DO_BLOCO_COM_FUNDO[id], id);
   });
   it('os blocos que o ticket deixa fora não aceitam o estilo', () => {

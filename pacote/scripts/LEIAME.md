@@ -334,6 +334,11 @@ seueditor estilo regras <estilo> --texto <roteiro.txt|"texto"> [--perfil perfil.
   - `composicao.ts`: o `carimbo-medico` recebe nome, credencial e especialidade do perfil.md como a assinatura-profissional; `regras-nicho.ts` conta o carimbo como a credencial na tela.
   - `render-traco-clinico.js`: registrado com `B.registrarRender` (o ponto único dos renders, V21); o `seueditor cena criar` cola só o render do estilo do plano (`tokens.ilustracoes.render`) e chama `B.usarRender`. A troca de ilustração numa cena (`htmlComIlustracao`) agora vai até o `return` do embrulho (antes parava no `})();` do base.js e deixava resto).
   - `fontes.ts`: Manrope e IBM Plex Mono como OFL-1.1.
+- V27 (Placar):
+  - `batida.ts` (`cortarNaBatida`): com `movimento.ritmo.cortar_na_batida` e o BPM da faixa, o `mixar` acha a fase da batida no áudio da faixa (fluxo espectral do `musica.ts`, corrigido em 40 ms) e desloca o começo da trilha em até meia batida para pôr o maior número de cortes e entradas de bloco a ≤ 2 quadros de uma batida. Relatório em `audio-final.json` → `trilha.batida`. Sem o campo, nada muda.
+  - `qa-placar.ts` (`analisarPlacar`): só com o estilo `placar`: `placar-carimbo-repetido` e `placar-look-quente` (falhas), `placar-cronometro-curto` (aviso).
+  - `execucao-placar.ts` (`videosExecucao`): as duas cópias do vídeo base que o `compor` põe sob o bloco `execucao-certa-errada` (`[]` nos outros blocos).
+  - Legenda: `legenda.italico` e `legenda.fonte_numeros` entram no plano só quando ligados. Ilustrações: `render-contorno-neon.js` (mesmo mecanismo do V21) e o `corpo` com vista de costas e 12 músculos.
 
 - `<estilo>` é um id, procurado em `<pasta>/estilos/<id>.json` (estilos do usuário, D8) e depois em `estilos/<id>.json` do pacote (`.motor/estilos/`), ou o caminho de um `.json`.
 - Contrato: `estilos/estilo.schema.json` (JSON Schema), interpretado por `esquema.ts` (validador próprio, sem dependências, mensagens PT-BR com o caminho do campo: "Falta o campo obrigatório \`cortes.silencio_min_ms\`."). `estilo.ts` soma as regras entre campos (cor citada existe em `tokens.cores`, peso da legenda existe na fonte, respiro < metade do silêncio mínimo...). Estilo-base da v1: `estilos/dinamico-creator.json`.

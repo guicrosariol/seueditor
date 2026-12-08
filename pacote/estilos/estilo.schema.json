@@ -454,6 +454,14 @@
                 }
               }
             },
+            "italico": {
+              "type": "boolean",
+              "description": "Opcional (V27). A legenda inteira em itálico (se a fonte não tiver a face itálica, o Chrome inclina a normal). Padrão: false."
+            },
+            "fonte_numeros": {
+              "type": "boolean",
+              "description": "Opcional (V27). As palavras com algarismos (\"4\", \"12\", \"90s\") trocam para a fonte `numeros` (Placar: a stencil). Padrão: false."
+            },
             "entrada_palavra": {
               "enum": ["seca", "fantasma", "acender", "datilografia", "led", "giz", "tinta", "brisa"],
               "description": "Opcional (V20). Como cada palavra aparece: seca (padrão, como na v1), fantasma (maior, translúcida, deslocada e desfocada, assenta), acender (translúcida → acesa, sem movimento), datilografia (letra a letra com cursor), led (pontos acendem em varredura), giz (traço revelado com pó), tinta (borrada e escura, seca), brisa (fade lento com leve subida)."

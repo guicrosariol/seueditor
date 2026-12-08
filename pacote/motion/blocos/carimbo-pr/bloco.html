@@ -1,0 +1,150 @@
+<!--
+  V27 (Placar): carimbo de recorde pessoal. Escrito do zero segundo motion/CONTRATO.md.
+  Nada até 0,20 s; em 0,20 s um selo inclinado (borda dupla na cor de acento, o texto na fonte dos
+  números, o rótulo opcional numa faixa embaixo) bate 25% maior e assenta em 3 quadros; a tela
+  pisca na cor de acento e o selo treme (impacto de anilha). Fica parado e sai encolhendo no fim.
+  Texto padrão "PR" (recorde pessoal); "NOVO RECORDE" cabe no rótulo. No máximo um por vídeo (QA do
+  estilo, `placar-carimbo-repetido`).
+  Pico (catálogo): t = 0,20 (o selo bate, impacto-grave; a família `anilha` depende do acervo novo).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .flash {
+      position: absolute;
+      inset: 0;
+      background: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .selo {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--espaco-xs, 8px);
+      box-sizing: border-box;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      border: 10px solid var(--cor-acento, #FFE14D);
+      outline: 4px solid var(--cor-acento, #FFE14D);
+      outline-offset: 8px;
+      border-radius: var(--raio-medio, 24px);
+      background: color-mix(in srgb, var(--cor-fundo, #0A0A0F) 82%, transparent);
+      opacity: 0;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-numeros, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-numeros-forte, var(--peso-display-forte, 400));
+      font-size: var(--tamanho-numero, 240px);
+      line-height: 0.95;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .rotulo {
+      padding: 4px var(--espaco-sm, 16px);
+      background: var(--cor-acento, #FFE14D);
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: var(--tamanho-rotulo, 36px);
+      line-height: 1.15;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cor-sobre-acento, #0A0A0F);
+      white-space: nowrap;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="carimbo-pr"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2,"min":1.2,"max":3.5},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"centro","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"texto","type":"string","label":"Texto do selo","default":"PR","maxLength":6},
+      {"id":"rotulo","type":"string","label":"Rótulo","default":"","maxLength":16},
+      {"id":"flash","type":"boolean","label":"Flash na cor de acento","default":true}
+    ]'
+  >
+    <div id="__BLOCO__-flash" class="flash"></div>
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-selo" class="selo" data-qa-caixa="carimbo">
+        <div id="__BLOCO__-texto" class="texto"></div>
+        <div id="__BLOCO__-rotulo" class="rotulo"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var selo = document.getElementById(ID + '-selo');
+      var texto = document.getElementById(ID + '-texto');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var flash = document.getElementById(ID + '-flash');
+      texto.textContent = String(v.texto == null || v.texto === '' ? 'PR' : v.texto);
+      rotulo.textContent = v.rotulo || '';
+      if (!v.rotulo) rotulo.style.display = 'none';
+      var comFlash = !(v.flash === false || v.flash === 'false');
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // Inclinado 8°: a caixa girada cabe na zona com folga para a borda dupla.
+      var ANG = -8;
+      SE.caber(texto, z.w - 2 * 56 - 2 * 10 - 80, z.h * 0.55, 72);
+      SE.caber(rotulo, z.w - 2 * 56 - 2 * 10 - 80, 0, 22);
+      function encaixar() {
+        pos.style.scale = '';
+        var w = selo.offsetWidth + 24, h = selo.offsetHeight + 24;
+        var a = (Math.abs(ANG) * Math.PI) / 180;
+        var wr = w * Math.cos(a) + h * Math.sin(a), hr = w * Math.sin(a) + h * Math.cos(a);
+        var s = Math.min(1, (z.w - 8) / (wr * 1.25), (z.h - 8) / (hr * 1.25));
+        pos.style.scale = s < 1 ? String(s.toFixed(4)) : '';
+      }
+      encaixar();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixar, function () {});
+
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var T_BATE = 0.2; // pico: impacto-grave
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(T_BATE + 0.5, fimSaida - saida - Q);
+
+      var tl = gsap.timeline({ paused: true });
+      tl.set(selo, { rotation: ANG }, 0);
+      // t = 0,20: o selo bate de cima (3 quadros) e a tela pisca na cor de acento.
+      tl.set(selo, { opacity: 1 }, T_BATE);
+      // Começa 25% maior (não passa da zona: o selo já foi reduzido para caber com essa sobra).
+      tl.fromTo(selo, { scale: 1.25 }, { scale: 1, duration: 3 * Q, ease: 'power3.in', immediateRender: false }, T_BATE);
+      if (comFlash) tl.fromTo(flash, { opacity: 0.42 }, { opacity: 0, duration: 0.32, ease: 'power2.out', immediateRender: false }, T_BATE);
+      // Tremor curto (quadro a quadro, depois de assentar).
+      [[9, -4], [-7, 3], [5, -2], [-3, 1], [0, 0]].forEach(function (d, k) { tl.set(selo, { x: d[0], y: d[1] }, T_BATE + (3 + k) * Q); });
+      // Saída: encolhe e some, um quadro antes do fim.
+      tl.fromTo(selo, { scale: 1, opacity: 1 }, { scale: 0.85, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -267,6 +267,7 @@
         tl.set(textoDestaque, { color: SE.token('--cor-sobre-acento', '#0A0A0F'), textShadow: 'none' }, T_DESTAQUE);
       } else if (tarja) {
         // Tarja do destaque: bate em t = 0,50 com sobra (pico: impacto-grave).
+        SE.inclinarTarja(tarja); // V27: 0deg (estilos de antes) não muda nada
         tl.set(tarja, { opacity: 1 }, T_DESTAQUE);
         tl.set(textoDestaque, { color: SE.token('--cor-sobre-acento', '#0A0A0F'), textShadow: 'none' }, T_DESTAQUE);
         tl.fromTo(tarja, { scaleX: 1.35, scaleY: 1.6 }, { scaleX: 1, scaleY: 1, duration: enfase, ease: eEnfase, immediateRender: false }, T_DESTAQUE);

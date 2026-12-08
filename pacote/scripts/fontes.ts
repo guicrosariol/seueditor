@@ -77,6 +77,9 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   // V26 (Caderno de Receita)
   Fraunces: 'OFL-1.1',
   Caveat: 'OFL-1.1',
+  // V27 (Placar)
+  'Saira Semi Condensed': 'OFL-1.1',
+  'Saira Stencil One': 'OFL-1.1',
 };
 
 /**

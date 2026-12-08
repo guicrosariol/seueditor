@@ -1,0 +1,171 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "placar",
+  "nome": "Placar",
+  "descricao": "A parede da academia: preto de piso emborrachado, amarelo e preto de faixa de segurança, títulos condensados enormes em caixa alta e números em stencil de placar. A palavra falada ganha uma tarja amarela inclinada; as placas têm cantos vivos, sombra dura e a faixa zebrada na borda. Blocos de treino: cronômetro de intervalo que conta de verdade, séries riscadas uma a uma, barra de esforço do verde ao vermelho, carimbo de recorde e placar de corrida. Entradas de 140 ms que chegam de lado inclinadas, como um sprint, tremor curto de impacto, cortes em whip e trilha alta e eletrônica.",
+  "quando_usar": "Sugira para treino, musculação, corrida, crossfit, lutas, mobilidade, esporte amador, desafio físico e técnica de exercício. Tom de treinador: direto, motivador e técnico; vídeos de \"treine comigo\", execução certa × errada, recorde pessoal. Evite em nutrição e receitas (aí é o Caderno de Receita), em saúde clínica e lesões (aí é o Prontuário) e em humor de academia sem treino (aí é o Dinâmico/Creator).",
+  "nichos": ["fitness", "esporte", "corrida", "lutas"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#0B0B0B",
+      "superficie": "#161616",
+      "texto": "#FFFFFF",
+      "texto_suave": "#9A9A9A",
+      "acento": "#FFD400",
+      "acento_2": "#FF3B30",
+      "sobre_acento": "#0B0B0B",
+      "contorno": "#0B0B0B",
+      "sucesso": "#34C759",
+      "alerta": "#FF3B30"
+    },
+    "fontes": {
+      "display": { "familia": "Anton", "pesos": [400], "fallback": "Impact, 'Arial Narrow', sans-serif" },
+      "corpo": { "familia": "Saira Semi Condensed", "pesos": [500, 800], "fallback": "'Arial Narrow', Arial, sans-serif" },
+      "legenda": { "familia": "Saira Semi Condensed", "pesos": [800], "fallback": "'Arial Narrow', Arial, sans-serif" },
+      "numeros": { "familia": "Saira Stencil One", "pesos": [400], "fallback": "Impact, 'Arial Narrow', sans-serif" }
+    },
+    "tamanhos": {
+      "gancho": 128,
+      "titulo": 108,
+      "destaque": 170,
+      "numero": 230,
+      "corpo": 46,
+      "rotulo": 34
+    },
+    "raios": { "pequeno": 0, "medio": 4, "grande": 6, "pilula": 999 },
+    "sombras": {
+      "texto": "0 4px 0 rgba(0, 0, 0, 0.85), 0 8px 22px rgba(0, 0, 0, 0.5)",
+      "card": "8px 8px 0 #000000",
+      "brilho": "0 0 30px color-mix(in srgb, var(--cor-acento) 50%, transparent)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "piso-emborrachado",
+    "ornamento": "nenhum",
+    "ilustracoes": { "render": "contorno-neon" },
+    "tipografia": {
+      "contorno_titulo_px": 0,
+      "destaque": "tarja",
+      "caixa_destaque": "alta",
+      "tarja_inclinacao_graus": -6
+    },
+    "reforco_texto": { "cor": "fundo", "opacidade": 0.78, "modo": "auto" },
+    "faixa_seguranca": true
+  },
+  "movimento": {
+    "personalidade": "snappy",
+    "easings": {
+      "entrada": "cubic-bezier(0.12, 0.9, 0.2, 1)",
+      "saida": "cubic-bezier(0.7, 0, 0.9, 0.3)",
+      "enfase": "cubic-bezier(0.2, 1.4, 0.4, 1)",
+      "padrao": "cubic-bezier(0.6, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 140,
+      "saida": 120,
+      "enfase": 180,
+      "transicao": 90,
+      "stagger": 40,
+      "permanencia_min": 650
+    },
+    "mola": { "rigidez": 560, "amortecimento": 24, "massa": 1, "overshoot": 0.06 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.15, "duracao_ms": 0, "modo": "seco" },
+    "ritmo": {
+      "transicao_padrao": "whip",
+      "intervalo_corte_s": [1, 2.5],
+      "densidade_motion": "alta",
+      "max_motion_seguido_s": 8,
+      "densidade": "intenso",
+      "cortar_na_batida": true
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 800,
+      "tamanho_px": 60,
+      "caixa": "alta",
+      "italico": true,
+      "fonte_numeros": true,
+      "cor_ativa": "sobre_acento",
+      "cor_inativa": "texto",
+      "destaque_ativa": "caixa",
+      "fundo_ativa": "acento",
+      "escala_ativa": 1.04,
+      "contorno": { "cor": "contorno", "largura_px": 6 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 3,
+      "max_linhas": 1,
+      "max_chars_por_linha": 18,
+      "tipo": "palavra-ativa",
+      "entrada_palavra": "seca"
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "tela-cheia",
+    "looks": { "sugeridos": ["moody", "pb", "flash-cor"], "cor_flash": "acento", "cor_tinta": "alerta" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 90, "compressao": "forte" },
+    "musica": {
+      "climas": ["energetico", "pulso-forte"],
+      "volume_fala_db": -20,
+      "volume_pausa_db": -10,
+      "fade_entrada_ms": 150,
+      "fade_saida_ms": 900
+    },
+    "ducking": { "ativo": true, "ataque_ms": 50, "liberacao_ms": 250 },
+    "sfx": {
+      "volume_db": -14,
+      "intensidade": "forte",
+      "familias": ["whoosh-curto", "impacto-grave", "tick-sutil", "pop-seco", "flash-estalo", "ding-positivo", "erro-seco"],
+      "intervalo_min_ms": 300
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 350,
+    "respiro_ms": 100,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 500
+  },
+  "regras_conteudo": {
+    "conselho": "CREF",
+    "norma": "Código de Ética do Profissional de Educação Física (CONFEF) e bom senso de saúde",
+    "proibidos": [
+      {
+        "id": "promessa",
+        "termos": ["perca a barriga em 7 dias", "perder a barriga em 7 dias", "resultado garantido", "resultados garantidos", "garanto o resultado", "emagreça em uma semana", "secar em 7 dias"],
+        "mensagem": "Promessa de resultado rápido ou garantido. Treino não garante resultado; prefira falar do processo e do tempo real."
+      },
+      {
+        "id": "prescricao",
+        "termos": ["todo dia sem descanso", "treine com dor", "treinar com dor", "sem descanso nenhum", "ignore a dor", "dor é fraqueza saindo do corpo"],
+        "mensagem": "Prescrição arriscada (treinar com dor ou sem descanso). Oriente a procurar um profissional e respeitar a recuperação."
+      }
+    ],
+    "aviso_padrao": "Procure um profissional de educação física antes de começar."
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave com o corpo inteiro no quadro quando for mostrar o exercício (celular deitado no chão ou num tripé baixo, a uns 2 m).",
+      "Faça a execução certa e a errada do mesmo ângulo: a tela dividida compara as duas lado a lado.",
+      "Fale os números em voz alta (\"4 séries de 12\", \"90 segundos de descanso\", \"primeira série\"): o cronômetro e as séries riscadas saem da sua fala.",
+      "Luz de frente; academia escura com o rosto iluminado combina com o preto do estilo."
+    ],
+    "planos_extra": [
+      "A execução certa e a errada do exercício, do mesmo ângulo",
+      "A anilha ou o halter de perto, sendo pego ou batendo no chão",
+      "O relógio ou o cronômetro do celular na hora do descanso"
+    ]
+  }
+}

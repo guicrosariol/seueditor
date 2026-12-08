@@ -47,7 +47,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--fonte-manuscrita` | `tokens.fontes.manuscrita` (opcional, V20; sem ela, a display) | Letra à mão, caligrafia, pincel, giz, assinatura: destaque `manuscrita`, palavra de emoção da legenda `composicao`, anotações. |
 | `--peso-manuscrita-normal` | menor peso da manuscrita (ou da reserva) | |
 | `--peso-manuscrita-forte` | maior peso da manuscrita (ou da reserva) | |
-| `--fonte-numeros` | `tokens.fontes.numeros` (opcional, V20; sem ela, a display) | Números de contadores e cards de número (matriz de pontos, placar, mono). |
+| `--fonte-numeros` | `tokens.fontes.numeros` (opcional, V20; sem ela, a display) | Números de contadores e cards de número (matriz de pontos, placar, mono). V27: o `card-numero` e os blocos do Placar usam; a legenda também, com `legenda.fonte_numeros: true`. |
 | `--peso-numeros-normal` | menor peso | |
 | `--peso-numeros-forte` | maior peso | |
 | `--fonte-extra` | `tokens.fontes.extra` (opcional, V20; sem ela, o corpo) | Quinta família: condensada da palavra de virada (legenda `composicao`), mono de apoio. |
@@ -85,7 +85,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--textura-tamanho` | idem | `background-size` de cada camada. |
 | `--textura-posicao` | idem | `background-position` de cada camada. |
 | `--ornamento` | `tokens.ornamento` (padrão `nenhum`) | `nenhum`, `rabisco` (V04) ou, do V20, `pincel`, `carimbo`, `cota`, `fita-adesiva`, `giz` ou `organico` (identificador). O perfil do traço de cada um (tremor, fervura, espessura, ponta, filtro de tinta/pó) está em `SeuEditor.traco()`; os blocos de traço o aplicam com `SeuEditor.aplicarTraco`. Com `rabisco` (Pop/Cor), os blocos de traço à mão (`circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada`, `moldura-tracejada`) desenham o traço mais solto e o fazem "ferver" (troca entre três variações a cada 3 quadros), e a `rotulo-pilula` ganha três riscos no canto. Decisão provisória do V04: até o V15 a variável não saía no CSS. |
-| `--faixa-seguranca` | `tokens.faixa_seguranca` (opcional, V20) | `1` liga a faixa zebrada nas bordas das placas (Placar); `0` sem. |
+| `--faixa-seguranca` | `tokens.faixa_seguranca` (opcional, V20) | `1` liga a faixa zebrada nas bordas das placas (Placar); `0` sem. V27: `SeuEditor.faixaSeguranca(el)` (card-numero e as placas do Placar). |
 | `--moldura` | `tokens.moldura` (opcional, V20) | `nenhuma` ou `madeira` (moldura das telas cheias, Lousa). Com `madeira` (V29), `SeuEditor.cenaCheia` e os blocos de giz da Lousa põem a moldura (`SeuEditor.giz.moldura`, cor extra `--cor-madeira`). |
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
@@ -99,7 +99,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--destaque-caixa` | `tokens.tipografia.caixa_destaque` (padrão `alta`) | `text-transform` do texto em itálico do destaque (`uppercase`, `lowercase` ou `none`). |
 | `--brilho-destaque` | `tokens.tipografia.brilho_destaque` (opcional, V20) | `text-shadow` do brilho na palavra de destaque, no gancho e na ênfase (núcleo fino + dois halos na cor pedida); `none` sem brilho. O QA mede o contraste no núcleo. |
 | `--marca-texto` | `tokens.tipografia.marca_texto` (opcional, V20) | `1`: a tarja do destaque vira marca-texto (borda irregular, passando da esquerda para a direita). |
-| `--tarja-inclinacao` | `tokens.tipografia.tarja_inclinacao_graus` (padrão `0deg`, V20) | Inclinação (skew) da tarja do destaque. |
+| `--tarja-inclinacao` | `tokens.tipografia.tarja_inclinacao_graus` (padrão `0deg`, V20) | Inclinação (skew) da tarja do destaque. V27: `SeuEditor.inclinarTarja(el)` (enfase-palavra, gancho-cinetico, gancho-cartaz) e a tarja da palavra ativa da legenda em caixa. |
 | `--tracking-titulo` | `tokens.tipografia.tracking_titulo` (padrão `0em`, V20) | Espaçamento entre letras dos títulos. |
 | `--textura-texto` | `tokens.tipografia.textura_texto` (padrão `nenhuma`, V20) | `giz`: falhas e grão no preenchimento do texto grande. Ligado no V29: `SeuEditor.caber` aplica o filtro de giz a todo texto ≥ 40 px que ele ajusta (`SeuEditor.texturaTexto`), menos a legenda e o que está marcado com `data-sem-giz`. |
 
@@ -130,7 +130,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--transicao-padrao` | `movimento.ritmo.transicao_padrao` | `corte-seco`, `flash`, `whip` ou `dissolver`. |
 | `--desfoque-entrada` | `movimento.desfoque_entrada_px` (opcional, padrão `0`; V02) | Desfoque com que os textos e cards entram, até ficarem nítidos no fim da entrada (`SeuEditor.entrarDesfocado`). No flash de transição, a imagem embaixo sai com o dobro desse desfoque. `0px` = entradas secas (Dinâmico/Creator). |
 | `--punch-in-modo` | `movimento.punch_in.modo` (padrão `seco`, V20) | `seco` (punch-in nos cortes) ou `deriva` (zoom lento e contínuo). |
-| `--cortar-na-batida` | `movimento.ritmo.cortar_na_batida` (V20) | `1`: cortes e entradas puxados para a batida da faixa. |
+| `--cortar-na-batida` | `movimento.ritmo.cortar_na_batida` (V20) | `1`: cortes e entradas puxados para a batida da faixa. V27: quem lê é o `mixar` (do estilo, não do CSS): desloca o começo da trilha para a batida (`scripts/batida.ts`). |
 | `--respiracao-inspirar` | `movimento.respiracao.inspirar_s` (padrão `0s`, V20) | Relógio das formas em repouso (Sessão): tempo de crescer. `0s` = sem respiração. |
 | `--respiracao-expirar` | `movimento.respiracao.expirar_s` (padrão `0s`, V20) | Tempo de voltar. |
 

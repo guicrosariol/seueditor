@@ -12,6 +12,7 @@ import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
 import { analisarLousa, BLOCOS_LOUSA } from '../lousa.ts';
 import { analisarDiarioDeCinema, ID_DIARIO_DE_CINEMA } from '../qa-diario-de-cinema.ts';
 import { analisarCadernoDeReceita, ID_CADERNO_DE_RECEITA } from '../qa-caderno-de-receita.ts';
+import { analisarPlacar, ESTILO_PLACAR } from '../qa-placar.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -542,6 +543,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     }
     itens.push(...analisarCadernoDeReceita({ eventos: plano.eventos, looks: plano.looks, palavras: palavrasDaTimeline(tl), regras: estilo.regras_conteudo, nicho: marca.nicho, credencial: marca.credencial, fps }));
   }
+  // V27: regras do estilo Placar (carimbo único, sem look quente, cronômetro inteiro).
+  if (estilo?.id === ESTILO_PLACAR) itens.push(...analisarPlacar({ eventos: plano.eventos, looks: plano.looks, fps }));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
