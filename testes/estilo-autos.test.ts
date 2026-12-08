@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { analisarAutos, BLOCOS_AUTOS, preencherPausasFolhas, CARIMBO_INTERVALO_MIN_S, conferirArtigosDeLei, credencialOab, disparosTeclaLegenda, LIMITES_TECLA, teclasDaLegenda, teclasDentroDoLimite } from '../pacote/scripts/autos.ts';
+import { analisarAutos, BLOCOS_AUTOS, preencherPausasFolhas, CARIMBO_INTERVALO_MIN_S, conferirArtigosDeLei, conferirTextosNaFala, credencialOab, disparosTeclaLegenda, LIMITES_TECLA, teclasDaLegenda, teclasDentroDoLimite } from '../pacote/scripts/autos.ts';
 import { FAMILIAS_SFX, lerCatalogoMotion, PASTA_MOTION, validarCatalogo } from '../pacote/scripts/catalogo.ts';
 import { cssColagem, htmlColagem, planejarColagem, type EntradaColagem } from '../pacote/scripts/colagem.ts';
 import { validarDecupagem, type Decupagem } from '../pacote/scripts/decupagem.ts';
@@ -121,6 +121,21 @@ describe('Autos: texto de lei, credencial, teclas e carimbos', () => {
     assert.equal(ev[0]!.parametros.texto, '', 'o texto sem fonte sai do evento');
     assert.equal(ev[0]!.parametros.resumo, 'Sete dias para desistir.');
     assert.equal(ev[1]!.parametros.texto, 'O consumidor pode desistir…');
+  });
+
+  it('texto fora da fala: os blocos do Autos só escrevem o que a pessoa disse (V11)', () => {
+    const palavras = 'A obra toda saiu por 68 mil reais em 45 dias. Aí vieram três decisões: piso único, marcenaria até o teto e iluminação indireta.'
+      .split(' ').map((texto) => ({ texto }));
+    const ev = [
+      { id: 'ok1', bloco: 'carimbo-decisao', parametros: { texto: '45 DIAS' } as Record<string, unknown> },
+      { id: 'ok2', bloco: 'quesitos', parametros: { titulo: 'Três decisões', itens: ['Piso único', 'Marcenaria até o teto', 'Iluminação indireta'] } as Record<string, unknown> },
+      { id: 'fora1', bloco: 'carimbo-decisao', parametros: { texto: 'DEFERIDO' } as Record<string, unknown> },
+      { id: 'fora2', bloco: 'prazo-calendario', parametros: { dias: 7, rotulo: 'para desistir' } as Record<string, unknown> },
+      { id: 'fora3', bloco: 'artigo-de-lei', parametros: { norma: 'Código de Defesa do Consumidor', artigo: 'Art. 49', texto: 'O consumidor pode desistir', texto_fonte: 'roteiro' } as Record<string, unknown> },
+      { id: 'livre', bloco: 'gancho-cinetico', parametros: { texto: 'Qualquer coisa' } as Record<string, unknown> },
+    ];
+    const av = conferirTextosNaFala(ev, palavras);
+    assert.deepEqual(av.map((a) => `${a.codigo}:${(a.detalhes as { evento: string }).evento}`), ['texto-fora-da-fala:fora1', 'texto-fora-da-fala:fora2', 'texto-fora-da-fala:fora3']);
   });
 
   it('credencial no formato da OAB', () => {

@@ -8,10 +8,14 @@
 // - Som de tecla na legenda datilografada: no máximo uma tecla por palavra, a −30 dB da voz.
 // - QA do estilo: carimbos demais (um a cada 8 s, no máximo) e o artigo sem texto nem resumo.
 //
+// - Texto fora da fala (V11): os textos dos blocos do Autos (carimbo, quesitos, prazo, título da folha,
+//   artigo) têm de sair da fala; o compor avisa `texto-fora-da-fala` com as palavras que não foram ditas.
+//
 // Tudo só avisa; nada aqui reescreve a fala.
 
 import type { Mensagem } from './cli.ts';
 import type { Credencial } from './perfil.ts';
+import { conferirRotulosNaFala } from './ilustracoes.ts';
 import type { ItemQa } from './qa.ts';
 
 /** Blocos exclusivos do Autos. */
@@ -48,6 +52,46 @@ export function conferirArtigosDeLei(eventos: EventoParametros[]): Mensagem[] {
         detalhes: { evento: e.id },
       });
     }
+  }
+  return avisos;
+}
+
+/** Os textos que um bloco do Autos põe na tela (os que têm de sair da fala). */
+export function textosDoBlocoAutos(bloco: string, p: Readonly<Record<string, unknown>>): string[] {
+  const s = (k: string) => (typeof p[k] === 'string' ? String(p[k]) : typeof p[k] === 'number' ? String(p[k]) : '');
+  const lista = (k: string) => (Array.isArray(p[k]) ? (p[k] as unknown[]).map(String) : s(k).split('\n'));
+  switch (bloco) {
+    case 'carimbo-decisao': return [s('texto')];
+    case 'quesitos': return [s('titulo'), ...lista('itens')];
+    case 'prazo-calendario': return [s('dias'), s('rotulo')];
+    case 'folha-passando': return [s('titulo')];
+    case 'artigo-de-lei': return [
+      s('norma'), s('artigo').replace(/\bart\.?(?=\s|\d|$)/gi, 'artigo'), s('resumo'), s('trecho'),
+      // Texto vindo de um arquivo do usuário não precisa ser falado; o do roteiro, sim.
+      ...(p.texto_fonte === 'arquivo' ? [] : [s('texto')]),
+    ];
+    default: return [];
+  }
+}
+
+/**
+ * V11: tudo o que os blocos do Autos escrevem sai da fala. Confere os textos de cada bloco contra a
+ * transcrição inteira (mesmo radical; números em algarismos ou por extenso) e avisa o que não foi dito.
+ */
+export function conferirTextosNaFala(eventos: EventoParametros[], palavras: readonly { texto: string }[]): Mensagem[] {
+  const fala = palavras.map((w) => w.texto).join(' ');
+  const avisos: Mensagem[] = [];
+  for (const e of eventos) {
+    const textos = textosDoBlocoAutos(String(e.bloco ?? ''), e.parametros ?? {}).filter((t) => t.trim());
+    if (!textos.length) continue;
+    const conf = conferirRotulosNaFala(textos, fala);
+    if (conf.ok) continue;
+    avisos.push({
+      codigo: 'texto-fora-da-fala',
+      mensagem: `${e.id} (${e.bloco}): texto que não está na fala: ${conf.fora.map((f) => `"${f.texto}" (${f.faltando.join(', ')})`).join('; ')}.`,
+      dica: 'Tudo na tela sai da fala: use as palavras e os números que a pessoa diz, ou troque o bloco.',
+      detalhes: { evento: e.id, fora: conf.fora },
+    });
   }
   return avisos;
 }

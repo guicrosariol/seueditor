@@ -159,19 +159,21 @@ const ROTEIRO_V20: Cena[] = [
 ];
 
 /**
- * V24 (Autos): os blocos exclusivos do estilo na ordem da prova (direito de arrependimento), com o
- * gancho e a ênfase no marca-texto e a assinatura com o aviso padrão.
+ * V24 (Autos): os blocos exclusivos do estilo com valores de EXEMPLO (um roteiro de direito de
+ * arrependimento que ninguém gravou), com o gancho e a ênfase no marca-texto e a assinatura com o
+ * aviso padrão. O artigo 49, o prazo no calendário e os quesitos só aparecem aqui: a prova usa a fala
+ * do corpus e não diz nada disso (V11: tudo na tela sai da fala).
  */
 const ROTEIRO_V24: Cena[] = [
-  { bloco: 'gancho-cinetico', duracao: 2.4, extra: { texto: 'Comprou online e se arrependeu?', destaque: 'se arrependeu' } },
+  { bloco: 'gancho-cinetico', duracao: 2.4, extra: { texto: 'Comprou online e se arrependeu?', destaque: 'se arrependeu' }, nota: 'exemplo' },
   { bloco: 'folha-passando', duracao: 0.6, extra: { folha: 2, titulo: 'O prazo' }, nota: 'no corte' },
-  { bloco: 'artigo-de-lei', duracao: 5.0, extra: { marca_s: 3.0 }, nota: 'texto do roteiro' },
-  { bloco: 'artigo-de-lei', duracao: 3.0, extra: { texto: '', texto_fonte: 'nenhum', resumo: 'Sete dias para desistir da compra feita fora da loja.', trecho: 'Sete dias' }, nota: 'sem fonte: resumo' },
-  { bloco: 'prazo-calendario', duracao: 3.4 },
+  { bloco: 'artigo-de-lei', duracao: 5.0, extra: { marca_s: 3.0 }, nota: 'exemplo: texto do roteiro' },
+  { bloco: 'artigo-de-lei', duracao: 3.0, extra: { texto: '', texto_fonte: 'nenhum', resumo: 'Sete dias para desistir da compra feita fora da loja.', trecho: 'Sete dias' }, nota: 'exemplo sem fonte: resumo' },
+  { bloco: 'prazo-calendario', duracao: 3.4, nota: 'exemplo: 7 dias' },
   { bloco: 'enfase-palavra', duracao: 1.6, extra: { palavra: 'sem motivo' } },
-  { bloco: 'quesitos', duracao: 3.2 },
-  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'DEFERIDO' } },
-  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'GOLPE', papel: true }, nota: 'vermelho, com papel' },
+  { bloco: 'quesitos', duracao: 3.2, nota: 'exemplo' },
+  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'DEFERIDO' }, nota: 'exemplo' },
+  { bloco: 'carimbo-decisao', duracao: 1.8, extra: { texto: 'GOLPE', papel: true }, nota: 'exemplo: vermelho, com papel' },
   { bloco: 'folha-dos-autos', duracao: 3.0, extra: { folha_inicial: 3, trocas: '1.5' }, nota: 'troca em 1,5 s' },
   { bloco: 'assinatura-oab', duracao: 3.0, extra: { nome: 'Ana Ribeiro', credencial: 'OAB/SP 123.456', rubrica: 'Ana Ribeiro' } },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },

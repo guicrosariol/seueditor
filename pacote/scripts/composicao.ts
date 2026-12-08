@@ -103,7 +103,7 @@ import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Cai
 import { gravarJson } from './transcricao.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
-import { conferirArtigosDeLei, credencialOab, preencherPausasFolhas } from './autos.ts';
+import { conferirArtigosDeLei, conferirTextosNaFala, credencialOab, preencherPausasFolhas } from './autos.ts';
 import {
   AFASTAMENTO_PX,
   aparaParaTexto,
@@ -1461,6 +1461,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     }
   }
   avisos.push(...conferirArtigosDeLei(plano.eventos));
+  avisos.push(...conferirTextosNaFala(plano.eventos, tl.transcricao.palavras));
   if (plano.eventos.some((e) => e.bloco === 'folha-dos-autos')) {
     preencherPausasFolhas(plano.eventos, plano.extras, new Map(lerCatalogoMotion().blocos.map((b) => [b.id, b])));
   }
