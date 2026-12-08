@@ -534,9 +534,12 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
   const rotulos: string[] = [];
   // Reforço de legibilidade e cor do texto no cenário: decididos medindo o vídeo, como no compor
   // (`decisoesDaVitrine`; sem decisão, no fundo liso, fica o valor do catálogo).
+  // O aviso padrão vem do estilo (`regras_conteudo.aviso_padrao`), como no compor; o exemplo do catálogo é o da saúde.
+  const avisoPadrao = estiloDaMarca(marca).estilo.regras_conteudo?.aviso_padrao;
   for (const [i, original] of instancias.entries()) {
     const d = decisoes.get(original.id);
-    const inst = d ? { ...original, valores: { ...original.valores, ...d } } : original;
+    const aviso = original.bloco.id === 'assinatura-profissional' && original.valores.modo === 'aviso' && avisoPadrao && original.cena.extra?.texto === undefined ? { texto: avisoPadrao } : null;
+    const inst = d || aviso ? { ...original, valores: { ...original.valores, ...aviso, ...d } } : original;
     const dir = join(pasta, 'blocos', inst.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'bloco.html'), htmlDoBloco(inst.bloco, inst.id));

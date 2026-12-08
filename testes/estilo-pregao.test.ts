@@ -266,7 +266,7 @@ describe('regras de nicho (CVM)', () => {
 describe('legenda de mercado: números em Doto, setas e LED apagado', () => {
   it('o Pregão liga números, setas e a cor das palavras futuras; os outros estilos não', () => {
     const cfg = configDoEstilo(carregarEstilo('pregao').estilo);
-    assert.deepEqual(cfg.mercado, { numeros: true, setas: true, corFutura: 'var(--cor-led-apagado)' });
+    assert.deepEqual(cfg.mercado, { numeros: true, setas: true, corFutura: 'var(--cor-texto-suave)' });
     for (const id of ['dinamico-creator', 'editorial', 'tech-mono', 'pop-cor']) assert.equal(configDoEstilo(carregarEstilo(id).estilo).mercado, undefined, id);
   });
 

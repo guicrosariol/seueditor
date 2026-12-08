@@ -110,7 +110,7 @@
         "caixa": "alta",
         "tamanho_pct": 100,
         "opacidade_futura": 0.9,
-        "cor_futura": "led_apagado",
+        "cor_futura": "texto_suave",
         "transicao_ms": 60,
         "fundo": "superficie",
         "opacidade_fundo": 0.96,
