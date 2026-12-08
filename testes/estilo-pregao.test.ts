@@ -20,6 +20,8 @@ import { codigoIlustracao, lerIlustracoes } from '../pacote/scripts/ilustracoes.
 import { configDoEstilo, planejarLegenda, type PalavraLegenda } from '../pacote/scripts/legenda.ts';
 import {
   analisarCotacoes,
+  analisarNumerosDaFala,
+  avisosNumerosForaDaFala,
   cotacoesDoIndex,
   jurosCompostos,
   lerItemCotacao,
@@ -212,6 +214,26 @@ describe('faixa de cotações: nenhum número fora da fala e do plano', () => {
     const ev = cotacoesDoIndex(index, [{ id: 'faixa', bloco: 'faixa-cotacoes', parametros: { itens: ['SELIC ▲ 99%'] } }]);
     assert.equal(ev[0]!.parametros.itens, 'SELIC ▲ 13,75%\nDÓLAR ▼');
     assert.deepEqual(analisarCotacoes(ev, falar('a selic em 13,75%')).map((i) => i.estado), ['ok']);
+  });
+});
+
+describe('juros compostos e extrato: números só da fala (V11)', () => {
+  it('a conta com números ditos passa; com número inventado, o compor avisa e o QA reprova', () => {
+    const fala = falar('quanto rende quinhentos reais por mês em 10 anos a 10% ao ano e a obra saiu por 68 mil');
+    const ok = [
+      { id: 'j', bloco: 'juros-compostos', parametros: { aporte_inicial: 0, aporte_mensal: 500, taxa_anual: 10, anos: 10 } },
+      { id: 'x', bloco: 'extrato', parametros: { saldo_inicial: 0, linhas: ['01/03 | Obra | -68.000,00'] } },
+    ];
+    assert.deepEqual(analisarNumerosDaFala(ok, fala).map((i) => i.estado), ['ok']);
+    assert.deepEqual(avisosNumerosForaDaFala(ok, fala), []);
+    const ruim = [
+      { id: 'j', bloco: 'juros-compostos', parametros: { aporte_inicial: 2000, aporte_mensal: 500, taxa_anual: 12, anos: 10 } },
+      { id: 'x', bloco: 'extrato', parametros: { saldo_inicial: 0, linhas: ['01/03 | Demolição | -9.500,00', '02/03 | Obra | -68.000,00'] } },
+    ];
+    const q = analisarNumerosDaFala(ruim, fala);
+    assert.deepEqual(q.map((i) => [i.estado, i.instancia]), [['falha', 'j'], ['falha', 'x']]);
+    assert.deepEqual(avisosNumerosForaDaFala(ruim, fala).map((a) => [a.codigo, a.detalhes.numeros]), [['numero-sem-fonte', [12, 2000]], ['numero-sem-fonte', [-9500]]]);
+    assert.deepEqual(analisarNumerosDaFala([{ id: 'c', bloco: 'card-numero', parametros: { valor: 3 } }], fala), []);
   });
 });
 

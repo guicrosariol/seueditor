@@ -5,7 +5,7 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
-import { analisarCotacoes, cotacoesDoIndex } from '../mercado.ts';
+import { analisarCotacoes, analisarNumerosDaFala, cotacoesDoIndex } from '../mercado.ts';
 import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
@@ -512,6 +512,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   }
   // Faixa de cotações (V25): o que foi montado no index não tem número fora da fala e do plano.
   itens.push(...analisarCotacoes(cotacoesDoIndex(index, plano.eventos), tl.transcricao.palavras));
+  itens.push(...analisarNumerosDaFala(plano.eventos, tl.transcricao.palavras));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

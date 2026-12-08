@@ -13,16 +13,24 @@ Estilo `pregao` (telão da bolsa: preto, âmbar de LED, números em Doto de matr
 - [x] **Os 6 exclusivos são deterministas; `juros-compostos` bate com a planilha em 5 casos.**
   - Determinismo: no Chrome, cada bloco é montado duas vezes e o retrato fica idêntico em 8 instantes (inclui o canvas do letreiro). `blocos.test.ts` também barra Math.random e Date.now.
   - Juros: 5 casos contra =VF da planilha, com valores fixos no teste: 99.931,93, 1.762,34, 60.000, 1.257.452,77 e 8.413,36. A conferência é feita ano a ano pela fórmula fechada, e o trecho `@calculo` do bloco devolve exatamente a mesma curva que `mercado.ts`.
-  - Na tela, a prova mostra "R$ 99.932" e "JUROS SOBRE JUROS R$ 39.932".
+  - No Chrome, com o exemplo do bloco, a tela mostra "R$ 99.932" e "JUROS SOBRE JUROS R$ 39.932" (teste). Juros, extrato e velas aparecem na vitrine com parâmetros de exemplo, não na prova.
+  - **Ajuste do maestro:** juros e extrato também só usam números da fala. O `compor` avisa `numero-sem-fonte` e o QA reprova (falha) o `juros-compostos` com aporte, taxa ou prazo que não foram ditos, e o `extrato` com lançamento ou saldo inicial que não foi dito. O resultado da conta é derivado e não precisa estar na fala. Há teste.
 - [x] **A `faixa-cotacoes` nunca mostra número fora da fala ou do plano.**
   - O `compor` tira o valor e emite o aviso `cotacao-sem-fonte`. O QA `faixa-cotacoes-numero` confere os valores montados no index (`data-variable-values`).
   - Testes: casos fixos, 40 faixas aleatórias e a leitura do item idêntica no bloco e em `mercado.ts`.
-  - Na prova, o "VALOR ▲ 99" do plano saiu só como "VALOR ▲" (`log-compor.json`).
+  - A limpeza é testada ("VALOR ▲ 99" vira "VALOR ▲"). Na prova, a faixa leva só palavras e números da fala: METROS ▼ 42, PAREDE ▼, COZINHA ▲, SALA ▲.
 - [x] **Regras de nicho disparam com "compre PETR4" e "renda garantida".** Disparam `recomendacao` e `promessa` (teste "regras de nicho (CVM)"). Uma fala explicativa não dispara nada.
-- [~] **Prova: "quanto rende R$ 500 por mês em 10 anos" com juros, faixa, letreiro e extrato, QA final sem falhas, `testes/saidas/v25/prova-celular.mp4`.**
+- [~] **Prova: "quanto rende R$ 500 por mês em 10 anos" com juros, faixa, letreiro e extrato, QA final sem falhas, `testes/saidas/v25/prova-celular.mp4`.** Juros e extrato ficam de fora, porque a fala do corpus não tem os números deles: só entram quando o dono gravar o roteiro de finanças.
   - Feita com vídeo do corpus (`IMG_8416.MOV`, reforma de apartamento). Falta a gravação do dono com o roteiro de finanças.
-  - Plano: `testes/saidas/v25/se/projetos/2026-12-08-prova-pregao/decupagem.json`, com letreiro, faixa, velas, placa, juros (R$ 500/mês, 10% a.a., 10 anos), extrato (soma de R$ 68 mil) e aviso CVM.
-  - QA de composição aprovado (`log-qa2.json`). QA final em `log-qa-final.json`.
+  - Plano: `testes/saidas/v25/se/projetos/2026-12-08-prova-pregao/decupagem.json`. Só números e rótulos ditos no trecho:
+    - letreiro "DE 42 PARA 30 M2" e "LUZ NATURAL";
+    - faixa de cotações;
+    - card-numero com 42 M² e com 68 ("mil reais, a obra em 45 dias");
+    - placa "TRÊS DECISÕES", lista das 3 decisões e decodifica "A PAREDE" e "CONTÍNUO";
+    - aviso CVM.
+  - QA de composição aprovado (`log-qa1.json`). QA final em `log-qa-final.json`. Folha de quadros: `testes/saidas/v25/quadros/folha.png`.
+  - Achado: o `numero-gigante` com tarja reprova o `texto-na-borda`, porque a fita de dígitos que rola entra na medida do texto (folga de −3136 px). Na prova usei o `card-numero`. Fica para um ajuste no bloco ou na medida.
+  - Achado: o `card-numero` com Doto e um texto longo ("68 MIL") saiu maior que o card no render, embora coubesse na página do QA. Suspeita: o `SE.caber` mede com o bloco ainda escondido (ou antes da fonte carregar) e o ajuste adiado não chega a valer. Na prova, o número ficou curto (68). Vale olhar no `caber` compartilhado.
 - [ ] **O dono aprova a vitrine e a prova.** Depende do dono.
   - Vitrines: `testes/saidas/v25/vitrine-blocos/` (roteiro v25) e `testes/saidas/v25/vitrine/` (roteiro v20).
   - Ilustrações LED: `testes/saidas/v25/ilustracoes/` (pregão × pop-cor).
@@ -48,8 +56,8 @@ Estilo `pregao` (telão da bolsa: preto, âmbar de LED, números em Doto de matr
 - `pacote/scripts/ilustracoes.ts`: cola `render-<modo>.js` junto com `B.render`.
 - `pacote/scripts/cenas.ts`: passa o `tokens.ilustracoes.render` do estilo para a ilustração.
 - `pacote/motion/ilustracoes/ilustracoes.json`: o Pregão entra em `grafico-objeto` e há a entrada `termometro-mercado`.
-- `pacote/scripts/composicao.ts`: 1 chamada a `limparCotacoes` (arquivo novo `mercado.ts`).
-- `pacote/scripts/comandos/qa.ts`: chamadas a `analisarFonteMinima` e `analisarCotacoes`.
+- `pacote/scripts/composicao.ts`: chamadas a `limparCotacoes` e `avisosNumerosForaDaFala` (arquivo novo `mercado.ts`).
+- `pacote/scripts/comandos/qa.ts`: chamadas a `analisarFonteMinima`, `analisarCotacoes` e `analisarNumerosDaFala`.
 - `pacote/scripts/qa-medicao.ts`: medição opcional de fonte por família (`fontesMinimas`). **Correção:** `montarPaginaQa` passou a usar um replacer por função, porque um `$'` no código de bloco (o `'$'` do letreiro) quebrava a página do QA.
 - `pacote/scripts/qa.ts`: campo opcional `MedicaoVisual.fontes`.
 - `pacote/scripts/perfil.ts`: CNPI, CFP, CEA e ANCORD em `CONSELHOS`.
@@ -59,7 +67,7 @@ Estilo `pregao` (telão da bolsa: preto, âmbar de LED, números em Doto de matr
 Novos: `pregao.json`, os 6 blocos, `render-led.js`, `termometro-mercado.js`, `scripts/mercado.ts`, `scripts/qa-fontes.ts`, `references/estilos/pregao.md`, `testes/estilo-pregao.test.ts`.
 
 ## 5. Testes
-- `testes/estilo-pregao.test.ts`: 25 testes, todos passam (inclui a parte no Chrome).
+- `testes/estilo-pregao.test.ts`: 26 testes, todos passam (inclui a parte no Chrome).
 - `testes/blocos.test.ts`: 20 passam e 2 são pulados, como antes.
 - `npm run typecheck`: sem erros.
 - `npm test` completo, rodado uma vez (`testes/saidas/v25/log-npm-test.txt`): 922 testes, 908 passam, 8 pulados e 6 falham. Destes:

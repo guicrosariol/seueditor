@@ -291,3 +291,57 @@ export function cotacoesDoIndex(index: string, eventos: readonly EventoComParame
     }
   });
 }
+
+/**
+ * V25: os números que o `juros-compostos` e o `extrato` mostram (ou dos quais calculam o que
+ * mostram) saem da fala, como tudo na tela (V11). Juros: aporte inicial (se houver), aporte
+ * mensal, taxa e prazo. Extrato: o saldo inicial (se houver) e o valor de cada lançamento. O
+ * resultado da conta (saldo, juros) é derivado e não precisa estar na fala.
+ */
+export function numerosForaDaFala(eventos: readonly EventoComParametros[], fala: readonly (PalavraLegenda | string)[]): { evento: string; bloco: string; numeros: number[] }[] {
+  const permitidos = numerosPermitidos(fala);
+  const fora = (v: number) => !permitidos.has(chaveValor(Math.abs(v)));
+  const out: { evento: string; bloco: string; numeros: number[] }[] = [];
+  for (const e of eventos) {
+    const p = e.parametros;
+    let vs: number[] = [];
+    if (e.bloco === 'juros-compostos') {
+      vs = [Number(p.aporte_mensal), Number(p.taxa_anual), Number(p.anos)];
+      if (Number(p.aporte_inicial) > 0) vs.push(Number(p.aporte_inicial));
+    } else if (e.bloco === 'extrato') {
+      vs = listaItens(p.linhas).map((s) => lerLinhaExtrato(s)?.valor).filter((v): v is number => typeof v === 'number');
+      if (Number(p.saldo_inicial)) vs.push(Number(p.saldo_inicial));
+    } else continue;
+    const sem = vs.filter((v) => Number.isFinite(v) && fora(v));
+    if (sem.length) out.push({ evento: e.id, bloco: e.bloco, numeros: sem });
+  }
+  return out;
+}
+
+/** Avisos do `compor` para `numerosForaDaFala` (o bloco sai como está; o QA reprova). */
+export function avisosNumerosForaDaFala(eventos: readonly EventoComParametros[], fala: readonly (PalavraLegenda | string)[]): { codigo: string; mensagem: string; dica: string; detalhes: Record<string, unknown> }[] {
+  return numerosForaDaFala(eventos, fala).map((x) => ({
+    codigo: 'numero-sem-fonte',
+    mensagem: `${x.evento} (${x.bloco}) usa ${x.numeros.join(', ')}, que não está na fala: seria dado inventado.`,
+    dica: 'Use só números ditos no vídeo; se a fala não tem os números da conta, troque o bloco.',
+    detalhes: { evento: x.evento, numeros: x.numeros },
+  }));
+}
+
+/** QA (V25): `numero-sem-fonte` (falha) para juros e extrato com números fora da fala. */
+export function analisarNumerosDaFala(eventos: readonly EventoComParametros[], fala: readonly (PalavraLegenda | string)[]): ItemQa[] {
+  if (!eventos.some((e) => e.bloco === 'juros-compostos' || e.bloco === 'extrato')) return [];
+  const fora = numerosForaDaFala(eventos, fala);
+  if (!fora.length) return [{ id: 'numero-sem-fonte', regra: 'numero-sem-fonte', categoria: 'visual', estado: 'ok', mensagem: 'Os números do juros compostos e do extrato estão na fala.' }];
+  return fora.map((x) => ({
+    id: `numero-sem-fonte@${x.evento}`,
+    regra: 'numero-sem-fonte',
+    categoria: 'visual' as const,
+    estado: 'falha' as const,
+    camada: 'plano' as const,
+    instancia: x.evento,
+    bloco: x.bloco,
+    mensagem: `${x.evento} (${x.bloco}) mostra uma conta com ${x.numeros.join(', ')}, que não está na fala.`,
+    dica: 'Use só números ditos no vídeo; se a fala não tem os números da conta, troque o bloco.',
+  }));
+}
