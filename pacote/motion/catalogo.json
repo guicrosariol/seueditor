@@ -9828,6 +9828,7 @@
         "--tamanho-corpo",
         "--safe-topo",
         "--safe-base",
+        "--safe-esquerda",
         "--duracao-entrada",
         "--duracao-saida",
         "--easing-entrada",

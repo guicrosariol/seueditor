@@ -20,6 +20,7 @@ import { cortarNaBatida, erroParaBatida, escolherDeslocamento, faseDaBatida, ins
 import { planejarTrilha, TAXA } from '../pacote/scripts/mixagem.ts';
 import { envoltoriaOnsets } from '../pacote/scripts/musica.ts';
 import { trechosExecucao, videosExecucao } from '../pacote/scripts/execucao-placar.ts';
+import { ocultaLegendaPorPadrao } from '../pacote/scripts/composicao.ts';
 import { abrirChrome, binarioDisponivel, executarBinario, pastaMotor, type NavegadorChrome, type PaginaChrome } from '../pacote/scripts/motor.ts';
 import { caminhoGsap, gravarAssets, RAIZ } from '../ferramentas/vitrine/montagem.ts';
 
@@ -146,6 +147,9 @@ describe('estilo Placar (V27): ilustrações', () => {
 });
 
 describe('estilo Placar (V27): execução certa × errada', () => {
+  it('a legenda some durante as duas janelas (tela cheia)', () => {
+    assert.equal(ocultaLegendaPorPadrao('execucao-certa-errada', {}), true);
+  });
   const e = { id: 'e05', bloco: 'execucao-certa-errada', quadros: [300, 420] as [number, number], parametros: { errado_s: 2, certo_s: -1 } };
   it('duas cópias do vídeo base, uma por lado, no trecho de cada lado (limitado à edição)', () => {
     assert.deepEqual(trechosExecucao(e, FPS, 30), { errado: 2, certo: 10 });

@@ -636,10 +636,11 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
  * V21: telas cheias claras em que a legenda branca do estilo não se lê e o próprio bloco escreve a fala
  * (título e complemento): a legenda some enquanto elas estão na tela (`legenda: "auto"` vira `ocultar`).
  */
-export const OCULTAM_LEGENDA: ReadonlySet<string> = new Set(['prancheta', 'quadro-emoldurado']);
+export const OCULTAM_LEGENDA: ReadonlySet<string> = new Set(['prancheta', 'quadro-emoldurado', 'execucao-certa-errada']);
 
 /**
- * Bloco que esconde a legenda por padrão: os de `OCULTAM_LEGENDA` e `LEGENDA_OCULTA_POR_PADRAO` e, no
+ * Bloco que esconde a legenda por padrão: os de `OCULTAM_LEGENDA` (Noir; o Placar com as duas janelas em tela
+ * cheia) e `LEGENDA_OCULTA_POR_PADRAO` e, no
  * Prontuário, a `linha-ecg` em tela cheia (transição e linha plana; o modo `sublinhado` é sobreposto).
  */
 export function ocultaLegendaPorPadrao(bloco: string | null | undefined, parametros?: Record<string, unknown> | null): boolean {

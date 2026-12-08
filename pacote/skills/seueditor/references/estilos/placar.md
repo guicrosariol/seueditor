@@ -33,7 +33,7 @@ inclinada**, e música com pulso: o começo da trilha é puxado para que a batid
 | `series-reps` | sobreposto | "4 séries de 12": `series`, `reps`, `titulo`, `carga` e `riscar_em` (segundos do bloco em que cada série é riscada, na fala "primeira… segunda…"). |
 | `barra-esforco` | sobreposto | Um valor numa escala: RPE de 1 a 10 por padrão; `minimo`, `maximo`, `sufixo` e `de` mudam a escala ("de 30% para 55%": `de: 30, valor: 55, minimo: 0, maximo: 100, sufixo: "%"`). O número chega em 1,00 s: comece o bloco 1 s antes da palavra. |
 | `carimbo-pr` | sobreposto | O recorde do vídeo ("PR", "55%", rótulo "NOVO RECORDE"). Bate em 0,20 s com flash amarelo. Um por vídeo. |
-| `execucao-certa-errada` | tela cheia | A pessoa mostra o jeito errado e o certo: `errado_s` e `certo_s` são os inícios (tempo editado) de cada trecho; o compositor põe as duas cópias do vídeo nas janelas. `linhas_errado`/`linhas_certo`: 3 pontos em % da janela para o ângulo (joelho, coluna), marcados à mão (sem pose automática). |
+| `execucao-certa-errada` | tela cheia | A pessoa mostra o jeito errado e o certo: `errado_s` e `certo_s` são os inícios (tempo editado) de cada trecho; o compositor põe as duas cópias do vídeo nas janelas. `linhas_errado`/`linhas_certo`: 3 pontos em % da janela para o ângulo (joelho, coluna), marcados à mão (sem pose automática). A legenda some sozinha durante o bloco. |
 | `pace-placar` | sobreposto | Corrida com pace dito ("5:30 por quilômetro"), distância e tempo opcionais. Chegam juntos em 1,20 s. |
 
 **Entram também:** `titulo-impacto`, `gancho-cartaz`, `numero-gigante` (sem tarja), `card-numero`

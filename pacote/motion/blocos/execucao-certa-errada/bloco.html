@@ -115,8 +115,11 @@
         return e;
       }
 
-      // Janelas: duas colunas 9:16 lado a lado na faixa horizontal simétrica, centradas na safe area.
-      var fx = SE.faixaHorizontal(false);
+      // Janelas: duas colunas 9:16 lado a lado, centradas na safe area. Correção visual (Placar): a faixa
+      // usa a margem esquerda da safe dos dois lados (não a direita, de 150 px): as janelas crescem ~23% e
+      // só a borda da janela da direita passa sob os botões do app, onde há apenas vídeo.
+      var margem = SE.numero('--safe-esquerda', 64);
+      var fx = { x: margem, w: W - 2 * margem };
       var topoSafe = SE.numero('--safe-topo', 240);
       var baseSafe = H - SE.numero('--safe-base', 440);
       var VAO = 24;
