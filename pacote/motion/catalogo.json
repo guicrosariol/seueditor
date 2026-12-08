@@ -697,7 +697,8 @@
       "usa_rastreamento": "rosto",
       "tokens_consumidos": [
         "--easing-padrao",
-        "--punch-in-escala"
+        "--punch-in-escala",
+        "--punch-in-modo"
       ],
       "caminho": "blocos/punch-in-olhos",
       "origem": {
@@ -10269,6 +10270,634 @@
         "item": null,
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero no V27 (Placar); nenhum código de fora."
+      }
+    },
+    {
+      "id": "planta-desenhando",
+      "nome": "Planta que se desenha",
+      "funcao": "broll_grafico",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.5,
+        24
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma planta 2D técnica de 5 cômodos (1 sala, 2 cozinha, 3 quarto, 4 banheiro, 5 varanda) num card de papel: a lapiseira percorre as paredes, que ganham hachura; portas com o arco de abertura, janelas com 3 linhas e móveis em traço suave se desenham; pronta em até 3,6 s. Selo \"Planta ilustrativa\" sempre. A planta persiste o bloco inteiro e muda de estado nas `etapas` (rótulo e m² dos cômodos, cômodo aceso, parede a demolir em vermelho tracejado, parede removida, peça nova em terracota, piso único, luz da janela, cota com o texto). Variante `reforma`: demolir e peça nova no fim do desenho. Com o layout dividido do estilo, fica na área livre em cima e a pessoa embaixo.",
+      "quando_usar": "Quando a fala descreve o imóvel, a reforma ou a distribuição dos cômodos (\"essa parede separava a cozinha da sala\", \"derrubou e integrou\"). Um bloco longo, que acompanha vários trechos: cada mudança entra na palavra dela pelas etapas (segundos a partir do início do bloco). Todo texto sai da fala.",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título da prancha",
+          "descricao": "Título curto no alto do card (opcional; da fala).",
+          "obrigatorio": false,
+          "max_chars": 26,
+          "padrao": "",
+          "exemplo": "Apartamento"
+        },
+        "variante": {
+          "tipo": "enum",
+          "rotulo": "Variante",
+          "descricao": "normal: a planta. reforma: no fim do desenho, a parede a demolir em vermelho tracejado e a peça nova em terracota.",
+          "obrigatorio": false,
+          "opcoes": [
+            "normal",
+            "reforma"
+          ],
+          "padrao": "normal",
+          "exemplo": "normal"
+        },
+        "etapas": {
+          "tipo": "string_list",
+          "rotulo": "Etapas",
+          "descricao": "Uma por linha: \"<segundos> <ação> [texto]\". Ações: titulo <texto>; rotulo <n> <Nome>[|<área>]; acender <n>; demolir [nota]; remover; nova; piso; luz; cota <texto>. n de 1 a 5 (sala, cozinha, quarto, banheiro, varanda). Segundos a partir do início do bloco (a palavra da fala).",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "max_itens": 10,
+          "padrao": [],
+          "exemplo": [
+            "2.0 rotulo 2 Cozinha",
+            "2.6 rotulo 1 Sala",
+            "4.2 demolir",
+            "6.0 remover",
+            "7.4 cota 42 m²"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -18
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--espaco-md",
+        "--cor-superficie",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--raio-medio",
+        "--sombra-card",
+        "--tamanho-rotulo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tracking-titulo",
+        "--cor-texto",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--cor-texto-suave",
+        "--peso-corpo-forte",
+        "--fonte-numeros",
+        "--peso-numeros-normal",
+        "--cor-acento",
+        "--fonte-manuscrita",
+        "--cor-alerta",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-padrao",
+        "--cor-acento-2",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/planta-desenhando",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
+    {
+      "id": "cota",
+      "nome": "Cota de desenho técnico",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Linha de cota com traços a 45° e linhas de chamada, que entra do centro para as pontas; a medida (\"3,20 m\") aparece no meio sobre um recorte de papel e uma anotação à mão opcional embaixo. Horizontal ou vertical. Com `cantos` (4 pontos x y em % do quadro), a cota é desenhada no plano da imagem e mede um trecho do vídeo parado (o compor confere a câmera, como no texto-no-cenario).",
+      "quando_usar": "Quando a fala dá uma medida (largura, altura, pé-direito, metragem de um trecho): \"a bancada tem 3 metros\". Só medidas ditas.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Medida",
+          "descricao": "A medida, curta, da fala (\"3,20 m\", \"42 m²\").",
+          "obrigatorio": true,
+          "max_chars": 10,
+          "exemplo": "3,20 m"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Anotação",
+          "descricao": "Anotação à mão embaixo (opcional; da fala).",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "bancada"
+        },
+        "orientacao": {
+          "tipo": "enum",
+          "rotulo": "Orientação",
+          "obrigatorio": false,
+          "opcoes": [
+            "horizontal",
+            "vertical"
+          ],
+          "padrao": "horizontal",
+          "exemplo": "horizontal"
+        },
+        "cantos": {
+          "tipo": "string",
+          "rotulo": "Cantos no vídeo",
+          "descricao": "Opcional (V20, plano-cenario): 4 pares \"x y\" em % do quadro (em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda) da faixa a medir, com a câmera parada. Vazio: a cota fica na zona.",
+          "obrigatorio": false,
+          "max_chars": 64,
+          "padrao": "",
+          "exemplo": ""
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-xs",
+        "--cor-texto",
+        "--fonte-numeros",
+        "--peso-numeros-normal",
+        "--tamanho-titulo",
+        "--cor-superficie",
+        "--raio-pequeno",
+        "--fonte-manuscrita",
+        "--tamanho-corpo",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--espaco-sm"
+      ],
+      "caminho": "blocos/cota",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
+    {
+      "id": "rosa-dos-ventos",
+      "nome": "Rosa dos ventos com o sol",
+      "funcao": "broll_grafico",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Card com a rosa dos ventos: o aro se desenha, a agulha gira até o norte sem passar e um arco de sol tracejado se desenha do lado da face que recebe o sol (leste = manhã, oeste = tarde), com o texto ao lado e uma anotação à mão opcional.",
+      "quando_usar": "Quando a fala cita orientação solar ou posição (\"face norte\", \"sol da manhã nos quartos\"). Só o que foi dito.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "O que a fala diz da orientação (\"Face norte\").",
+          "obrigatorio": true,
+          "max_chars": 18,
+          "exemplo": "Face norte"
+        },
+        "nota": {
+          "tipo": "string",
+          "rotulo": "Anotação",
+          "descricao": "Anotação à mão (opcional; da fala).",
+          "obrigatorio": false,
+          "max_chars": 22,
+          "padrao": "",
+          "exemplo": "sol da manhã"
+        },
+        "face": {
+          "tipo": "enum",
+          "rotulo": "Lado do sol",
+          "descricao": "Onde o arco do sol se desenha.",
+          "obrigatorio": false,
+          "opcoes": [
+            "norte",
+            "leste",
+            "oeste",
+            "sul"
+          ],
+          "padrao": "leste",
+          "exemplo": "leste"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -18
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-md",
+        "--espaco-sm",
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--cor-texto",
+        "--cor-acento",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-corpo",
+        "--tracking-titulo",
+        "--fonte-manuscrita",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--easing-padrao",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/rosa-dos-ventos",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
+    {
+      "id": "carimbo-prancha",
+      "nome": "Carimbo de prancha",
+      "funcao": "overlay_ambiente",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        8
+      ],
+      "zona_padrao": "terco-inferior",
+      "descricao": "O quadro de legenda de prancha no canto de baixo à direita da zona: linhas finas que se desenham, o nome do projeto e \"PRANCHA 02/04\", que troca do número anterior para o atual (o carimbo atualiza a cada seção). Escala e data opcionais. Fino e discreto.",
+      "quando_usar": "No começo de cada seção do vídeo (o problema, as decisões, o custo), numerando as pranchas em ordem. O nome do projeto sai da fala; escala e data só se ditas ou passadas no plano.",
+      "parametros": {
+        "projeto": {
+          "tipo": "string",
+          "rotulo": "Projeto",
+          "descricao": "Nome curto do projeto (da fala).",
+          "obrigatorio": true,
+          "max_chars": 22,
+          "exemplo": "Apartamento"
+        },
+        "prancha": {
+          "tipo": "number",
+          "rotulo": "Prancha",
+          "obrigatorio": false,
+          "min": 1,
+          "max": 99,
+          "padrao": 1,
+          "exemplo": 2
+        },
+        "total": {
+          "tipo": "number",
+          "rotulo": "Total",
+          "descricao": "Total de pranchas (0 = sem total).",
+          "obrigatorio": false,
+          "min": 0,
+          "max": 99,
+          "padrao": 0,
+          "exemplo": 3
+        },
+        "escala": {
+          "tipo": "string",
+          "rotulo": "Escala",
+          "descricao": "Ex.: 1:50 (opcional).",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "data": {
+          "tipo": "string",
+          "rotulo": "Data",
+          "obrigatorio": false,
+          "max_chars": 10,
+          "padrao": "",
+          "exemplo": ""
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -20
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "lateral": true,
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--cor-texto",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--tamanho-rotulo",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-texto-suave",
+        "--fonte-numeros",
+        "--peso-numeros-normal",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas",
+        "--espaco-md",
+        "--espaco-sm"
+      ],
+      "caminho": "blocos/carimbo-prancha",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
+    {
+      "id": "ficha-imovel",
+      "nome": "Ficha do imóvel",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        10
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Ficha técnica em linhas finas num card de papel: título e até 6 linhas \"rótulo … valor\" (m², quartos, vagas, preço, prazo). Cada linha entra na sua marca com o fio se desenhando, e o número do valor conta de ~20% até ele.",
+      "quando_usar": "Quando a fala resume os dados do imóvel ou da obra (\"saiu por 68 mil reais em 45 dias\"). Só valores ditos ou passados no plano: o QA do estilo avisa número fora da fala.",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "A obra"
+        },
+        "linhas": {
+          "tipo": "string_list",
+          "rotulo": "Linhas",
+          "descricao": "Uma por linha: \"Rótulo|Valor\".",
+          "obrigatorio": true,
+          "max_chars": 32,
+          "max_itens": 6,
+          "exemplo": [
+            "Custo|R$ 68 mil",
+            "Prazo|45 dias"
+          ]
+        },
+        "marcas": {
+          "tipo": "string_list",
+          "rotulo": "Marcas",
+          "descricao": "Segundos (a partir do início) em que cada linha entra; vazio: em sequência.",
+          "obrigatorio": false,
+          "max_chars": 5,
+          "max_itens": 6,
+          "padrao": [],
+          "exemplo": [
+            "0.4",
+            "1.6"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -18
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-md",
+        "--espaco-lg",
+        "--cor-superficie",
+        "--raio-medio",
+        "--sombra-card",
+        "--espaco-xs",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-corpo",
+        "--tracking-titulo",
+        "--cor-texto",
+        "--espaco-sm",
+        "--cor-texto-suave",
+        "--fonte-corpo",
+        "--peso-corpo-normal",
+        "--tamanho-rotulo",
+        "--fonte-numeros",
+        "--peso-numeros-normal",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--stagger",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/ficha-imovel",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
+    {
+      "id": "traco-lapiseira",
+      "nome": "Transição traço de lapiseira",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.6,
+        1.4
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Uma linha de lapiseira atravessa a tela na diagonal e o papel-manteiga do estilo cobre o quadro anterior atrás dela; na volta, a linha passa de novo e o papel sai, revelando o próximo.",
+      "quando_usar": "Entre seções do vídeo (troca de assunto), no corte. A transição padrão do estilo continua sendo o dissolver curto.",
+      "parametros": {},
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "whoosh-longo",
+          "ganho_db": -22
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-texto"
+      ],
+      "caminho": "blocos/traco-lapiseira",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
+      }
+    },
+    {
+      "id": "moodboard",
+      "nome": "Painel de materiais",
+      "funcao": "broll_grafico",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.4,
+        10
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Até 4 cards com sombra, soltos e levemente girados como amostras sobre a prancha, cada um com um rótulo à mão: uma imagem do usuário (extra) ou uma amostra desenhada (madeira, porcelanato, concreto, marmore, linho, verde, terracota). Entram um a um.",
+      "quando_usar": "Quando a fala cita materiais e acabamentos (\"piso único\", \"marcenaria até o teto\"). Rótulos da fala; prefira as fotos do usuário às amostras desenhadas.",
+      "parametros": {
+        "itens": {
+          "tipo": "string_list",
+          "rotulo": "Itens",
+          "descricao": "Um por linha: \"Rótulo|amostra\" (madeira, porcelanato, concreto, marmore, linho, verde, terracota) ou \"Rótulo|<caminho da imagem na composição>\".",
+          "obrigatorio": true,
+          "max_chars": 40,
+          "max_itens": 4,
+          "exemplo": [
+            "Piso único|porcelanato",
+            "Marcenaria|madeira"
+          ]
+        },
+        "marcas": {
+          "tipo": "string_list",
+          "rotulo": "Marcas",
+          "descricao": "Segundos em que cada card entra; vazio: em sequência.",
+          "obrigatorio": false,
+          "max_chars": 5,
+          "max_itens": 4,
+          "padrao": [],
+          "exemplo": [
+            "0",
+            "1.2"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -18
+        }
+      ],
+      "estilos": [
+        "planta-baixa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-sm",
+        "--espaco-md",
+        "--cor-superficie",
+        "--raio-pequeno",
+        "--sombra-card",
+        "--fonte-manuscrita",
+        "--tamanho-rotulo",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--cor-acento",
+        "--cor-acento-2",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--legenda-tamanho",
+        "--legenda-linha-base",
+        "--legenda-max-linhas"
+      ],
+      "caminho": "blocos/moodboard",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor"
       }
     }
   ]

@@ -1,9 +1,12 @@
 // Integração V21–V30: correções compartilhadas pedidas pelos estilos de nicho.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { transformacaoPunchIn } from '../pacote/scripts/composicao.ts';
+import { DERIVA_CAMERA_MIN_MS, derivaDaCamera, escalaDeriva, escalaFinalDeriva } from '../pacote/scripts/deriva.ts';
+import { carregarEstilo, listarEstilos, PASTA_ESTILOS_BASE } from '../pacote/scripts/estilo.ts';
 import { salvarPerfil } from '../pacote/scripts/marca.ts';
 import { analisarPerfil, textoCredencial } from '../pacote/scripts/perfil.ts';
 
@@ -36,5 +39,33 @@ describe('perfil salvar: credencial dos estilos regulados', () => {
     const r = salvarPerfil(arq, { conselho: null, registro: null });
     assert.equal(r.marca.credencial, undefined);
     assert.throws(() => salvarPerfil(join(tmp, 'ruim.md'), { conselho: 'CRM-ZZ', registro: '1' }), /UF "ZZ"/);
+  });
+});
+
+describe('deriva: uma implementação para o V22 (câmera) e o V28 (punch-in)', () => {
+  it('Diário de Cinema deriva a câmera inteira (≤ 1,04); Planta Baixa não (a deriva fica nos punch-ins)', () => {
+    const diario = carregarEstilo('diario-de-cinema').estilo.movimento.punch_in;
+    const planta = carregarEstilo('planta-baixa').estilo.movimento.punch_in;
+    assert.deepEqual(derivaDaCamera(diario), { escala: 1.04, periodoS: 6 });
+    assert.ok(planta.duracao_ms < DERIVA_CAMERA_MIN_MS);
+    assert.equal(derivaDaCamera(planta), null);
+    for (const id of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) assert.equal(derivaDaCamera(carregarEstilo(id).estilo.movimento.punch_in), null, id);
+  });
+  it('a mesma curva: o punch-in em deriva do V28 e a câmera do V22', () => {
+    assert.equal(escalaFinalDeriva(3, 1.04, 6), escalaDeriva(3, 1.04, 6));
+    const ev = { quadros: [0, 90] as [number, number], parametros: {} };
+    const f = transformacaoPunchIn(ev, new Map([['--punch-in-escala', '1.06'], ['--punch-in-modo', 'deriva']]), null);
+    const Q = 1 / 30;
+    for (const t of [0, 1, 2, 2.9]) assert.ok(Math.abs(f(t)!.scale - escalaDeriva(t, 1.06, 3 - Q)) < 1e-6, String(t));
+  });
+});
+
+describe('variantes de estilo (V28) não viram estilo', () => {
+  it('pacote/estilos/variantes/ fica fora de listarEstilos', () => {
+    const ids = listarEstilos().map((e) => e.id);
+    const variantes = readdirSync(join(PASTA_ESTILOS_BASE, 'variantes')).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+    assert.ok(variantes.length > 0);
+    for (const v of variantes) assert.ok(!ids.includes(v), v);
+    assert.ok(!ids.some((id) => id.includes('/')), ids.join(','));
   });
 });

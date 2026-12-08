@@ -295,7 +295,7 @@
             "duracao_ms": { "$ref": "#/$defs/ms", "description": "0 = punch-in seco, no corte." },
             "modo": {
               "enum": ["seco", "deriva"],
-              "description": "Opcional (V20). `seco` (padrão): punch-in nos cortes. `deriva`: zoom lento e contínuo (1 → escala) em cada trecho, sem saltos."
+              "description": "Opcional (V20). `seco` (padrão): punch-in nos cortes. `deriva`: zoom lento e contínuo (1 → escala) em cada trecho, sem saltos. Com `duracao_ms` ≥ 1000 (período), a câmera inteira deriva em cada plano (V22); com menos, a deriva fica nos punch-ins, com o evento como período (V28)."
             }
           }
         },
@@ -449,8 +449,8 @@
                   "description": "Opcional (V25). Cor das palavras ainda não ditas (o \"LED apagado\" do Pregão), desenhadas a 100% de opacidade; a palavra acende por cima no quadro dela. Sem ela: a cor do texto com `opacidade_futura`."
                 },
                 "filete_lado": {
-                  "enum": ["todo", "esquerda"],
-                  "description": "Opcional (V20). `todo` (padrão): o filete contorna a caixa por dentro. `esquerda`: uma barra vertical na borda esquerda."
+                  "enum": ["todo", "esquerda", "acima-abaixo"],
+                  "description": "Opcional (V20). `todo` (padrão): o filete contorna a caixa por dentro. `esquerda`: uma barra vertical na borda esquerda. V28: `acima-abaixo`: um traço fino acima e outro abaixo da frase (a legenda de uma prancha)."
                 }
               }
             },

@@ -147,15 +147,23 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['carimbo-pr', 'enfase_palavra', 'sobreposto', null],
   ['execucao-certa-errada', 'comparacao', 'tela_cheia', null],
   ['pace-placar', 'numero_dado', 'sobreposto', null],
+  // V28: blocos da Planta Baixa (estilo-planta-baixa.test.ts).
+  ['planta-desenhando', 'broll_grafico', 'sobreposto', null],
+  ['cota', 'numero_dado', 'sobreposto', null],
+  ['rosa-dos-ventos', 'broll_grafico', 'sobreposto', null],
+  ['carimbo-prancha', 'overlay_ambiente', 'sobreposto', null],
+  ['ficha-imovel', 'numero_dado', 'sobreposto', null],
+  ['traco-lapiseira', 'transicao', 'tela_cheia', null],
+  ['moodboard', 'broll_grafico', 'sobreposto', null],
 ];
 
 // ------------------------------------------------------------ catálogo e arquivos
 
 describe('blocos base (T14): catálogo', () => {
-  it('o catálogo valida e tem os 106 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22, 7 do V26 e 6 do V27) com função, camada e rastreamento do contrato', () => {
+  it('o catálogo valida e tem os 113 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22, 7 do V26, 6 do V27 e 7 do V28) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 106);
+    assert.equal(cat.blocos.length, 113);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);

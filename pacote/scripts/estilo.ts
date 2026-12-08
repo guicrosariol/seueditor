@@ -370,7 +370,7 @@ export type ProgressivaEstilo = {
   /** Linha fina por dentro da caixa (cor; desenhada a 55% de opacidade). Ausente: sem filete. */
   filete?: RefCor;
   /** V20: `todo` (padrão, contorna por dentro) ou `esquerda` (barra vertical na borda esquerda). */
-  filete_lado?: 'todo' | 'esquerda';
+  filete_lado?: 'todo' | 'esquerda' | 'acima-abaixo';
   /** V25: cor das palavras ainda não ditas (LED apagado), a 100%. */
   cor_futura?: RefCor;
 };

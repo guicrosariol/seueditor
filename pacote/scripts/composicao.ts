@@ -103,7 +103,7 @@ import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Cai
 import { gravarJson } from './transcricao.ts';
 import { preencherMarcasLousa } from './lousa.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
-import { animDeriva, planosDaEdicao } from './deriva.ts';
+import { animDeriva, derivaDaCamera, escalaDeriva, planosDaEdicao } from './deriva.ts';
 import { prepararFotosFita } from './caderno-de-receita.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
 import { conferirArtigosDeLei, conferirTextosNaFala, credencialOab, preencherPausasFolhas } from './autos.ts';
@@ -311,9 +311,12 @@ export function transformacaoPunchIn(e: Pick<EventoResolvido, 'quadros' | 'param
   const base = Math.max(1.01, num(tk, '--punch-in-escala', 1.12));
   const fator = ({ estilo: 1, leve: 0.6, forte: 1.6 } as Record<string, number>)[String(e.parametros.intensidade ?? 'estilo')] ?? 1;
   const S = 1 + (base - 1) * fator;
-  const seco = e.parametros.modo !== 'suave';
+  // V28: `punch_in.modo: deriva` do estilo (zoom lento e linear, 1 → escala, no evento), a curva de deriva.ts.
+  const deriva = (tk.get('--punch-in-modo') ?? 'seco').trim() === 'deriva';
+  const seco = e.parametros.modo !== 'suave' && !deriva;
   const ePadrao = easingDoToken(tk, '--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
-  const escala = (tl: number) => (seco ? S * (1 + 0.03 * Math.min(1, tl / dur)) : 1 + (S - 1) * ePadrao(Math.min(1, tl / Math.max(Q, dur - Q))));
+  const escala = (tl: number) =>
+    deriva ? escalaDeriva(tl, S, Math.max(Q, dur - Q)) : seco ? S * (1 + 0.03 * Math.min(1, tl / dur)) : 1 + (S - 1) * ePadrao(Math.min(1, tl / Math.max(Q, dur - Q)));
   const ALVO = { x: W / 2, y: H * 0.4 };
   // A cada quadro o bloco repete o último olho visto; aqui o mesmo, percorrendo do início.
   const cache = new Map<number, Transformacao>();
@@ -778,14 +781,15 @@ export function fundoComLayout(f: FundoComBase, plano: PlanoLayout, ease: (x: nu
  * O bloco ocupa a área livre de um layout (V05)? Sim para os blocos sobrepostos de zona fixa
  * (cards, listas, gancho, ênfase, CTA...). Não para câmera, tela cheia, os que seguem o rosto
  * (callout, `ancorado-rosto`), os que dependem da máscara da pessoa (texto atrás da pessoa) e a
- * barra de progresso (um filete que atravessa o vídeo).
+ * barra de progresso (um filete que atravessa o vídeo) e o carimbo de prancha (V28, selo no canto).
  */
 export function ocupaAreaLivre(e: Pick<EventoResolvido, 'camadaFinal' | 'zonaFinal' | 'usaRastreamento' | 'bloco'>): boolean {
   if (e.camadaFinal !== 'sobreposto') return false;
   if (e.zonaFinal === 'ancorado-rosto' || e.zonaFinal === 'tela-cheia') return false;
   if (e.usaRastreamento === 'mascara') return false;
   // V24: o canto "fls. NN" da folha-dos-autos é ambiente, como a barra (não abre a janela).
-  return e.bloco !== 'barra-progresso' && e.bloco !== 'folha-dos-autos';
+  // V28: o carimbo de prancha é um selo no canto, sobre o vídeo (não abre o layout do estilo).
+  return e.bloco !== 'barra-progresso' && e.bloco !== 'folha-dos-autos' && e.bloco !== 'carimbo-prancha';
 }
 
 /** A colagem (V09) cobre a tela no quadro `q`? Sim com o vídeo em tela cheia ou em grade (layouts sem área livre). */
@@ -1540,7 +1544,8 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Texto preso ao cenário (V20): os cantos precisam formar um quadrilátero e a câmera precisa estar
   // parada no trecho (o texto não segue o cenário). Sem isso, o bloco sai sem texto (cantos vazios).
   for (const e of plano.eventos) {
-    if (e.bloco !== 'texto-no-cenario' && e.bloco !== 'rotulo-bancada') continue; // V26: o rótulo na bancada também
+    // V26: o rótulo na bancada também; V28: a `cota` com `cantos` (opcional) mede um trecho do vídeo parado.
+    if (e.bloco !== 'texto-no-cenario' && e.bloco !== 'rotulo-bancada' && !(e.bloco === 'cota' && String(e.parametros.cantos ?? '').trim())) continue;
     const cantos = lerCantos(String(e.parametros.cantos ?? ''));
     if (!cantos || !convexo(cantos)) {
       avisos.push({ codigo: 'plano-cenario-cantos', mensagem: `${e.id}: os cantos "${String(e.parametros.cantos ?? '')}" não formam um quadrilátero (4 pares "x y" em %, na ordem em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda).`, dica: 'Marque os cantos de novo numa folha de quadros do trecho (`seueditor folha`).', detalhes: { evento: e.id } });
@@ -1743,9 +1748,9 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Extras.
   const extras: string[] = [];
   const animExtras: string[] = [];
-  // V22: `punch_in.modo: "deriva"` (Diário de Cinema): zoom lento e contínuo em cada plano da pessoa.
-  const piEstilo = estilo.estilo.movimento.punch_in;
-  const derivaEstilo = piEstilo.modo === 'deriva' ? { escala: piEstilo.escala, periodoS: Math.max(0.5, piEstilo.duracao_ms / 1000) } : null;
+  // V22: `punch_in.modo: "deriva"` (Diário de Cinema): zoom lento e contínuo em cada plano da pessoa
+  // (só com período longo; com o curto, do V28, a deriva fica nos punch-ins: deriva.ts).
+  const derivaEstilo = derivaDaCamera(estilo.estilo.movimento.punch_in);
   if (derivaEstilo) animExtras.push(...animDeriva(planosDaEdicao(tl.juncoes, duracaoS), '[data-seueditor-camera]', derivaEstilo.escala, derivaEstilo.periodoS, ADIANTO_S));
   const pastaExtras = join(assets, 'extras');
   mkdirSync(pastaExtras, { recursive: true });

@@ -11,7 +11,7 @@
       "opcoes": { "andares": "quantos andares (na rotulada; no contador vale o `ate`), padrão 12", "janelas": "janelas por andar (3 a 7), padrão 5", "semente": "muda o desenho das janelas e da cidade, padrão 7" },
       "ilustrativo": false,
       "contador": "andares: cada passo do contador sobe um andar",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario", "planta-baixa"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "18 andares subindo em Pinheiros.", "parametros": { "ilustracao": "predio", "de": 11, "ate": 18, "rotulo": "andares", "detalhe": "em Pinheiros", "ancoras": ["18", "Pinheiros"] } }
     },
     {
@@ -23,7 +23,7 @@
       "opcoes": { "ruas": "nomes das ruas (até 4, separados por ;), de cenário: use nomes genéricos ou os da região", "destino": "metro, escola, praia, parque, hospital, mercado (ícone do destino), padrão metro", "semente": "muda as quadras e os prédios, padrão 3" },
       "ilustrativo": true,
       "contador": "minutos: a rota se desenha e o ponto anda até o destino",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "planta-baixa"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Olha onde ele fica. A 4 minutos a pé do metrô.", "parametros": { "ilustracao": "mapa", "partes": ["pino", "rota", "destino"], "rotulos": ["-", "4 minutos a pé", "Metrô"], "ancoras": ["fica", "minutos", "metrô"] } }
     },
     {
@@ -35,7 +35,7 @@
       "opcoes": { "area": "metragem total (só no texto do agente; o desenho tem a mesma divisão), padrão 72", "semente": "padrão 1" },
       "ilustrativo": true,
       "contador": "m²: os cômodos aparecem um a um até a metragem",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
+      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "planta-baixa"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Por dentro, 72 metros quadrados da suíte e varandas gourmet.", "parametros": { "ilustracao": "planta", "partes": ["planta", "comodo[suite1]", "comodo[varanda]"], "rotulos": ["72 m²", "Suíte", "Varanda gourmet"], "ancoras": ["72", "suíte", "varandas"] } }
     },
     {

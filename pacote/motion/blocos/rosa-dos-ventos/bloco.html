@@ -1,0 +1,196 @@
+<!--
+  V28 (Planta Baixa): rosa dos ventos com o arco do sol. Escrito do zero segundo motion/CONTRATO.md.
+  O círculo da rosa se desenha, a agulha entra girada e assenta no norte com um ease suave (sem mola),
+  e um arco de sol (meia órbita tracejada com o sol na ponta) se desenha do lado da `face` que recebe
+  o sol ("sol da manhã" = leste). O texto (da fala) entra ao lado. Traço do --ornamento (cota: fino).
+  Pico (catálogo): t = 0 (a rosa entra, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-md, 32px);
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--espaco-sm, 16px) var(--espaco-md, 32px);
+      background: var(--cor-superficie, #1A1A24);
+      border-radius: var(--raio-medio, 24px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .rosa {
+      position: relative;
+      flex: none;
+      width: 260px;
+      height: 260px;
+      overflow: visible;
+    }
+    #__BLOCO__ .rosa .t {
+      fill: none;
+      stroke: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .rosa .sol {
+      fill: none;
+      stroke: var(--cor-acento, #FFE14D);
+      stroke-dasharray: 3 9;
+      stroke-linecap: round;
+    }
+    #__BLOCO__ .textos {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #__BLOCO__ .texto {
+      position: relative;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: calc(var(--tamanho-corpo, 44px) * 1.15);
+      letter-spacing: var(--tracking-titulo, 0em);
+      text-transform: uppercase;
+      line-height: 1.1;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    #__BLOCO__ .nota {
+      position: relative;
+      font-family: var(--fonte-manuscrita, "Anton", sans-serif);
+      font-size: var(--tamanho-corpo, 44px);
+      line-height: 1.15;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="rosa-dos-ventos"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3,"min":2,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
+      {"id":"texto","type":"string","label":"Texto","default":"Face norte","maxLength":18},
+      {"id":"nota","type":"string","label":"Anotação","default":"","maxLength":22},
+      {"id":"face","type":"enum","label":"Lado do sol","default":"leste","options":[{"value":"norte","label":"Norte"},{"value":"leste","label":"Leste (manhã)"},{"value":"oeste","label":"Oeste (tarde)"},{"value":"sul","label":"Sul"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-card" class="card" data-qa-caixa="card" data-qa-card>
+        <svg id="__BLOCO__-rosa" class="rosa" viewBox="-130 -130 260 260" aria-hidden="true">
+          <circle id="__BLOCO__-aro" class="t" r="92" stroke-width="2" />
+          <circle id="__BLOCO__-aro2" class="t" r="80" stroke-width="1" opacity="0.5" />
+          <path id="__BLOCO__-sol" class="sol" stroke-width="6" />
+          <circle id="__BLOCO__-astro" r="13" />
+          <g id="__BLOCO__-agulha">
+            <path d="M0 -84 L14 0 L0 18 L-14 0 Z" fill="none" class="t" stroke-width="2.4" />
+            <path id="__BLOCO__-norte" d="M0 -84 L14 0 L-14 0 Z" />
+            <path d="M-60 0H60 M0 0V70" class="t" stroke-width="1.5" />
+          </g>
+          <path id="__BLOCO__-n" class="t" stroke-width="3" d="M-8 -96 V-116 L8 -96 V-116" />
+        </svg>
+        <div id="__BLOCO__-textos" class="textos">
+          <div id="__BLOCO__-texto" class="texto"></div>
+          <div id="__BLOCO__-nota" class="nota"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior', 0);
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      var card = document.getElementById(ID + '-card');
+      var rosa = document.getElementById(ID + '-rosa');
+      var aro = document.getElementById(ID + '-aro');
+      var sol = document.getElementById(ID + '-sol');
+      var astro = document.getElementById(ID + '-astro');
+      var agulha = document.getElementById(ID + '-agulha');
+      var nLetra = document.getElementById(ID + '-n');
+      var texto = document.getElementById(ID + '-texto');
+      var nota = document.getElementById(ID + '-nota');
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var ePadrao = SE.easing('--easing-padrao', 'cubic-bezier(0.65, 0, 0.35, 1)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(1.2, fimSaida - saida - Q);
+      var ACENTO = SE.token('--cor-acento', '#FFE14D');
+      document.getElementById(ID + '-norte').setAttribute('fill', ACENTO);
+      astro.setAttribute('fill', ACENTO);
+      texto.textContent = v.texto;
+      nota.textContent = v.nota || '';
+      if (!v.nota) nota.style.display = 'none';
+
+      // Arco do sol: meia órbita (raio 112) centrada no lado da face; o sol anda até o meio dela.
+      var centro = { norte: -90, leste: 0, sul: 90, oeste: 180 }[v.face];
+      if (centro === undefined) centro = 0;
+      var R = 112;
+      function pt(a) { var r = (a * Math.PI) / 180; return [(R * Math.cos(r)).toFixed(1), (R * Math.sin(r)).toFixed(1)]; }
+      var a0 = centro - 70, a1 = centro + 70;
+      var p0 = pt(a0), p1 = pt(a1), pm = pt(centro);
+      sol.setAttribute('d', 'M' + p0[0] + ' ' + p0[1] + ' A' + R + ' ' + R + ' 0 0 1 ' + p1[0] + ' ' + p1[1]);
+      astro.setAttribute('cx', pm[0]);
+      astro.setAttribute('cy', pm[1]);
+
+      SE.caber(texto, z.w - 260 - 120, 0, 26);
+      SE.caber(nota, z.w - 260 - 120, 0, 22);
+      var escala = Math.min(1, (z.h - 20) / 300);
+      rosa.style.width = rosa.style.height = Math.round(260 * escala) + 'px';
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: o card entra e o aro se desenha (pico: tick-sutil).
+      tl.set(card, { opacity: 1 }, 0);
+      tl.fromTo(card, { y: 18 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      aro.setAttribute('pathLength', '100');
+      aro.style.strokeDasharray = '100 100';
+      tl.fromTo(aro, { strokeDashoffset: 80 }, { strokeDashoffset: 0, duration: 0.5, ease: eEntrada }, 0);
+      // A agulha gira até o norte (de 150° a 0°) com um ease suave e sem passar.
+      tl.fromTo(agulha, { attr: { transform: 'rotate(150)' } }, { attr: { transform: 'rotate(0)' }, duration: 1.1, ease: ePadrao }, 0.1);
+      tl.fromTo(nLetra, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none' }, 1.0);
+      // O arco do sol se desenha e o sol chega ao meio dele.
+      sol.setAttribute('pathLength', '100');
+      tl.fromTo(sol, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'none' }, 1.0);
+      tl.fromTo(astro, { opacity: 0, attr: { r: 5 } }, { opacity: 1, attr: { r: 13 }, duration: entrada, ease: eEntrada }, 1.15);
+      tl.set(texto, { opacity: 1 }, 0.3);
+      tl.fromTo(texto, { x: -12 }, { x: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 0.3);
+      if (v.nota) {
+        tl.set(nota, { opacity: 1 }, 1.2);
+        tl.fromTo(nota, { y: 8 }, { y: 0, duration: entrada, ease: eEntrada, immediateRender: false }, 1.2);
+      }
+      tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

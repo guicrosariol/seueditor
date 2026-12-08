@@ -80,6 +80,9 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   // V27 (Placar)
   'Saira Semi Condensed': 'OFL-1.1',
   'Saira Stencil One': 'OFL-1.1',
+  // V28 (Planta Baixa)
+  Jost: 'OFL-1.1',
+  'Architects Daughter': 'OFL-1.1',
 };
 
 /**

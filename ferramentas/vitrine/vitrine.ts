@@ -30,6 +30,7 @@
 //   --roteiro v22       Diário de Cinema: a mesma frase nas 4 âncoras da legenda e os 4 blocos do V22
 //   --roteiro v26       Blocos do Caderno de Receita (V26) e os que entram no estilo (valores de exemplo)
 //   --roteiro v27       Blocos do Placar (V27), com valores de exemplo marcados como EXEMPLO, e os que entram no estilo
+//   --roteiro v28       Roteiro com os 7 blocos do Planta Baixa (V28), com valores de exemplo
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -315,6 +316,21 @@ const ROTEIRO_V27: Cena[] = [
   { bloco: 'palavra-por-batida', duracao: 2.0 },
   { bloco: 'seta-desenhada', duracao: 1.8 },
   { bloco: 'cta-arroba', duracao: 2.4 },
+];
+
+/**
+ * V28: os 7 blocos do Planta Baixa. Os valores são de exemplo (não saem de uma fala): metragem,
+ * orientação, ficha e materiais só para mostrar o bloco. A prova (fala real) está em testes/saidas/v28.
+ */
+const ROTEIRO_V28: Cena[] = [
+  { bloco: 'planta-desenhando', duracao: 7.0, extra: { etapas: ['0.2 cota 42 m²', '3.6 rotulo 1 Sala|18 m²', '4.2 rotulo 2 Cozinha', '4.8 demolir', '5.6 remover', '6.2 luz'].join('\n') }, nota: 'exemplo: etapas' },
+  { bloco: 'cota', duracao: 2.4, nota: 'exemplo' },
+  { bloco: 'rosa-dos-ventos', duracao: 3.0, nota: 'exemplo' },
+  { bloco: 'traco-lapiseira', duracao: 1.0 },
+  { bloco: 'carimbo-prancha', duracao: 2.6, extra: { projeto: 'Apartamento', prancha: 2, total: 4, escala: '1:50' }, nota: 'exemplo' },
+  { bloco: 'ficha-imovel', duracao: 3.6, nota: 'exemplo' },
+  { bloco: 'moodboard', duracao: 3.2, extra: { itens: ['Porcelanato|porcelanato', 'Freijó|madeira', 'Linho|linho', 'Sálvia|verde'].join('\n') }, nota: 'exemplo' },
+  { bloco: 'planta-desenhando', duracao: 4.4, extra: { variante: 'reforma', titulo: 'Reforma' }, nota: 'variante reforma (exemplo)' },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -755,7 +771,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v29: ROTEIRO_V29 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29 };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   roteiroAtual = values.roteiro ?? '';
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
