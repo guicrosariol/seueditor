@@ -103,6 +103,7 @@ import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Cai
 import { gravarJson } from './transcricao.ts';
 import { preencherMarcasLousa } from './lousa.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
+import { animDeriva, planosDaEdicao } from './deriva.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
 import { conferirArtigosDeLei, conferirTextosNaFala, credencialOab, preencherPausasFolhas } from './autos.ts';
 import { avisosNumerosForaDaFala, limparCotacoes } from './mercado.ts';
@@ -1164,6 +1165,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     eventosDensidade(plano, catalogo, {
       layoutEstilo: layoutDoEstilo,
       descartados: planoLayout.ativo ? foraDaTela : undefined,
+      brollPorFrase: estilo.estilo.gravacao?.broll_por_frase === true,
     }),
     tl.duracaoS,
     metaDensidade(estilo.estilo.movimento.ritmo.densidade, plano.ritmo),
@@ -1724,6 +1726,10 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Extras.
   const extras: string[] = [];
   const animExtras: string[] = [];
+  // V22: `punch_in.modo: "deriva"` (Diário de Cinema): zoom lento e contínuo em cada plano da pessoa.
+  const piEstilo = estilo.estilo.movimento.punch_in;
+  const derivaEstilo = piEstilo.modo === 'deriva' ? { escala: piEstilo.escala, periodoS: Math.max(0.5, piEstilo.duracao_ms / 1000) } : null;
+  if (derivaEstilo) animExtras.push(...animDeriva(planosDaEdicao(tl.juncoes, duracaoS), '[data-seueditor-camera]', derivaEstilo.escala, derivaEstilo.periodoS, ADIANTO_S));
   const pastaExtras = join(assets, 'extras');
   mkdirSync(pastaExtras, { recursive: true });
   const vivosExtras = new Set<string>();
@@ -1820,8 +1826,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
         });
       }
     }
-    extras.push(r.html);
+    // V22: com o arco emocional no plano, o look do trecho também cobre o B-roll em tela cheia.
+    extras.push(plano.arco?.length && looksHtml && x.tipo === 'broll' && x.modo === 'tela_cheia' ? looksHtml.embrulhar(r.html.trim(), r.z) : r.html);
     animExtras.push(...r.anim);
+    // V22: deriva (zoom lento contínuo) também no B-roll em tela cheia.
+    if (derivaEstilo && x.tipo === 'broll' && x.modo === 'tela_cheia') animExtras.push(...animDeriva([[q2s(x.quadros[0]), q2s(x.quadros[1])]], `#${x.id}`, derivaEstilo.escala, derivaEstilo.periodoS));
     instancias.push({ id: x.id, tipo: 'extra', bloco: null, nivel: null, inicio: q2s(x.quadros[0]), fim: q2s(x.quadros[1]), zona: x.modo === 'tela_cheia' ? 'tela-cheia' : zonasExtras.get(x.id) ?? x.zona ?? 'terco-superior', z: r.z, arquivo: `assets/extras/${nome}` });
   }
   for (const f of readdirSync(pastaExtras)) if (!vivosExtras.has(f)) rmSync(join(pastaExtras, f), { force: true });
@@ -1865,6 +1874,8 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
       if (plano.legendaAncora === 'safe') delete config.ancora;
       else config.ancora = plano.legendaAncora;
     }
+    // V22: âncora por trecho (`legenda.trechos`), com a `cenario` projetada nos cantos.
+    if (plano.legendaTrechos?.length) config.trechosAncora = plano.legendaTrechos.map((t) => ({ q0: t.quadros[0], q1: t.quadros[1], ancora: t.ancora, ...(t.cantos ? { cantos: t.cantos } : {}) }));
     let contraste: ContrasteLegenda | null = null;
     if (plano.legendaLinhaBasePct !== null) {
       config.linhaBase = plano.legendaLinhaBasePct / 100;

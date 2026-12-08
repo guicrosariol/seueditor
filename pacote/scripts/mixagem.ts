@@ -37,6 +37,9 @@ import { ESTILO_PADRAO, type Estilo } from './estilo.ts';
 import { passaAltaNosTrechos, trechosAmbiencia } from './ambiencia-noir.ts';
 import { ID_ESTUDIO_NOIR } from './qa-estudio-noir.ts';
 import { ADIANTO_S, FPS } from './montagem.ts';
+import { aplicarArcoNaEnvoltoria, viradaDoArco } from './arco.ts';
+import { lerExtras } from './extras.ts';
+import { FILTRO_AMBIENCIA, ganhoAmbienciaDb, pedidosAmbiencia, rampasAmbiencia, rmsDbfs } from './ambiencia-broll.ts';
 import { executarBinario } from './motor.ts';
 import { interpretarEbur128, type Ebur128 } from './musica.ts';
 import { lerProjeto } from './projeto.ts';
@@ -280,7 +283,8 @@ export function instantesNaEdicao(segs: readonly SegmentoTrilha[], p: number): n
   return segs.filter((s) => p >= s.faixaIni && p <= s.faixaFim).map((s) => s.editIni + (p - s.faixaIni));
 }
 
-export type Ancora = { t: number; tipo: 'gancho' | 'cta'; evento: string };
+/** `virada` (V22): o começo do último trecho alto do arco emocional; pesa mais que o gancho e o CTA. */
+export type Ancora = { t: number; tipo: 'gancho' | 'cta' | 'virada'; evento: string };
 export type Alinhamento = { ancora: Ancora; ponto: { tipo: 'drop' | 'virada'; faixaS: number }; passagem: number; tEdicaoS: number };
 export type PlanoTrilha = { inicioS: number; loopIniS: number; segmentos: SegmentoTrilha[]; repeticoes: number; alinhamento: Alinhamento | null };
 
@@ -315,7 +319,7 @@ export function planejarTrilha(
   for (const a of ancoras) {
     if (a.t < 0 || a.t >= duracaoS) continue;
     for (const p of pontos) {
-      const base = (p.tipo === 'drop' ? 3 : 1) + (a.tipo === 'cta' ? 1.5 : 1);
+      const base = (p.tipo === 'drop' ? 3 : 1) + (a.tipo === 'cta' ? 1.5 : a.tipo === 'virada' ? 2.5 : 1);
       for (let k = 0; k < 50; k++) {
         let inicio: number;
         if (k === 0) inicio = p.faixaS - a.t;
@@ -788,6 +792,8 @@ export type RelatorioMixagem = {
     regioesFala: { inicio: number; fim: number; correcaoDb: number }[];
     miniSilencios: { t: number; motivo: string }[];
   };
+  /** V22: ambiência dos B-rolls com `manter_ambiencia_db` (só quando algum pede). */
+  ambiencia?: { extra: string; arquivo: string; inicioS: number; duracaoS: number; nivelDb: number; rmsDbfs: number | null; ganhoDb: number | null }[];
   sfx: {
     /** V12: nível de densidade do vídeo e as regras de som que valeram. */
     nivelDensidade: NivelDensidade;
@@ -848,6 +854,9 @@ function momentosDoPlano(plano: PlanoResolvido | null): { ancoras: Ancora[]; sil
   const cta = [...ev].reverse().find((e) => e.tipo_momento === 'cta' || e.def?.funcao === 'cta');
   if (gancho) ancoras.push({ t: gancho.quadros[0] / FPS, tipo: 'gancho', evento: gancho.id });
   if (cta) ancoras.push({ t: cta.quadros[0] / FPS, tipo: 'cta', evento: cta.id });
+  // V22: a virada do arco emocional (o último trecho alto) puxa a virada/drop da faixa para ela.
+  const virada = plano.arco?.length ? viradaDoArco(plano.arco) : null;
+  if (virada !== null) ancoras.push({ t: virada, tipo: 'virada', evento: 'arco' });
   const silencios = ev
     .filter((e) => (MOMENTOS_COM_SILENCIO as readonly string[]).includes(e.tipo_momento) || e.def?.funcao === 'transicao')
     .map((e) => ({ t: e.quadros[0] / FPS, motivo: `${e.tipo_momento} (${e.id})` }));
@@ -1109,7 +1118,10 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
         sfx: ducksSfx,
       };
       const ganhoBase = lufsBase === null ? 0 : arred(limitar(vozLufs - lufsBase, -40, 30), 2);
-      aplicarEnvoltoria(base, amostrarEnvoltoria(env), PASSO_ENVOLTORIA_S, ganhoBase);
+      const envAmostrada = amostrarEnvoltoria(env);
+      // V22: a trilha desce nos trechos baixos do arco emocional.
+      if (plano?.arco?.length) aplicarArcoNaEnvoltoria(envAmostrada, plano.arco, PASSO_ENVOLTORIA_S);
+      aplicarEnvoltoria(base, envAmostrada, PASSO_ENVOLTORIA_S, ganhoBase);
       // V21: corte de ambiência do Estúdio Noir (a trilha sem graves no primeiro segundo de cada prancheta).
       if (estilo.id === ID_ESTUDIO_NOIR && plano) passaAltaNosTrechos(base, trechosAmbiencia(plano.eventos, FPS), TAXA);
       trilhaPcm = base;
@@ -1166,6 +1178,21 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       disparosRel.push({ ...d, ganhoDb });
     }
     for (let i = 0; i < mix.length; i++) mix[i] = mix[i]! + sfxPcm[i]!;
+    // V22: ambiência do B-roll (o som original, filtrado e baixo) nos extras com `manter_ambiencia_db`.
+    const ambienciaRel: NonNullable<RelatorioMixagem['ambiencia']> = [];
+    for (const a of plano ? pedidosAmbiencia(plano.extras, lerExtras(pasta), pasta, FPS) : []) {
+      const arq = tmp(`ambiencia-${ambienciaRel.length}.f32`);
+      // Sem faixa de áudio o ffmpeg falha: vira o aviso `ambiencia-muda` abaixo.
+      await ffmpeg(ctx, `extrair a ambiência de ${a.id}`, ['-ss', a.midiaInicioS.toFixed(3), '-t', a.duracaoS.toFixed(3), '-i', a.arquivo, '-vn', '-af', FILTRO_AMBIENCIA, ...SAIDA_F32(arq)], 60_000).catch(() => '');
+      const pcm = existsSync(arq) ? lerF32(arq) : new Float32Array(0);
+      const rms = rmsDbfs(pcm);
+      const g = ganhoAmbienciaDb(rms, vozLufs, a.nivelDb);
+      if (g !== null) {
+        rampasAmbiencia(pcm, TAXA);
+        somarEm(mix, pcm, Math.round(a.inicioS * TAXA), dbParaLin(g));
+      } else avisos.push({ codigo: 'ambiencia-muda', mensagem: `${a.id}: o B-roll não tem som (ou só silêncio) no trecho; a ambiência ficou de fora.`, detalhes: { extra: a.id } });
+      ambienciaRel.push({ extra: a.id, arquivo: a.arquivo, inicioS: arred(a.inicioS, 4), duracaoS: arred(a.duracaoS, 4), nivelDb: a.nivelDb, rmsDbfs: Number.isFinite(rms) ? arred(rms, 2) : null, ganhoDb: g });
+    }
     const pedidosSfx = eventosSom.reduce((s, e) => s + e.sfx.length, 0);
     if (pedidosSfx && !catalogo.sfx.filter((s) => !s.exemplo).length) {
       avisos.push({
@@ -1341,6 +1368,7 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
         ganhoInicialDb: ganhoVoz,
       },
       trilha: trilhaRel,
+      ...(ambienciaRel.length ? { ambiencia: ambienciaRel } : {}),
       sfx: {
         nivelDensidade,
         regras: regrasSom,

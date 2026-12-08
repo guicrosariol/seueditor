@@ -466,6 +466,12 @@
               "type": "boolean",
               "description": "Opcional (V25). Palavras de alta e queda (\"subiu\", \"caiu\", \"lucro\", \"prejuízo\"...; lista em `scripts/mercado.ts`) ganham ▲ verde (`sucesso`) ou ▼ vermelho (`alerta`) no quadro da palavra. Padrão: false."
             },
+            "saida_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600,
+              "description": "Opcional (V22). A frase (ou a composição) inteira sai num fade desta duração, terminando no quadro de saída. 0 ou ausente: some seca, como na v1."
+            },
             "disposicao": {
               "enum": ["linha", "escada", "pilha"],
               "description": "Opcional (V20). linha (padrão), escada (linhas curtas deslocadas, alternando o alinhamento) ou pilha (a frase cresce para baixo)."
@@ -686,6 +692,7 @@
       "properties": {
         "dicas": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "planos_extra": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Planos de B-roll sugeridos por frase do roteiro." },
+        "broll_por_frase": { "type": "boolean", "description": "Opcional (V22). O `tomadas --estilo` monta, para cada frase do roteiro, um plano de B-roll de história (dos `planos_extra`, em rodízio pelo sentido da frase), com duração e enquadramento. Padrão: falso (só a lista solta)." },
         "fundo_max_luminancia": {
           "type": "number",
           "minimum": 0,

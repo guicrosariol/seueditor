@@ -158,7 +158,7 @@ const LADOS = ['esquerda', 'direita'];
 export function eventosDensidade(
   plano: PlanoResolvido,
   catalogo: Pick<CatalogoMotion, 'blocos'>,
-  opcoes: { layoutEstilo?: NomeLayout | null; descartados?: ReadonlySet<string> } = {},
+  opcoes: { layoutEstilo?: NomeLayout | null; descartados?: ReadonlySet<string>; brollPorFrase?: boolean } = {},
 ): EventoDensidade[] {
   const porId = new Map(catalogo.blocos.map((b) => [b.id, b]));
   const out: EventoDensidade[] = [];
@@ -205,7 +205,9 @@ export function eventosDensidade(
       id: x.id,
       origem: 'extra',
       camada: 'ui-cena',
-      chave: `extra:${x.modo}`,
+      // V22: no estilo com B-roll de história por frase (`gravacao.broll_por_frase`), cada plano
+      // diferente é um recurso diferente: só repete o mesmo arquivo de B-roll.
+      chave: opcoes.brollPorFrase && x.tipo === 'broll' && x.modo === 'tela_cheia' ? `extra:${x.modo}:${x.arquivo}` : `extra:${x.modo}`,
       inicio: s(x.quadros[0]),
       fim: s(x.quadros[1]),
       lugar: x.modo === 'sobreposto' ? x.zona ?? 'terco-superior' : x.modo === 'tela_cheia' ? 'tela-cheia' : `colagem`,

@@ -103,7 +103,10 @@ describe('blocos exclusivos da Lousa (V29) no catálogo', () => {
   it('os 7 blocos estão no fim do catálogo, só para a Lousa, com bloco.html', () => {
     const cat = catalogo();
     const ids = cat.blocos.map((b) => b.id);
-    assert.deepEqual(ids.slice(-7), [...BLOCOS_LOUSA]);
+    // Juntos, depois dos blocos de antes (integração: os de outros estilos de nicho podem vir depois).
+    const pos = ids.indexOf(BLOCOS_LOUSA[0]);
+    assert.deepEqual(ids.slice(pos, pos + BLOCOS_LOUSA.length), [...BLOCOS_LOUSA]);
+    assert.ok(pos > ids.indexOf('assinatura-profissional'));
     for (const id of BLOCOS_LOUSA) {
       const b = cat.blocos.find((x) => x.id === id)!;
       assert.deepEqual(b.estilos, ['lousa'], id);

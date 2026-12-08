@@ -43,7 +43,7 @@ export const densidade: Comando = {
       estilo = null;
     }
     const meta = metaDensidade(estilo?.movimento.ritmo.densidade ?? null, plano.ritmo);
-    const eventos = eventosDensidade(plano, catalogo, { layoutEstilo: LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null });
+    const eventos = eventosDensidade(plano, catalogo, { layoutEstilo: LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null, brollPorFrase: estilo?.gravacao?.broll_por_frase === true });
     const r = analisarDensidade(eventos, tl.duracaoS, meta);
     const txt = faixaTexto(eventos, tl.duracaoS);
     let arquivos: { texto: string; png: string } | null = null;

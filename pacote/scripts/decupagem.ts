@@ -21,6 +21,8 @@ import { DURACAO_MIN_COLAGEM, ehModoColagem, ITENS_COLAGEM, lerRegiao, ROTULO_MA
 import { chavesComparaveis, palavrasSignificativas } from './legenda.ts';
 import { problemasLousa } from './lousa.ts';
 import type { RitmoPlano } from './densidade.ts';
+import { looksDoArco, type TrechoArcoResolvido } from './arco.ts';
+import { convexo, lerCantos } from './plano-cenario.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -103,7 +105,15 @@ export type Decupagem = {
   estilo?: string;
   resumo?: string;
   /** `tipo`: o tipo de legenda só deste vídeo (V02), que vence o do aprendizado e o do estilo. */
-  legenda?: { ativa?: boolean; linha_base_pct?: number; tipo?: TipoLegenda; ancora?: AncoraLegenda; papeis?: { palavra: string; papel: PapelPalavra; inicio?: number }[] };
+  legenda?: {
+    ativa?: boolean;
+    linha_base_pct?: number;
+    tipo?: TipoLegenda;
+    ancora?: AncoraLegenda;
+    papeis?: { palavra: string; papel: PapelPalavra; inicio?: number }[];
+    /** V22: trechos com outra âncora (a `cenario` leva os 4 cantos da superfície). */
+    trechos?: { inicio: number; fim: number; ancora: AncoraLegenda; cantos?: string; nota?: string }[];
+  };
   /** Id de uma faixa do acervo de som para este vídeo (o `mixar` confere se existe). */
   trilha?: string;
   eventos: EventoPlano[];
@@ -157,6 +167,10 @@ export type PlanoResolvido = {
   legendaAncora?: AncoraLegenda | null;
   /** Papéis de palavras da legenda `composicao` marcados pelo agente (V20). */
   legendaPapeis?: { palavra: string; papel: PapelPalavra; inicio?: number }[];
+  /** V22: trechos da legenda com outra âncora, no quadro. */
+  legendaTrechos?: { quadros: [number, number]; ancora: AncoraLegenda; cantos?: string }[];
+  /** V22: arco emocional no quadro (o mixar desce a trilha nos baixos e alinha a virada). */
+  arco?: TrechoArcoResolvido[];
   /** Faixa do acervo pedida pelo plano, ou null. */
   trilha: string | null;
   estilo: string;
@@ -463,7 +477,6 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (x.tipo === 'broll' && x.modo === 'tela_cheia' && x.movimento !== undefined) add(`${c}.movimento`, 'valor', `\`${c}\`: "movimento" só vale para print ou colagem.`);
     if (x.manter_ambiencia_db !== undefined) {
       if (x.tipo !== 'broll') add(`${c}.manter_ambiencia_db`, 'valor', `\`${c}\`: "manter_ambiencia_db" só vale para B-roll (um print não tem som).`);
-      else avisos.push({ codigo: 'recurso-ainda-sem-efeito', mensagem: `${x.id}: o som original do B-roll ainda não entra na mixagem (chega com o estilo Diário de Cinema, V22); o B-roll sai mudo.`, detalhes: { extra: x.id, campo: 'manter_ambiencia_db' } });
     }
     if (x.zona !== undefined && x.modo !== 'sobreposto') add(`${c}.zona`, 'valor', `\`${c}\`: "zona" só vale para o card sobreposto (a colagem vai para a tela cheia ou para a área livre do layout).`);
     if (!colagem) {
@@ -612,8 +625,31 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
   for (let k = 1; k < ordArco.length; k++) {
     if (ordArco[k]!.quadros[0] < ordArco[k - 1]!.quadros[1]) add('arco', 'intervalo', `Os trechos do arco que começam em ${seg(ordArco[k - 1]!.inicio)} e ${seg(ordArco[k]!.inicio)} se sobrepõem.`);
   }
-  if (trechosArco.length) {
-    avisos.push({ codigo: 'recurso-ainda-sem-efeito', mensagem: 'O arco emocional ainda não muda looks nem trilha (chega com o estilo Diário de Cinema, V22); por enquanto ele só fica registrado no plano.', detalhes: { campo: 'arco', trechos: trechosArco.length } });
+  // V22: o arco escolhe os looks (frio nos baixos, quente leve no alto final), dentro do teto do V11.
+  const doArco = looksDoArco(trechosArco, trechosLook, tetoLooks(ctx.duracaoS).trechos);
+  if (doArco.fora.length) {
+    avisos.push({
+      codigo: 'arco-looks-teto',
+      mensagem: `O arco pede ${doArco.looks.length + doArco.fora.length} looks, mas só ${doArco.looks.length} cabem no teto de looks do vídeo (com os do plano); ficaram com a imagem natural: ${doArco.fora.map((t) => `${seg(t.inicio)}–${seg(t.fim)} (${t.tom})`).join(', ')}.`,
+      dica: 'Junte trechos baixos vizinhos ou tire um look do plano se o trecho importa.',
+      detalhes: { fora: doArco.fora.map((t) => ({ inicio: t.inicio, fim: t.fim, tom: t.tom })) },
+    });
+  }
+
+  // V22: âncora da legenda por trecho. `cenario` precisa dos 4 cantos (quadrilátero convexo).
+  const trechosLegenda: NonNullable<PlanoResolvido['legendaTrechos']> = [];
+  (dec.legenda?.trechos ?? []).forEach((t, i) => {
+    const c = `legenda.trechos[${i}]`;
+    const quadros = conferirTempo(t.inicio, t.fim, c);
+    if (t.ancora === 'cenario') {
+      const cantos = t.cantos ? lerCantos(t.cantos) : null;
+      if (!cantos || !convexo(cantos)) add(`${c}.cantos`, 'valor', `\`${c}\`: a âncora "cenario" precisa de 4 cantos "x y" em % (em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda) que formem um quadrilátero.`);
+    } else if (t.cantos !== undefined) add(`${c}.cantos`, 'valor', `\`${c}\`: "cantos" só vale com a âncora "cenario".`);
+    trechosLegenda.push({ quadros, ancora: t.ancora, ...(t.ancora === 'cenario' && t.cantos ? { cantos: t.cantos } : {}) });
+  });
+  const ordLeg = [...trechosLegenda].sort((a, b) => a.quadros[0] - b.quadros[0]);
+  for (let k = 1; k < ordLeg.length; k++) {
+    if (ordLeg[k]!.quadros[0] < ordLeg[k - 1]!.quadros[1]) add('legenda.trechos', 'intervalo', `Os trechos de âncora da legenda que começam em ${seg(ordLeg[k - 1]!.quadros[0] / FPS)} e ${seg(ordLeg[k]!.quadros[0] / FPS)} se sobrepõem.`);
   }
 
   // Ritmo (V11): a meta do plano é [mínimo, máximo].
@@ -633,10 +669,12 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       legendaTipo: dec.legenda?.tipo ?? null,
       legendaAncora: dec.legenda?.ancora ?? null,
       legendaPapeis: dec.legenda?.papeis ?? [],
+      ...(trechosLegenda.length ? { legendaTrechos: trechosLegenda } : {}),
+      ...(trechosArco.length ? { arco: trechosArco } : {}),
       trilha: dec.trilha ?? null,
       estilo: dec.estilo ?? 'dinamico-creator',
       layout: { padrao: dec.layout?.padrao ?? null, trechos: trechosLayout },
-      looks: trechosLook,
+      looks: doArco.looks.length ? [...trechosLook, ...doArco.looks].sort((a, b) => a.quadros[0] - b.quadros[0]) : trechosLook,
       ritmo: dec.ritmo ?? null,
     },
   };

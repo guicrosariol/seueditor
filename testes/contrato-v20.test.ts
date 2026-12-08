@@ -1,7 +1,7 @@
 // Campos do contrato que o V20 cria para os estilos V21–V30 e que só ganham efeito no ticket do
 // estilo: eixos de fonte variável (V26), render das ilustrações (V21+), moldura `grampo` (V24),
-// som original do B-roll e arco emocional (V22). Aqui: validam, recusam o que não faz sentido e
-// avisam `recurso-ainda-sem-efeito` no plano.
+// som original do B-roll e arco emocional (V22, já ligados). Aqui: validam, recusam o que não faz
+// sentido e avisam `recurso-ainda-sem-efeito` no plano enquanto o estilo não liga o efeito.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -55,17 +55,18 @@ describe('contrato V20: plano (decupagem.json)', () => {
     const ruim = validar({ extras: [extra({ moldura: 'grampo', modo: 'dispositivo' })] });
     assert.match(ruim.problemas.map((p) => p.mensagem).join(' '), /só vale no modo "janela"/);
   });
-  it('som original do B-roll: só em B-roll, entre −60 e 0 dB, com aviso', () => {
+  it('som original do B-roll: só em B-roll, entre −60 e 0 dB (ligado no V22: sem aviso)', () => {
     const ok = validar({ extras: [extra({ tipo: 'broll', arquivo: 'extras/v1.mp4', modo: 'tela_cheia', manter_ambiencia_db: -28 })] });
     assert.deepEqual(ok.problemas, []);
-    assert.ok(codigos(ok).includes('recurso-ainda-sem-efeito'));
+    assert.ok(!codigos(ok).includes('recurso-ainda-sem-efeito'));
     assert.match(validar({ extras: [extra({ manter_ambiencia_db: -28 })] }).problemas.map((p) => p.mensagem).join(' '), /só vale para B-roll/);
     assert.ok(validar({ extras: [extra({ tipo: 'broll', arquivo: 'extras/v1.mp4', modo: 'tela_cheia', manter_ambiencia_db: 6 })] }).problemas.length > 0);
   });
-  it('arco emocional: trechos com tom, sem sobreposição, dentro da edição, com aviso', () => {
+  it('arco emocional: trechos com tom, sem sobreposição, dentro da edição (ligado no V22: vira looks, sem aviso)', () => {
     const ok = validar({ arco: [{ inicio: 0, fim: 8, tom: 'baixo', nota: 'o que deu errado' }, { inicio: 8, fim: 20, tom: 'alto' }] });
     assert.deepEqual(ok.problemas, []);
-    assert.ok(codigos(ok).includes('recurso-ainda-sem-efeito'));
+    assert.ok(!codigos(ok).includes('recurso-ainda-sem-efeito'));
+    assert.deepEqual(ok.plano!.looks!.map((l) => l.look), ['frio', 'quente']);
     assert.match(validar({ arco: [{ inicio: 0, fim: 10, tom: 'baixo' }, { inicio: 8, fim: 20, tom: 'alto' }] }).problemas.map((p) => p.mensagem).join(' '), /se sobrepõem/);
     assert.ok(validar({ arco: [{ inicio: 0, fim: 10, tom: 'triste' }] }).problemas.length > 0);
     assert.ok(validar({ arco: [{ inicio: 25, fim: 40, tom: 'alto' }] }).problemas.length > 0);

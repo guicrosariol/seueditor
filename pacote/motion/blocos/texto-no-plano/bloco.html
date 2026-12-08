@@ -1,0 +1,188 @@
+<!--
+  V22 (Diário de Cinema): a composição tipográfica projetada num plano do cenário (mesa, parede, chão,
+  céu), como "The courses are going great" deitado na mesa do R7. Escrito do zero segundo motion/CONTRATO.md.
+  O agente marca os 4 cantos da superfície (em % do quadro, numa folha de quadros do trecho de câmera
+  parada) na ordem em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda. A frase é
+  montada como composição (palavras de ligação pequenas, a palavra `chave` enorme em display, as outras
+  normais), numa placa com a proporção média da superfície, e projetada com `matrix3d`
+  (SeuEditor.planoCenario). As palavras acendem uma a uma (45% → 100%, sem movimento), na ordem da
+  frase, até 60% da duração; a mais longe da câmera (o lado mais curto do quadrilátero) ganha um
+  desfoque de profundidade de até 1,5 px. A composição inteira sai num fade de 120 ms no fim.
+  O compor desliga o bloco (cantos vazios) com `plano-cenario-cantos` e `plano-cenario-instavel`, como o
+  `texto-no-cenario`: sem cantos, o bloco não desenha nada e registra um aviso.
+  Pico (catálogo): t = 0 (a primeira palavra acende, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .placa {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .composicao {
+      margin: 0;
+      padding: 0 3%;
+      text-align: center;
+      font-size: 120px;
+      line-height: 0.98;
+      color: var(--cor-texto, #FFFFFF);
+      text-shadow: 0 0 3px rgba(0, 0, 0, 0.55), var(--sombra-texto, 0 2px 14px rgba(0, 0, 0, 0.35));
+    }
+    #__BLOCO__ .linha {
+      display: block;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .p {
+      display: inline-block;
+      margin: 0 0.12em;
+      vertical-align: baseline;
+      color: var(--cor-texto, #FFFFFF);
+      font-family: var(--fonte-corpo, "Nunito", sans-serif);
+      font-weight: var(--peso-corpo-forte, 700);
+      font-size: 0.56em;
+    }
+    /* Prova V22 (maestro): as de ligação a 0,32 em sumiam no teto claro; agora 0,44 em e com halo. */
+    #__BLOCO__ .p.ligacao {
+      font-size: 0.44em;
+      text-transform: lowercase;
+    }
+    #__BLOCO__ .p.chave {
+      font-family: var(--fonte-display, "Nunito", sans-serif);
+      font-weight: var(--peso-display-forte, 900);
+      font-size: 1em;
+      line-height: 0.9;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="texto-no-plano"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.5,"min":1.2,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia (os cantos decidem)"}]},
+      {"id":"frase","type":"string","label":"Frase","default":"Os cursos estão indo bem","maxLength":40},
+      {"id":"chave","type":"string","label":"Palavra-chave","default":"","maxLength":16},
+      {"id":"cantos","type":"string","label":"Cantos (% do quadro)","default":"14 60, 86 60, 98 78, 2 78","maxLength":64}
+    ]'
+  >
+    <div id="__BLOCO__-placa" class="placa"><p id="__BLOCO__-composicao" class="composicao" data-qa-caixa="texto"></p></div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'texto-no-plano';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var placa = document.getElementById(ID + '-placa');
+      var comp = document.getElementById(ID + '-composicao');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+
+      var cantos = SE.cantosCenario(v.cantos);
+      if (!cantos) {
+        placa.style.display = 'none';
+        comp.removeAttribute('data-qa-caixa');
+        raiz.setAttribute('data-seueditor-fallback', 'plano-cenario-cantos');
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'plano-cenario-cantos', mensagem: 'O texto no plano saiu sem texto: faltam os 4 cantos da superfície (ou o compor o desligou porque a câmera anda no trecho).', fallback: 'desligado', medidas: null });
+        return;
+      }
+
+      // Palavras da frase e o papel de cada uma: ligação (conectivos curtos), chave (a do parâmetro ou a
+      // mais longa) e normal. Linhas de até ~14 caracteres, a chave numa linha só dela.
+      var LIGACAO = ['a', 'o', 'as', 'os', 'e', 'é', 'de', 'da', 'do', 'das', 'dos', 'em', 'no', 'na', 'nos', 'nas', 'um', 'uma', 'que', 'se', 'pra', 'para', 'por', 'com', 'ao', 'à', 'mas', 'tão', 'tudo', 'isso', 'vai', 'vou', 'está', 'estão', 'the', 'and', 'is', 'are', 'to', 'in'];
+      var palavras = String(v.frase || '').trim().split(/\s+/).filter(Boolean);
+      var norm = function (s) { return s.toLowerCase().replace(/[.,;:!?…"“”]/g, ''); };
+      var chaveIdx = -1;
+      var pedida = norm(String(v.chave || '').trim());
+      palavras.forEach(function (p, i) { if (pedida && norm(p) === pedida && chaveIdx < 0) chaveIdx = i; });
+      if (chaveIdx < 0) palavras.forEach(function (p, i) { if (LIGACAO.indexOf(norm(p)) < 0 && (chaveIdx < 0 || norm(p).length > norm(palavras[chaveIdx]).length)) chaveIdx = i; });
+      var linhas = [], atual = [], tam = 0;
+      palavras.forEach(function (p, i) {
+        var lig = LIGACAO.indexOf(norm(p)) >= 0;
+        var papel = i === chaveIdx ? 'chave' : lig ? 'ligacao' : 'normal';
+        if (papel === 'chave') {
+          if (atual.length) linhas.push(atual);
+          linhas.push([{ t: p, papel: papel, i: i }]);
+          atual = []; tam = 0;
+          return;
+        }
+        if (atual.length && tam + p.length > 14) { linhas.push(atual); atual = []; tam = 0; }
+        atual.push({ t: p, papel: papel, i: i });
+        tam += p.length + 1;
+      });
+      if (atual.length) linhas.push(atual);
+      var spans = [];
+      linhas.forEach(function (l) {
+        var el = document.createElement('span');
+        el.className = 'linha';
+        l.forEach(function (w) {
+          var s = document.createElement('span');
+          s.className = 'p ' + w.papel;
+          s.textContent = w.t.replace(/[.,;:]$/, '');
+          s.setAttribute('data-papel', w.papel);
+          el.appendChild(s);
+          spans[w.i] = s;
+        });
+        comp.appendChild(el);
+      });
+
+      // Placa com a proporção média da superfície.
+      function lado(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+      var topo = lado(cantos[0], cantos[1]), base = lado(cantos[3], cantos[2]);
+      var esq = lado(cantos[0], cantos[3]), dir = lado(cantos[1], cantos[2]);
+      var larg = (topo + base) / 2;
+      var alt = (esq + dir) / 2;
+      var W = 1080;
+      var H = Math.round(Math.max(160, Math.min(1920, (W * alt) / Math.max(1, larg))));
+      placa.style.width = W + 'px';
+      placa.style.height = H + 'px';
+      comp.style.fontSize = Math.round(Math.min(H * 0.5, 300)) + 'px';
+      SE.caber(comp, W * 0.94, H * 0.9, 24);
+      SE.planoCenario(placa, W, H, cantos);
+
+      // Profundidade: o lado mais curto (topo ou base) está mais longe; as linhas desse lado desfocam
+      // até 1,5 px, na proporção do encurtamento (um plano de frente não desfoca).
+      var encurta = Math.max(0, 1 - Math.min(topo, base) / Math.max(1, Math.max(topo, base)));
+      var longeEmCima = topo < base;
+      var els = [].slice.call(comp.children);
+      els.forEach(function (el, k) {
+        var f = els.length > 1 ? k / (els.length - 1) : 0;
+        var d = (longeEmCima ? 1 - f : f) * Math.min(1, encurta * 2) * 1.5;
+        if (d > 0.05) el.style.filter = 'blur(' + d.toFixed(2) + 'px)';
+      });
+
+      // Acender: cada palavra entra a 45% e acende em 3 quadros, uma a uma até 60% da duração.
+      var n = palavras.length;
+      var janela = Math.max(Q, dur * 0.6);
+      var passo = n > 1 ? janela / (n - 1) : 0;
+      tl.set(placa, { opacity: 1 }, 0);
+      spans.forEach(function (s, i) {
+        var t = Math.round((i * passo) / Q) * Q;
+        gsap.set(s, { opacity: 0 });
+        tl.set(s, { opacity: 0.45 }, t);
+        tl.to(s, { opacity: 1, duration: 3 * Q, ease: 'none' }, t + Q);
+      });
+      var saida = 0.12;
+      tl.to(placa, { opacity: 0, duration: saida, ease: 'none' }, Math.max(janela + 2 * Q, dur - saida - Q));
+    })();
+  </script>
+</template>

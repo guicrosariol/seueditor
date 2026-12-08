@@ -10,6 +10,7 @@ import { analisarProntuario } from '../qa-prontuario.ts';
 import { analisarCotacoes, analisarNumerosDaFala, cotacoesDoIndex } from '../mercado.ts';
 import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
 import { analisarLousa, BLOCOS_LOUSA } from '../lousa.ts';
+import { analisarDiarioDeCinema, ID_DIARIO_DE_CINEMA } from '../qa-diario-de-cinema.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -469,7 +470,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   // Densidade (V11): eventos/min, trechos parados e poluídos, repetição, lugar, respiro e motivo.
   const layoutEstilo = LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null;
   const descartados = planoLayout?.ativo ? camerasForaDaTelaCheia(plano.eventos, planoLayout.segmentos) : undefined;
-  itens.push(...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo)).itens);
+  itens.push(...analisarDensidade(eventosDensidade(plano, { blocos: [...catalogo.values()] }, { layoutEstilo, descartados, brollPorFrase: estilo?.gravacao?.broll_por_frase === true }), tl.duracaoS, metaDensidade(ritmoEstilo?.densidade ?? null, plano.ritmo)).itens);
 
   // ---------------------------------------------------------------- sincronia
   const bordas: BordaCorte[] = tl.juncoes.flatMap((j) => [
@@ -527,6 +528,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   itens.push(...analisarNumerosDaFala(plano.eventos, tl.transcricao.palavras));
   // Lousa (V29): sincronia da escrita a giz, conta conferida, banca/ano da questão.
   if (plano.eventos.some((e) => e.bloco && (BLOCOS_LOUSA as readonly string[]).includes(e.bloco))) itens.push(...analisarLousa(plano.eventos, palavrasDaTimeline(tl)));
+  // V22: direção do Diário de Cinema (hierarquia da composição, B-roll na fronteira de palavra). Só avisos.
+  if (estilo?.id === ID_DIARIO_DE_CINEMA) itens.push(...analisarDiarioDeCinema({ legenda, extras: plano.extras, palavras: palavrasDaTimeline(tl), fps }));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
