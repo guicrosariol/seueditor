@@ -34,6 +34,7 @@ import { ehModoColagem, sfxDaColagem } from './colagem.ts';
 import { ErroSeuEditor } from './erros.ts';
 import { carregarEstiloEfetivo, type AjusteAplicado } from './aprendizado.ts';
 import { ESTILO_PADRAO, type Estilo } from './estilo.ts';
+import { AMBIENTE, atenuacaoAmbienteDb, atenuarNosTrechos, trechosAmbienteForte } from './ambiencia-cozinha.ts';
 import { ADIANTO_S, FPS } from './montagem.ts';
 import { executarBinario } from './motor.ts';
 import { interpretarEbur128, type Ebur128 } from './musica.ts';
@@ -1091,6 +1092,12 @@ export async function mixarProjeto(pasta: string, opcoes: OpcoesMixar = {}): Pro
       };
       const ganhoBase = lufsBase === null ? 0 : arred(limitar(vozLufs - lufsBase, -40, 30), 2);
       aplicarEnvoltoria(base, amostrarEnvoltoria(env), PASSO_ENVOLTORIA_S, ganhoBase);
+      // V26: a trilha desce até −30 dB onde o som da cozinha é forte (só com `som.respeitar_ambiente`).
+      if (som.respeitar_ambiente) {
+        const ambiente = trechosAmbienteForte(voz, TAXA, regioes, vozLufs);
+        atenuarNosTrechos(base, ambiente, TAXA, atenuacaoAmbienteDb(som.musica.volume_fala_db));
+        if (ambiente.length) avisos.push({ codigo: 'trilha-baixa-no-ambiente', mensagem: `A trilha desceu para ${AMBIENTE.alvoDb} dB em ${ambiente.length} trecho(s) com som forte da cozinha: ${ambiente.map(([a, b]) => `${a.toFixed(1)}–${b.toFixed(1)} s`).join(', ')}.`, detalhes: { trechos: ambiente } });
+      }
       trilhaPcm = base;
       for (let i = 0; i < mix.length; i++) mix[i] = mix[i]! + base[i]!;
       if (pt.segmentos.at(-1)!.editIni + (pt.segmentos.at(-1)!.faixaFim - pt.segmentos.at(-1)!.faixaIni) < D - 0.05) {

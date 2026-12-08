@@ -1,0 +1,281 @@
+<!--
+  V26 (Caderno de Receita): lista de ingredientes. Escrito do zero (nível 3) segundo motion/CONTRATO.md.
+  Uma folha de caderno (superfície com a textura do estilo, pauta e margem vermelha) presa por uma
+  fita de papel, com o título em letra à mão sublinhado e os ingredientes em Caveat, cada um com uma
+  caixinha desenhada. Cada ingrediente é TICADO à caneta (✓ na cor de sucesso) no instante em que a
+  fala o cita (`marcas`, que o plano calcula das `ancoras`: o quadro em que a palavra começa, erro
+  ≤ 1 quadro), e a quantidade dita aparece ao lado na cor de acento. Modo `resumo`: a lista já entra
+  ticada (o resumo no fim do vídeo).
+  Picos (catálogo): t = 0 (a folha entra, papel). Os tiques têm o SFX nas marcas (tick-sutil),
+  acrescentado pelo plano de som (`sfxExtrasCaderno`, scripts/caderno-de-receita.ts).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .folha {
+      position: relative;
+      box-sizing: border-box;
+      min-width: 520px;
+      /* Folga para o giro de −1,2° (a caixa girada fica mais larga). */
+      max-width: calc(100% - 24px);
+      padding: 40px 48px 36px 96px;
+      background-color: var(--cor-superficie, #1A1A24);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      border-radius: var(--raio-pequeno, 12px);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .fita {
+      position: absolute;
+      left: 50%;
+      top: -26px;
+      width: 190px;
+      height: 54px;
+      margin-left: -95px;
+      background: var(--_fita, rgba(246, 200, 95, 0.72));
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+      clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 48%);
+    }
+    #__BLOCO__ .titulo {
+      position: relative;
+      font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      font-size: 78px;
+      line-height: 1;
+      color: var(--cor-acento, #FFE14D);
+      white-space: nowrap;
+      margin-bottom: 18px;
+    }
+    #__BLOCO__ .titulo svg {
+      position: absolute;
+      left: -6px;
+      bottom: -16px;
+      overflow: visible;
+    }
+    #__BLOCO__ .itens {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 60px;
+    }
+    #__BLOCO__ .item {
+      display: flex;
+      align-items: center;
+      gap: 0.32em;
+      white-space: nowrap;
+      line-height: 1.12;
+    }
+    #__BLOCO__ .caixa {
+      flex: none;
+      position: relative;
+      width: 0.82em;
+      height: 0.82em;
+    }
+    #__BLOCO__ .caixa svg {
+      position: absolute;
+      left: -0.12em;
+      top: -0.3em;
+      width: 1.2em;
+      height: 1.2em;
+      overflow: visible;
+    }
+    #__BLOCO__ .nome {
+      font-family: var(--fonte-manuscrita, var(--fonte-corpo, "Inter", sans-serif));
+      font-weight: var(--peso-manuscrita-normal, 500);
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .qtd {
+      font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      color: var(--cor-acento, #FFE14D);
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="lista-ingredientes"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4.0,"min":2,"max":14},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
+      {"id":"titulo","type":"string","label":"Título","default":"Ingredientes","maxLength":22},
+      {"id":"itens","type":"string","label":"Ingredientes (um por linha)","default":"farinha\nleite\novo","maxLength":137},
+      {"id":"quantidades","type":"string","label":"Quantidades (uma por linha)","default":"","maxLength":89},
+      {"id":"ancoras","type":"string","label":"Âncoras na fala (uma por linha)","default":"","maxLength":149},
+      {"id":"marcas","type":"string","label":"Instantes dos tiques (s)","default":"","maxLength":60},
+      {"id":"modo","type":"enum","label":"Modo","default":"ticar","options":[{"value":"ticar","label":"Ticar na fala"},{"value":"resumo","label":"Resumo (já ticada)"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-folha" class="folha" data-qa-caixa="card" data-qa-card>
+        <div id="__BLOCO__-fita" class="fita"></div>
+        <div id="__BLOCO__-titulo" class="titulo"></div>
+        <div id="__BLOCO__-itens" class="itens"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      // Namespace do SVG tirado do próprio documento (o bloco não tem URL nenhuma no código).
+      var NS = document.createRange().createContextualFragment('<svg></svg>').firstChild.namespaceURI;
+      var itens = SE.lista(v.itens).slice(0, 6);
+      var qtds = SE.lista(v.quantidades);
+      var resumo = v.modo === 'resumo';
+      var noQuadro = function (t) { return Math.round(t * 30) / 30; };
+
+      var folha = document.getElementById(ID + '-folha');
+      var titulo = document.getElementById(ID + '-titulo');
+      var lista = document.getElementById(ID + '-itens');
+      var tinta = SE.token('--cor-sucesso', '#2BE38B');
+      var caneta = SE.token('--cor-texto', '#FFFFFF');
+      var acento = SE.token('--cor-acento', '#FFE14D');
+      var esp = SE.traco().espessura;
+      // Fita de papel: amarelo de fita crepe fixo (cor do objeto; as cores extras do estilo não chegam aos blocos, TOKENS.md).
+      raiz.style.setProperty('--_fita', 'rgba(246, 200, 95, 0.72)');
+
+      // Título com um sublinhado à mão (traço que se desenha na entrada).
+      titulo.textContent = String(v.titulo || '').trim();
+      var sub = null;
+      if (titulo.textContent) {
+        var sv = document.createElementNS(NS, 'svg');
+        sv.setAttribute('width', '300');
+        sv.setAttribute('height', '24');
+        sub = document.createElementNS(NS, 'path');
+        sub.setAttribute('d', 'M4 14 C 70 6, 150 20, 296 9');
+        sub.setAttribute('fill', 'none');
+        sub.setAttribute('stroke', acento);
+        sub.setAttribute('stroke-width', String(5 * Math.min(esp, 1.4)));
+        sub.setAttribute('stroke-linecap', 'round');
+        sub.setAttribute('pathLength', '100');
+        sub.setAttribute('stroke-dasharray', '100');
+        sub.setAttribute('stroke-dashoffset', '100');
+        sv.appendChild(sub);
+        titulo.appendChild(sv);
+      } else titulo.style.display = 'none';
+
+      // Caixinha desenhada (um quadrado torto) e o tique (✓) de cada ingrediente.
+      var linhas = itens.map(function (texto, i) {
+        var item = document.createElement('div');
+        item.className = 'item';
+        var caixa = document.createElement('span');
+        caixa.className = 'caixa';
+        var sv = document.createElementNS(NS, 'svg');
+        sv.setAttribute('viewBox', '0 0 48 48');
+        var q = document.createElementNS(NS, 'path');
+        var d = 1.2 + (i % 3) * 0.6;
+        q.setAttribute('d', 'M' + (12 + d) + ' 18 L 39 ' + (17 - d) + ' L ' + (40 - d) + ' 43 L 13 ' + (42 + d * 0.5) + ' Z');
+        q.setAttribute('fill', 'none');
+        q.setAttribute('stroke', caneta);
+        q.setAttribute('stroke-opacity', '0.55');
+        q.setAttribute('stroke-width', '2.6');
+        q.setAttribute('stroke-linejoin', 'round');
+        var ck = document.createElementNS(NS, 'path');
+        ck.setAttribute('d', 'M10 26 L 22 39 C 28 26, 36 13, 47 3');
+        ck.setAttribute('fill', 'none');
+        ck.setAttribute('stroke', tinta);
+        ck.setAttribute('stroke-width', String(6 * Math.min(esp, 1.3)));
+        ck.setAttribute('stroke-linecap', 'round');
+        ck.setAttribute('stroke-linejoin', 'round');
+        ck.setAttribute('pathLength', '100');
+        ck.setAttribute('stroke-dasharray', '100');
+        ck.setAttribute('stroke-dashoffset', '100');
+        ck.style.opacity = '0';
+        sv.appendChild(q);
+        sv.appendChild(ck);
+        caixa.appendChild(sv);
+        var nome = document.createElement('span');
+        nome.className = 'nome';
+        nome.textContent = texto;
+        var qtd = document.createElement('span');
+        qtd.className = 'qtd';
+        qtd.textContent = String(qtds[i] || '').trim();
+        item.appendChild(caixa);
+        item.appendChild(nome);
+        if (qtd.textContent) item.appendChild(qtd);
+        lista.appendChild(item);
+        return { item: item, nome: nome, ck: ck, qtd: qtd.textContent ? qtd : null };
+      });
+
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      pos.style.left = z.x + 'px';
+      pos.style.top = z.y + 'px';
+      pos.style.width = z.w + 'px';
+      pos.style.height = z.h + 'px';
+      // A folha encolhe o texto junto (mesmo tamanho para todos) até caber na zona (as quantidades já ocupam o lugar).
+      SE.caber(lista, z.w - 96 - 48 - 8 - 24, z.h - 76 - (titulo.textContent ? 96 : 0), 30);
+      SE.caber(titulo, z.w - 168, 0, 36);
+
+      // Instantes dos tiques: as marcas do plano (s desde o início do bloco) ou, sem elas, a cada 0,6 s.
+      var marcas = String(v.marcas || '').split(/[\n,;]+/).map(function (x) { return Number(String(x).trim()); }).filter(function (x) { return isFinite(x) && x >= 0; });
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var enfase = SE.segundos('--duracao-enfase', 0.22);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eEnfase = SE.easing('--easing-enfase', 'cubic-bezier(0.34, 1.56, 0.64, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(0.6, fimSaida - saida - Q);
+      var tiques = linhas.map(function (_, i) {
+        var t = i < marcas.length ? marcas[i] : 0.5 + i * 0.6;
+        // O tique cai no quadro em que a palavra começa (a marca já vem no quadro); nunca antes da folha.
+        return Math.min(inicioSaida - Q, Math.max(Q * 3, Math.floor(t * 30 + 1e-6) / 30));
+      });
+      raiz.setAttribute('data-tiques', tiques.map(function (t) { return t.toFixed(4); }).join(','));
+
+      var tl = gsap.timeline({ paused: true });
+      // t = 0: a folha cai no caderno, girando um pouco, e assenta (pico: papel).
+      tl.set(folha, { opacity: 1 }, 0);
+      tl.fromTo(folha, { y: -70, rotation: -4, scale: 0.96 }, { y: 0, rotation: -1.2, scale: 1, duration: entrada * 1.3, ease: eEntrada, immediateRender: false }, 0);
+      if (sub) tl.to(sub, { attr: { 'stroke-dashoffset': 0 }, duration: 0.3, ease: 'power1.out' }, noQuadro(entrada * 0.6));
+      linhas.forEach(function (l, i) {
+        var t = tiques[i];
+        if (resumo) {
+          // Resumo: o tique já está lá; os itens aparecem em cascata.
+          var tr = noQuadro(0.1 + i * 0.08);
+          tl.fromTo(l.item, { opacity: 0 }, { opacity: 1, duration: 0.18, immediateRender: true }, tr);
+          tl.set(l.ck, { opacity: 1, attr: { 'stroke-dashoffset': 0 } }, 0);
+          if (l.qtd) tl.set(l.qtd, { opacity: 1 }, 0);
+          tl.set(l.nome, { opacity: 0.72 }, 0);
+          return;
+        }
+        // O tique: a caneta aparece seca no quadro da palavra e corre (picos nas marcas: tick-sutil).
+        tl.set(l.ck, { opacity: 1, attr: { 'stroke-dashoffset': 62 } }, t);
+        tl.to(l.ck, { attr: { 'stroke-dashoffset': 0 }, duration: 0.16, ease: 'power2.out' }, t);
+        tl.fromTo(l.item, { x: 0 }, { x: 10, duration: enfase / 2, ease: eEnfase, yoyo: true, repeat: 1, immediateRender: false }, t);
+        if (l.qtd) {
+          tl.set(l.qtd, { opacity: 1 }, t);
+          tl.fromTo(l.qtd, { scale: 1.35, y: -6 }, { scale: 1, y: 0, duration: enfase, ease: eEnfase, immediateRender: false }, t);
+        }
+      });
+      // Saída: a folha desce e some, um quadro antes do fim.
+      tl.fromTo(folha, { y: 0, opacity: 1 }, { y: 50, opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

@@ -660,6 +660,8 @@ export type FaceCss = {
   /** Caminho absoluto do .woff2. */
   caminho: string;
   unicodeRange?: string;
+  /** V26: eixos fixados na instância (`tokens.fontes.<papel>.eixos`); viram `font-variation-settings`. */
+  eixos?: Record<string, number>;
 };
 
 export type OpcoesCss = {
@@ -835,6 +837,26 @@ export function variaveisCss(estilo: Estilo, marca: Marca | null = null): Variav
   return lista;
 }
 
+/** `font-variation-settings` dos eixos (`"SOFT" 100, "WONK" 0`). */
+export function variacaoCss(eixos: Readonly<Record<string, number>>): string {
+  return Object.entries(eixos)
+    .filter(([k]) => k !== 'wght' && k !== 'ital')
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${textoCss(k)} ${v}`)
+    .join(', ');
+}
+
+/**
+ * V26: os eixos de todos os papéis juntos (o primeiro valor de cada etiqueta vale), para a regra
+ * global de `font-variation-settings`; uma família sem o eixo o ignora. null sem eixos (os estilos de antes).
+ */
+export function variacaoDoEstilo(estilo: Estilo): string | null {
+  const todos: Record<string, number> = {};
+  for (const f of Object.values(estilo.tokens.fontes)) for (const [k, v] of Object.entries(f?.eixos ?? {})) if (!(k in todos)) todos[k] = v;
+  const css = variacaoCss(todos);
+  return css || null;
+}
+
 /** Gera o CSS: `@font-face` das fontes em cache e o bloco `:root { ... }`. */
 export function gerarCss(estilo: Estilo, opcoes: OpcoesCss = {}): string {
   const marca = opcoes.marca ?? null;
@@ -854,10 +876,15 @@ export function gerarCss(estilo: Estilo, opcoes: OpcoesCss = {}): string {
       '  font-display: block;',
       `  src: url(${textoCss(urlFonte(f))}) format("woff2");`,
       ...(f.unicodeRange ? [`  unicode-range: ${f.unicodeRange};`] : []),
+      ...(f.eixos ? [`  font-variation-settings: ${variacaoCss(f.eixos)};`] : []),
       '}',
     );
   }
   if (opcoes.faces?.length) linhas.push('');
+  // V26: eixos de fonte variável (`tokens.fontes.<papel>.eixos`). O arquivo baixado já é a instância com o
+  // eixo fixado; a regra garante o valor também se a face for variável. Só sai quando algum papel tem eixos.
+  const variacao = variacaoDoEstilo(estilo);
+  if (variacao) linhas.push(`html, body, #main, [data-composition-id] { font-variation-settings: ${variacao}; }`, '');
   linhas.push(':root {');
   let grupo = '';
   for (const v of variaveisCss(estilo, marca)) {

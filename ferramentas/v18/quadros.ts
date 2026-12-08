@@ -5,7 +5,7 @@
 //
 // Uso (na raiz do repositório):
 //   SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/v18/quadros.ts \
-//     [--saida <pasta>] [--marcas creator,editorial,tech-mono,pop-cor] [--casos a,b] [--grande 2.5] [--cenarios cheia,terco]
+//     [--saida <pasta>] [--marcas creator,editorial,tech-mono,pop-cor,<id de estilo>] [--casos a,b] [--grande 2.5] [--cenarios cheia,terco]
 // Saída: <saida>/<caso>.png (linhas: estilo × cenário; colunas: instantes), <saida>/grande/<caso>-<estilo>.png
 // (o quadro inteiro em 1080×1920 no instante --grande, se pedido) e <saida>/medidas.json.
 
@@ -16,7 +16,8 @@ import { parseArgs } from 'node:util';
 import { PASTA_PADROES_CENA } from '../../pacote/scripts/cenas.ts';
 import { htmlComIlustracao } from '../../pacote/scripts/ilustracoes.ts';
 import { abrirChrome, executarBinario } from '../../pacote/scripts/motor.ts';
-import { gravarAssets, MARCAS, RAIZ } from '../vitrine/montagem.ts';
+import { gravarAssets, MARCAS, RAIZ, type Marca } from '../vitrine/montagem.ts';
+import { carregarEstilo } from '../../pacote/scripts/estilo.ts';
 
 const PROJETO = join(RAIZ, 'testes', 'saidas', 'v18', 'se', 'projetos', '2026-12-07-img-8415');
 const VIDEO = join(PROJETO, 'normalizados', 'clipe-01.mp4');
@@ -33,6 +34,9 @@ export const CASOS: CasoIlustracao[] = [
   { id: 'corpo', padrao: 'ilustracao-rotulada', ilustracao: 'corpo', dur: 3.6, t0: 9, valores: { partes: 'regiao[joelho]\nregiao[lombar]', rotulos: 'Joelho\nLombar', marcas: '0.4\n1.6' } },
   { id: 'produto', padrao: 'ilustracao-rotulada', ilustracao: 'produto', dur: 3.6, t0: 9, valores: { partes: 'conteudo\ntampa', rotulos: 'Vitamina C\nConta-gotas', marcas: '0.4\n1.6' } },
   { id: 'dinheiro-contador', padrao: 'ilustracao-contador', ilustracao: 'grafico-objeto', dur: 2.6, t0: 35, valores: { de: 0, ate: 1.1, casas_decimais: 1, prefixo: 'R$', sufixo: ' mi', detalhe: 'a partir de', marcas: '0.2\n1.6' } },
+  // V26 (Caderno de Receita).
+  { id: 'ingredientes', padrao: 'ilustracao-rotulada', ilustracao: 'ingredientes-base', dur: 3.6, t0: 9, valores: { opcoes: 'itens=ovo;farinha;leite;manteiga', partes: 'ovo\nfarinha\nmanteiga', rotulos: 'três ovos\nduas xícaras\nmanteiga gelada', marcas: '0.4\n1.4\n2.4' } },
+  { id: 'utensilios', padrao: 'ilustracao-rotulada', ilustracao: 'utensilios', dur: 3.6, t0: 9, valores: { partes: 'forma\nbatedor\ntampa', rotulos: 'unta a forma\nbate tudo\npanela tampada', marcas: '0.4\n1.4\n2.4' } },
 ];
 
 const L = 1080;
@@ -89,7 +93,8 @@ async function principal(): Promise<void> {
   mkdirSync(temp, { recursive: true });
   const rosto = existsSync(ROSTO) ? readFileSync(ROSTO, 'utf8').replace(/</g, '\\u003c') : 'null';
   const casos = values.casos ? CASOS.filter((c) => values.casos!.split(',').includes(c.id)) : CASOS;
-  const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
+  // V21: qualquer id de estilo também vale como marca (com o render de ilustração dele).
+  const marcas: Marca[] = values.marcas!.split(',').map((id) => MARCAS.find((m) => m.id === id) ?? { id, nome: id, perfil: null, estilo: id });
   const cenarios = values.cenarios!.split(',');
   const nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });
   const medidas: Record<string, unknown> = {};
@@ -101,10 +106,11 @@ async function principal(): Promise<void> {
       const pasta = join(temp, marca.id);
       mkdirSync(pasta, { recursive: true });
       gravarAssets(marca, join(pasta, 'assets'));
+      const render = carregarEstilo(marca.estilo ?? 'dinamico-creator').estilo.tokens.ilustracoes?.render ?? null;
       writeFileSync(join(pasta, 'pagina.html'), paginaMontagem(rosto));
       await p.goto(pathToFileURL(join(pasta, 'pagina.html')).href, { waitUntil: 'load' });
       for (const caso of casos) {
-        const html = htmlComIlustracao(readFileSync(join(PASTA_PADROES_CENA, `${caso.padrao}.html`), 'utf8'), caso.ilustracao);
+        const html = htmlComIlustracao(readFileSync(join(PASTA_PADROES_CENA, `${caso.padrao}.html`), 'utf8'), caso.ilustracao, render);
         for (const cenario of caso.cenarios ?? cenarios) {
           if (!cenarios.includes(cenario)) continue;
           const zona = cenario === 'cheia' ? 'tela-cheia' : 'terco-superior';

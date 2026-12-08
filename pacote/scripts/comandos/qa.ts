@@ -5,6 +5,7 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { analisarCadernoDeReceita, ID_CADERNO_DE_RECEITA } from '../qa-caderno-de-receita.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -504,6 +505,17 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       credencial = undefined;
     }
     itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
+  }
+  // V26: direção do Caderno de Receita (uma dica da vó, sem look frio na comida, tiques, nutrição). Só avisos.
+  if (estilo?.id === ID_CADERNO_DE_RECEITA) {
+    let marca: { nicho?: string; credencial?: Credencial } = {};
+    try {
+      const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
+      if (existsSync(arqPerfil)) marca = lerPerfil(arqPerfil).marca;
+    } catch {
+      marca = {};
+    }
+    itens.push(...analisarCadernoDeReceita({ eventos: plano.eventos, looks: plano.looks, palavras: palavrasDaTimeline(tl), regras: estilo.regras_conteudo, nicho: marca.nicho, credencial: marca.credencial, fps }));
   }
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)

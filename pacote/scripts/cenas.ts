@@ -296,6 +296,15 @@ function lerEventoBruto(pasta: string, eventoId: string): { dec: { eventos: Even
   return { dec, ev, arquivo };
 }
 
+/** Render de ilustração do estilo (V21; `tokens.ilustracoes.render`), ou null (estilo ilegível ou sem o campo). */
+function renderDoEstilo(id: string | null): string | null {
+  try {
+    return carregarEstiloEfetivo(id || ESTILO_PADRAO).estilo.tokens.ilustracoes?.render ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** A regra do dono, antes de tudo: nível 3, com a frase e o motivo. */
 function exigirFalaENota(ev: EventoBruto): void {
   if (ev.nivel !== 3) throw new ErroUso('cena-nivel', `O evento "${ev.id}" é de nível ${ev.nivel}; cena sob medida é nível 3 ("nivel": 3, "bloco": null).`);
@@ -348,17 +357,20 @@ export function criarCena(pasta: string, eventoId: string, opcoes: { padrao?: st
     throw new ErroUso('ilustracao-sem-padrao', `--ilustracao só vale nos padrões ${PADROES_COM_ILUSTRACAO.join(' e ')}.`);
   }
 
+  // V21: o render de ilustração do estilo do plano (`tokens.ilustracoes.render`) vai colado junto.
+  const render = idIlustracao ? renderDoEstilo(typeof dec.estilo === 'string' ? dec.estilo : null) : null;
+
   const relCena = ev.cena ?? `${PASTA_CENAS_PROJETO}/${ev.id}.html`;
   const arqCena = isAbsolute(relCena) ? relCena : resolve(pasta, relCena);
   let escrito = false;
   const trocouIlustracao = !!(idIlustracao && existsSync(arqCena) && ilustracaoDaCena(readFileSync(arqCena, 'utf8')) !== idIlustracao);
   if (trocouIlustracao && !opcoes.forcar) {
     // Outra ilustração: troca só o código colado, mantém o resto da cena.
-    writeFileSync(arqCena, htmlComIlustracao(readFileSync(arqCena, 'utf8'), idIlustracao!));
+    writeFileSync(arqCena, htmlComIlustracao(readFileSync(arqCena, 'utf8'), idIlustracao!, render));
     escrito = true;
   } else if (!existsSync(arqCena) || opcoes.forcar) {
     let origem = readFileSync(join(PASTA_PADROES_CENA, padrao.arquivo), 'utf8');
-    if (idIlustracao) origem = htmlComIlustracao(origem, idIlustracao);
+    if (idIlustracao) origem = htmlComIlustracao(origem, idIlustracao, render);
     const cab = `<!--\n  Cena sob medida de ${ev.id} (V10), do padrão ${padrao.id}.\n  Fala: "${String(ev.fala).replace(/--/g, '-')}"\n  Motivo: ${String(ev.nota).replace(/--/g, '-')}\n  Os textos e as marcas vêm de "parametros" no decupagem.json; mexa aqui só no desenho.\n-->\n`;
     mkdirSync(dirname(arqCena), { recursive: true });
     writeFileSync(arqCena, cab + origem);

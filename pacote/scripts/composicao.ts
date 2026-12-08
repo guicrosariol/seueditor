@@ -102,6 +102,7 @@ import { avaliarLeitura, caixaColagemTelaCheia, cssColagem, ehModoColagem, faixa
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
+import { prepararFotosFita } from './caderno-de-receita.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
 import {
   AFASTAMENTO_PX,
@@ -546,6 +547,13 @@ export const TEXTO_DO_BLOCO_COM_FUNDO: Readonly<Record<string, readonly string[]
   'fitas-cruzadas': ['texto', 'texto_2'],
   'card-vidro': ['titulo', 'texto'],
   'pilula-morph': ['titulo', 'texto', 'botao'],
+  // V26 (Caderno de Receita): o texto dito que os blocos do caderno escrevem.
+  'lista-ingredientes': ['titulo', 'itens', 'quantidades'],
+  'medida-caseira': ['quantidade', 'gramas'],
+  'foto-fita': ['legendas'],
+  'rotulo-bancada': ['texto'],
+  'pagina-virando': ['titulo'],
+  'dica-da-vo': ['texto'],
 };
 
 /** Número no formato brasileiro, como o card de número mostra (12.000 · 2,5). */
@@ -1272,7 +1280,8 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   const trechosLook: (TrechoLookResolvido & { corHex: string | null })[] = (plano.looks ?? []).map((t, i) => ({ ...t, corHex: corDoLook(t.look, t.cor, `looks.trechos[${i}]`) }));
   const corTinta = corDoLook('tinta', undefined, 'estilo');
   const usosGrade = planoLayout.ativo ? planoLayout.segmentos.flatMap((x) => x.estado.looks.map((look) => ({ look: look as Look, cor: look === 'tinta' ? corTinta : null }))) : [];
-  const looksHtml: HtmlLooks | null = htmlLooks(trechosLook, quadros, { adiantoS: ADIANTO_S, usosGrade });
+  // V26: `looks.proteger: "comida"` limita os looks parciais nas cores da comida (só quando o estilo liga).
+  const looksHtml: HtmlLooks | null = htmlLooks(trechosLook, quadros, { adiantoS: ADIANTO_S, usosGrade, ...(looksEstilo?.proteger === 'comida' ? { proteger: 'comida' as const } : {}) });
   const layoutHtml: HtmlLayout | null = planoLayout.ativo ? htmlLayout(planoLayout, tk, { trilhaRotulos: 80, adiantoS: ADIANTO_S, corTinta }) : null;
 
   // Blocos com rastreamento: a mesma decisão do bloco no render (CONTRATO 2.13).
@@ -1375,6 +1384,11 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     manifesto.base = { chave: chaveBase, arquivo: 'assets/base.mp4' };
     gravarJson(arqManifesto, manifesto);
   }
+  // V26: as fotos da `foto-fita` (quadros congelados do vídeo editado, ou extras do usuário) em assets/imagens/.
+  if (plano.eventos.some((e) => e.bloco === 'foto-fita')) {
+    const r = await prepararFotosFita(plano.eventos, { pasta, assets, base: arqBase, duracaoS, ffmpeg: (args) => ffmpeg(args, 60_000, 'a foto da foto-fita'), ligar: ligarArquivo });
+    avisos.push(...r.avisos);
+  }
   // Fundo do vídeo (quadros do base em cinza), medido uma vez: legenda e reforço dos blocos de texto.
   let fundoMedido: Promise<FundoLegenda> | null = null;
   const obterFundo = () => {
@@ -1448,7 +1462,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Texto preso ao cenário (V20): os cantos precisam formar um quadrilátero e a câmera precisa estar
   // parada no trecho (o texto não segue o cenário). Sem isso, o bloco sai sem texto (cantos vazios).
   for (const e of plano.eventos) {
-    if (e.bloco !== 'texto-no-cenario') continue;
+    if (e.bloco !== 'texto-no-cenario' && e.bloco !== 'rotulo-bancada') continue; // V26: o rótulo na bancada também
     const cantos = lerCantos(String(e.parametros.cantos ?? ''));
     if (!cantos || !convexo(cantos)) {
       avisos.push({ codigo: 'plano-cenario-cantos', mensagem: `${e.id}: os cantos "${String(e.parametros.cantos ?? '')}" não formam um quadrilátero (4 pares "x y" em %, na ordem em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda).`, dica: 'Marque os cantos de novo numa folha de quadros do trecho (`seueditor folha`).', detalhes: { evento: e.id } });

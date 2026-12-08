@@ -1,0 +1,196 @@
+<!--
+  V26 (Caderno de Receita): rótulo na bancada. Escrito do zero (nível 3) segundo motion/CONTRATO.md,
+  sobre o texto preso ao cenário do V20 (`SeuEditor.planoCenario`, homografia dos 4 cantos).
+  Um rótulo escrito à mão (Caveat, na cor pedida), opcionalmente num papelzinho creme com a fita do
+  estilo, DEITADO na bancada em perspectiva (o agente marca os 4 cantos da superfície numa folha de
+  quadros), com uma seta desenhada à caneta que aponta para o ingrediente ("manteiga gelada!").
+  O texto se escreve da esquerda para a direita e a seta corre depois. Só vale com a câmera parada:
+  o compor desliga o bloco (cantos vazios) com `plano-cenario-instavel` ou `plano-cenario-cantos`.
+  Pico (catálogo): t = 0 (o rótulo aparece, tick-sutil).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #__BLOCO__ .placa {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    #__BLOCO__ .rotulo {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.25em;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .papel {
+      position: relative;
+      padding: 0.08em 0.42em 0.14em;
+      border-radius: var(--raio-pequeno, 12px);
+    }
+    #__BLOCO__ .comfundo .papel {
+      background-color: var(--cor-superficie, #1A1A24);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-manuscrita, var(--fonte-display, "Anton", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 700);
+      line-height: 1;
+    }
+    #__BLOCO__ .tinta .texto,
+    #__BLOCO__ .tinta svg {
+      mix-blend-mode: multiply;
+    }
+    #__BLOCO__ .fita {
+      position: absolute;
+      left: 50%;
+      top: -0.28em;
+      width: 1.5em;
+      height: 0.42em;
+      margin-left: -0.75em;
+      background: var(--_fita, rgba(246, 200, 95, 0.72));
+      clip-path: polygon(2% 6%, 98% 0, 100% 52%, 97% 100%, 1% 94%, 0 46%);
+      display: none;
+    }
+    #__BLOCO__ .comfundo .fita {
+      display: block;
+    }
+    #__BLOCO__ svg.seta {
+      flex: none;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="rotulo-bancada"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":2.4,"min":1.5,"max":6},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"tela-cheia","options":[{"value":"tela-cheia","label":"Tela cheia"}]},
+      {"id":"texto","type":"string","label":"Rótulo","default":"manteiga gelada!","maxLength":24},
+      {"id":"cantos","type":"string","label":"Cantos (% do quadro)","default":"","maxLength":64},
+      {"id":"seta","type":"enum","label":"Seta","default":"direita","options":[{"value":"direita","label":"Para a direita"},{"value":"esquerda","label":"Para a esquerda"},{"value":"cima","label":"Para longe (cima)"},{"value":"baixo","label":"Para perto (baixo)"},{"value":"nenhuma","label":"Sem seta"}]},
+      {"id":"cor","type":"enum","label":"Cor","default":"acento","options":[{"value":"acento","label":"Acento"},{"value":"texto","label":"Texto"}]},
+      {"id":"apoio","type":"enum","label":"Apoio","default":"papel","options":[{"value":"papel","label":"Papelzinho com fita"},{"value":"tinta","label":"Tinta na bancada"}]}
+    ]'
+  >
+    <div id="__BLOCO__-placa" class="placa">
+      <div id="__BLOCO__-rotulo" class="rotulo" data-qa-caixa="texto">
+        <div id="__BLOCO__-papel" class="papel"><div class="fita"></div><span id="__BLOCO__-texto" class="texto"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var BLOCO = 'rotulo-bancada';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      // Namespace do SVG tirado do próprio documento (o bloco não tem URL nenhuma no código).
+      var NS = document.createRange().createContextualFragment('<svg></svg>').firstChild.namespaceURI;
+      var placa = document.getElementById(ID + '-placa');
+      var rotulo = document.getElementById(ID + '-rotulo');
+      var papel = document.getElementById(ID + '-papel');
+      var texto = document.getElementById(ID + '-texto');
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+      raiz.style.setProperty('--_fita', 'rgba(246, 200, 95, 0.72)');
+
+      var cantos = SE.cantosCenario(v.cantos);
+      if (!cantos) {
+        placa.style.display = 'none';
+        raiz.setAttribute('data-seueditor-fallback', 'plano-cenario-cantos');
+        SE.qa.aviso({ instancia: ID, bloco: BLOCO, codigo: 'plano-cenario-cantos', mensagem: 'O rótulo na bancada saiu sem texto: faltam os 4 cantos da bancada (ou o compor o desligou porque a câmera anda no trecho).', fallback: 'desligado', medidas: null });
+        return;
+      }
+      var comFundo = v.apoio !== 'tinta';
+      placa.classList.add(comFundo ? 'comfundo' : 'tinta');
+      var cor = SE.token(v.cor === 'texto' ? '--cor-texto' : '--cor-acento', '#FFE14D');
+      texto.style.color = cor;
+      texto.textContent = String(v.texto || '').trim();
+
+      // Seta à caneta: um traço curvo com a ponta, na direção pedida (no plano da bancada).
+      var seta = null, ponta = null, corpoSeta = null;
+      if (v.seta !== 'nenhuma') {
+        seta = document.createElementNS(NS, 'svg');
+        seta.setAttribute('class', 'seta');
+        var vertical = v.seta === 'cima' || v.seta === 'baixo';
+        seta.setAttribute('width', vertical ? '0.9em' : '1.9em');
+        seta.setAttribute('height', vertical ? '1.5em' : '1em');
+        seta.setAttribute('viewBox', vertical ? '0 0 60 100' : '0 0 120 60');
+        var esp = Math.min(1.4, SE.traco().espessura);
+        var D = {
+          direita: ['M 6 40 C 40 10, 80 14, 108 30', 'M 90 16 L 110 31 L 88 42'],
+          esquerda: ['M 114 40 C 80 10, 40 14, 12 30', 'M 30 16 L 10 31 L 32 42'],
+          cima: ['M 30 96 C 10 70, 46 40, 30 8', 'M 16 24 L 30 6 L 44 22'],
+          baixo: ['M 30 4 C 50 30, 14 60, 30 92', 'M 16 76 L 30 94 L 44 78'],
+        }[v.seta] || ['M 6 40 C 40 10, 80 14, 108 30', 'M 90 16 L 110 31 L 88 42'];
+        corpoSeta = document.createElementNS(NS, 'path');
+        corpoSeta.setAttribute('d', D[0]);
+        ponta = document.createElementNS(NS, 'path');
+        ponta.setAttribute('d', D[1]);
+        [corpoSeta, ponta].forEach(function (p) {
+          p.setAttribute('fill', 'none');
+          p.setAttribute('stroke', cor);
+          p.setAttribute('stroke-width', String(7 * esp));
+          p.setAttribute('stroke-linecap', 'round');
+          p.setAttribute('stroke-linejoin', 'round');
+          p.setAttribute('pathLength', '100');
+          p.setAttribute('stroke-dasharray', '100');
+          p.setAttribute('stroke-dashoffset', '100');
+          seta.appendChild(p);
+        });
+        if (v.seta === 'esquerda') rotulo.insertBefore(seta, papel);
+        else rotulo.appendChild(seta);
+        if (vertical) rotulo.style.flexDirection = v.seta === 'cima' ? 'column-reverse' : 'column';
+      }
+
+      // Placa com a proporção média da bancada; o rótulo ocupa uns 70% dela.
+      function lado(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+      var larg = (lado(cantos[0], cantos[1]) + lado(cantos[3], cantos[2])) / 2;
+      var alt = (lado(cantos[0], cantos[3]) + lado(cantos[1], cantos[2])) / 2;
+      var W = 1080;
+      var H = Math.round(Math.max(120, Math.min(1920, (W * alt) / Math.max(1, larg))));
+      placa.style.width = W + 'px';
+      placa.style.height = H + 'px';
+      rotulo.style.fontSize = Math.round(Math.min(H * 0.5, 260)) + 'px';
+      SE.caber(rotulo, W * 0.8, H * 0.8, 40);
+      SE.planoCenario(placa, W, H, cantos);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var escrita = Math.max(0.3, entrada * 1.6);
+      var fimSaida = dur - Q;
+      var inicioSaida = Math.max(escrita + 0.5, fimSaida - saida - Q);
+      // t = 0: o papelzinho pousa (ou a tinta começa) e a letra se escreve da esquerda para a direita (pico: tick-sutil).
+      tl.set(placa, { opacity: 1 }, 0);
+      if (comFundo) tl.fromTo(papel, { rotation: -6, scale: 0.9 }, { rotation: -2, scale: 1, duration: entrada, ease: eEntrada, immediateRender: false }, 0);
+      tl.fromTo(texto, { clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0% -20% 0)', duration: escrita, ease: 'power1.out', immediateRender: false }, 0);
+      if (corpoSeta) {
+        tl.to(corpoSeta, { attr: { 'stroke-dashoffset': 0 }, duration: 0.24, ease: 'power1.inOut' }, Math.round(escrita * 30) / 30);
+        tl.to(ponta, { attr: { 'stroke-dashoffset': 0 }, duration: 0.12, ease: 'power1.out' }, Math.round((escrita + 0.24) * 30) / 30);
+      }
+      tl.fromTo(placa, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+    })();
+  </script>
+</template>

@@ -7,7 +7,7 @@
 // - `htmlComIlustracao(html, id)`: troca o marcador `/*@ilustracao*/` do padrão pelo código.
 // - `conferirRotulosNaFala(...)`: a regra do V18: todo texto que a cena escreve na tela sai da fala.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PASTA_MOTION } from './catalogo.ts';
 import { normalizarPalavra } from './legenda.ts';
@@ -41,16 +41,29 @@ export function ilustracaoPorId(id: string): Ilustracao | null {
   return lerIlustracoes().find((i) => i.id === id) ?? null;
 }
 
-/** O código que vai dentro da cena: define `SEUEDITOR_ILUSTRACAO` = { id, def, cena(cfg) }. */
-export function codigoIlustracao(id: string): string {
+/**
+ * Arquivo do render de ilustração do estilo (`tokens.ilustracoes.render`, V20/V21): `render-<modo>.js`
+ * nesta pasta. Ponto de extensão por nome: cada estilo acrescenta o seu arquivo. `chapado` (o padrão)
+ * e modos sem arquivo não colam nada (o desenho sai como no V18).
+ */
+export function arquivoRender(render: string | null | undefined): string | null {
+  if (!render || render === 'chapado' || !/^[a-z0-9-]+$/.test(render)) return null;
+  const f = `render-${render}.js`;
+  return existsSync(join(PASTA_ILUSTRACOES, f)) ? f : null;
+}
+
+/** O código que vai dentro da cena: define `SEUEDITOR_ILUSTRACAO` = { id, def, cena(cfg) }. `render`: o modo do estilo (V21). */
+export function codigoIlustracao(id: string, render?: string | null): string {
   const il = ilustracaoPorId(id);
   if (!il) throw new Error(`Ilustração desconhecida: ${id}`);
   const ler = (f: string) => readFileSync(join(PASTA_ILUSTRACOES, f), 'utf8');
+  const arqRender = arquivoRender(render);
   return [
     `/* ilustracao: ${id} (V18; motion/ilustracoes/${il.arquivo}, colado pelo seueditor cena criar) */`,
     'var SEUEDITOR_ILUSTRACAO = (function () {',
     ler('base.js'),
     ler('cena.js'),
+    ...(arqRender ? [`/* render: ${render} (motion/ilustracoes/${arqRender}) */`, ler(arqRender), `B.usarRender(${JSON.stringify(render)});`] : []),
     ler(il.arquivo),
     `var def = B.obter(${JSON.stringify(id)});`,
     'return { id: def.id, def: def, cena: function (cfg) { return B.cena(def, cfg); } };',
@@ -59,8 +72,8 @@ export function codigoIlustracao(id: string): string {
 }
 
 /** O padrão com a ilustração colada no marcador (ou, se a cena já tem uma, trocada). */
-export function htmlComIlustracao(html: string, id: string): string {
-  const codigo = codigoIlustracao(id);
+export function htmlComIlustracao(html: string, id: string, render?: string | null): string {
+  const codigo = codigoIlustracao(id, render);
   if (html.includes(MARCADOR_ILUSTRACAO)) return html.replace(MARCADOR_ILUSTRACAO, () => codigo);
   const re = /\/\* ilustracao: [\w-]+ [\s\S]*?\nvar SEUEDITOR_ILUSTRACAO = \(function \(\) \{[\s\S]*?\n\}\)\(\);/;
   if (re.test(html)) return html.replace(re, () => codigo);

@@ -85,6 +85,93 @@
       "contador": "valor: as pilhas de moedas e de notas crescem com o número",
       "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
+    },
+    {
+      "id": "ingredientes-base",
+      "arquivo": "ingredientes-base.js",
+      "nome": "Ingredientes de base (ovo, farinha, leite, manteiga, tomate, limão)",
+      "quando": "A receita cita os ingredientes de base e o vídeo não mostra cada um bem (\"vai ovo, farinha e leite\"). Rotule só o que a fala diz (quantidades inclusive). Culinária.",
+      "partes": [
+        "ovo",
+        "farinha",
+        "leite",
+        "manteiga",
+        "tomate",
+        "limao"
+      ],
+      "opcoes": {
+        "itens": "quais aparecem, em ordem: ovo;farinha;leite;manteiga;tomate;limao (lista com ;, até 6), padrão os seis; as partes rotuladas entram mesmo fora da lista"
+      },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": [
+        "caderno-de-receita"
+      ],
+      "exemplo": {
+        "padrao": "ilustracao-rotulada",
+        "fala": "A base é simples: três ovos, duas xícaras de farinha e uma de leite.",
+        "parametros": {
+          "ilustracao": "ingredientes-base",
+          "opcoes": "itens=ovo;farinha;leite",
+          "partes": [
+            "ovo",
+            "farinha",
+            "leite"
+          ],
+          "rotulos": [
+            "três ovos",
+            "duas xícaras",
+            "uma de leite"
+          ],
+          "ancoras": [
+            "ovos",
+            "farinha",
+            "leite"
+          ]
+        }
+      }
+    },
+    {
+      "id": "utensilios",
+      "arquivo": "utensilios.js",
+      "nome": "Utensílios (panela, forma, batedor)",
+      "quando": "A fala cita o utensílio do passo (\"leva na panela tampada\", \"unta a forma\", \"bate com o batedor\") e o vídeo não o mostra bem. Culinária.",
+      "partes": [
+        "panela",
+        "tampa",
+        "forma",
+        "batedor"
+      ],
+      "opcoes": {
+        "itens": "quais aparecem: panela;forma;batedor (lista com ;), padrão os três; as partes rotuladas entram mesmo fora da lista"
+      },
+      "ilustrativo": false,
+      "contador": null,
+      "estilos": [
+        "caderno-de-receita"
+      ],
+      "exemplo": {
+        "padrao": "ilustracao-rotulada",
+        "fala": "Unta a forma, bate tudo com o batedor e a calda vai na panela tampada.",
+        "parametros": {
+          "ilustracao": "utensilios",
+          "partes": [
+            "forma",
+            "batedor",
+            "tampa"
+          ],
+          "rotulos": [
+            "unta a forma",
+            "bate tudo",
+            "panela tampada"
+          ],
+          "ancoras": [
+            "forma",
+            "batedor",
+            "tampada"
+          ]
+        }
+      }
     }
   ]
 }

@@ -14,6 +14,7 @@
 import type { FamiliaSfx, SfxBloco } from './catalogo.ts';
 import type { PlanoResolvido } from './decupagem.ts';
 import type { NivelDensidade } from './densidade.ts';
+import { sfxExtrasCaderno } from './caderno-de-receita.ts';
 
 const FPS = 30;
 
@@ -175,7 +176,13 @@ export function eventosSomDoPlano(plano: Pick<PlanoResolvido, 'eventos' | 'extra
       if (e.def.id === 'punch-in-olhos' && !e.def.sfx.length) {
         const modo = e.parametros.modo === 'suave' ? 'suave' : 'seco';
         out.push({ id: e.id, quadros: e.quadros, sfx: SFX_PUNCH_IN[modo].map((s) => ({ ...s })), origem: 'camera' });
-      } else if (e.def.sfx.length) out.push({ id: e.id, quadros: e.quadros, sfx: e.def.sfx.map((s) => ({ ...s })), origem: 'bloco' });
+      } else if (e.def.sfx.length) {
+        const sfx: SfxBloco[] = e.def.sfx.map((s) => ({ ...s }));
+        // V26: SFX que dependem dos parâmetros (o tique de cada ingrediente na fala, cada foto a mais).
+        sfx.push(...sfxExtrasCaderno(e.def.id, e.parametros, durS));
+        sfx.sort((a, b) => a.t - b.t);
+        out.push({ id: e.id, quadros: e.quadros, sfx, origem: 'bloco' });
+      }
       continue;
     }
     // Nível 3: os SFX do padrão (ou o genérico), com um SFX em cada marca.

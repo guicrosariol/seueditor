@@ -29,7 +29,9 @@ const PULAR = FALTA ? `${FALTA}. Instale o motor de desenvolvimento ou defina SE
 const tmp = mkdtempSync(join(tmpdir(), 'seueditor-ilustracoes-'));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
-const ilustracoes = lerIlustracoes();
+// V26: as ilustrações dos estilos de nicho (afinidade só com o estilo delas) têm testes próprios.
+const BASE4 = ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono'];
+const ilustracoes = lerIlustracoes().filter((i) => i.estilos.some((e) => BASE4.includes(e)));
 const padroes = lerPadroes();
 const htmlPadrao = (id: string) => readFileSync(join(PASTA_PADROES_CENA, padroes.find((p) => p.id === id)!.arquivo), 'utf8');
 const lista = (x: unknown) => (Array.isArray(x) ? x.join('\n') : x);

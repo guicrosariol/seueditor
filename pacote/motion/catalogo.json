@@ -5487,6 +5487,702 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
+    },
+    {
+      "id": "lista-ingredientes",
+      "nome": "Lista de ingredientes ticada",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        14
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Folha de caderno (superfície com a textura do estilo, pauta e margem) presa por uma fita de papel, com o título à mão sublinhado e até 6 ingredientes em letra à mão, cada um com uma caixinha desenhada. Cada ingrediente é ticado à caneta (✓ na cor de sucesso) no quadro em que a fala o cita (as `marcas`, que o plano calcula das `ancoras`), e a quantidade dita aparece ao lado na cor de acento. Sem marcas, um tique a cada 0,6 s. Modo resumo: a lista entra já ticada (resumo no fim). A folha cai girando de leve e sai descendo.",
+      "quando_usar": "Quando a fala lista os ingredientes (\"duas xícaras de farinha, três ovos, uma xícara de leite\"), de preferência sobre o plano de cima da bancada. Itens e quantidades exatamente como ditos (nada inventado); ponha em `ancoras` a palavra de cada ingrediente na fala. Modo resumo no fim do vídeo, só com o que já foi dito.",
+      "parametros": {
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Título à mão acima da lista (vazio esconde).",
+          "obrigatorio": false,
+          "max_chars": 22,
+          "padrao": "Ingredientes",
+          "exemplo": "Ingredientes"
+        },
+        "itens": {
+          "tipo": "string_list",
+          "rotulo": "Ingredientes",
+          "descricao": "De 1 a 6 ingredientes, na ordem em que são ditos (um por linha no HyperFrames).",
+          "obrigatorio": true,
+          "max_chars": 22,
+          "max_itens": 6,
+          "exemplo": [
+            "farinha",
+            "ovos",
+            "leite"
+          ]
+        },
+        "quantidades": {
+          "tipo": "string_list",
+          "rotulo": "Quantidades",
+          "descricao": "A quantidade de cada ingrediente, como foi dita e na mesma ordem (\"2 xícaras\"); linha vazia = sem quantidade. Só o que a fala disser.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "max_itens": 6,
+          "padrao": [],
+          "exemplo": [
+            "2 xícaras",
+            "3",
+            "1 xícara"
+          ]
+        },
+        "ancoras": {
+          "tipo": "string_list",
+          "rotulo": "Âncoras na fala",
+          "descricao": "A palavra da fala em que cada ingrediente é citado (na ordem). O plano troca por `marcas`: o tique cai no quadro em que a palavra começa (erro ≤ 1 quadro).",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "max_itens": 6,
+          "padrao": [],
+          "exemplo": [
+            "farinha",
+            "ovos",
+            "leite"
+          ]
+        },
+        "marcas": {
+          "tipo": "string",
+          "rotulo": "Instantes dos tiques",
+          "descricao": "Instantes (s desde o início do bloco, um por linha) dos tiques. Preenchido pelo plano a partir das `ancoras`; deixe vazio.",
+          "obrigatorio": false,
+          "max_chars": 60,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "modo": {
+          "tipo": "enum",
+          "rotulo": "Modo",
+          "descricao": "ticar (padrão): cada ingrediente é ticado na fala. resumo: a lista entra já ticada.",
+          "obrigatorio": false,
+          "opcoes": [
+            "ticar",
+            "resumo"
+          ],
+          "padrao": "ticar",
+          "exemplo": "ticar"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--raio-pequeno",
+        "--sombra-card",
+        "--fonte-manuscrita",
+        "--fonte-display",
+        "--peso-manuscrita-forte",
+        "--cor-acento",
+        "--fonte-corpo",
+        "--peso-manuscrita-normal",
+        "--cor-texto",
+        "--cor-sucesso",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/lista-ingredientes",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
+    },
+    {
+      "id": "timer-cozinha",
+      "nome": "Timer de cozinha",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.2,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Timer redondo de cozinha desenhado em vetor (corpo na cor de acento, mostrador claro com os minutos, botão em cima e ponteiro fixo). Cai no caderno com a mola do estilo; de 0,40 a 1,60 s o mostrador gira até o tempo dito e o número (fonte dos números) conta junto, partindo de ~20% do valor; em 1,60 s o timer toca: chacoalha e as marquinhas de som saem do botão. Variante forno: o botão do forno com a escala de 50 a 300 °C girando até a temperatura. Rótulo opcional num papelzinho embaixo.",
+      "quando_usar": "Quando a fala diz um tempo de forno, de geladeira ou de descanso (\"40 minutos\"), ou a temperatura (\"a 180 graus\", variante forno). O valor e o rótulo só com o que foi dito.",
+      "parametros": {
+        "valor": {
+          "tipo": "number",
+          "rotulo": "Tempo ou temperatura",
+          "descricao": "Minutos (timer; até 240, o mostrador vai até 60) ou graus Celsius (forno, 50 a 300).",
+          "obrigatorio": true,
+          "min": 1,
+          "max": 300,
+          "exemplo": 40
+        },
+        "variante": {
+          "tipo": "enum",
+          "rotulo": "Variante",
+          "descricao": "timer (minutos) ou forno (°C).",
+          "obrigatorio": false,
+          "opcoes": [
+            "timer",
+            "forno"
+          ],
+          "padrao": "timer",
+          "exemplo": "timer"
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Complemento dito, num papelzinho embaixo (\"a 180 graus\", \"na geladeira\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "a 180 graus"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.6,
+          "familia": "ding-positivo",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--fonte-numeros",
+        "--fonte-display",
+        "--peso-numeros-forte",
+        "--cor-texto",
+        "--cor-superficie",
+        "--raio-pequeno",
+        "--sombra-card",
+        "--fonte-manuscrita",
+        "--fonte-corpo",
+        "--peso-manuscrita-forte",
+        "--cor-acento",
+        "--cor-texto-suave",
+        "--cor-contorno",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao"
+      ],
+      "caminho": "blocos/timer-cozinha",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
+    },
+    {
+      "id": "medida-caseira",
+      "nome": "Medida caseira",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.8,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Cartão de caderno com o pictograma da medida (xícara, colher de sopa ou colher de chá, traço de caneta) que enche de 0,30 a 1,20 s até a fração dita (¼, ⅓, ½, ⅔, ¾ ou cheia); em 1,20 s a fração bate grande ao lado, em Fraunces na cor de acento. Embaixo, a quantidade como foi dita, à mão, e a equivalência em gramas se o plano trouxer.",
+      "quando_usar": "Quando a fala dá uma medida caseira (\"meia xícara de açúcar\", \"uma colher de sopa de fermento\"). Fração, quantidade e gramas só com o que foi dito.",
+      "parametros": {
+        "utensilio": {
+          "tipo": "enum",
+          "rotulo": "Medida",
+          "descricao": "xicara, colher-sopa ou colher-cha.",
+          "obrigatorio": false,
+          "opcoes": [
+            "xicara",
+            "colher-sopa",
+            "colher-cha"
+          ],
+          "padrao": "xicara",
+          "exemplo": "xicara"
+        },
+        "fracao": {
+          "tipo": "enum",
+          "rotulo": "Fração",
+          "descricao": "Quanto da medida enche: 1/4, 1/3, 1/2, 2/3, 3/4 ou 1 (cheia).",
+          "obrigatorio": false,
+          "opcoes": [
+            "1/4",
+            "1/3",
+            "1/2",
+            "2/3",
+            "3/4",
+            "1"
+          ],
+          "padrao": "1",
+          "exemplo": "1/2"
+        },
+        "quantidade": {
+          "tipo": "string",
+          "rotulo": "Quantidade dita",
+          "descricao": "A medida como foi dita (\"meia xícara de açúcar\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 26,
+          "padrao": "",
+          "exemplo": "meia xícara de açúcar"
+        },
+        "gramas": {
+          "tipo": "string",
+          "rotulo": "Equivalência",
+          "descricao": "A equivalência em gramas, se a fala disser (\"100 g\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "",
+          "exemplo": "100 g"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -18
+        },
+        {
+          "t": 1.2,
+          "familia": "tick-sutil",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-superficie",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--raio-medio",
+        "--sombra-card",
+        "--fonte-numeros",
+        "--fonte-display",
+        "--peso-numeros-forte",
+        "--cor-acento",
+        "--fonte-manuscrita",
+        "--fonte-corpo",
+        "--peso-manuscrita-forte",
+        "--cor-texto",
+        "--peso-corpo-forte",
+        "--cor-texto-suave",
+        "--cor-acento-2",
+        "--cor-sobre-acento",
+        "--duracao-entrada",
+        "--duracao-enfase",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-enfase",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/medida-caseira",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
+    },
+    {
+      "id": "foto-fita",
+      "nome": "Fotos presas com fita",
+      "funcao": "broll_grafico",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        6
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Corte seco para a página do caderno (o fundo do estilo com a textura). Até 3 fotos polaroide caem na página uma a uma (0 / 0,60 / 1,20 s), girando 3–6° como uma foto jogada no caderno, e assentam; cada uma ganha uma fita de papel e, se o plano trouxer, uma legenda à mão embaixo. As fotos são quadros congelados do próprio vídeo: o compor os tira do vídeo editado nos instantes de `quadros` (ou usa os extras do usuário em `imagens`). Uma foto: grande; três: empilhadas (o resumo dos passos).",
+      "quando_usar": "Para mostrar o ponto certo de um passo (\"olha a textura\") ou, no fim, o resumo dos passos com 3 fotos. Escolha em `quadros` os instantes (s do vídeo editado) em que a comida aparece bem; as legendas só com o que foi dito.",
+      "parametros": {
+        "quadros": {
+          "tipo": "string_list",
+          "rotulo": "Instantes do vídeo",
+          "descricao": "Até 3 instantes (s do vídeo editado, ex.: \"12.4\") de onde o compor tira as fotos.",
+          "obrigatorio": false,
+          "max_chars": 8,
+          "max_itens": 3,
+          "padrao": [],
+          "exemplo": [
+            "4.2",
+            "12.4"
+          ]
+        },
+        "imagens": {
+          "tipo": "string_list",
+          "rotulo": "Fotos",
+          "descricao": "Até 3 fotos (extras do usuário, caminho absoluto ou relativo ao projeto). Com `quadros`, o compor preenche sozinho.",
+          "obrigatorio": false,
+          "max_chars": 300,
+          "max_itens": 3,
+          "padrao": [],
+          "exemplo": [
+            "recebidos/bolo.jpg"
+          ]
+        },
+        "legendas": {
+          "tipo": "string_list",
+          "rotulo": "Legendas à mão",
+          "descricao": "Uma legenda curta por foto, da fala (\"ponto certo!\"). Vazio: sem legenda.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "max_itens": 3,
+          "padrao": [],
+          "exemplo": [
+            "ponto certo!",
+            "massa lisa"
+          ]
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--cor-superficie",
+        "--sombra-card",
+        "--cor-texto-suave",
+        "--fonte-manuscrita",
+        "--fonte-corpo",
+        "--peso-manuscrita-forte",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida"
+      ],
+      "caminho": "blocos/foto-fita",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
+    },
+    {
+      "id": "rotulo-bancada",
+      "nome": "Rótulo na bancada",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.5,
+        6
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Rótulo escrito à mão (letra manuscrita do estilo), num papelzinho creme com fita ou como tinta direto na bancada, DEITADO na superfície em perspectiva (os 4 cantos que o agente marca numa folha de quadros, como no texto-no-cenario), com uma seta desenhada à caneta apontando para o ingrediente. O texto se escreve da esquerda para a direita em t = 0 e a seta corre depois. Só com a câmera parada: o compor o desliga com `plano-cenario-instavel` se o quadro andar, e com `plano-cenario-cantos` se os cantos não formarem um quadrilátero.",
+      "quando_usar": "No plano de cima da bancada, quando a fala aponta um ingrediente ou um cuidado (\"a manteiga tem que estar gelada\"). Texto curto, da fala. Uma ou duas vezes por vídeo.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "O rótulo (curto, da fala).",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "manteiga gelada!"
+        },
+        "cantos": {
+          "tipo": "string",
+          "rotulo": "Cantos (% do quadro)",
+          "descricao": "Os 4 cantos da bancada, \"x y\" em % do quadro, separados por vírgula: em cima à esquerda, em cima à direita, embaixo à direita, embaixo à esquerda.",
+          "obrigatorio": true,
+          "max_chars": 64,
+          "exemplo": "10 52, 90 52, 98 74, 2 74"
+        },
+        "seta": {
+          "tipo": "enum",
+          "rotulo": "Seta",
+          "descricao": "Para onde a seta aponta, no plano da bancada: direita, esquerda, cima (para longe), baixo (para perto) ou nenhuma.",
+          "obrigatorio": false,
+          "opcoes": [
+            "direita",
+            "esquerda",
+            "cima",
+            "baixo",
+            "nenhuma"
+          ],
+          "padrao": "direita",
+          "exemplo": "direita"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor",
+          "descricao": "Cor da letra e da seta.",
+          "obrigatorio": false,
+          "opcoes": [
+            "acento",
+            "texto"
+          ],
+          "padrao": "acento",
+          "exemplo": "acento"
+        },
+        "apoio": {
+          "tipo": "enum",
+          "rotulo": "Apoio",
+          "descricao": "papel (padrão): papelzinho creme com fita (lê em qualquer bancada). tinta: a letra direto na bancada (só em bancada clara e lisa).",
+          "obrigatorio": false,
+          "opcoes": [
+            "papel",
+            "tinta"
+          ],
+          "padrao": "papel",
+          "exemplo": "papel"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "tick-sutil",
+          "ganho_db": -16
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-pequeno",
+        "--cor-superficie",
+        "--sombra-card",
+        "--fonte-manuscrita",
+        "--fonte-display",
+        "--peso-manuscrita-forte",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida"
+      ],
+      "caminho": "blocos/rotulo-bancada",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
+    },
+    {
+      "id": "pagina-virando",
+      "nome": "Página virando",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1,
+        3
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "Transição entre as etapas da receita: uma página do caderno (o fundo do estilo com a pauta e a margem) vira por cima do vídeo, presa na lombada da esquerda, com a dobra sombreada, e deita na tela em 0,40 s; nela, \"Passo\" e o número grande da etapa (fonte dos números, na cor de acento) e, se o plano trouxer, o nome da etapa à mão. No fim, a página continua virando e revela o vídeo.",
+      "quando_usar": "Na troca de etapa da receita (\"agora a calda\", \"segundo passo\"), no máximo uma por etapa. O nome da etapa só se for dito.",
+      "parametros": {
+        "numero": {
+          "tipo": "number",
+          "rotulo": "Número da etapa",
+          "descricao": "O número do passo.",
+          "obrigatorio": true,
+          "min": 1,
+          "max": 20,
+          "exemplo": 2
+        },
+        "rotulo": {
+          "tipo": "string",
+          "rotulo": "Rótulo",
+          "descricao": "Palavra acima do número (\"Passo\", \"Etapa\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 12,
+          "padrao": "Passo",
+          "exemplo": "Passo"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Nome da etapa",
+          "descricao": "O nome da etapa, como foi dito (\"a calda\"). Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 24,
+          "padrao": "",
+          "exemplo": "a calda"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "papel",
+          "ganho_db": -14
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-normal",
+        "--tamanho-titulo",
+        "--cor-texto",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--cor-acento",
+        "--fonte-manuscrita",
+        "--fonte-corpo",
+        "--peso-manuscrita-forte",
+        "--easing-enfase"
+      ],
+      "caminho": "blocos/pagina-virando",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
+    },
+    {
+      "id": "dica-da-vo",
+      "nome": "Dica da vó",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2,
+        6
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Post-it amarelo (cor extra `manteiga` do estilo), torto, com a fita em cima, que cai no caderno e assenta; nele, \"Dica da vó\" pequeno e a dica curta em letra à mão grande, e um coração desenhado à caneta na cor de acento que se desenha depois.",
+      "quando_usar": "Uma vez por vídeo, quando a fala dá o truque da receita (\"o segredo é a manteiga gelada\"). A dica é a frase dita, encurtada sem mudar o sentido.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Dica",
+          "descricao": "A dica, da fala (até 3 linhas curtas).",
+          "obrigatorio": true,
+          "max_chars": 60,
+          "exemplo": "manteiga sempre gelada"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Título pequeno do post-it. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "Dica da vó",
+          "exemplo": "Dica da vó"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0,
+          "familia": "pop-seco",
+          "ganho_db": -18
+        }
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--sombra-card",
+        "--fonte-manuscrita",
+        "--fonte-corpo",
+        "--peso-manuscrita-normal",
+        "--cor-texto",
+        "--fonte-display",
+        "--peso-manuscrita-forte",
+        "--cor-superficie",
+        "--cor-fundo",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/dica-da-vo",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
+      },
+      "estilos": [
+        "caderno-de-receita"
+      ]
     }
   ]
 }

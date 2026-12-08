@@ -22,6 +22,7 @@
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
+//   --roteiro v26       Blocos do Caderno de Receita (V26) e os que entram no estilo (valores de exemplo)
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -33,12 +34,14 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { BlocoMotion } from '../../pacote/scripts/catalogo.ts';
+import type { BlocoMotion, SfxBloco } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
 import { zonaPx } from '../../pacote/scripts/composicao.ts';
 import { carregarEstilo, listarEstilos, luminancia, variaveisCss } from '../../pacote/scripts/estilo.ts';
 import { configDoEstilo, planejarLegenda, type BlocoAtivo, type PalavraLegenda, type PlanoLegenda } from '../../pacote/scripts/legenda.ts';
+import { sfxExtrasCaderno } from '../../pacote/scripts/caderno-de-receita.ts';
+import { BLOCOS_PAGINA_CADERNO } from '../../pacote/scripts/qa-caderno-de-receita.ts';
 import { catalogo, estiloDaMarca, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
 const FPS = 30;
@@ -157,6 +160,31 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
 ];
 
+/**
+ * V26 (Caderno de Receita): os 7 blocos exclusivos (a lista ticando e no resumo, o timer e o forno, a
+ * medida, as fotos com fita, o rótulo na bancada, a página virando e a dica da vó) e os que entram no
+ * estilo. Valores de exemplo (é a vitrine); as fotos são quadros do vídeo base.
+ */
+const FOTOS_V26 = [MIDIA_V26(0), MIDIA_V26(1), MIDIA_V26(2)];
+function MIDIA_V26(k: number): { t: number; arquivo: string } {
+  return { t: 20 + k * 6, arquivo: `assets/fotos/v26-${k + 1}.jpg` };
+}
+const ROTEIRO_V26: Cena[] = [
+  { bloco: 'lista-ingredientes', duracao: 4.0, extra: { itens: 'Farinha\nOvos\nLeite\nChocolate', quantidades: '2 xícaras\n3\n1 xícara\n4 colheres', marcas: '0.6\n1.3\n2.0\n2.7' }, nota: 'ticando' },
+  { bloco: 'timer-cozinha', duracao: 2.8, extra: { valor: 40, rotulo: 'no forno' }, nota: 'timer' },
+  { bloco: 'medida-caseira', duracao: 2.4, extra: { utensilio: 'xicara', fracao: '1/2', quantidade: 'meia xícara', gramas: '60 g' } },
+  { bloco: 'pagina-virando', duracao: 1.6, extra: { numero: 2, rotulo: 'Passo', titulo: 'a calda' } },
+  { bloco: 'foto-fita', duracao: 3.0, extra: { imagens: FOTOS_V26.map((f) => f.arquivo).join('\n'), legendas: 'a massa\nno forno\nponto certo!' }, nota: '3 fotos' },
+  { bloco: 'rotulo-bancada', duracao: 2.6, extra: { texto: 'manteiga gelada!', cantos: '14 70, 86 70, 97 88, 3 88', seta: 'direita' }, nota: 'na bancada' },
+  { bloco: 'dica-da-vo', duracao: 3.0, extra: { texto: 'peneire a farinha' } },
+  { bloco: 'timer-cozinha', duracao: 2.8, extra: { valor: 180, variante: 'forno', rotulo: 'pré-aquecido' }, nota: 'forno' },
+  { bloco: 'palavra-riscada', duracao: 2.4 },
+  { bloco: 'sublinhado-desenhado', duracao: 2.0 },
+  { bloco: 'card-numero', duracao: 2.6 },
+  { bloco: 'lista-ingredientes', duracao: 2.6, extra: { titulo: 'Resumo', itens: 'Farinha\nOvos\nLeite\nChocolate', quantidades: '2 xícaras\n3\n1 xícara\n4 colheres', modo: 'resumo' }, nota: 'resumo' },
+  { bloco: 'cta-arroba', duracao: 2.4 },
+];
+
 const INTERVALO = 0.6; // só vídeo entre as cenas
 /** Trechos do vídeo base: o 2º começa no flash (corte), noutro ponto do clipe. */
 const MIDIA_1 = 8.0;
@@ -195,7 +223,8 @@ function planejar(roteiro: Cena[] = ROTEIRO): { instancias: Instancia[]; total: 
     const duracao = arred(cena.duracao);
     const id = `b${String(i + 1).padStart(2, '0')}-${bloco.id}`;
     const valores = valoresExemplo(bloco, { duracao_s: duracao, inicio_s: inicio, zona: bloco.zona_padrao, ...cena.extra });
-    const sfx = bloco.sfx.map((x, j) => {
+    // V26: os SFX que dependem dos parâmetros (o tique de cada ingrediente, cada foto a mais).
+    const sfx = ([...bloco.sfx, ...sfxExtrasCaderno(bloco.id, valores, duracao)] as SfxBloco[]).map((x, j) => {
       const tLocal = x.ancora === 'fim' ? duracao - x.t : x.t;
       const tComp = arred(inicio + tLocal);
       return { j, t: tLocal, tComp, quadro: Math.round(tComp * FPS), familia: x.familia, ganho_db: x.ganho_db };
@@ -252,6 +281,8 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): Plano
       const ini = p.inicio - tr.midia + tr.de;
       if (ini < tr.de || ini >= tr.ate - 0.05) continue;
       const fim = Math.min(p.fim - tr.midia + tr.de, tr.ate);
+      // Sob as páginas do caderno (V26) a legenda some, como o `legenda: "ocultar"` do plano.
+      if (instancias.some((i) => BLOCOS_PAGINA_CADERNO.has(i.bloco.id) && ini < i.inicio + i.duracao && fim > i.inicio)) continue;
       palavras.push({ texto: p.texto, inicio: Number(ini.toFixed(3)), fim: Number(fim.toFixed(3)) });
     }
   }
@@ -560,7 +591,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v26' ? ROTEIRO_V26 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
@@ -578,6 +609,11 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   for (const marca of marcas) {
     const comp = join(saida, `comp-${marca.id}`);
     montar(marca, comp, plano, 'video', values.legenda);
+    // V26: as fotos da foto-fita são quadros do vídeo base (o `compor` faz o mesmo com o base.mp4).
+    if (values.roteiro === 'v26') {
+      mkdirSync(join(comp, 'assets', 'fotos'), { recursive: true });
+      for (const f of FOTOS_V26) if (!existsSync(join(comp, f.arquivo))) await ffmpeg(['-ss', String(f.t), '-i', VIDEO, '-frames:v', '1', '-vf', 'scale=720:-2', '-q:v', '3', join(comp, f.arquivo)]);
+    }
     if (plano.instancias.some((i) => i.bloco.usa_rastreamento === 'mascara')) {
       await gerarPessoa(VIDEO, MASCARA, MIDIA_2, plano.total - plano.corte, join(comp, 'assets', 'pessoa.webm'));
     }
