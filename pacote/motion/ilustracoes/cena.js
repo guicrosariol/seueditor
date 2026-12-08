@@ -175,6 +175,11 @@ B.cena = function (def, cfg) {
     fundo.appendChild(svgFundo);
     api.fundo(svgFundo, P);
   }
+  // V29: render do estilo (render-<modo>.js), só quando o estilo pede (--ilustracoes-render).
+  var modoRender = String(SE.token('--ilustracoes-render', 'chapado')).trim();
+  if (modoRender !== 'chapado' && B.renders && B.renders[modoRender]) {
+    B.renders[modoRender]({ SE: SE, ID: ID, raiz: raiz, g: g, defs: defs, cor: P, escala: s, desenho: desenho, linhas: linhas, svgFundo: cheia && api.fundo ? svgFundo : null });
+  }
 
   // ---------------------------------------------------------------- tempos
   var t0 = cheia ? noQuadro(Math.min(0.2, transicao)) : 0;

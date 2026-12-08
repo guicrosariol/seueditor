@@ -23,7 +23,9 @@ const NOVOS: EstiloCandidato[] = [
   { id: 'lousa', nome: 'Lousa', nichos: ['educacao', 'concursos', 'idiomas', 'vestibular'] },
   { id: 'sessao', nome: 'Sessão', nichos: ['psicologia', 'bem-estar', 'relacionamentos', 'meditacao'] },
 ];
-const TODOS = [...BASE, ...NOVOS];
+// Os estilos novos já no pacote (V29: lousa) entram uma vez só, pelos nichos do ticket.
+const BASE4 = BASE.filter((e) => !NOVOS.some((n) => n.id === e.id));
+const TODOS = [...BASE4, ...NOVOS];
 
 const CASOS: [string, string][] = [
   ['dinamico-creator', 'Hoje eu vou fazer o desafio de comer só coisa amarela por um dia inteiro, e no final tem react das piadas de vocês'],
@@ -44,7 +46,7 @@ const CASOS: [string, string][] = [
 
 describe('escolha do estilo entre 14 (V20)', () => {
   it('os 4 estilos do pacote têm nichos', () => {
-    assert.equal(BASE.length, 4);
+    assert.equal(BASE4.length, 4);
     for (const e of BASE) assert.ok(e.nichos.length >= 3, e.id);
   });
 

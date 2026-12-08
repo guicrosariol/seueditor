@@ -1,0 +1,147 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "lousa",
+  "nome": "Lousa",
+  "descricao": "A aula que todo mundo lembra: quadro verde com marcas de apagador, palavras escritas a giz em tempo real (com o pó caindo do traço) em giz branco, amarelo, rosa e azul, fórmulas e esquemas que se montam na lousa, o apagador que limpa a tela entre um assunto e outro, questões de prova com alternativas A–E (a certa circulada em verde-claro) e o selo amarelo \"CAI NA PROVA\". A lousa ocupa a metade de cima e o professor a de baixo sempre que há conteúdo escrito. A legenda é a única coisa que não é giz: Lexend branca com contorno escuro, a palavra ativa em amarelo, feita para ler rápido.",
+  "quando_usar": "Sugira para aulas curtas, concursos, vestibular e ENEM, idiomas, matemática, ciências, história, português, macetes e mnemônicos, \"o que mais cai\". Tom de professor carismático: claro, paciente e com bordão. Evite em tutorial de software (aí é o Tech/Mono), em finanças (Pregão) e em conteúdo de carreira e negócios (Estúdio Noir, Editorial).",
+  "nichos": ["educacao", "concursos", "idiomas", "vestibular"],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#2E4A3B",
+      "superficie": "#263E31",
+      "texto": "#F2F0E6",
+      "texto_suave": "#B9C3B5",
+      "acento": "#F4D35E",
+      "acento_2": "#F28CA0",
+      "sobre_acento": "#2E4A3B",
+      "contorno": "#1B2E24",
+      "sucesso": "#9AD48A",
+      "alerta": "#F28CA0",
+      "giz_azul": "#8EC5E8",
+      "madeira": "#8B5E3C"
+    },
+    "fontes": {
+      "display": { "familia": "Cabin Sketch", "pesos": [700], "fallback": "'Chalkboard SE', 'Comic Sans MS', cursive" },
+      "corpo": { "familia": "Patrick Hand", "pesos": [400], "fallback": "'Chalkboard SE', 'Comic Sans MS', cursive" },
+      "legenda": { "familia": "Lexend", "pesos": [600], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "manuscrita": { "familia": "Patrick Hand", "pesos": [400], "fallback": "'Chalkboard SE', 'Comic Sans MS', cursive" },
+      "numeros": { "familia": "Cabin Sketch", "pesos": [700], "fallback": "'Chalkboard SE', 'Comic Sans MS', cursive" }
+    },
+    "tamanhos": {
+      "gancho": 112,
+      "titulo": 92,
+      "destaque": 140,
+      "numero": 210,
+      "corpo": 50,
+      "rotulo": 34
+    },
+    "raios": { "pequeno": 2, "medio": 6, "grande": 10, "pilula": 999 },
+    "sombras": {
+      "texto": "0 2px 2px rgba(10, 22, 16, 0.55), 0 5px 18px rgba(10, 22, 16, 0.45)",
+      "card": "none",
+      "brilho": "0 0 22px rgba(244, 211, 94, 0.28)"
+    },
+    "espacamentos": { "xs": 8, "sm": 16, "md": 32, "lg": 56, "xl": 96 },
+    "safe_area": { "topo": 240, "base": 440, "esquerda": 64, "direita": 150 },
+    "textura": "quadro-giz",
+    "ornamento": "giz",
+    "ilustracoes": { "render": "giz" },
+    "tipografia": { "contorno_titulo_px": 0, "destaque": "cor", "caixa_destaque": "original", "textura_texto": "giz" },
+    "reforco_texto": { "cor": "superficie", "opacidade": 0.86 },
+    "moldura": "madeira"
+  },
+  "movimento": {
+    "personalidade": "suave",
+    "easings": {
+      "entrada": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "saida": "cubic-bezier(0.55, 0, 0.75, 0.2)",
+      "enfase": "cubic-bezier(0.3, 1.25, 0.5, 1)",
+      "padrao": "cubic-bezier(0.45, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 420,
+      "saida": 260,
+      "enfase": 320,
+      "transicao": 200,
+      "stagger": 80,
+      "permanencia_min": 900
+    },
+    "mola": { "rigidez": 200, "amortecimento": 24, "massa": 1, "overshoot": 0.06 },
+    "desfoque_entrada_px": 0,
+    "punch_in": { "escala": 1.08, "duracao_ms": 500 },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [2, 5],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 8,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "fonte": "legenda",
+      "peso": 600,
+      "tamanho_px": 54,
+      "caixa": "original",
+      "cor_ativa": "acento",
+      "cor_inativa": "texto",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1.03,
+      "contorno": { "cor": "contorno", "largura_px": 5 },
+      "sombra": "texto",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 70,
+      "max_palavras_por_linha": 4,
+      "max_linhas": 2,
+      "max_chars_por_linha": 22,
+      "tipo": "palavra-ativa",
+      "entrada_palavra": "seca"
+    },
+    "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "dividida-grafico-em-cima",
+    "looks": { "sugeridos": [], "cor_tinta": "alerta", "cor_flash": "acento" }
+  },
+  "som": {
+    "loudness": { "alvo_lufs": -14, "pico_dbtp": -1 },
+    "voz": { "passa_alta_hz": 80, "compressao": "media" },
+    "musica": {
+      "climas": ["lo-fi", "calmo", "divertido"],
+      "volume_fala_db": -26,
+      "volume_pausa_db": -16,
+      "fade_entrada_ms": 500,
+      "fade_saida_ms": 1500
+    },
+    "ducking": { "ativo": true, "ataque_ms": 80, "liberacao_ms": 400 },
+    "sfx": {
+      "volume_db": -17,
+      "intensidade": "moderada",
+      "familias": ["swoosh-texto", "tick-sutil", "papel", "whoosh-longo", "whoosh-curto", "ding-positivo", "erro-seco", "pop-seco"],
+      "intervalo_min_ms": 450
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 450,
+    "respiro_ms": 150,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": true,
+    "pausa_dramatica_max_ms": 900
+  },
+  "gravacao": {
+    "dicas": [
+      "Grave em pé, de frente, com o rosto e as mãos na metade de baixo do quadro: a lousa entra na metade de cima.",
+      "Fale cada termo-chave devagar e com pausa curta depois: é o tempo de o giz escrever a palavra.",
+      "Na questão de prova, leia o enunciado e as alternativas e só então diga a resposta (\"letra C\"), em frase separada.",
+      "Banca e ano da questão só se você disser no vídeo (e se forem verdadeiros)."
+    ],
+    "planos_extra": [
+      "Um plano curto de \"bordão\" (\"isso cai na prova!\") para o selo amarelo.",
+      "Um respiro de 1 s em silêncio entre um assunto e outro, para o apagador limpar a lousa."
+    ]
+  }
+}

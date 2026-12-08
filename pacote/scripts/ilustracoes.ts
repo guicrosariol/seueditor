@@ -7,7 +7,7 @@
 // - `htmlComIlustracao(html, id)`: troca o marcador `/*@ilustracao*/` do padrão pelo código.
 // - `conferirRotulosNaFala(...)`: a regra do V18: todo texto que a cena escreve na tela sai da fala.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PASTA_MOTION } from './catalogo.ts';
 import { normalizarPalavra } from './legenda.ts';
@@ -51,6 +51,8 @@ export function codigoIlustracao(id: string): string {
     'var SEUEDITOR_ILUSTRACAO = (function () {',
     ler('base.js'),
     ler('cena.js'),
+    // V29: os renders dos estilos (render-<modo>.js; cada um só age com o --ilustracoes-render dele).
+    ...readdirSync(PASTA_ILUSTRACOES).filter((f) => /^render-[\w-]+\.js$/.test(f)).sort().map(ler),
     ler(il.arquivo),
     `var def = B.obter(${JSON.stringify(id)});`,
     'return { id: def.id, def: def, cena: function (cfg) { return B.cena(def, cfg); } };',

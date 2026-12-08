@@ -1,0 +1,124 @@
+<!--
+  V29 (Lousa): macete no post-it. Escrito do zero segundo motion/CONTRATO.md.
+  Um post-it de papel (a única coisa da Lousa que não é giz: papel com sombra, tinta de caneta)
+  colado com fita na borda da lousa, com o mnemônico escrito à mão ("SOH CAH TOA") e um título curto
+  ("MACETE"). Entra batendo de leve (vem de cima, gira e assenta) e o texto se escreve na caneta.
+  O papel usa a cor de acento clareada; a tinta, a cor da lousa (--cor-sobre-acento).
+  Picos (catálogo): t = 0,10 (o post-it cola, papel).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .postit {
+      position: absolute;
+      box-sizing: border-box;
+      width: 420px;
+      min-height: 340px;
+      padding: 54px 34px 34px;
+      background: color-mix(in srgb, var(--cor-acento, #FFE14D) 82%, #FFFFFF);
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.38), 0 2px 4px rgba(0, 0, 0, 0.25);
+      border-bottom-right-radius: 28px 10px;
+      opacity: 0;
+    }
+    #__BLOCO__ .fita {
+      position: absolute;
+      left: 50%;
+      top: -22px;
+      width: 150px;
+      height: 46px;
+      margin-left: -75px;
+      background: color-mix(in srgb, var(--cor-texto, #FFFFFF) 55%, transparent);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      rotate: -3deg;
+    }
+    #__BLOCO__ .titulo {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 40px;
+      letter-spacing: 0.04em;
+      color: var(--cor-acento-2, #FF3D7F);
+      margin-bottom: 10px;
+      white-space: nowrap;
+    }
+    #__BLOCO__ .texto {
+      font-family: var(--fonte-manuscrita, "Anton", sans-serif);
+      font-weight: var(--peso-manuscrita-forte, 400);
+      font-size: 72px;
+      line-height: 1.08;
+      color: var(--cor-sobre-acento, #0A0A0F);
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="macete"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":1.4,"max":8},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"texto","type":"string","label":"Mnemônico (até 2 linhas, separadas por |)","default":"SOH CAH TOA","maxLength":24},
+      {"id":"titulo","type":"string","label":"Título","default":"MACETE","maxLength":14},
+      {"id":"lado","type":"enum","label":"Borda","default":"direita","options":[{"value":"direita","label":"Direita"},{"value":"esquerda","label":"Esquerda"}]}
+    ]'
+  >
+    <div id="__BLOCO__-postit" class="postit" data-qa-caixa="card" data-qa-card data-sem-giz>
+      <div class="fita"></div>
+      <div id="__BLOCO__-titulo" class="titulo"></div>
+      <div id="__BLOCO__-texto" class="texto"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var postit = document.getElementById(ID + '-postit');
+      var titulo = document.getElementById(ID + '-titulo');
+      var texto = document.getElementById(ID + '-texto');
+      titulo.textContent = v.titulo || '';
+      if (!v.titulo) titulo.style.display = 'none';
+      else SE.caber(titulo, 420 - 68, 0, 22);
+      // Papel, não giz: as palavras se escrevem na caneta (sem pó e sem o grão do giz).
+      var palavras = SE.giz.palavras(texto, String(v.texto || '').split('|').map(function (l) { return l.trim(); }).join('\n'), null);
+      texto.style.whiteSpace = 'nowrap';
+      SE.caber(texto, 420 - 68, 260, 28);
+      // Encaixe: a escala do post-it para caber na zona; na borda do lado pedido.
+      var w = 420, h = Math.max(340, postit.offsetHeight);
+      var s = Math.min(1, (z.h * 0.94) / h, (z.w * 0.6) / w);
+      var esquerda = v.lado === 'esquerda';
+      // Folga de 72 px: o giro e o tranco da entrada não saem da safe zone.
+      var x = esquerda ? z.x + 72 : z.x + z.w - w * s - 72;
+      postit.style.left = Math.round(x - (w - w * s) / 2) + 'px';
+      postit.style.top = Math.round(z.y + (z.h - h) / 2) + 'px';
+      var giro = esquerda ? -4 : 4;
+
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var T_COLA = 0.1;
+      var tl = gsap.timeline({ paused: true });
+      tl.set(postit, { opacity: 1 }, 0);
+      tl.fromTo(postit, { y: -60, rotation: giro + (esquerda ? -12 : 12), scale: s * 1.08 }, { y: 0, rotation: giro, scale: s, duration: T_COLA, ease: 'power2.in', immediateRender: false }, 0);
+      tl.fromTo(postit, { scale: s * 0.97 }, { scale: s, duration: 0.2, ease: 'back.out(2)', immediateRender: false }, T_COLA);
+      var fimEscrita = SE.giz.escrita(palavras, tl, SE.giz.janelas(palavras.map(function (p) { return p.textContent; }), 0.3, Math.max(0.6, Math.min(dur * 0.6, 0.3 + palavras.length * 0.5))), { po: 0 });
+      var inicioSaida = Math.max(fimEscrita + 0.6, fimSaida - saida - Q);
+      if (inicioSaida < fimSaida) tl.fromTo(postit, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+      gsap.set(postit, { rotation: giro, scale: s });
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

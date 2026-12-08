@@ -5487,6 +5487,724 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V16). Ideia: a parte \"data-moments / number\" do Prompt Motion Pro (prompt-motion.com/pro), vista só na prévia; nenhum código ou prompt copiado. Colunas de odômetro com desfoque vertical por filtros SVG estáticos trocados quadro a quadro, travando em escada até o pico, número sem card nos tokens do estilo e rótulo com filete de acento."
       }
+    },
+    {
+      "id": "escrita-giz",
+      "nome": "Escrita a giz",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.2,
+        10
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Até 3 linhas escritas a giz na lousa, palavra por palavra: cada palavra se revela da esquerda para a direita (o traço de quem escreve, ~12 caracteres/s) e solta pó de giz do ponto do traço, com o grão do giz (--textura-texto: giz). Cor de giz por palavra (branco, amarelo, rosa, azul, verde). Sobre o vídeo, numa lousa própria (textura do estilo, moldura de madeira); na área livre de um layout, direto na lousa do layout. Base dos outros blocos de giz.",
+      "quando_usar": "Para o termo-chave, a regra ou a fórmula que o professor fala (\"crase = a + a\", \"mitocôndria\"). O compor sincroniza cada palavra com a fala (ela termina de ser escrita antes do fim da palavra falada): ponha o início do bloco ~0,3 s antes da primeira palavra.",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "Até 3 linhas, separadas por \"|\". Use as palavras como são ditas: o compor acha cada uma na fala.",
+          "obrigatorio": true,
+          "max_chars": 60,
+          "exemplo": "Crase = a + a"
+        },
+        "cores": {
+          "tipo": "string",
+          "rotulo": "Cores do giz",
+          "descricao": "Uma cor por palavra, na ordem, separadas por espaço: branco, amarelo, rosa, azul, verde ou apagado. Vazio: tudo branco.",
+          "obrigatorio": false,
+          "max_chars": 80,
+          "padrao": "",
+          "exemplo": "amarelo branco branco branco branco"
+        },
+        "marcas": {
+          "tipo": "string",
+          "rotulo": "Marcas",
+          "descricao": "Uma janela \"início fim\" (s do bloco) por palavra, uma por linha. Deixe vazio: o compor calcula pela transcrição.",
+          "obrigatorio": false,
+          "max_chars": 400,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "quadro": {
+          "tipo": "enum",
+          "rotulo": "Lousa",
+          "descricao": "auto (padrão): lousa própria (fundo e textura do estilo, moldura de madeira com --moldura: madeira) sobre o vídeo, e sem lousa na área livre de um layout (o layout já pinta a lousa). sim / nao forçam.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "sim",
+            "nao"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "swoosh-texto",
+          "ganho_db": -22
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-md",
+        "--espaco-lg",
+        "--raio-medio",
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--moldura",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/escrita-giz",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa). Escrita por palavra com clip-path, pó de giz determinístico e o filtro de giz de SeuEditor.giz."
+      }
+    },
+    {
+      "id": "apagador",
+      "nome": "Apagador (transição)",
+      "funcao": "transicao",
+      "camada": "tela_cheia",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        0.8,
+        2.5
+      ],
+      "zona_padrao": "tela-cheia",
+      "descricao": "A lousa cheia (fundo e textura do estilo, moldura de madeira) ainda com o assunto anterior a giz (o texto dado ou rabiscos genéricos de aula); um apagador desenhado (feltro escuro, costas de madeira) varre a lousa em 2 ou 3 passadas, de cima para baixo e alternando o sentido, deixando a faixa embaçada do pó.",
+      "quando_usar": "Na troca de assunto de uma aula (\"agora, a regra 2\"), no corte. No máximo um a cada 10–15 s.",
+      "parametros": {
+        "passadas": {
+          "tipo": "number",
+          "rotulo": "Passadas",
+          "descricao": "2 ou 3 passadas do apagador.",
+          "obrigatorio": false,
+          "min": 2,
+          "max": 3,
+          "padrao": 3,
+          "exemplo": 3
+        },
+        "texto_apagado": {
+          "tipo": "string",
+          "rotulo": "O que estava na lousa",
+          "descricao": "Texto a giz que o apagador limpa (o assunto que acabou). Vazio: rabiscos genéricos.",
+          "obrigatorio": false,
+          "max_chars": 40,
+          "padrao": "",
+          "exemplo": "Regra 1: antes de feminino"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.1,
+          "familia": "papel",
+          "ganho_db": -14
+        },
+        {
+          "t": 0.4,
+          "familia": "papel",
+          "ganho_db": -16
+        },
+        {
+          "t": 0.7,
+          "familia": "papel",
+          "ganho_db": -16
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--tamanho-titulo",
+        "--cor-texto",
+        "--cor-acento",
+        "--cor-contorno",
+        "--moldura"
+      ],
+      "caminho": "blocos/apagador",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa). Faixas limpas que crescem atrás de um apagador em SVG, nos tokens do estilo."
+      }
+    },
+    {
+      "id": "questao-prova",
+      "nome": "Questão de prova (A–E)",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.5,
+        14
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Enunciado curto e alternativas A–E escritos a giz na lousa (a letra em giz amarelo); na fala da resposta, a certa é circulada em giz verde-claro e, com `riscar`, as erradas são riscadas uma a uma. Rodapé com banca e ano só quando vierem do roteiro (o plano avisa `questao-sem-fonte`).",
+      "quando_usar": "Para a questão de concurso, vestibular ou ENEM que o professor resolve. Leia o enunciado e as alternativas e diga a resposta em frase separada (\"letra A\"): o compor acha cada alternativa e a resposta na fala.",
+      "parametros": {
+        "enunciado": {
+          "tipo": "string",
+          "rotulo": "Enunciado",
+          "descricao": "Pergunta curta (até 3 linhas na lousa).",
+          "obrigatorio": true,
+          "max_chars": 80,
+          "exemplo": "Qual frase usa a crase certo?"
+        },
+        "alternativas": {
+          "tipo": "string_list",
+          "rotulo": "Alternativas",
+          "descricao": "De 2 a 5, na ordem (A, B, C...), sem a letra.",
+          "obrigatorio": true,
+          "max_chars": 30,
+          "max_itens": 5,
+          "exemplo": [
+            "Vou à praia",
+            "Vou à pé",
+            "Falei à ela"
+          ]
+        },
+        "correta": {
+          "tipo": "enum",
+          "rotulo": "Alternativa certa",
+          "descricao": "A letra da certa.",
+          "obrigatorio": true,
+          "opcoes": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ],
+          "exemplo": "A"
+        },
+        "riscar": {
+          "tipo": "boolean",
+          "rotulo": "Riscar as erradas",
+          "descricao": "Depois do círculo, risca as erradas uma a uma.",
+          "obrigatorio": false,
+          "padrao": false,
+          "exemplo": false
+        },
+        "banca": {
+          "tipo": "string",
+          "rotulo": "Banca",
+          "descricao": "SÓ se vier do roteiro (dita no vídeo). Fora da fala, o plano avisa questao-sem-fonte.",
+          "obrigatorio": false,
+          "max_chars": 20,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "ano": {
+          "tipo": "string",
+          "rotulo": "Ano",
+          "descricao": "SÓ se vier do roteiro (dito no vídeo).",
+          "obrigatorio": false,
+          "max_chars": 4,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "marcas": {
+          "tipo": "string",
+          "rotulo": "Marcas",
+          "descricao": "O início de cada alternativa (s do bloco), uma por linha, e na última linha a resposta. Deixe vazio: o compor calcula pela transcrição.",
+          "obrigatorio": false,
+          "max_chars": 200,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "quadro": {
+          "tipo": "enum",
+          "rotulo": "Lousa",
+          "descricao": "auto (padrão): lousa própria (fundo e textura do estilo, moldura de madeira com --moldura: madeira) sobre o vídeo, e sem lousa na área livre de um layout (o layout já pinta a lousa). sim / nao forçam.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "sim",
+            "nao"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "swoosh-texto",
+          "ganho_db": -22
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-md",
+        "--espaco-lg",
+        "--raio-medio",
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--sombra-card",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--cor-texto",
+        "--espaco-sm",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-acento",
+        "--peso-corpo-normal",
+        "--cor-texto-suave",
+        "--cor-alerta",
+        "--cor-sucesso",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--moldura",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/questao-prova",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa)."
+      }
+    },
+    {
+      "id": "selo-cai-na-prova",
+      "nome": "Selo \"CAI NA PROVA\"",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.0,
+        5
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Selo redondo de giz grosso (disco de giz amarelo ou rosa, com o grão do giz) com um texto curto em duas linhas e um anel de giz em volta, que entra com uma batida (cresce, passa do tamanho e assenta) no canto da zona, inclinado.",
+      "quando_usar": "No bordão do professor: \"isso cai na prova\", \"pegadinha!\", \"decore isso\".",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Texto",
+          "descricao": "Curto: CAI NA PROVA, PEGADINHA, DECORE, ATENÇÃO.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "CAI NA PROVA",
+          "exemplo": "CAI NA PROVA"
+        },
+        "cor": {
+          "tipo": "enum",
+          "rotulo": "Cor do giz",
+          "descricao": "amarelo (--cor-acento) ou rosa (--cor-acento-2, para pegadinha).",
+          "obrigatorio": false,
+          "opcoes": [
+            "amarelo",
+            "rosa"
+          ],
+          "padrao": "amarelo",
+          "exemplo": "amarelo"
+        },
+        "lado": {
+          "tipo": "enum",
+          "rotulo": "Canto",
+          "descricao": "Onde o selo bate: no centro da zona (padrão) ou num canto, sem sair da safe zone.",
+          "obrigatorio": false,
+          "opcoes": [
+            "direita",
+            "esquerda",
+            "centro"
+          ],
+          "padrao": "centro",
+          "exemplo": "centro"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "impacto-grave",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-sobre-acento",
+        "--cor-acento-2",
+        "--duracao-saida",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/selo-cai-na-prova",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa)."
+      }
+    },
+    {
+      "id": "esquema-giz",
+      "nome": "Esquema a giz",
+      "funcao": "lista_passos",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        2.0,
+        12
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Um termo central (giz amarelo) e de 2 a 5 ramos que se montam a giz: no mapa mental, o termo circulado e uma seta de giz para cada ramo; na chave, o termo à esquerda e uma chave \"{\" que abre os ramos em coluna. Cada ramo entra quando é dito.",
+      "quando_usar": "Para a regra com casos, a classificação ou o resumo do assunto (\"crase: antes de feminino, à moda de, hora exata\").",
+      "parametros": {
+        "centro": {
+          "tipo": "string",
+          "rotulo": "Termo central",
+          "descricao": "O assunto.",
+          "obrigatorio": true,
+          "max_chars": 18,
+          "exemplo": "Crase"
+        },
+        "ramos": {
+          "tipo": "string_list",
+          "rotulo": "Ramos",
+          "descricao": "De 2 a 5, curtos.",
+          "obrigatorio": true,
+          "max_chars": 22,
+          "max_itens": 5,
+          "exemplo": [
+            "antes de feminino",
+            "à moda de",
+            "hora exata"
+          ]
+        },
+        "tipo": {
+          "tipo": "enum",
+          "rotulo": "Tipo",
+          "descricao": "mapa (mapa mental com setas) ou chave.",
+          "obrigatorio": false,
+          "opcoes": [
+            "mapa",
+            "chave"
+          ],
+          "padrao": "mapa",
+          "exemplo": "mapa"
+        },
+        "marcas": {
+          "tipo": "string",
+          "rotulo": "Marcas",
+          "descricao": "O início de cada ramo (s do bloco), um por linha. Deixe vazio: o compor calcula pela transcrição.",
+          "obrigatorio": false,
+          "max_chars": 160,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "quadro": {
+          "tipo": "enum",
+          "rotulo": "Lousa",
+          "descricao": "auto (padrão): lousa própria (fundo e textura do estilo, moldura de madeira com --moldura: madeira) sobre o vídeo, e sem lousa na área livre de um layout (o layout já pinta a lousa). sim / nao forçam.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "sim",
+            "nao"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "swoosh-texto",
+          "ganho_db": -22
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--raio-medio",
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--sombra-card",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-acento",
+        "--fonte-corpo",
+        "--peso-corpo-forte",
+        "--cor-texto",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--moldura",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/esquema-giz",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa)."
+      }
+    },
+    {
+      "id": "conta-armada",
+      "nome": "Conta armada a giz",
+      "funcao": "numero_dado",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.6,
+        12
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Uma conta ou fórmula armada a giz passo a passo (soma armada, equação, regra de três, Bhaskara), na fonte de números do estilo, com o resultado sublinhado duas vezes em giz amarelo. O bloco confere a conta: com um passo errado não mostra nada e avisa `conta-incorreta` (o plano já recusa antes).",
+      "quando_usar": "Quando o professor resolve uma conta. Os números vêm do plano, um passo por linha.",
+      "parametros": {
+        "passos": {
+          "tipo": "string_list",
+          "rotulo": "Passos",
+          "descricao": "Um por linha (\"3x + 5 = 20\", \"3x = 15\", \"x = 5\"); na conta armada, as parcelas e por último o resultado. Formato brasileiro (1.250,5) e × ÷ ² √.",
+          "obrigatorio": true,
+          "max_chars": 28,
+          "max_itens": 5,
+          "exemplo": [
+            "3x + 5 = 20",
+            "3x = 15",
+            "x = 5"
+          ]
+        },
+        "armada": {
+          "tipo": "boolean",
+          "rotulo": "Conta armada",
+          "descricao": "true: parcelas alinhadas à direita, sinal, traço e resultado.",
+          "obrigatorio": false,
+          "padrao": false,
+          "exemplo": false
+        },
+        "operacao": {
+          "tipo": "enum",
+          "rotulo": "Operação",
+          "descricao": "Da conta armada.",
+          "obrigatorio": false,
+          "opcoes": [
+            "soma",
+            "subtracao",
+            "multiplicacao"
+          ],
+          "padrao": "soma",
+          "exemplo": "soma"
+        },
+        "marcas": {
+          "tipo": "string",
+          "rotulo": "Marcas",
+          "descricao": "O início de cada passo (s do bloco), um por linha. Opcional.",
+          "obrigatorio": false,
+          "max_chars": 160,
+          "padrao": "",
+          "exemplo": ""
+        },
+        "quadro": {
+          "tipo": "enum",
+          "rotulo": "Lousa",
+          "descricao": "auto (padrão): lousa própria (fundo e textura do estilo, moldura de madeira com --moldura: madeira) sobre o vídeo, e sem lousa na área livre de um layout (o layout já pinta a lousa). sim / nao forçam.",
+          "obrigatorio": false,
+          "opcoes": [
+            "auto",
+            "sim",
+            "nao"
+          ],
+          "padrao": "auto",
+          "exemplo": "auto"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.2,
+          "familia": "swoosh-texto",
+          "ganho_db": -22
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--espaco-md",
+        "--espaco-lg",
+        "--raio-medio",
+        "--cor-fundo",
+        "--textura-fundo",
+        "--textura-tamanho",
+        "--textura-posicao",
+        "--sombra-card",
+        "--fonte-numeros",
+        "--peso-numeros-forte",
+        "--cor-texto",
+        "--cor-acento",
+        "--duracao-entrada",
+        "--duracao-saida",
+        "--easing-entrada",
+        "--easing-saida",
+        "--moldura",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/conta-armada",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa). Conferência da conta igual a scripts/lousa.ts (conferirConta)."
+      }
+    },
+    {
+      "id": "macete",
+      "nome": "Macete no post-it",
+      "funcao": "enfase_palavra",
+      "camada": "sobreposto",
+      "formatos": [
+        "9:16"
+      ],
+      "duracao_recomendada_s": [
+        1.4,
+        8
+      ],
+      "zona_padrao": "terco-superior",
+      "descricao": "Um post-it de papel (a única coisa da Lousa que não é giz: papel com sombra e caneta) colado com fita na borda da lousa, com um título curto e o mnemônico escrito à mão. Entra batendo de leve e o texto se escreve na caneta.",
+      "quando_usar": "Para o mnemônico ou o macete (\"SOH CAH TOA\", \"PAI = Passado, Agora, Imperativo\").",
+      "parametros": {
+        "texto": {
+          "tipo": "string",
+          "rotulo": "Mnemônico",
+          "descricao": "Até 2 linhas, separadas por \"|\".",
+          "obrigatorio": true,
+          "max_chars": 24,
+          "exemplo": "SOH CAH TOA"
+        },
+        "titulo": {
+          "tipo": "string",
+          "rotulo": "Título",
+          "descricao": "Linha curta em cima. Vazio esconde.",
+          "obrigatorio": false,
+          "max_chars": 14,
+          "padrao": "MACETE",
+          "exemplo": "MACETE"
+        },
+        "lado": {
+          "tipo": "enum",
+          "rotulo": "Borda",
+          "descricao": "Borda da zona em que o post-it cola.",
+          "obrigatorio": false,
+          "opcoes": [
+            "direita",
+            "esquerda"
+          ],
+          "padrao": "direita",
+          "exemplo": "direita"
+        }
+      },
+      "sfx": [
+        {
+          "t": 0.1,
+          "familia": "papel",
+          "ganho_db": -14
+        }
+      ],
+      "estilos": [
+        "lousa"
+      ],
+      "usa_rastreamento": null,
+      "tokens_consumidos": [
+        "--cor-acento",
+        "--cor-texto",
+        "--fonte-display",
+        "--peso-display-forte",
+        "--cor-acento-2",
+        "--fonte-manuscrita",
+        "--peso-manuscrita-forte",
+        "--cor-sobre-acento",
+        "--duracao-saida",
+        "--easing-saida",
+        "--safe-topo",
+        "--safe-base",
+        "--safe-esquerda",
+        "--safe-direita"
+      ],
+      "caminho": "blocos/macete",
+      "origem": {
+        "tipo": "proprio",
+        "item": null,
+        "licenca": "LicenseRef-SeuEditor",
+        "adaptacoes": "Escrito do zero (V29, Lousa)."
+      }
     }
   ]
 }

@@ -1,0 +1,148 @@
+<!--
+  V29 (Lousa): escrita a giz. Escrito do zero segundo motion/CONTRATO.md.
+  Até 3 linhas de texto escritas a giz na lousa, palavra por palavra: cada palavra se revela da
+  esquerda para a direita (o traço de quem escreve, ~12 caracteres/s) e solta pó de giz do ponto do
+  traço. A cor de giz de cada palavra vem de `cores` (branco, amarelo, rosa, azul, verde).
+  `marcas` (o compor preenche pela transcrição, scripts/lousa.ts): uma janela "início fim" por
+  palavra, em segundos do bloco, para a palavra terminar de ser escrita antes do fim da palavra
+  falada. Sem marcas, as palavras são escritas em sequência a partir de 0,20 s.
+  `quadro`: auto = lousa própria (textura do estilo e moldura de madeira) sobre o vídeo; sem lousa
+  na área livre de um layout (o layout já pinta a lousa).
+  Picos (catálogo): t = 0,20 (começa a escrever, swoosh-texto). Com marcas, o mixer toca um risco
+  de giz no começo de cada palavra (scripts/lousa.ts, sfxLousa).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      position: relative;
+      flex: none;
+    }
+    #__BLOCO__ .quadro {
+      position: relative;
+      box-sizing: border-box;
+      max-width: 900px;
+      padding: var(--espaco-md, 32px) var(--espaco-lg, 56px);
+      border-radius: var(--raio-medio, 24px);
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .quadro.sem-lousa {
+      background: none;
+      box-shadow: none;
+    }
+    #__BLOCO__ .texto {
+      position: relative;
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: var(--tamanho-titulo, 120px);
+      line-height: 1.18;
+      text-align: center;
+      color: var(--cor-texto, #FFFFFF);
+      white-space: nowrap;
+    }
+    #__BLOCO__ .po {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="escrita-giz"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":3.0,"min":1.2,"max":10},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"texto","type":"string","label":"Texto (até 3 linhas, separadas por |)","default":"Crase = a + a","maxLength":60},
+      {"id":"cores","type":"string","label":"Cor de giz por palavra (branco, amarelo, rosa, azul, verde)","default":"","maxLength":80},
+      {"id":"marcas","type":"string","label":"Janelas de escrita (\"início fim\" por palavra; o compor preenche)","default":"","maxLength":400},
+      {"id":"quadro","type":"enum","label":"Lousa","default":"auto","options":[{"value":"auto","label":"Automática"},{"value":"sim","label":"Com lousa"},{"value":"nao","label":"Sem lousa"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-quadro" class="quadro" data-qa-caixa="card" data-qa-card>
+          <div id="__BLOCO__-texto" class="texto"></div>
+          <div id="__BLOCO__-po" class="po"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-escala');
+      var quadro = document.getElementById(ID + '-quadro');
+      var texto = document.getElementById(ID + '-texto');
+      var po = document.getElementById(ID + '-po');
+
+      var linhas = String(v.texto || '').split(/\n|\|/).map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 3);
+      var cores = String(v.cores || '').split(/[\s,;]+/).filter(Boolean);
+      var palavras = SE.giz.palavras(texto, linhas.join('\n'), cores);
+      var semLousa = SE.giz.semLousa(v);
+      if (semLousa) quadro.classList.add('sem-lousa');
+      else if (SE.token('--moldura', 'nenhuma') === 'madeira') SE.giz.moldura(quadro, 12);
+
+      var ajustar = SE.encaixar(pos, esc, z, { largura: 1 });
+      SE.caber(texto, 900 - 2 * SE.numero('--espaco-lg', 56), 0, 44, ajustar);
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+
+      // Janelas de escrita: as do compor (uma por palavra), ou em sequência a partir de 0,20 s.
+      var T0 = 0.2;
+      var dadas = String(v.marcas || '').split('\n').map(function (l) {
+        var m = /^\s*(-?[\d.]+)\s+(-?[\d.]+)\s*$/.exec(l);
+        return m ? [Number(m[1]), Number(m[2])] : null;
+      });
+      var auto = SE.giz.janelas(palavras.map(function (p) { return p.textContent; }), T0, Math.max(T0 + 0.4, dur * 0.75));
+      var janelas = palavras.map(function (p, i) {
+        var j = dadas.length === palavras.length && dadas[i] ? dadas[i] : auto[i];
+        var a = Math.max(0, Math.min(dur - 2 * Q, j[0]));
+        return [a, Math.max(a + Q, Math.min(dur - Q, j[1]))];
+      });
+
+      var tl = gsap.timeline({ paused: true });
+      tl.set(quadro, { opacity: 1 }, 0);
+      // Sem a lousa: o contorno a giz marca o lugar da escrita desde o começo.
+      if (semLousa) SE.giz.contorno(quadro, tl, 0, 0.25);
+      if (!semLousa) tl.fromTo(quadro, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: Math.min(entrada, Math.max(Q, janelas[0] ? janelas[0][0] : T0)), ease: eEntrada, immediateRender: false }, 0);
+      var fimEscrita = SE.giz.escrita(palavras, tl, janelas, { camada: po, po: 4 });
+      var inicioSaida = Math.max(fimEscrita + 0.3, fimSaida - saida - Q);
+      if (inicioSaida < fimSaida) tl.fromTo(quadro, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

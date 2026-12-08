@@ -101,6 +101,7 @@ import { COR_PADRAO, hexParaRgb, htmlLooks, type HtmlLooks, type Look, type Trec
 import { avaliarLeitura, caixaColagemTelaCheia, cssColagem, ehModoColagem, faixaLegendaColagem, htmlColagem, LIMIARES_LEITURA, planejarColagem, type ImagemCinza, type MidiaColagem, type PlanoColagem } from './colagem.ts';
 import { avaliarTrecho, lerRosto, type AmostraRosto, type ArquivoRosto, type Caixa, type Zonas } from './rastreamento.ts';
 import { gravarJson } from './transcricao.ts';
+import { preencherMarcasLousa } from './lousa.ts';
 import { convexo, derivaDoPlano, lerCantos, LIMIAR_PLANO_CENARIO_PX } from './plano-cenario.ts';
 import { lerPerfil, textoCredencial } from './perfil.ts';
 import {
@@ -1423,6 +1424,12 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
     if (estilo.estilo.tokens.reforco_texto?.modo === 'sempre') decisao = { contraste: decisao.contraste, fundo: 'tarja' };
     e.parametros = { ...e.parametros, fundo: decisao.fundo };
     reforcos.push({ evento: e.id, bloco: e.bloco, contrasteEstimado: decisao.contraste, fundo: decisao.fundo });
+  }
+
+  // Lousa (V29): as marcas dos blocos de giz (escrita, esquema, questão) saem da fala, se o plano não trouxe.
+  for (const e of plano.eventos) {
+    const m = preencherMarcasLousa(e, tl.transcricao.palavras);
+    if (m) e.parametros = { ...e.parametros, ...m };
   }
 
   // Assinatura profissional (V20): o que o plano deixou vazio vem do perfil.md (nome, credencial)

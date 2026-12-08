@@ -1,0 +1,265 @@
+<!--
+  V29 (Lousa): esquema a giz. Escrito do zero segundo motion/CONTRATO.md.
+  Um termo central e de 2 a 5 ramos que se montam a giz na lousa:
+  - `tipo: "mapa"` (mapa mental): o termo no meio, circulado; cada ramo ganha uma seta de giz que sai
+    do termo e o texto escrito na ponta;
+  - `tipo: "chave"`: o termo à esquerda e uma chave "{" de giz que abre os ramos em coluna.
+  `marcas` (o compor preenche pela transcrição): o início de cada ramo, uma por linha. Sem marcas,
+  os ramos entram em sequência depois do termo.
+  Picos (catálogo): t = 0,20 (começa o termo, swoosh-texto). Com marcas, o mixer toca um risco de giz
+  em cada ramo (scripts/lousa.ts, sfxLousa).
+-->
+<template>
+  <style>
+    #__BLOCO__ {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #__BLOCO__ .posicao {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #__BLOCO__ .escala {
+      position: relative;
+      flex: none;
+    }
+    #__BLOCO__ .quadro {
+      position: relative;
+      box-sizing: border-box;
+      width: 900px;
+      border-radius: var(--raio-medio, 24px);
+      background-color: var(--cor-fundo, #0A0A0F);
+      background-image: var(--textura-fundo, none);
+      background-size: var(--textura-tamanho, auto);
+      background-position: var(--textura-posicao, 0 0);
+      box-shadow: var(--sombra-card, 0 18px 48px rgba(0, 0, 0, 0.45));
+      opacity: 0;
+    }
+    #__BLOCO__ .quadro.sem-lousa {
+      background: none;
+      box-shadow: none;
+    }
+    #__BLOCO__ .termo,
+    #__BLOCO__ .ramo {
+      position: absolute;
+      white-space: nowrap;
+      text-align: center;
+      line-height: 1.1;
+    }
+    #__BLOCO__ .termo {
+      font-family: var(--fonte-display, "Anton", sans-serif);
+      font-weight: var(--peso-display-forte, 400);
+      font-size: 76px;
+      color: var(--cor-acento, #FFE14D);
+    }
+    #__BLOCO__ .ramo {
+      font-family: var(--fonte-corpo, "Inter", sans-serif);
+      font-weight: var(--peso-corpo-forte, 800);
+      font-size: 54px;
+      color: var(--cor-texto, #FFFFFF);
+    }
+    #__BLOCO__ .tracos {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+    }
+    #__BLOCO__ .tracos path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #__BLOCO__ .po {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="__BLOCO__"
+    data-composition-id="__BLOCO__"
+    data-seueditor-bloco="esquema-giz"
+    data-width="1080"
+    data-height="1920"
+    data-composition-variables='[
+      {"id":"duracao_s","type":"number","label":"Duração (s)","default":4.5,"min":2.0,"max":12},
+      {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
+      {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"area-livre","label":"Área livre do layout"}]},
+      {"id":"centro","type":"string","label":"Termo central","default":"Crase","maxLength":18},
+      {"id":"ramos","type":"string","label":"Ramos (um por linha, 2 a 5)","default":"antes de feminino\nà moda de\nhora exata","maxLength":114,"maxItems":5},
+      {"id":"tipo","type":"enum","label":"Tipo","default":"mapa","options":[{"value":"mapa","label":"Mapa mental (setas)"},{"value":"chave","label":"Chave"}]},
+      {"id":"marcas","type":"string","label":"Início de cada ramo, um por linha (o compor preenche)","default":"","maxLength":160},
+      {"id":"quadro","type":"enum","label":"Lousa","default":"auto","options":[{"value":"auto","label":"Automática"},{"value":"sim","label":"Com lousa"},{"value":"nao","label":"Sem lousa"}]}
+    ]'
+  >
+    <div id="__BLOCO__-posicao" class="posicao">
+      <div id="__BLOCO__-escala" class="escala">
+        <div id="__BLOCO__-quadro" class="quadro" data-qa-caixa="card" data-qa-card>
+          <svg id="__BLOCO__-tracos" class="tracos"></svg>
+          <div id="__BLOCO__-termo" class="termo"></div>
+          <div id="__BLOCO__-ramos"></div>
+          <div id="__BLOCO__-po" class="po"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var ID = '__BLOCO__';
+      var SE = window.SeuEditor;
+      var raiz = document.getElementById(ID);
+      var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      var dur = Number(v.duracao_s);
+      var Q = 1 / 30;
+      var NS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/'); // namespace do SVG, não é rede
+      var q = function (t) { return Math.round(t * 30) / 30; };
+      var z = SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('terco-superior');
+      var pos = document.getElementById(ID + '-posicao');
+      var esc = document.getElementById(ID + '-escala');
+      var quadro = document.getElementById(ID + '-quadro');
+      var termo = document.getElementById(ID + '-termo');
+      var caixaRamos = document.getElementById(ID + '-ramos');
+      var tracos = document.getElementById(ID + '-tracos');
+      var po = document.getElementById(ID + '-po');
+
+      var semLousa = SE.giz.semLousa(v);
+      if (semLousa) quadro.classList.add('sem-lousa');
+      else if (SE.token('--moldura', 'nenhuma') === 'madeira') SE.giz.moldura(quadro, 12);
+
+      var chave = v.tipo === 'chave';
+      var ramos = SE.lista(v.ramos).slice(0, 5).filter(function (r) { return String(r).trim(); });
+      var n = Math.max(1, ramos.length);
+      var W = 900;
+      // Mapa: a lousa só tem a altura que os ramos pedem (sem faixa vazia embaixo).
+      var H = chave ? Math.max(300, n * 110 + 60) : n <= 2 ? 360 : n === 3 ? 470 : 600;
+      quadro.style.height = H + 'px';
+      tracos.setAttribute('width', W);
+      tracos.setAttribute('height', H);
+      SE.giz.filtros();
+      tracos.style.filter = 'url(#se-texto-giz)';
+
+      var pTermo = SE.giz.palavras(termo, v.centro || '', null);
+      var itens = ramos.map(function (r, i) {
+        var el = document.createElement('div');
+        el.className = 'ramo';
+        caixaRamos.appendChild(el);
+        var ps = SE.giz.palavras(el, r, null);
+        var seta = document.createElementNS(NS, 'path');
+        seta.setAttribute('stroke', SE.token('--cor-texto', '#FFFFFF'));
+        seta.setAttribute('stroke-width', '6');
+        var ponta = document.createElementNS(NS, 'path');
+        ponta.setAttribute('stroke', SE.token('--cor-texto', '#FFFFFF'));
+        ponta.setAttribute('stroke-width', '6');
+        tracos.appendChild(seta);
+        tracos.appendChild(ponta);
+        return { el: el, palavras: ps, seta: seta, ponta: ponta };
+      });
+      var anel = document.createElementNS(NS, 'path');
+      anel.setAttribute('stroke', SE.token('--cor-acento', '#FFE14D'));
+      anel.setAttribute('stroke-width', '6');
+      tracos.appendChild(anel);
+
+      // Diagramação no espaço nominal 900 × H (o encaixar reduz tudo junto até caber na zona).
+      function centrar(el, x, y) {
+        el.style.left = Math.round(x - el.offsetWidth / 2) + 'px';
+        el.style.top = Math.round(y - el.offsetHeight / 2) + 'px';
+      }
+      function diagramar() {
+        var cx, cy;
+        if (chave) {
+          SE.caber(termo, 300, 0, 40);
+          cx = 40 + Math.min(300, termo.offsetWidth) / 2;
+          cy = H / 2;
+          centrar(termo, cx, cy);
+          var xChave = 40 + Math.min(300, termo.offsetWidth) + 34;
+          var topo = 40, base = H - 40;
+          itens.forEach(function (it, i) {
+            SE.caber(it.el, W - xChave - 90, 0, 30);
+            var y = topo + ((i + 0.5) * (base - topo)) / n;
+            it.el.style.left = Math.round(xChave + 64) + 'px';
+            it.el.style.top = Math.round(y - it.el.offsetHeight / 2) + 'px';
+            it.seta.setAttribute('d', '');
+            it.ponta.setAttribute('d', '');
+          });
+          // Chave "{": metade de cima e de baixo, com o bico no meio.
+          var xm = xChave + 18, b = 22;
+          var f = function (x, y) { return x.toFixed(1) + ' ' + y.toFixed(1); };
+          anel.setAttribute('d',
+            'M' + f(xm + b, topo) + ' Q' + f(xm, topo) + ' ' + f(xm, topo + b) + ' L' + f(xm, cy - b) + ' Q' + f(xm, cy) + ' ' + f(xm - b, cy) +
+            ' Q' + f(xm, cy) + ' ' + f(xm, cy + b) + ' L' + f(xm, base - b) + ' Q' + f(xm, base) + ' ' + f(xm + b, base));
+          anel.setAttribute('stroke', SE.token('--cor-texto', '#FFFFFF'));
+          return;
+        }
+        SE.caber(termo, 340, 0, 40);
+        cx = W / 2;
+        cy = H / 2;
+        centrar(termo, cx, cy);
+        var rx = termo.offsetWidth / 2 + 34, ry = termo.offsetHeight / 2 + 22;
+        anel.setAttribute('d', SE.giz.traco(function (u) { var a = -2.3 + u * 6.9; return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry }; }, 30, 2.5, 113));
+        var R = [W / 2 - 160, H / 2 - 56];
+        itens.forEach(function (it, i) {
+          SE.caber(it.el, 320, 0, 30);
+          var a = -Math.PI / 2 + (i * 2 * Math.PI) / n + (n === 2 ? Math.PI / 2 : 0);
+          var tx = cx + Math.cos(a) * R[0], ty = cy + Math.sin(a) * R[1];
+          tx = Math.max(24 + it.el.offsetWidth / 2, Math.min(W - 24 - it.el.offsetWidth / 2, tx));
+          centrar(it.el, tx, ty);
+          // Seta: da borda do anel até perto do texto.
+          var ux = Math.cos(a), uy = Math.sin(a);
+          var x0 = cx + ux * rx * 1.08, y0 = cy + uy * ry * 1.12;
+          var hw = it.el.offsetWidth / 2 + 14, hh = it.el.offsetHeight / 2 + 10;
+          var k = Math.min(hw / Math.max(1e-6, Math.abs(tx - x0)), hh / Math.max(1e-6, Math.abs(ty - y0)));
+          var x1 = tx - (tx - x0) * Math.min(1, k), y1 = ty - (ty - y0) * Math.min(1, k);
+          it.seta.setAttribute('d', SE.giz.traco(function (u) { return { x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u }; }, 10, 2, 151 + i));
+          var ang = Math.atan2(y1 - y0, x1 - x0);
+          var p1 = [x1 - 22 * Math.cos(ang - 0.5), y1 - 22 * Math.sin(ang - 0.5)];
+          var p2 = [x1 - 22 * Math.cos(ang + 0.5), y1 - 22 * Math.sin(ang + 0.5)];
+          it.ponta.setAttribute('d', 'M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1));
+        });
+      }
+      diagramar();
+      var ajustar = SE.encaixar(pos, esc, z, { largura: 1 });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { diagramar(); ajustar(); }, function () {});
+
+      var entrada = SE.segundos('--duracao-entrada', 0.26);
+      var saida = SE.segundos('--duracao-saida', 0.16);
+      var eEntrada = SE.easing('--easing-entrada', 'cubic-bezier(0.16, 1, 0.3, 1)');
+      var eSaida = SE.easing('--easing-saida', 'cubic-bezier(0.7, 0, 0.84, 0)');
+      var fimSaida = dur - Q;
+      var marcas = String(v.marcas || '').split('\n').map(function (x) { return x.trim() === '' ? NaN : Number(x); });
+
+      var T0 = 0.2;
+      var tl = gsap.timeline({ paused: true });
+      tl.set(quadro, { opacity: 1 }, 0);
+      // Sem a lousa: o contorno a giz marca o lugar da escrita desde o começo.
+      if (semLousa) SE.giz.contorno(quadro, tl, 0, 0.25);
+      if (!semLousa) tl.fromTo(quadro, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: Math.min(entrada, T0 - 3 / 30), ease: eEntrada, immediateRender: false }, 0);
+      var fimT = SE.giz.escrita(pTermo, tl, SE.giz.janelas(pTermo.map(function (p) { return p.textContent; }), T0, Math.min(dur * 0.3, T0 + 0.9)), { camada: po, po: 3 });
+      // Sem a lousa (na área livre do layout), o anel sai junto com o termo: a área não fica vazia.
+      SE.giz.desenhar(tl, anel, semLousa && !chave ? T0 : q(fimT + 0.05), chave ? 0.4 : 0.3);
+      var t = fimT + (chave ? 0.5 : 0.4);
+      var limite = dur - 0.5;
+      itens.forEach(function (it, i) {
+        var ti = isFinite(marcas[i]) ? Math.max(fimT + 0.1, marcas[i]) : t;
+        ti = q(Math.min(limite - 0.3, ti));
+        var resta = Math.max(0.3, (limite - ti) / Math.max(1, itens.length - i));
+        var dSeta = chave ? 0 : 0.22;
+        if (!chave) {
+          SE.giz.desenhar(tl, it.seta, ti, dSeta);
+          SE.giz.desenhar(tl, it.ponta, q(ti + dSeta), 0.08);
+        }
+        var f = SE.giz.escrita(it.palavras, tl, SE.giz.janelas(it.palavras.map(function (p) { return p.textContent; }), q(ti + dSeta), Math.min(ti + dSeta + resta * 0.85, ti + dSeta + 1.4)), { camada: po, po: 2 });
+        t = f + 0.15;
+      });
+      var inicioSaida = Math.max(t + 0.3, fimSaida - saida - Q);
+      if (inicioSaida < fimSaida) tl.fromTo(quadro, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

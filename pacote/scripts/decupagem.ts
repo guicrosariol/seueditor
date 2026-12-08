@@ -19,6 +19,7 @@ import type { NomeLayout, TrechoLayoutPlano, TrechoLayoutResolvido } from './lay
 import { FLASH_MAX_S, type TrechoLookPlano, type TrechoLookResolvido } from './looks.ts';
 import { DURACAO_MIN_COLAGEM, ehModoColagem, ITENS_COLAGEM, lerRegiao, ROTULO_MAX, type ModoColagem } from './colagem.ts';
 import { chavesComparaveis, palavrasSignificativas } from './legenda.ts';
+import { problemasLousa } from './lousa.ts';
 import type { RitmoPlano } from './densidade.ts';
 
 export const VERSAO_DECUPAGEM = 1;
@@ -37,7 +38,7 @@ export type Nivel = 1 | 2 | 3;
 export type ZonaPlano = 'terco-superior' | 'centro' | 'terco-inferior' | 'acima-da-legenda' | 'ancorado-rosto' | 'tela-cheia' | 'area-livre';
 
 /** V11: estilos do pacote (a afinidade do catálogo só vale para eles; um estilo próprio aceita todos os blocos). */
-export const ESTILOS_CONHECIDOS: readonly string[] = ['editorial', 'tech-mono', 'pop-cor', 'dinamico-creator'];
+export const ESTILOS_CONHECIDOS: readonly string[] = ['editorial', 'tech-mono', 'pop-cor', 'dinamico-creator', 'lousa'];
 
 /**
  * V11 (decisão provisória): teto de looks por vídeo, em qualquer densidade. Até ~60 s: 2 looks de
@@ -413,6 +414,10 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
           });
         }
       }
+      // V29 (Lousa): a conta-armada recusa conta errada; a questão avisa banca/ano fora da fala.
+      const lousa = problemasLousa({ ...ev, bloco: def.id }, c, ctx.palavras);
+      lousa.problemas.forEach((x) => add(x.caminho, 'valor', x.mensagem));
+      avisos.push(...lousa.avisos);
       const dur = (quadros[1] - quadros[0]) / FPS;
       const [min, max] = def.duracao_recomendada_s;
       if (dur < min - 1e-6 || dur > max + 1e-6) {

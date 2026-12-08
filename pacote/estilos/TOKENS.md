@@ -86,7 +86,8 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--textura-posicao` | idem | `background-position` de cada camada. |
 | `--ornamento` | `tokens.ornamento` (padrão `nenhum`) | `nenhum`, `rabisco` (V04) ou, do V20, `pincel`, `carimbo`, `cota`, `fita-adesiva`, `giz` ou `organico` (identificador). O perfil do traço de cada um (tremor, fervura, espessura, ponta, filtro de tinta/pó) está em `SeuEditor.traco()`; os blocos de traço o aplicam com `SeuEditor.aplicarTraco`. Com `rabisco` (Pop/Cor), os blocos de traço à mão (`circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada`, `moldura-tracejada`) desenham o traço mais solto e o fazem "ferver" (troca entre três variações a cada 3 quadros), e a `rotulo-pilula` ganha três riscos no canto. Decisão provisória do V04: até o V15 a variável não saía no CSS. |
 | `--faixa-seguranca` | `tokens.faixa_seguranca` (opcional, V20) | `1` liga a faixa zebrada nas bordas das placas (Placar); `0` sem. |
-| `--moldura` | `tokens.moldura` (opcional, V20) | `nenhuma` ou `madeira` (moldura das telas cheias, Lousa). |
+| `--moldura` | `tokens.moldura` (opcional, V20) | `nenhuma` ou `madeira` (moldura das telas cheias, Lousa). Com `madeira` (V29), `SeuEditor.cenaCheia` e os blocos de giz da Lousa põem a moldura (`SeuEditor.giz.moldura`, cor extra `--cor-madeira`). |
+| `--ilustracoes-render` | `tokens.ilustracoes.render` (padrão `chapado`, V20/V29) | Como as ilustrações do V18 são desenhadas: `chapado` (como no V18) ou o render do estilo (`giz`, V29: traço com falhas e preenchimento hachurado a giz). Lido por `motion/ilustracoes/cena.js`, que chama `B.renders[<modo>]` de `render-<modo>.js`. |
 | `--reforco-texto-cor` | `tokens.reforco_texto.cor` (padrão `fundo`) | Tarja translúcida atrás dos blocos de texto sem fundo próprio (ênfase, gancho, texto atrás da pessoa) quando o fundo é claro demais (`fundo: "tarja"`, ou `auto` decidido pelo `compor`). |
 | `--reforco-texto-opacidade` | `tokens.reforco_texto.opacidade` (padrão `0.7`) | Opacidade dessa tarja (0,3–0,95). O QA (`contraste-blocos`) usa o mesmo valor. |
 
@@ -101,7 +102,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 | `--marca-texto` | `tokens.tipografia.marca_texto` (opcional, V20) | `1`: a tarja do destaque vira marca-texto (borda irregular, passando da esquerda para a direita). |
 | `--tarja-inclinacao` | `tokens.tipografia.tarja_inclinacao_graus` (padrão `0deg`, V20) | Inclinação (skew) da tarja do destaque. |
 | `--tracking-titulo` | `tokens.tipografia.tracking_titulo` (padrão `0em`, V20) | Espaçamento entre letras dos títulos. |
-| `--textura-texto` | `tokens.tipografia.textura_texto` (padrão `nenhuma`, V20) | `giz`: falhas e grão no preenchimento do texto grande. |
+| `--textura-texto` | `tokens.tipografia.textura_texto` (padrão `nenhuma`, V20) | `giz`: falhas e grão no preenchimento do texto grande. Ligado no V29: `SeuEditor.caber` aplica o filtro de giz a todo texto ≥ 40 px que ele ajusta (`SeuEditor.texturaTexto`), menos a legenda e o que está marcado com `data-sem-giz`. |
 
 ### Movimento
 

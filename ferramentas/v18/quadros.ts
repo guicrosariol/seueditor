@@ -32,6 +32,11 @@ export const CASOS: CasoIlustracao[] = [
   { id: 'rosto', padrao: 'ilustracao-rotulada', ilustracao: 'rosto-anatomia', dur: 7.4, t0: 44, valores: { partes: 'musculo[frontal]\nlinhas[testa]\nmusculo[corrugador]\nlinhas[11]', rotulos: 'Frontal\nLinha horizontal\nCorrugador\nO famoso 11', marcas: '0.9\n1.9\n5.4\n6.3' } },
   { id: 'corpo', padrao: 'ilustracao-rotulada', ilustracao: 'corpo', dur: 3.6, t0: 9, valores: { partes: 'regiao[joelho]\nregiao[lombar]', rotulos: 'Joelho\nLombar', marcas: '0.4\n1.6' } },
   { id: 'produto', padrao: 'ilustracao-rotulada', ilustracao: 'produto', dur: 3.6, t0: 9, valores: { partes: 'conteudo\ntampa', rotulos: 'Vitamina C\nConta-gotas', marcas: '0.4\n1.6' } },
+  // V29 (Lousa): as ilustrações de aula.
+  { id: 'globo', padrao: 'ilustracao-rotulada', ilustracao: 'globo', dur: 3.6, t0: 9, valores: { partes: 'pino\ncontinente[america-do-sul]\nequador', rotulos: 'Brasil\nAmérica do Sul\nEquador', marcas: '0.4\n1.4\n2.4' } },
+  { id: 'celula', padrao: 'ilustracao-rotulada', ilustracao: 'celula', dur: 3.6, t0: 9, valores: { partes: 'nucleo\nmitocondria', rotulos: 'Núcleo\nMitocôndria', marcas: '0.4\n1.8' } },
+  { id: 'celula-vegetal', padrao: 'ilustracao-rotulada', ilustracao: 'celula', dur: 3.6, t0: 9, valores: { partes: 'parede\ncloroplasto\nvacuolo', rotulos: 'Parede celular\nCloroplasto\nVacúolo', marcas: '0.4\n1.4\n2.4', opcoes: 'tipo=vegetal' } },
+  { id: 'eixo-grafico', padrao: 'ilustracao-rotulada', ilustracao: 'eixo-grafico', dur: 4.2, t0: 9, valores: { partes: 'curva\nvertice\nraiz', rotulos: 'Parábola\nVértice\nRaízes', marcas: '0.4\n1.6\n2.6' } },
   { id: 'dinheiro-contador', padrao: 'ilustracao-contador', ilustracao: 'grafico-objeto', dur: 2.6, t0: 35, valores: { de: 0, ate: 1.1, casas_decimais: 1, prefixo: 'R$', sufixo: ' mi', detalhe: 'a partir de', marcas: '0.2\n1.6' } },
 ];
 
@@ -89,7 +94,8 @@ async function principal(): Promise<void> {
   mkdirSync(temp, { recursive: true });
   const rosto = existsSync(ROSTO) ? readFileSync(ROSTO, 'utf8').replace(/</g, '\\u003c') : 'null';
   const casos = values.casos ? CASOS.filter((c) => values.casos!.split(',').includes(c.id)) : CASOS;
-  const marcas = MARCAS.filter((m) => values.marcas!.split(',').includes(m.id));
+  // V29: um id que não é marca da vitrine vale como id de estilo (ex.: `--marcas lousa`).
+  const marcas = values.marcas!.split(',').map((id) => MARCAS.find((m) => m.id === id) ?? { id, nome: id, perfil: null, estilo: id });
   const cenarios = values.cenarios!.split(',');
   const nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });
   const medidas: Record<string, unknown> = {};

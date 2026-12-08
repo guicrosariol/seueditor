@@ -5,6 +5,7 @@
 // de quadros nos instantes de risco e grava `qa.json` no projeto.
 
 import { analisarRegrasNicho } from '../regras-nicho.ts';
+import { analisarLousa, BLOCOS_LOUSA } from '../lousa.ts';
 import { pastaSeuEditor } from '../pastas.ts';
 import { lerPerfil, type Credencial } from '../perfil.ts';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -505,6 +506,8 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     }
     itens.push(...analisarRegrasNicho({ regras: estilo.regras_conteudo, palavras: palavrasDaTimeline(tl), credencial, eventos: plano.eventos }));
   }
+  // Lousa (V29): sincronia da escrita a giz, conta conferida, banca/ano da questão.
+  if (plano.eventos.some((e) => e.bloco && (BLOCOS_LOUSA as readonly string[]).includes(e.bloco))) itens.push(...analisarLousa(plano.eventos, palavrasDaTimeline(tl)));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })

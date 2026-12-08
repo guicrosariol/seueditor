@@ -21,6 +21,7 @@
 //   --roteiro v08       Roteiro com as interfaces recriadas do V08 (com 4 marcas, a vitrine sai em grade 2×2)
 //   --roteiro v16       Roteiro com os blocos do V16 (inspirados no Prompt Motion Pro)
 //   --blocos a,b        Só as cenas desses blocos (para conferir um bloco de cada vez)
+//   --roteiro v29       Roteiro do estilo Lousa (V29) com os 7 blocos exclusivos
 //   --roteiro v20       Roteiro neutro (vale em todos os estilos) com os blocos do V20 e a legenda
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
@@ -155,6 +156,19 @@ const ROTEIRO_V20: Cena[] = [
   { bloco: 'assinatura-profissional', duracao: 2.6 },
   { bloco: 'assinatura-profissional', duracao: 2.6, extra: { modo: 'aviso' }, nota: 'aviso padrão' },
   { bloco: 'texto-no-cenario', duracao: 3.0, extra: { cantos: '8 9, 92 7, 92 21, 8 22', frase: 'O plano' }, nota: 'na parede' },
+];
+
+/** V29: roteiro do estilo Lousa (os 7 blocos exclusivos e alguns neutros). */
+const ROTEIRO_V29: Cena[] = [
+  { bloco: 'escrita-giz', duracao: 3.0 },
+  { bloco: 'esquema-giz', duracao: 3.6 },
+  { bloco: 'questao-prova', duracao: 4.2 },
+  { bloco: 'selo-cai-na-prova', duracao: 2.2 },
+  { bloco: 'conta-armada', duracao: 3.6 },
+  { bloco: 'macete', duracao: 2.8 },
+  { bloco: 'apagador', duracao: 1.2 },
+  { bloco: 'enfase-palavra', duracao: 1.6 },
+  { bloco: 'lista-progressiva', duracao: 3.0 },
 ];
 
 const INTERVALO = 0.6; // só vídeo entre as cenas
@@ -560,7 +574,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   const semProvas = values['sem-provas']!;
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
-  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : ROTEIRO;
+  let roteiro = values.roteiro === 'v04' ? ROTEIRO_V04 : values.roteiro === 'v08' ? ROTEIRO_V08 : values.roteiro === 'v16' ? ROTEIRO_V16 : values.roteiro === 'v20' ? ROTEIRO_V20 : values.roteiro === 'v29' ? ROTEIRO_V29 : ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);
