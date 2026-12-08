@@ -55,12 +55,19 @@ describe('estudio-noir.json', () => {
 });
 
 describe('legenda do Noir', () => {
-  const papeis = papeisComposicao(noir);
-  it('só a emoção tem brilho e linha própria; os estilos de antes não mudam', () => {
-    assert.equal(papeis.emocao.brilho, 'var(--brilho-destaque, none)');
-    assert.equal(papeis.emocao.linhaPropria, true);
-    assert.equal(papeis.normal.brilho, undefined);
-    for (const id of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) {
+  // Decisão do dono (2026-12-08): legenda padrão, linear, com borda preta. Sem a composição em
+  // escada, sem a palavra de emoção vermelha em manuscrita.
+  it('é a legenda padrão linear com borda preta', () => {
+    const l = noir.camera_e_legenda.legenda as unknown as Record<string, unknown>;
+    assert.equal(l.tipo, undefined);
+    assert.equal(l.disposicao, undefined);
+    assert.equal(l.ancora, undefined);
+    assert.deepEqual(l.contorno, { cor: 'contorno', largura_px: 6 });
+    assert.equal(noir.tokens.cores.contorno, '#000000');
+    assert.equal(l.max_linhas, 2);
+  });
+  it('nenhum papel ganha brilho nem linha própria (nem nos estilos de antes)', () => {
+    for (const id of ['estudio-noir', 'dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) {
       const p = papeisComposicao(carregarEstilo(id).estilo);
       for (const papel of Object.values(p)) {
         assert.equal(papel.brilho, undefined, id);
@@ -68,7 +75,9 @@ describe('legenda do Noir', () => {
       }
     }
   });
-  it('separarLinhasProprias põe a palavra de emoção numa linha só dela', () => {
+  it('separarLinhasProprias põe a palavra de emoção numa linha só dela (quando o papel pede)', () => {
+    const base = papeisComposicao(noir);
+    const papeis = { ...base, emocao: { ...base.emocao, linhaPropria: true as const } };
     const de = (k: number): 'emocao' | 'normal' => (k === 2 ? 'emocao' : 'normal');
     assert.deepEqual(separarLinhasProprias([[0, 1, 2, 3], [4]], de, papeis), [[0, 1], [2], [3], [4]]);
     assert.deepEqual(separarLinhasProprias([[0, 1]], () => 'normal', papeis), [[0, 1]]);
@@ -127,15 +136,17 @@ describe('QA do Noir', () => {
       frases: palavras.map((p, i) => ({ id: `f${i}`, quadroInicio: Math.round(p.t * FPS), quadroFim: Math.round((p.t + 1.5) * FPS), palavras: [{ papel: p.papel, quadro: Math.round(p.t * FPS), exibido: p.texto }] })),
     }) as unknown as PlanoLegenda;
 
-  it('acha as palavras vermelhas da legenda e os blocos no acento', () => {
+  // A legenda do Noir agora é branca (sem palavra vermelha): o vermelho vem só dos blocos no acento.
+  const valor = (id: string, t: number) => ({ id, bloco: 'valor-brilho', quadros: [Math.round(t * FPS), Math.round((t + 1.5) * FPS)] as [number, number], parametros: { valor: id } });
+  it('a legenda não tem vermelho; os blocos no acento sim', () => {
     const v = vermelhosDoVideo(legenda([{ t: 4, papel: 'emocao', texto: 'alcance' }, { t: 8, papel: 'normal', texto: 'x' }]), [{ id: 'e1', bloco: 'valor-brilho', quadros: [880, 920], parametros: { valor: '55%' } }], FPS);
-    assert.deepEqual(v.map((x) => x.texto), ['alcance', '55%']);
+    assert.deepEqual(v.map((x) => x.texto), ['55%']);
   });
   it('vermelho a menos de 6 s vira aviso; espaçado fica ok', () => {
-    const perto = analisarEstudioNoir({ legenda: legenda([{ t: 4, papel: 'emocao', texto: 'a' }, { t: 7, papel: 'emocao', texto: 'b' }]), eventos: [], fps: FPS });
+    const perto = analisarEstudioNoir({ legenda: null, eventos: [valor('a', 4), valor('b', 7)], fps: FPS });
     assert.equal(perto[0]!.regra, 'noir-vermelho-excesso');
     assert.equal(perto[0]!.estado, 'aviso');
-    const longe = analisarEstudioNoir({ legenda: legenda([{ t: 4, papel: 'emocao', texto: 'a' }, { t: 4 + LIMIARES_NOIR.vermelhoIntervaloS + 1, papel: 'emocao', texto: 'b' }]), eventos: [], fps: FPS });
+    const longe = analisarEstudioNoir({ legenda: null, eventos: [valor('a', 4), valor('b', 4 + LIMIARES_NOIR.vermelhoIntervaloS + 2)], fps: FPS });
     assert.deepEqual(longe.map((i) => [i.regra, i.estado]), [['estudio-noir', 'ok']]);
   });
   it('pranchetas coladas e prancheta sem objeto viram aviso', () => {

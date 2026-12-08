@@ -15,8 +15,7 @@ sombra de janela, objeto com sombra) que explica a ideia com calma.
 ## As 4 regras de direção
 1. **O vermelho é escasso.** No máximo 1 palavra vermelha a cada ~6 s e nunca duas na mesma tela. O
    vermelho vai para dinheiro, número que vira a história e a emoção central ("burnout", "larguei").
-   Contam as palavras da legenda no papel `emocao` (manuscrita vermelha com brilho) e os blocos que
-   pintam no acento (`valor-brilho`, `card-numero`, `numero-gigante`, `enfase-palavra`, `gancho-cinetico`,
+   Contam os blocos que pintam no acento (`valor-brilho`, `card-numero`, `numero-gigante`, `enfase-palavra`, `gancho-cinetico`,
    `sublinhado-desenhado`, `circulo-desenhado`). O QA avisa `noir-vermelho-excesso`.
 2. **A prancheta explica, o estúdio conta.** Prancheta só em frase que cita uma coisa concreta
    (ferramenta, número, objeto, lugar, um passo da lista). Opinião e emoção ficam no estúdio, na pessoa.
@@ -29,11 +28,8 @@ Com o estilo, o aviso `densidade-repeticao` da prancheta (o mesmo recurso antes 
 prancheta é o recurso do estilo. Respeite a regra 4 e siga.
 
 ## Legenda
-- Tipo `composicao`, Urbanist 600, branca, com entrada `fantasma`, disposição `escada` e âncora `peito`.
-  Todos os papéis saem iguais ao normal, menos a `emocao`: manuscrita (Kaushan Script) vermelha, 1,5×
-  maior, com brilho, numa linha só dela.
-- O papel `emocao` é escolhido pela heurística; para forçar a palavra vermelha (ou tirar uma), use
-  `"legenda": { "papeis": [{ "palavra": "alcance", "papel": "emocao" }] }` (ou `"papel": "normal"`).
+- Legenda padrão, linear: Urbanist 800, branca, com borda preta de 6 px, até 2 linhas centralizadas.
+  Sem palavra vermelha na legenda: o vermelho fica com os blocos.
 - Durante a prancheta e o quadro emoldurado a legenda some sozinha (o título e o complemento da prancheta
   fazem o papel dela).
 

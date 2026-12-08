@@ -23,7 +23,7 @@
     "fontes": {
       "display": { "familia": "Urbanist", "pesos": [600, 800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
       "corpo": { "familia": "Urbanist", "pesos": [500, 700], "fallback": "'Helvetica Neue', Arial, sans-serif" },
-      "legenda": { "familia": "Urbanist", "pesos": [600], "fallback": "'Helvetica Neue', Arial, sans-serif" },
+      "legenda": { "familia": "Urbanist", "pesos": [800], "fallback": "'Helvetica Neue', Arial, sans-serif" },
       "manuscrita": { "familia": "Kaushan Script", "pesos": [400], "fallback": "'Brush Script MT', cursive" },
       "numeros": { "familia": "Urbanist", "pesos": [800], "fallback": "'Helvetica Neue', Arial, sans-serif" }
     },
@@ -86,32 +86,20 @@
     "legenda": {
       "estilo": "palavra-ativa",
       "fonte": "legenda",
-      "peso": 600,
-      "tamanho_px": 58,
+      "peso": 800,
+      "tamanho_px": 60,
       "caixa": "original",
       "cor_ativa": "texto",
       "cor_inativa": "texto",
       "destaque_ativa": "cor",
       "escala_ativa": 1,
-      "contorno": { "cor": "contorno", "largura_px": 3 },
+      "contorno": { "cor": "contorno", "largura_px": 6 },
       "sombra": "texto",
       "posicao": "terco-inferior-safe",
-      "linha_base_pct": 62,
-      "max_palavras_por_linha": 3,
-      "max_linhas": 3,
-      "max_chars_por_linha": 16,
-      "tipo": "composicao",
-      "entrada_palavra": "fantasma",
-      "disposicao": "escada",
-      "ancora": "peito",
-      "composicao": {
-        "ligacao": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original" },
-        "normal": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original" },
-        "chave": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original" },
-        "virada": { "fonte": "legenda", "peso": 600, "tamanho_pct": 100, "caixa": "original", "italico": false },
-        "emocao": { "fonte": "manuscrita", "peso": 400, "tamanho_pct": 150, "caixa": "original", "cor": "acento", "brilho": true, "linha_propria": true },
-        "max_palavras": 6
-      }
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 4,
+      "max_linhas": 2,
+      "max_chars_por_linha": 20
     },
     "punch_in": { "ativo": true, "nos_cortes": true, "alternar": true, "centro": "olhos" },
     "respeitar_safe_area": true,
