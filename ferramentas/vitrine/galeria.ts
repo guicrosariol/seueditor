@@ -97,6 +97,8 @@ if (import.meta.main) {
       const titulo = `${basename(comp).replace(/^comp-/, '')} · ${relative(resolve(RAIZ, values.comps), comp).split('/')[0]}`;
       const clipes = clipesBase(index);
       const base = join(comp, 'assets', 'base.mp4');
+      const sonda = existsSync(base) ? await executarBinario('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', base]) : null;
+      const duracaoBase = Math.max(0, Number(sonda?.stdout.trim() ?? 0) - 0.1);
       const temp = mkdtempSync(join(tmpdir(), 'galeria-'));
       try {
         const p = await nav.newPage();
@@ -117,7 +119,10 @@ if (import.meta.main) {
             const midia = c ? (dentro ? c.midia + (t - c.ini) : c.midia + ((t - c.ini) % (c.fim - c.ini) + (c.fim - c.ini)) % (c.fim - c.ini)) : 0;
             const fundo = join(temp, `v${n}.png`);
             if (c && existsSync(base)) {
-              await ffmpeg(['-ss', String(midia), '-i', base, '-frames:v', '1', '-vf', 'scale=1080:1920', fundo]);
+              // A vitrine pode passar do fim do vídeo base: o vídeo de verdade segura o último quadro,
+              // então a galeria também (senão o fundo fica cinza, e o rosto não bate com o layout).
+              const t0 = duracaoBase > 0 ? Math.min(midia, duracaoBase) : midia;
+              await ffmpeg(['-ss', String(t0), '-i', base, '-frames:v', '1', '-vf', 'scale=1080:1920', fundo]);
               await p.evaluate(`document.getElementById('main').style.backgroundImage = 'url(${pathToFileURL(fundo).href})'; 0`);
             } else await p.evaluate(`document.getElementById('main').style.backgroundImage = 'none'; 0`);
             const q = Math.round(t * FPS_QA);

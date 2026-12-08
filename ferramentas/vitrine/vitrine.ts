@@ -46,7 +46,7 @@ import { parseArgs } from 'node:util';
 import type { BlocoMotion, SfxBloco } from '../../pacote/scripts/catalogo.ts';
 import { executarBinario, executarHyperframes } from '../../pacote/scripts/motor.ts';
 import { amostraEm, lerRosto, type ArquivoRosto } from '../../pacote/scripts/rastreamento.ts';
-import { ALTURA_FORA_DO_ROSTO, BLOCOS_COR_NO_CENARIO, BLOCOS_TEXTO_ACENTO, caixaDoTextoNoCenario, corNoCenario, decidirReforco, minimoReforco, rostoNoTrecho, zonaForaDoRosto, zonaPx } from '../../pacote/scripts/composicao.ts';
+import { ALTURA_FORA_DO_ROSTO, OCULTAM_LEGENDA, BLOCOS_COR_NO_CENARIO, BLOCOS_TEXTO_ACENTO, caixaDoTextoNoCenario, corNoCenario, decidirReforco, minimoReforco, rostoNoTrecho, zonaForaDoRosto, zonaPx } from '../../pacote/scripts/composicao.ts';
 import { lerCantos } from '../../pacote/scripts/plano-cenario.ts';
 import { cinzaDeHex, corHex, luminanciaHex } from '../../pacote/scripts/qa.ts';
 import { ALTURA_FUNDO, FPS_QA, LARGURA_FUNDO, quadrosCinza } from '../../pacote/scripts/qa-medicao.ts';
@@ -54,6 +54,7 @@ import { carregarEstilo, listarEstilos, luminancia, variaveisCss } from '../../p
 import { configDoEstilo, planejarLegenda, type BlocoAtivo, type PalavraLegenda, type PlanoLegenda } from '../../pacote/scripts/legenda.ts';
 import { sfxExtrasCaderno } from '../../pacote/scripts/caderno-de-receita.ts';
 import { BLOCOS_PAGINA_CADERNO } from '../../pacote/scripts/qa-caderno-de-receita.ts';
+import { LEGENDA_OCULTA_POR_PADRAO } from '../../pacote/scripts/sessao.ts';
 import { catalogo, estiloDaMarca, gerarPessoa, gravarAssets, htmlDoBloco, MARCAS, RAIZ, valoresExemplo, type Marca } from './montagem.ts';
 
 const FPS = 30;
@@ -453,7 +454,9 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>, corCen
       if (ini < tr.de || ini >= tr.ate - 0.05) continue;
       const fim = Math.min(p.fim - tr.midia + tr.de, tr.ate);
       // Sob as páginas do caderno (V26) a legenda some, como o `legenda: "ocultar"` do plano.
-      if (instancias.some((i) => BLOCOS_PAGINA_CADERNO.has(i.bloco.id) && ini < i.inicio + i.duracao && fim > i.inicio)) continue;
+      // Idem sob a prancheta e o quadro emoldurado (V21) e o respire-comigo (V30): a mesma regra do compor.
+      const ocultaLegenda = (id: string) => BLOCOS_PAGINA_CADERNO.has(id) || OCULTAM_LEGENDA.has(id) || LEGENDA_OCULTA_POR_PADRAO.has(id);
+      if (instancias.some((i) => ocultaLegenda(i.bloco.id) && ini < i.inicio + i.duracao && fim > i.inicio)) continue;
       palavras.push({ texto: p.texto, inicio: Number(ini.toFixed(3)), fim: Number(fim.toFixed(3)) });
     }
   }
