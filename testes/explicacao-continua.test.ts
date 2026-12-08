@@ -11,7 +11,8 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { lerCatalogoMotion } from '../pacote/scripts/catalogo.ts';
-import { conferirHtmlCena, criarCena, lerPadroes, PASTA_PADROES_CENA } from '../pacote/scripts/cenas.ts';
+import { conferirHtmlCena, criarCena, lerPadroes, PASTA_PADROES_CENA, validarCena } from '../pacote/scripts/cenas.ts';
+import { ErroSeuEditor } from '../pacote/scripts/erros.ts';
 import { eventosDensidade } from '../pacote/scripts/densidade.ts';
 import { validarDecupagem, type EventoResolvido } from '../pacote/scripts/decupagem.ts';
 import { analisarCenasContinuas, ehCenaContinua, LIMITES_CONTINUA, medirCenaContinua, type EtapaPlano } from '../pacote/scripts/explicacao-continua.ts';
@@ -130,6 +131,15 @@ describe('plano: etapas da explicação contínua (V19)', () => {
     const p = v.problemas.find((x) => x.caminho === 'eventos[0].etapas[2].fala');
     assert.ok(p, JSON.stringify(v.problemas));
     assert.match(p!.mensagem, /não é a que se ouve/);
+  });
+  it('o cena validar recusa a cena com etapa sem fala ou com fala que não se ouve (antes de medir)', async () => {
+    for (const mexer of [(et: EtapaPlano[]) => delete et[3]!.fala, (et: EtapaPlano[]) => (et[2]!.fala = 'e o preço')]) {
+      const et = etapas8();
+      mexer(et);
+      gravarDec(decupagem(evento(et)));
+      await assert.rejects(validarCena(pasta, 'c1-imovel'), (e: unknown) => e instanceof ErroSeuEditor && e.codigo === 'cena-invalida' && /etapa|não é a que se ouve/.test(e.message));
+    }
+    gravarDec(decupagem(evento(etapas8())));
   });
   it('estado vazio, ilustração desconhecida e etapas fora de ordem: recusados', () => {
     const et = etapas8();
