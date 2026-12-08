@@ -26,9 +26,9 @@ as etapas (fotos com fita, página virando).
    estilo (o tomate não vira laranja, a salada não amarela). O QA avisa `caderno-look-frio`.
 
 ## Legenda
-- Tipo `composicao`, Fraunces 700 (com o eixo SOFT, a versão macia) na cor de texto, com o halo creme
-  e a entrada `tinta`. A palavra `chave` sai em Caveat no tomate, 20% maior; os outros papéis saem iguais.
-- Para escolher a palavra em letra à mão: `"legenda": { "papeis": [{ "palavra": "gelada", "papel": "chave" }] }`.
+- Legenda padrão, linear: Fraunces 700 (eixo SOFT, a versão macia) marrom, com borda creme de 6 px, até 2
+  linhas centralizadas. A borda creme segura a leitura em cabelo escuro, roupa branca e parede clara.
+  A letra à mão (Caveat no tomate) fica nos blocos.
 
 ## Blocos do estilo
 | Bloco | Camada | Quando |
