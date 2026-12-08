@@ -40,6 +40,7 @@ Os números vêm do estilo (`movimento.ritmo`). No Dinâmico / Creator:
 - **Gancho antes de 3 s**, sempre (o QA reprova sem ele).
 - **Nada estático por mais de 6 s**: sem corte, bloco, extra nem punch-in por mais de 1,5× o maior `intervalo_corte_s` (4 s) é aviso; acima de 2× (8 s) é falha. Num trecho longo sem corte, ponha um punch-in suave ou uma ênfase no meio.
 - **No máximo 8 s de motion pesado seguido** (`max_motion_seguido_s`; blocos de nível 2/3, cenas sob medida e extras contam como pesados). Depois, abra um respiro de ao menos 1 s só com a pessoa e a legenda. Vale também com muitas cenas de nível 3: entre duas cenas que juntas passam de 8 s, o respiro é obrigatório.
+- **Explicação contínua (V19)**: quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o mesmo procedimento, o mesmo produto), use **uma** cena `explicacao-continua` com uma etapa por frase, e não uma cena por frase com respiros entre elas. Ela fica fora da conta do motion pesado se cumprir a regra `explicacao-continua`: até 20 s, cada etapa com fala e mudando algo em até 3 s, no máximo 2 cenas assim a cada ~60 s e 1 s de respiro depois (ou um corte para tela cheia). Assuntos diferentes em sequência continuam cenas soltas, com respiro. Veja `references/cena-sob-medida.md`, seção "Explicação contínua".
 - **Alterne**: bloco → respiro → punch-in → bloco. Dois blocos grandes seguidos sem respiro cansam; o mesmo bloco três vezes seguidas vira template.
 - **Entre no tempo da palavra**: o bloco começa 0,1 s antes da palavra-chave (`inicio` da palavra − 0,1) e termina quando a ideia acaba, dentro da duração recomendada.
 - **Virada pede quebra**: punch-in seco no corte, flash ou ênfase curta, e o `mixar` já faz um mini-silêncio de 200 ms na trilha antes de eventos `virada` e `transicao`.
@@ -60,7 +61,7 @@ ou fixar a meta à mão com `"eventos_por_min": [35, 50]` (vence o nível). Use 
 | `padrao` | 15 a 30 | 5 s | 12 s | 1 s |
 | `intenso` | 25 a 60 | 3 s | 8 s | 0,5 s |
 
-**O que conta como evento**: cada bloco, cena de nível 3, extra e trecho de `layout` conta **uma vez, na entrada** (a legenda e os cortes não contam). **Os looks não contam** (nem para a meta, nem para o "parado"): são raros e têm teto próprio (seção 10). Punch-in que o `compor` tira (fora da `tela-cheia`) não conta. Para o "parado", contam as entradas, as saídas e as marcas de uma cena de nível 3 (`parametros.marcas`).
+**O que conta como evento**: cada bloco, cena de nível 3, extra e trecho de `layout` conta **uma vez, na entrada** (na explicação contínua, cada etapa conta uma vez, na âncora dela; o layout que a cena abre não conta) (a legenda e os cortes não contam). **Os looks não contam** (nem para a meta, nem para o "parado"): são raros e têm teto próprio (seção 10). Punch-in que o `compor` tira (fora da `tela-cheia`) não conta. Para o "parado", contam as entradas, as saídas e as marcas de uma cena de nível 3 (`parametros.marcas`).
 
 A meta do `intenso` (25 a 60) é **provisória** (V11, rodada 3): com os looks fora da conta e a afinidade de estilo (seção 5), 30 por minuto deixava de ser alcançável sem inventar eventos. Abaixo da meta, o QA avisa; não invente evento para bater o número.
 

@@ -13,6 +13,7 @@ Esqueletos de cena sob medida (nível 3). O agente não edita estes arquivos: o 
 | `marca-no-rosto` | fala de uma parte do rosto da pessoa | o card e o traço |
 | `ilustracao-rotulada` (V18) | fala de uma coisa que se pode desenhar (prédio, mapa, planta, músculo, região do corpo, produto) e nomeia partes dela | uma por parte (`partes`, com `rotulos`) |
 | `ilustracao-contador` (V18) | dá um número sobre essa coisa (18 andares, R$ 1,1 mi) | o começo e o fim da contagem |
+| `explicacao-continua` (V19) | é uma de várias frases seguidas sobre **um só assunto** (o mesmo imóvel, o mesmo procedimento): um painel fica na área livre e se transforma a cada frase | uma por etapa (`etapas[]` do evento) |
 
 `padroes.json` traz, para cada padrão: o arquivo, quando usar, o `tipo_momento`, as camadas aceitas (`sobreposto`, `tela_cheia`), a zona padrão, a duração recomendada, o que as `marcas` marcam, o parâmetro com um item por marca e um exemplo (com as `ancoras`).
 
@@ -28,5 +29,7 @@ Estrutura comum:
   A linha guia e o traço têm caixas `data-qa-caixa="marca-rosto"` (o QA mede a colisão com a legenda; a legenda desvia até abaixo do traço). O "11" tem metade da distância entre os olhos de altura e espessura proporcional ao rosto.
 
 Os dois padrões de ilustração levam o desenho colado de `../ilustracoes/` (`cena criar --ilustracao <id>`); ver `../ilustracoes/LEIAME.md`. Todo rótulo, título ou detalhe tem de sair da fala: o `cena validar` reprova o que não se ouve (`cena-rotulos-fala`).
+
+A `explicacao-continua` (V19) é diferente: o evento tem `etapas[]` (até 8, cada uma com `fala`, `inicio` e `estado`), o `cena criar` cola as ilustrações de **todas** as etapas (marcador `/*@ilustracoes*/`, com `base.js` e `continua.js`) e calcula o quadro da âncora de cada etapa em `parametros.marcas`; o compor passa as etapas no parâmetro `etapas` (JSON `[{ t, estado }]`). A cena abre o layout `metade-inferior` com `cartao` (a pessoa num card embaixo) da 1ª à última etapa. O painel marca a etapa corrente em `data-etapa` (o `cena validar` confere que cada estado entra no quadro da âncora) e a etiqueta de preço declara o fundo pintado no SVG em `data-qa-fundo-cor` (contraste por etapa). A montagem está em `../ilustracoes/continua.js`.
 
 Para olhar de perto, sem render: `SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/cenas/quadros.ts` (folhas em `testes/saidas/v10/padroes/`).

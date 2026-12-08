@@ -145,6 +145,8 @@ Para cada evento de nível 3, antes de compor: `"$CLI" cena criar <p> <evento> -
 
 Quando a frase fala de uma coisa que se vê (prédio, endereço, planta, músculo do rosto, região do corpo, produto, dinheiro), a cena pode desenhar a coisa: padrões `ilustracao-rotulada` e `ilustracao-contador` com `cena criar ... --ilustracao <id>` (seção "Ilustração temática" de `references/cena-sob-medida.md`). Os rótulos saem só da fala.
 
+Quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o mesmo procedimento), faça uma cena `explicacao-continua` com `etapas` (uma por frase, até 8, cada uma com a própria `fala`): o painel se transforma sem sair da tela (seção "Explicação contínua" de `references/cena-sob-medida.md`).
+
 ### 9. Compor, mixar e compor
 
 ```sh

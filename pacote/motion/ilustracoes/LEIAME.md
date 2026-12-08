@@ -22,6 +22,9 @@ Estrutura:
 - `cena.js`: a montagem comum (`B.cena`): zona (tela cheia ou card), fundo de ponta a ponta, selo, cabeçalho do contador (a contagem parte do `de` ou de ~20% do valor, nunca de zero), área do desenho, rótulos com linha de chamada (do lado da parte, quebrados em duas linhas ou acima/abaixo dela; nunca se cruzam nem cobrem o ponto de outra parte) e o tempo de cada parte na marca dela.
 - `<id>.js`: o desenho, registrado com `B.registrar(id, { vb, partes, ilustrativo, contador, opcoes, criar(ctx) })`. O `criar` devolve `parte(nome)` (alvos, ponto de chamada e lado), `entrar`, `destacar`, e opcionalmente `contar`, `vida` e `fundo`.
 
+- `continua.js` (V19): a montagem do padrão `explicacao-continua` (`B.continua`): um painel fixo na zona da cena que se transforma a cada etapa, com morph entre ilustrações (o prédio "deita" e vira o mapa; o mapa mergulha no pino e vira a planta), câmera dentro do desenho (o `viewBox` do SVG anda até a parte, nítido em qualquer escala), contador que parte do valor da etapa anterior (nunca de zero; `compacto` escreve "710 mil" e "1,1 mi"), etiqueta de preço, cabeçalho e selo persistentes. Uma instância por ilustração das etapas (todas coladas juntas, com `codigoIlustracoes`).
+- Partes do V19 para começar vazio: `moveis` na `planta` (entra só com pisos e paredes; os móveis entram quando a parte é destacada) e `musculos` no `rosto-anatomia` (entra só em traço; os músculos aparecem quando destacados).
+
 Regras (as mesmas das cenas): só tokens do estilo (cores derivadas por mistura, fontes por `var(--fonte-…)`), sem rede, sem relógio nem acaso, timeline pausada. Funcionam nos 4 estilos (testado em `testes/ilustracoes.test.ts`).
 
 Para olhar de perto, sem render: `SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/v18/quadros.ts` (folhas em `testes/saidas/v18/folhas/`).
