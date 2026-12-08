@@ -6,7 +6,7 @@ set -u
 SAIDA=testes/saidas/v31/custo
 mkdir -p "$SAIDA"
 : > "$SAIDA/medidas.tsv"
-for par in estudio-noir:v21 diario-de-cinema:v22 prontuario:v23 autos:v24 pregao:v25 caderno-de-receita:v26 placar:v27 planta-baixa:v28 lousa:v29 sessao:v30; do
+for par in estudio-noir:v21 prontuario:v23 autos:v24 pregao:v25 caderno-de-receita:v26 placar:v27 planta-baixa:v28 lousa:v29 sessao:v30; do
   id=${par%%:*}; rot=${par##*:}
   carga=$(uptime | sed 's/.*averages: //')
   log="$SAIDA/$id.log"

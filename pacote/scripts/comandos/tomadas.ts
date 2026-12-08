@@ -48,7 +48,7 @@ export const tomadas: Comando = {
     const gravacao = typeof ctx.opcoes.estilo === 'string' ? (carregarEstilo(ctx.opcoes.estilo).estilo.gravacao ?? null) : null;
     const dicas = gravacao?.dicas ?? [];
     const planosExtra = gravacao?.planos_extra ?? [];
-    // V22: estilo com `broll_por_frase` (Diário de Cinema): um plano de história por frase do roteiro.
+    // V20: estilo com `broll_por_frase`: um plano de história por frase do roteiro.
     const broll = gravacao?.broll_por_frase ? brollPorFrase(frases, planosExtra) : [];
     return {
       dados: { roteiro: arquivo, ...lista, tabela, dicasEstilo: dicas, planosExtra, ...(broll.length ? { brollPorFrase: broll, tabelaBroll: tabelaBroll(broll) } : {}) },

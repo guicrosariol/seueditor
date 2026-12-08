@@ -10,7 +10,6 @@ import { analisarProntuario } from '../qa-prontuario.ts';
 import { analisarCotacoes, analisarNumerosDaFala, cotacoesDoIndex } from '../mercado.ts';
 import { analisarFonteMinima, familiasMinimas } from '../qa-fontes.ts';
 import { analisarLousa, BLOCOS_LOUSA } from '../lousa.ts';
-import { analisarDiarioDeCinema, ID_DIARIO_DE_CINEMA } from '../qa-diario-de-cinema.ts';
 import { analisarCadernoDeReceita, ID_CADERNO_DE_RECEITA } from '../qa-caderno-de-receita.ts';
 import { analisarPlacar, ESTILO_PLACAR } from '../qa-placar.ts';
 import { analisarPlantaBaixa, ID_PLANTA_BAIXA } from '../qa-planta-baixa.ts';
@@ -563,8 +562,6 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   itens.push(...analisarNumerosDaFala(plano.eventos, tl.transcricao.palavras));
   // Lousa (V29): sincronia da escrita a giz, conta conferida, banca/ano da questão.
   if (plano.eventos.some((e) => e.bloco && (BLOCOS_LOUSA as readonly string[]).includes(e.bloco))) itens.push(...analisarLousa(plano.eventos, palavrasDaTimeline(tl)));
-  // V22: direção do Diário de Cinema (hierarquia da composição, B-roll na fronteira de palavra). Só avisos.
-  if (estilo?.id === ID_DIARIO_DE_CINEMA) itens.push(...analisarDiarioDeCinema({ legenda, extras: plano.extras, palavras: palavrasDaTimeline(tl), fps }));
   // V26: direção do Caderno de Receita (uma dica da vó, sem look frio na comida, tiques, nutrição). Só avisos.
   if (estilo?.id === ID_CADERNO_DE_RECEITA) {
     let marca: { nicho?: string; credencial?: Credencial } = {};

@@ -387,18 +387,9 @@ describe('AAC com WAV mono quase mudo (-nostdin e limite de tempo)', { skip: sem
 
 describe('caixa do texto no cenário (correção visual 2: a cor do texto sai do fundo dessa caixa)', () => {
   const tk = new Map<string, string>();
-  it('texto-no-plano: a caixa dos 4 cantos, cortada no topo da safe', () => {
-    const c = caixaDoTextoNoCenario('texto-no-plano', { cantos: '14 10, 86 10, 97 28, 3 28' }, null, tk)!;
+  it('texto-no-cenario: a caixa dos 4 cantos, cortada no topo da safe; bloco fora da lista: null', () => {
+    const c = caixaDoTextoNoCenario('texto-no-cenario', { cantos: '14 10, 86 10, 97 28, 3 28' }, null, tk)!;
     assert.deepEqual([Math.round(c.x), Math.round(c.y), Math.round(c.w), Math.round(c.h)], [32, 240, 1015, 298]);
-  });
-  it('palavras-na-parede: a região pedida, dentro da safe e com no máximo 640 px de largura', () => {
-    const c = caixaDoTextoNoCenario('palavras-na-parede', { regiao: '0 20 100 30' }, null, tk)!;
-    assert.ok(c.x >= 64 && c.x + c.w <= 1080 - 150 && c.w <= 640 && c.y === 384);
-  });
-  it('texto-em-arco: acima do rosto; sem rosto, a faixa de cima; bloco fora da lista: null', () => {
-    const c = caixaDoTextoNoCenario('texto-em-arco', {}, { x: 340, y: 700, w: 400, h: 500 }, tk)!;
-    assert.ok(c.y >= 240 && c.y + c.h <= 700 + 150 + 1);
-    assert.deepEqual(caixaDoTextoNoCenario('texto-em-arco', {}, null, tk), { x: 140, y: 240, w: 800, h: 420 });
     assert.equal(caixaDoTextoNoCenario('card-numero', {}, null, tk), null);
   });
 });

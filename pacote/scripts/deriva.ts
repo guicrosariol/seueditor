@@ -1,6 +1,6 @@
 // Deriva da câmera (V20 `movimento.punch_in.modo: "deriva"`): um zoom lento, linear e contínuo
 // (1 → `escala`), que nunca passa da escala do estilo. Implementação única desde a integração V21–V30:
-//   - com `punch_in.duracao_ms` ≥ DERIVA_CAMERA_MIN_MS (V22, Diário de Cinema: 6000), é a câmera inteira:
+//   - com `punch_in.duracao_ms` ≥ DERIVA_CAMERA_MIN_MS, é a câmera inteira:
 //     em cada plano da edição (recomeça em 1 a cada corte), na pessoa (`[data-seueditor-camera]`) e em
 //     cada B-roll em tela cheia, com período `duracao_ms`;
 //     Vale também para o V30 (Sessão: 1,02 em 10000). Os efeitos de câmera e as telas cheias do plano

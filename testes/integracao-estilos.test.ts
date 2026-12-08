@@ -42,12 +42,9 @@ describe('perfil salvar: credencial dos estilos regulados', () => {
   });
 });
 
-describe('deriva: uma implementação para o V22 e o V30 (câmera) e o V28 (punch-in)', () => {
-  it('Diário de Cinema deriva a câmera inteira (≤ 1,04); Planta Baixa não (a deriva fica nos punch-ins)', () => {
-    const diario = carregarEstilo('diario-de-cinema').estilo.movimento.punch_in;
+describe('deriva: uma implementação para o V30 (câmera) e o V28 (punch-in)', () => {
+  it('Sessão deriva a câmera inteira (1,02 em 10 s); Planta Baixa não (a deriva fica nos punch-ins)', () => {
     const planta = carregarEstilo('planta-baixa').estilo.movimento.punch_in;
-    assert.deepEqual(derivaDaCamera(diario), { escala: 1.04, periodoS: 6 });
-    // V30 (Sessão): a mesma deriva da câmera, mais lenta (1,02 em 10 s).
     assert.deepEqual(derivaDaCamera(carregarEstilo('sessao').estilo.movimento.punch_in), { escala: 1.02, periodoS: 10 });
     assert.ok(planta.duracao_ms < DERIVA_CAMERA_MIN_MS);
     assert.equal(derivaDaCamera(planta), null);

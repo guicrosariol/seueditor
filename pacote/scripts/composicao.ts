@@ -775,16 +775,15 @@ export function corNoCenario(imagens: readonly Uint8Array[], dims: { largura: nu
 export const BLOCOS_TEXTO_ACENTO: ReadonlySet<string> = new Set(['palavra-riscada']);
 
 /** Correção visual 2: blocos de texto direto sobre o cenário (sem placa) que ganham `cor` medida no fundo. */
-export const BLOCOS_COR_NO_CENARIO: ReadonlySet<string> = new Set(['texto-no-cenario', 'texto-no-plano', 'texto-em-arco', 'palavras-na-parede']);
+export const BLOCOS_COR_NO_CENARIO: ReadonlySet<string> = new Set(['texto-no-cenario']);
 
 /**
- * Área (px) em que o texto do bloco de cenário cai, para medir o fundo (`corNoCenario`): os cantos
- * (texto no cenário/no plano), a região das palavras na parede (presa à safe e a 640 px, como o bloco)
- * ou o arco acima da cabeça (pelo rosto `u` do trecho; sem rosto, o terço de cima). Null sem área.
+ * Área (px) em que o texto do bloco de cenário cai, para medir o fundo (`corNoCenario`): a caixa dos
+ * cantos do texto no cenário, cortada no topo da safe. Null sem área.
  */
 export function caixaDoTextoNoCenario(bloco: string, parametros: Record<string, unknown>, u: Caixa | null, tk: Tokens): Caixa | null {
   const topo = num(tk, '--safe-topo', 240);
-  if (bloco === 'texto-no-cenario' || bloco === 'texto-no-plano') {
+  if (bloco === 'texto-no-cenario') {
     const c = lerCantos(String(parametros.cantos ?? ''));
     if (!c) return null;
     const xs = c.map((p) => p.x);
@@ -792,24 +791,6 @@ export function caixaDoTextoNoCenario(bloco: string, parametros: Record<string, 
     const y0 = Math.max(Math.min(...ys), topo);
     const y1 = Math.max(...ys);
     return y1 - y0 > 8 ? { x: Math.min(...xs), y: y0, w: Math.max(...xs) - Math.min(...xs), h: y1 - y0 } : null;
-  }
-  if (bloco === 'palavras-na-parede') {
-    let n4 = String(parametros.regiao ?? '').trim().split(/[\s,;]+/).map(Number);
-    if (n4.length !== 4 || n4.some((x) => !Number.isFinite(x))) n4 = [12, 16, 74, 30];
-    const sB = num(tk, '--safe-base', 440), sE = num(tk, '--safe-esquerda', 64), sD = num(tk, '--safe-direita', 150);
-    let x0 = Math.max(sE, (n4[0]! / 100) * LARGURA_QUADRO), y0 = Math.max(topo, (n4[1]! / 100) * 1920);
-    let x1 = Math.min(LARGURA_QUADRO - sD, ((n4[0]! + n4[2]!) / 100) * LARGURA_QUADRO), y1 = Math.min(1920 - sB, ((n4[1]! + n4[3]!) / 100) * 1920);
-    if (x1 - x0 < 200) { x0 = sE; x1 = LARGURA_QUADRO - sD; }
-    if (x1 - x0 > 640) { const cx = (x0 + x1) / 2; x0 = cx - 320; x1 = cx + 320; }
-    if (y1 - y0 < 160) { y0 = topo; y1 = topo + 420; }
-    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  }
-  if (bloco === 'texto-em-arco') {
-    if (!u) return { x: 140, y: topo, w: 800, h: 420 };
-    const cx = u.x + u.w / 2;
-    const r = 1.4 * u.w;
-    const y0 = Math.max(topo, u.y - r);
-    return { x: Math.max(0, cx - r), y: y0, w: Math.min(LARGURA_QUADRO, cx + r) - Math.max(0, cx - r), h: Math.max(80, u.y + u.h * 0.3 - y0) };
   }
   return null;
 }
@@ -1918,7 +1899,7 @@ export async function comporProjeto(pasta: string, opcoes: OpcoesCompor = {}): P
   // Extras.
   const extras: string[] = [];
   const animExtras: string[] = [];
-  // V22/V30: `punch_in.modo: "deriva"` (Diário de Cinema, Sessão): zoom lento e contínuo em cada plano da
+  // V30: `punch_in.modo: "deriva"` (Sessão): zoom lento e contínuo em cada plano da
   // pessoa, fora dos efeitos de câmera e das telas cheias (V30); só com período longo (com o curto, do V28,
   // a deriva fica nos punch-ins). Uma implementação só: deriva.ts.
   const derivaEstilo = derivaDaCamera(estilo.estilo.movimento.punch_in);

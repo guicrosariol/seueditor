@@ -1,4 +1,4 @@
-// Lista de B-roll de história por frase (V22 — Diário de Cinema; `gravacao.broll_por_frase` do estilo).
+// Lista de B-roll de história por frase (V20; `gravacao.broll_por_frase` do estilo, nenhum estilo atual liga).
 // O `tomadas --estilo <id>` monta, para cada frase do roteiro, um plano de história (dos `planos_extra`
 // do estilo) com duração (3–5 s) e enquadramento, para o criador gravar depois da fala. Determinístico:
 // - a última frase fica com o plano mais aberto da lista (paisagem, céu, janela): a virada final;

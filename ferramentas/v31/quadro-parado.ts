@@ -27,7 +27,6 @@ export const CENAS: { estilo: string; blocos: string[] }[] = [
   { estilo: 'tech-mono', blocos: ['card-numero'] },
   { estilo: 'pop-cor', blocos: ['card-numero'] },
   { estilo: 'estudio-noir', blocos: ['prancheta'] },
-  { estilo: 'diario-de-cinema', blocos: ['cartela-capitulo'] },
   { estilo: 'prontuario', blocos: ['laudo'] },
   { estilo: 'autos', blocos: ['artigo-de-lei'] },
   { estilo: 'pregao', blocos: ['candle-grafico'] },

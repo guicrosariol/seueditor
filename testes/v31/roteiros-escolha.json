@@ -6,7 +6,6 @@
     { "id": "r03", "esperado": "tech-mono", "texto": "Passo a passo para automatizar sua planilha com IA: abra o aplicativo, clique em extensões, cole o prompt e configure o agente para rodar todo dia no software." },
     { "id": "r04", "esperado": "pop-cor", "texto": "As cinco tendências de maquiagem que vão bombar no verão, do batom marrom à pele glow, e qual delas combina com o seu cabelo. Salva para não esquecer!" },
     { "id": "r05", "esperado": "estudio-noir", "texto": "Eu larguei um emprego de doze mil por mês para abrir meu negócio. Perdi tudo no primeiro ano. Hoje eu conto a decisão que mudou a minha mentalidade e a minha carreira." },
-    { "id": "r06", "esperado": "diario-de-cinema", "texto": "Um dia na vida morando sozinha em Lisboa: acordei cedo, peguei o bonde, vi o rio da janela e lembrei da minha infância no interior. Uma jornada que eu nunca planejei." },
     { "id": "r07", "esperado": "prontuario", "texto": "Seu exame de colesterol veio alto? Como médico, eu explico o que significa o LDL no laudo, quais sintomas observar e quando o tratamento com remédio é necessário." },
     { "id": "r08", "esperado": "autos", "texto": "Você foi demitido e não recebeu as férias? Pela CLT, a rescisão tem prazo de dez dias. Como advogada trabalhista, te explico seus direitos e quando cabe processo." },
     { "id": "r09", "esperado": "pregao", "texto": "A Selic caiu e o dólar subiu: o que isso muda nos seus investimentos? Tesouro, CDB e ações de dividendos, e onde eu colocaria o dinheiro da carteira agora." },

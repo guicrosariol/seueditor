@@ -1,4 +1,4 @@
-// Ambiência do B-roll (V20 `extras[].manter_ambiencia_db`, ligado no V22 — Diário de Cinema): o som
+// Ambiência do B-roll (V20 `extras[].manter_ambiencia_db`): o som
 // original do B-roll volta à mixagem, filtrado (sem graves de vento e manuseio, sem o chiado de cima) e
 // baixo, para o plano de história "respirar" (passos, teclado, rua) sem competir com a voz.
 //

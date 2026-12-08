@@ -27,7 +27,6 @@
 //   --roteiro v21       Blocos do Estúdio Noir (V21) e os que entram no estilo
 //   --roteiro v23       Roteiro com os blocos do Prontuário (V23)
 //   --roteiro v25       Roteiro do Pregão (V25): os 6 blocos exclusivos e os de número com a fonte de pontos
-//   --roteiro v22       Diário de Cinema: a mesma frase nas 4 âncoras da legenda e os 4 blocos do V22
 //   --roteiro v26       Blocos do Caderno de Receita (V26) e os que entram no estilo (valores de exemplo)
 //   --roteiro v27       Blocos do Placar (V27), com valores de exemplo marcados como EXEMPLO, e os que entram no estilo
 //   --roteiro v28       Roteiro com os 7 blocos do Planta Baixa (V28), com valores de exemplo
@@ -257,25 +256,6 @@ const ROTEIRO_V29: Cena[] = [
   { bloco: 'lista-progressiva', duracao: 3.0 },
 ];
 
-/**
- * V22 (Diário de Cinema): a mesma frase da legenda nas 4 âncoras (peito, arco sobre a cabeça, projetada
- * no teto e no topo), sobre cenas sem texto (vinheta e grão), e os 4 blocos exclusivos do estilo.
- */
-const ROTEIRO_V22: Cena[] = [
-  { bloco: 'vinheta', duracao: 2.8, nota: 'legenda no peito' },
-  { bloco: 'grao-filme', duracao: 2.8, nota: 'legenda em arco' },
-  { bloco: 'vinheta', duracao: 2.8, nota: 'legenda no cenário (teto)' },
-  { bloco: 'grao-filme', duracao: 2.8, nota: 'legenda no topo' },
-  { bloco: 'texto-no-plano', duracao: 3.0, extra: { cantos: '6 10, 94 10, 80 27, 20 27', frase: 'Os cursos estão indo bem', chave: 'cursos' }, nota: 'no teto' },
-  { bloco: 'texto-em-arco', duracao: 2.4 },
-  { bloco: 'palavras-na-parede', duracao: 2.6, extra: { regiao: '8 12 84 24' } },
-  { bloco: 'cartela-capitulo', duracao: 1.4 },
-];
-/** V22: a frase da vitrine nas 4 âncoras, com os papéis da composição. */
-const FRASE_V22 = ['a', 'jornada', 'é', 'longa', 'mas', 'vale', 'muito'];
-const ANCORAS_V22 = ['peito', 'arco-cabeca', 'cenario', 'topo'] as const;
-const CANTOS_V22 = '4 10, 96 10, 82 27, 18 27';
-let roteiroAtual = '';
 
 /**
  * V26 (Caderno de Receita): os 7 blocos exclusivos (a lista ticando e no resumo, o timer e o forno, a
@@ -439,7 +419,7 @@ function rostoDaComposicao(total: number, corte: number): ArquivoRosto {
  * trechos, planejada como o compor faz (zonas do rosto, quebra no corte e os blocos como
  * obstáculos, na zona de cada um).
  */
-function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>, corCenario?: string): PlanoLegenda {
+function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>): PlanoLegenda {
   const { instancias, total, corte } = plano;
   const { estilo } = estiloDaMarca(marca);
   const tk = new Map(variaveisCss(estilo).map((x) => [x.nome, x.valor]));
@@ -462,37 +442,6 @@ function planoDaLegenda(marca: Marca, plano: ReturnType<typeof planejar>, corCen
     }
   }
   const rosto = rostoDaComposicao(total, corte);
-  // V22: a mesma frase nas 4 primeiras cenas, cada uma numa âncora (trechos da legenda).
-  if (roteiroAtual === 'v22') {
-    const cenas = instancias.slice(0, 4);
-    const sint: PalavraLegenda[] = [];
-    for (const c of cenas) {
-      FRASE_V22.forEach((w, k) => {
-        const ini = c.inicio + 0.1 + k * 0.28;
-        sint.push({ texto: w, inicio: Number(ini.toFixed(3)), fim: Number((ini + 0.26).toFixed(3)) });
-      });
-    }
-    const config = configDoEstilo(estilo, FPS);
-    config.trechosAncora = cenas.map((c, k) => ({ q0: Math.round(c.inicio * FPS), q1: Math.round((c.inicio + c.duracao) * FPS), ancora: ANCORAS_V22[k]!, ...(ANCORAS_V22[k] === 'cenario' ? { cantos: CANTOS_V22, ...(corCenario ? { cor: corCenario } : {}) } : {}) }));
-    return planejarLegenda({
-      palavras: sint,
-      duracaoS: total,
-      config,
-      zonasEm: (t) => {
-        const a = amostraEm(rosto, t);
-        return a && a.detectado ? a.zonas : null;
-      },
-      quebras: [corte],
-      // Os mesmos papéis em cada cena (`inicio` desempata a palavra repetida).
-      papeis: cenas.flatMap((c) =>
-        ([['jornada', 'chave'], ['longa', 'emocao'], ['vale', 'virada']] as const).map(([palavra, papel]) => ({
-          palavra,
-          papel,
-          inicio: Number((c.inicio + 0.1 + FRASE_V22.indexOf(palavra) * 0.28).toFixed(3)),
-        })),
-      ),
-    });
-  }
   const blocos: BlocoAtivo[] = [];
   for (const i of instancias) {
     if (i.bloco.camada !== 'sobreposto' || i.bloco.id === 'spotlight-rosto') continue;
@@ -531,18 +480,9 @@ async function decisoesDaVitrine(marca: Marca, plano: ReturnType<typeof planejar
   const quadroMidia = (t: number) => Math.round((t < plano.corte ? MIDIA_1 + t : midia2(plano.corte) + (t - plano.corte)) * FPS_QA);
   const tempos = (i: Instancia) => Array.from({ length: Math.max(2, Math.ceil(i.duracao / 0.2)) }, (_, k) => i.inicio + Math.min(i.duracao - 0.05, k * 0.2));
   const alvo = plano.instancias.filter((i) => i.valores.fundo === 'auto' || (BLOCOS_COR_NO_CENARIO.has(i.bloco.id) && i.cena.extra?.cor === undefined));
-  // V22: a cena da legenda projetada no cenário (âncora `cenario`) também mede a cor da frase.
-  const kCenario = ANCORAS_V22.indexOf('cenario');
-  const cenaCenario = roteiroAtual === 'v22' ? plano.instancias[kCenario] : undefined;
-  const imgs = await quadrosCinza(VIDEO, [...alvo, ...(cenaCenario ? [cenaCenario] : [])].flatMap((i) => tempos(i).map(quadroMidia)));
+  const imgs = await quadrosCinza(VIDEO, alvo.flatMap((i) => tempos(i).map(quadroMidia)));
   const dims = { largura: LARGURA_FUNDO, altura: ALTURA_FUNDO };
   const out = new Map<string, Record<string, unknown>>();
-  if (cenaCenario) {
-    const caixa = caixaDoTextoNoCenario('texto-no-cenario', { cantos: CANTOS_V22 }, null, tk);
-    const imagens = tempos(cenaCenario).map((t) => imgs.get(quadroMidia(t))).filter((x): x is Uint8Array => !!x);
-    const cor = caixa ? corNoCenario(imagens, dims, caixa, tk) : 'texto';
-    if (cor !== 'texto') out.set('__legenda-cenario', { cor: `var(--cor-${cor})` });
-  }
   for (const i of alvo) {
     const imagens = tempos(i).map((t) => imgs.get(quadroMidia(t))).filter((x): x is Uint8Array => !!x);
     if (BLOCOS_COR_NO_CENARIO.has(i.bloco.id)) {
@@ -626,7 +566,7 @@ function montar(marca: Marca, pasta: string, plano: ReturnType<typeof planejar>,
     const bloco = catalogo().blocos.find((b) => b.id === 'legenda-palavra-ativa')!;
     mkdirSync(join(pasta, 'blocos', 'legenda'), { recursive: true });
     writeFileSync(join(pasta, 'blocos', 'legenda', 'bloco.html'), htmlDoBloco(bloco, 'legenda'));
-    const pl = planoDaLegenda(marca, plano, decisoes?.get('__legenda-cenario')?.cor as string | undefined);
+    const pl = planoDaLegenda(marca, plano);
     legenda =
       `    <script type="application/json" id="seueditor-legenda">${JSON.stringify(pl).replace(/</g, '\\u003c')}</script>\n`;
     hosts.push(
@@ -859,9 +799,8 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v22: ROTEIRO_V22, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29, v30: ROTEIRO_V30 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29, v30: ROTEIRO_V30 };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
-  roteiroAtual = values.roteiro ?? '';
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);
   console.log(`Roteiro: ${plano.instancias.length} cenas, ${fmt(plano.total, 2)} s, corte em ${fmt(plano.corte, 2)} s.`);

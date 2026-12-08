@@ -126,11 +126,6 @@ const ESPERADOS: [string, string, string, string | null][] = [
   ['esquema-giz', 'lista_passos', 'sobreposto', null],
   ['conta-armada', 'numero_dado', 'sobreposto', null],
   ['macete', 'enfase_palavra', 'sobreposto', null],
-  // V22 (Diário de Cinema): testados também em estilo-diario-de-cinema.test.ts.
-  ['texto-no-plano', 'enfase_palavra', 'sobreposto', null],
-  ['texto-em-arco', 'enfase_palavra', 'sobreposto', 'rosto'],
-  ['cartela-capitulo', 'transicao', 'tela_cheia', null],
-  ['palavras-na-parede', 'enfase_palavra', 'sobreposto', null],
   // V26: blocos do Caderno de Receita (estilo-caderno-de-receita.test.ts).
   ['lista-ingredientes', 'lista_passos', 'sobreposto', null],
   ['timer-cozinha', 'numero_dado', 'sobreposto', null],
@@ -169,7 +164,7 @@ describe('blocos base (T14): catálogo', () => {
   it('o catálogo valida e tem os 119 blocos (13 do T14/T15, 21 do V04, 5 do V07, 7 do V08, 11 do V16, 2 do V20, 4 do V21, 6 do V23, 7 do V24, 6 do V25, 7 do V29, 4 do V22, 7 do V26, 6 do V27, 7 do V28 e 6 do V30) com função, camada e rastreamento do contrato', () => {
     assert.deepEqual(validarCatalogoMotion(cat, { pasta: PASTA_MOTION }), []);
     assert.equal(cat.blocos.length, ESPERADOS.length);
-    assert.equal(cat.blocos.length, 118);
+    assert.equal(cat.blocos.length, 114);
     for (const [id, funcao, camada, rastreamento] of ESPERADOS) {
       const b = porId.get(id);
       assert.ok(b, `falta o bloco ${id}`);

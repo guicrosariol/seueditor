@@ -1,4 +1,4 @@
-// Escolha do estilo (V20): com 14 estilos, o agente precisa de um ponto de partida que não dependa
+// Escolha do estilo (V20): com 13 estilos, o agente precisa de um ponto de partida que não dependa
 // de memória. `sugerirEstilo` casa o nicho do perfil.md e as palavras do roteiro com os `nichos` de
 // cada estilo (e um vocabulário em PT-BR por nicho) e devolve UM estilo, no máximo uma alternativa,
 // e o motivo em uma linha. O agente confirma com a árvore de `references/sistema-de-estilos.md`

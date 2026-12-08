@@ -1,5 +1,7 @@
 # V22 — Estilo Diário de Cinema
 
+> **Retirado em 08/12 (decisão do dono: não gostou do estilo).** O estilo, os 4 blocos exclusivos, o QA `qa-diario-de-cinema` e as fontes saíram do pacote. Este ticket fica só como histórico.
+
 **Fase:** E · Estilos de nicho · **Depende de:** V20, V07, V14 · **Destrava:** V31 · **Decisões:** DV2 (ampliada no V20); absorve a família "Recorte cinemático" (R4) que a DV2 deixou para depois
 
 ## Origem

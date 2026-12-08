@@ -1,4 +1,4 @@
-// Arco emocional (V20, ligado no V22 — Diário de Cinema): o plano marca o tom de cada trecho
+// Arco emocional (V20): o plano marca o tom de cada trecho
 // (`arco[]`: baixo, neutro, alto) e ele guia a cor e a trilha, sem o agente escrever um look por trecho.
 //
 // - Looks (`looksDoArco`): `frio` (dessaturado) nos trechos baixos e um `quente` leve no último trecho
@@ -9,7 +9,7 @@
 //   (rampas de `ARCO_RAMPA_S`) e o `mixar` alinha a virada/drop da faixa ao começo do último trecho
 //   alto (a "entrada de percussão na virada"). Seleção de trecho da faixa, sem gerar música.
 //
-// Só tem efeito quando o plano traz `arco` (hoje, só o Diário de Cinema usa): os outros estilos não mudam.
+// Só tem efeito quando o plano traz `arco` (o agente marca quando quiser): sem ele nada muda.
 
 import type { TrechoArco } from './decupagem.ts';
 import type { TrechoLookResolvido } from './looks.ts';

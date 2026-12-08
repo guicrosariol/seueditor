@@ -1,4 +1,4 @@
-// Escolha do estilo entre 14 (V20): roteiros-exemplo, um por estilo, e casos ambíguos.
+// Escolha do estilo entre 13 (V20): roteiros-exemplo, um por estilo, e casos ambíguos.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { carregarEstilo, listarEstilos } from '../pacote/scripts/estilo.ts';
@@ -14,7 +14,6 @@ const BASE: EstiloCandidato[] = listarEstilos()
   });
 const NOVOS: EstiloCandidato[] = [
   { id: 'estudio-noir', nome: 'Estúdio Noir', nichos: ['negocios', 'historia-pessoal', 'carreira', 'mentalidade'] },
-  { id: 'diario-de-cinema', nome: 'Diário de Cinema', nichos: ['historia-pessoal', 'vlog', 'motivacao', 'criadores', 'viagem'] },
   { id: 'prontuario', nome: 'Prontuário', nichos: ['saude', 'odontologia', 'fisioterapia', 'nutricao-clinica'] },
   { id: 'autos', nome: 'Autos', nichos: ['direito', 'contabilidade', 'consumidor', 'trabalho', 'previdencia'] },
   { id: 'pregao', nome: 'Pregão', nichos: ['financas', 'investimentos', 'economia', 'cripto'] },
@@ -33,7 +32,6 @@ const CASOS: [string, string][] = [
   ['tech-mono', 'Passo a passo para configurar essa ferramenta de IA: abra o app, clique no botão de automação e cole o prompt'],
   ['pop-cor', 'Cinco tendências de maquiagem e skincare que vão viralizar nos reels de beleza este mês, a terceira é a minha favorita'],
   ['estudio-noir', 'Eu larguei a empresa com faturamento alto porque a minha carreira tinha virado só disciplina sem propósito, e a decisão mudou minha mentalidade'],
-  ['diario-de-cinema', 'Acordei cedo, peguei a mala e fui para o aeroporto: esse vlog é sobre a viagem que eu adiei por dez anos'],
   ['prontuario', 'O exame de colesterol tem três números, e o médico olha cada um de um jeito: vou explicar o laudo para o paciente entender'],
   ['autos', 'Se o patrão não pagou suas férias, a lei trabalhista garante o direito: veja o artigo da CLT e quando procurar um advogado'],
   ['pregao', 'A Selic subiu e os juros do tesouro mudaram: o que acontece com a sua carteira de investimentos e com os dividendos'],
@@ -44,14 +42,14 @@ const CASOS: [string, string][] = [
   ['sessao', 'A ansiedade antes de dormir tem nome, e na terapia a gente aprende a respirar: um exercício de meditação para o seu relacionamento com o sono'],
 ];
 
-describe('escolha do estilo entre 14 (V20)', () => {
+describe('escolha do estilo entre 13 (V20)', () => {
   it('os 4 estilos do pacote têm nichos', () => {
     for (const id of ['dinamico-creator', 'editorial', 'tech-mono', 'pop-cor']) assert.ok(BASE.some((e) => e.id === id), id);
-    assert.equal(TODOS.length, 14);
+    assert.equal(TODOS.length, 13);
     for (const e of BASE) assert.ok(e.nichos.length >= 3, e.id);
   });
 
-  it('acerta pelo menos 12 dos 14 roteiros-exemplo', () => {
+  it('acerta pelo menos 11 dos 13 roteiros-exemplo', () => {
     const erros: string[] = [];
     for (const [esperado, roteiro] of CASOS) {
       const s = sugerirEstilo({ roteiro, estilos: TODOS });

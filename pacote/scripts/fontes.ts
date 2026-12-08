@@ -70,10 +70,6 @@ export const LICENCAS_CONHECIDAS: Record<string, string> = {
   'Cabin Sketch': 'OFL-1.1',
   'Patrick Hand': 'OFL-1.1',
   Lexend: 'OFL-1.1',
-  // V22 (Diário de Cinema)
-  Nunito: 'OFL-1.1',
-  'Great Vibes': 'OFL-1.1',
-  'Barlow Condensed': 'OFL-1.1',
   // V26 (Caderno de Receita)
   Fraunces: 'OFL-1.1',
   Caveat: 'OFL-1.1',
