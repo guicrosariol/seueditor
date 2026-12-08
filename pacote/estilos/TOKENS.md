@@ -31,14 +31,12 @@ Unidades: tamanhos em `px` num quadro de 1080×1920; durações em `ms` ou `s`. 
 
 Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nome>`. Os blocos da base não dependem delas; os blocos exclusivos dos estilos de nicho (V21–V30) usam as do seu estilo, sempre com um valor de reserva no código:
 
-| Variável | Estilo | Uso |
-| --- | --- | --- |
-| `--cor-grade-ecg`, `--cor-grade-ecg-fina`, `--cor-monitor`, `--cor-monitor-fundo` | Prontuário | Grade do papel de ECG e o monitor da `linha-ecg`. |
-| `--cor-led-apagado` | Pregão | Palavras futuras da legenda (LED apagado, `progressiva.cor_futura`) e pontos apagados dos blocos de LED. |
-| `--cor-manteiga`, `--cor-pauta`, `--cor-margem` | Caderno de Receita | Ilustrações de ingredientes, pauta e margem vermelha do caderno. |
-| `--cor-giz-azul`, `--cor-madeira` | Lousa | Terceiro giz e a moldura de madeira. |
-| `--cor-azul-blueprint` | Planta Baixa | Variante blueprint (`estilos/variantes/`). |
-| `--cor-lavanda`, `--cor-legenda` | Sessão | Formas que respiram e o texto da legenda sobre a caixa translúcida. |
+- Prontuário: `--cor-grade-ecg`, `--cor-grade-ecg-fina`, `--cor-monitor`, `--cor-monitor-fundo`. Grade do papel de ECG e o monitor da `linha-ecg`.
+- Pregão: `--cor-led-apagado`. Palavras futuras da legenda (LED apagado, `progressiva.cor_futura`) e pontos apagados dos blocos de LED.
+- Caderno de Receita: `--cor-manteiga`, `--cor-pauta`, `--cor-margem`. Ilustrações de ingredientes, pauta e margem vermelha do caderno.
+- Lousa: `--cor-giz-azul`, `--cor-madeira`. Terceiro giz e a moldura de madeira.
+- Planta Baixa: `--cor-azul-blueprint`. Variante blueprint (`estilos/variantes/`).
+- Sessão: `--cor-lavanda`, `--cor-legenda`. Formas que respiram e o texto da legenda sobre a caixa translúcida.
 
 ### Fontes (`tokens.fontes.<papel>`)
 

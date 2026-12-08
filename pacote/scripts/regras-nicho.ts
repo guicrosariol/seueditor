@@ -30,7 +30,7 @@ export function verificarRegras(regras: RegrasConteudo | undefined, palavras: re
   if (!regras?.proibidos?.length) return [];
   const textos = palavras.map((p) => (typeof p === 'string' ? p : p.texto));
   const chaves = textos.map(normalizarPalavra);
-  const out: OcorrenciaRegra[] = [];
+  const out: (OcorrenciaRegra & { pos: number })[] = [];
   for (const r of regras.proibidos) {
     for (const termo of r.termos) {
       const t = chavesDoTermo(termo);
@@ -45,6 +45,7 @@ export function verificarRegras(regras: RegrasConteudo | undefined, palavras: re
         const p1 = palavras[i + t.length - 1];
         const tempo = typeof p0 === 'object' && typeof p1 === 'object' ? { inicio: p0.inicio, fim: p1.fim } : {};
         out.push({
+          pos: i,
           regra: r.id,
           codigo: `regra-nicho-${r.id}`,
           termo,
@@ -55,16 +56,19 @@ export function verificarRegras(regras: RegrasConteudo | undefined, palavras: re
       }
     }
   }
-  // Um aviso por posição (dois termos da mesma regra no mesmo lugar contam uma vez).
+  // Um aviso por posição: dois termos da mesma regra que começam na mesma palavra ("emagreça" pelo
+  // prefixo e "emagrecer rápido") contam uma vez (V31: antes a chave era o trecho, que muda com o
+  // tamanho do termo, e o aviso saía duas vezes).
   const vistos = new Set<string>();
   return out
-    .sort((x, y) => (x.inicio ?? 0) - (y.inicio ?? 0))
+    .sort((x, y) => x.pos - y.pos)
     .filter((o) => {
-      const k = `${o.regra}@${o.trecho}`;
+      const k = `${o.regra}@${o.pos}`;
       if (vistos.has(k)) return false;
       vistos.add(k);
       return true;
-    });
+    })
+    .map(({ pos: _pos, ...o }) => o);
 }
 
 /** O estilo exige a credencial e o perfil não tem conselho e registro? Devolve a mensagem, ou null. */
