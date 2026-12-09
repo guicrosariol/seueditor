@@ -77,7 +77,7 @@ Depois: `seueditor cena criar <projeto> c02-planta --ilustracao planta` (o códi
 - **Rótulo só com o que se ouve.** Todo rótulo, título e detalhe sai da fala (mesmo radical: "Varanda" vale para "varandas"; números em algarismo ou por extenso; unidades por símbolo como m², R$ e min são livres). O `cena validar` reprova o rótulo que não está na fala (`cena-rotulos-fala`). Nome de rua no mapa é cenário (não é rótulo): use nomes genéricos ou os que a pessoa disse.
 - **Selo "ilustrativo".** O mapa, a planta e a anatomia mostram um selo pequeno ("Mapa ilustrativo", "Planta ilustrativa", "Imagem ilustrativa") no canto de cima da cena, fora da área dos botões. `parametros.ilustrativo`: `auto` (padrão da ilustração), `sim` ou `nao`; `selo` troca o texto. Não desligue no imóvel real: o desenho não é a planta dele.
 - **Tela cheia ou card.** Em tela cheia o desenho ocupa a área e a pessoa some: use quando a coisa é o assunto da frase. No card (`camada: "sobreposto"`, zona `terco-superior`) a pessoa continua no quadro: bom para o contador de preço logo depois de uma sequência em tela cheia.
-- **Sequência de ilustrações.** Prédio, mapa e planta seguidos contam como motion pesado seguido: abra um respiro de 1 s (só a pessoa e a legenda) entre eles quando a soma passa do máximo do estilo (seção "Ritmo e custo").
+- **Sequência de ilustrações.** Prédio, mapa e planta seguidos contam como motion pesado seguido: abra um respiro de 1 s (só a pessoa e a legenda) entre eles quando a soma passa do máximo do estilo (seção "Ritmo e custo"). Se as frases falam do mesmo assunto, prefira a explicação contínua (seção seguinte): uma cena só, que se transforma.
 
 Quando **não** ilustrar:
 
@@ -85,6 +85,50 @@ Quando **não** ilustrar:
 - a coisa não aparece na frase ("isso muda tudo" não é um prédio);
 - a frase só tem um número sem a coisa: `card-numero` resolve;
 - a mesma ilustração já apareceu há pouco: não repita o desenho, varie (contador no card, só a pessoa).
+
+## Explicação contínua (V19)
+
+Quando uma sequência de frases fala de **um só assunto** (o mesmo imóvel: o prédio, onde fica, por dentro, o preço; o mesmo procedimento: o que o Botox faz, em que músculo, que ruga), não faça uma cena por frase. Faça **uma cena com etapas**: um painel fica fixo em cima e se transforma a cada frase, com a pessoa num card embaixo. É o padrão `explicacao-continua`.
+
+- **Uma etapa por frase** (ou por pedaço de frase que muda algo na tela), de 2 a 8. Cada etapa tem `fala` (o trecho como se ouve, do `inicio` dela ao da próxima), `inicio` (o começo da fala dela, no tempo da edição) e `estado` (o que muda). `ancora` (opcional) é a palavra em que o estado entra; sem ela, a primeira palavra significativa da fala (na 1ª etapa, a primeira palavra: o painel já abre montado).
+- **O evento** vai do início da 1ª etapa ao fim da fala da última; `fala` é a frase inteira; `camada: "sobreposto"`, `zona: "area-livre"`. A cena abre sozinha o layout com a pessoa num card arredondado embaixo (`metade-inferior` com `cartao`) e fecha no fim da última etapa; um trecho de `layout` do plano que cruze a cena vence.
+- **O estado de cada etapa** (só o que muda; o resto continua):
+
+| Chave | O que faz |
+|---|---|
+| `ilustracao` | troca o desenho, sem sair da tela: o prédio "deita" e vira o mapa, o mapa mergulha no pino e vira a planta; nos outros pares, troca com escala |
+| `titulo` | cabeçalho fixo do painel ("Residencial Aurora"); persiste até outro título |
+| `selo` | selo pequeno no canto da vista ("imóvel ilustrativo"); persiste. Sem `selo`, o da ilustração (mapa, planta, anatomia) |
+| `contador` | `{ ate, de, rotulo, detalhe, prefixo, sufixo, casas_decimais, compacto, etiqueta }`: o número conta na âncora. Sem `de`, parte do valor da etapa anterior na mesma unidade (11 → 18 andares), senão de ~20%: **nunca passa por zero**. `compacto`: 710.000 vira "710 mil", 1.100.000 vira "1,1 mi". `etiqueta`: o número vai numa etiqueta de preço e o desenho recua |
+| `destacar` | partes que acendem (`pino`, `comodo[suite1]`, `musculos`, `moveis`…) |
+| `rotulos` | `[{ parte, texto, detalhe }]`: rótulo com linha-guia até a parte; ficam até a câmera ou o desenho mudar |
+| `zoom` | `"regiao[testa]"` ou `{ "parte": "linhas[11]", "escala": 2.6 }`: a câmera anda dentro do desenho (rosto → testa → sobrancelhas); `null` volta ao inteiro |
+
+Partes novas para começar vazio e completar na etapa: `moveis` (a planta entra só com pisos e paredes; os móveis entram quando a parte é destacada) e `musculos` (o rosto entra só em traço; os músculos aparecem quando destacados).
+
+```json
+{ "id": "c10-imovel", "tipo_momento": "explicacao", "inicio": 22.34, "fim": 37.8,
+  "bloco": null, "nivel": 3, "padrao": "explicacao-continua", "camada": "sobreposto", "zona": "area-livre",
+  "fala": "esse é o residencial Aurora. 18 andares subindo em pinheiros. Olha onde ele fica. (…) A partir de 1 milhão e 100.",
+  "nota": "As frases falam do mesmo imóvel: o painel se transforma a cada frase.",
+  "etapas": [
+    { "fala": "esse é o residencial Aurora.", "inicio": 22.34, "estado": { "titulo": "Residencial Aurora", "selo": "imóvel ilustrativo", "ilustracao": "predio" } },
+    { "fala": "18 andares subindo em pinheiros.", "inicio": 24.34, "ancora": "18", "estado": { "contador": { "de": 11, "ate": 18, "rotulo": "andares", "detalhe": "em Pinheiros" } } },
+    { "fala": "Olha onde ele fica.", "inicio": 26.95, "ancora": "fica", "estado": { "ilustracao": "mapa", "destacar": ["pino"] } },
+    { "fala": "Por dentro, 72 metros quadrados", "inicio": 30.64, "ancora": "72", "estado": { "ilustracao": "planta", "contador": { "de": 54, "ate": 72, "sufixo": " m²" } } },
+    { "fala": "E o preço? A partir de 1 milhão e 100.", "inicio": 35.23, "ancora": "partir", "estado": { "contador": { "de": 710000, "ate": 1100000, "compacto": true, "prefixo": "R$", "detalhe": "a partir de", "etiqueta": true } } }
+  ] }
+```
+
+Depois: `seueditor cena criar <projeto> c10-imovel` (cola as ilustrações de todas as etapas e calcula o quadro da âncora de cada uma em `parametros.marcas`) e `seueditor cena validar <projeto> c10-imovel`.
+
+O que o `cena validar` e o QA cobram:
+
+- **Toda etapa com fala**, e a fala é a que se ouve no trecho dela (`cena-etapa-fala`; sem fala, `cena-continua-sem-fala` reprova o plano). Todo título, rótulo e texto do contador sai da fala **da etapa** (`cena-rotulos-fala`).
+- **Cada estado entra no quadro da âncora** (`cena-etapas-no-quadro`), o contraste do texto contra o fundo é de pelo menos 3:1 em cada etapa (`cena-contraste-etapas`) e nada vaza da caixa nem da safe area no quadro assentado de cada etapa (`cena-transbordo`).
+- **Regra de ritmo `explicacao-continua`**: até 20 s por cena; no máximo 2 cenas contínuas a cada ~60 s; respiro de 1 s depois (só a pessoa e a legenda), a não ser que o próximo seja tela cheia. Cada etapa muda algo visível em até 3 s (senão, `densidade-parado` dentro da cena). Quem cumpre a regra **sai da conta do motion pesado seguido** (o limite de 6 a 8 s não vale para ela); cada etapa conta como um evento visual na densidade.
+
+Quando **não** usar: frases de assuntos diferentes em sequência (o prédio e, logo depois, a opinião da pessoa sobre o bairro) são cenas soltas com respiro entre elas, não etapas; uma frase só é cena de um estado (`ilustracao-rotulada`, `ilustracao-contador`).
 
 ## Como fazer
 
@@ -155,7 +199,7 @@ Quando **não** ilustrar:
 
 ## Ritmo e custo
 
-- Cenas contam como **motion pesado**. No máximo 8 s de motion pesado seguido (`max_motion_seguido_s`); depois, um respiro de ao menos 1 s só com a pessoa e a legenda (`references/direcao-editorial.md`, seção 3). Se duas cenas seguidas (ou uma cena e um bloco pesado) passam de 8 s juntas, abra o respiro entre elas.
+- Cenas contam como **motion pesado** (a explicação contínua que cumpre a regra dela é a exceção; seção "Explicação contínua"). No máximo 8 s de motion pesado seguido (`max_motion_seguido_s`); depois, um respiro de ao menos 1 s só com a pessoa e a legenda (`references/direcao-editorial.md`, seção 3). Se duas cenas seguidas (ou uma cena e um bloco pesado) passam de 8 s juntas, abra o respiro entre elas.
 - **Limite de custo de render (obrigatório).** O `cena validar` cronometra a cena no Chrome do motor (o mesmo trabalho que o render faz por quadro) e estima o render da cena (ms por quadro × quadros). Limites (provisórios):
   - por quadro: aviso acima de 120 ms, falha acima de 400 ms;
   - por cena: aviso acima de 20 s, falha acima de 60 s;

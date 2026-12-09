@@ -402,6 +402,50 @@
           "ganho_db": -14
         }
       }
+    },
+    {
+      "id": "explicacao-continua",
+      "arquivo": "explicacao-continua.html",
+      "nome": "Explicação contínua",
+      "quando": "Uma sequência de frases fala de UM assunto (o mesmo imóvel, o mesmo procedimento): um painel fica na área livre e se transforma a cada frase, sem sair da tela (o prédio vira o mapa, o mapa vira a planta, a planta vira a etiqueta do preço; o rosto aproxima até a testa). O evento tem `etapas[]` (até 8), cada uma com fala, início e estado; a cena abre o layout com a pessoa num card embaixo.",
+      "tipo_momento": "explicacao",
+      "camadas": [
+        "sobreposto"
+      ],
+      "zona_padrao": "area-livre",
+      "duracao_recomendada_s": [
+        6,
+        20
+      ],
+      "marcas": "a âncora de cada etapa (o `cena criar` calcula a partir das etapas)",
+      "itens": null,
+      "continua": true,
+      "estilos": [
+        "dinamico-creator",
+        "editorial",
+        "tech-mono",
+        "pop-cor"
+      ],
+      "exemplo": {
+        "etapas": [
+          { "fala": "esse é o residencial Aurora", "inicio": 22.34, "ancora": "residencial", "estado": { "titulo": "Residencial Aurora", "ilustracao": "predio" } },
+          { "fala": "18 andares subindo em Pinheiros", "inicio": 24.34, "ancora": "18", "estado": { "contador": { "de": 11, "ate": 18, "rotulo": "andares", "detalhe": "em Pinheiros" } } },
+          { "fala": "Olha onde ele fica", "inicio": 26.95, "ancora": "fica", "estado": { "ilustracao": "mapa", "destacar": ["pino"] } }
+        ]
+      },
+      "sfx": {
+        "entrada": [
+          {
+            "t": 0,
+            "familia": "whoosh-longo",
+            "ganho_db": -18
+          }
+        ],
+        "marca": {
+          "familia": "tick-sutil",
+          "ganho_db": -14
+        }
+      }
     }
   ]
 }

@@ -38,6 +38,8 @@ const A = 1920;
 const FPS = 30;
 /** Linha da divisão da tela dividida e da grade. */
 export const DIVISAO_PX = 960;
+/** V19: margem do card da pessoa no `metade-inferior` com `cartao` (lados, base e abaixo da divisão). */
+export const MARGEM_CARTAO = 40;
 /** Folga entre as células da grade. */
 const VAO_GRADE = 12;
 /** Janela: 3:4, centrada; o topo fica abaixo do terço superior útil (os blocos cabem em cima). */
@@ -66,6 +68,10 @@ export type TrechoLayoutPlano = {
   fala?: string;
   /** V11: por que este layout ilustra esta frase. Obrigatória no plano. */
   nota?: string;
+  /** V19 (só `metade-inferior`): a pessoa num card arredondado com margem, não colada nas bordas. */
+  cartao?: boolean;
+  /** V19: id da cena contínua que abriu este trecho sozinha (não veio do plano). */
+  daCena?: string;
 };
 
 export type TrechoLayoutResolvido = TrechoLayoutPlano & { quadros: [number, number]; /** Veio do `layout_padrao` do estilo (não do plano). */ doEstilo?: boolean };
@@ -256,7 +262,7 @@ export function vaziosNaAreaLivre(trecho: readonly [number, number], blocos: rea
 }
 
 /** Caixas da tela de cada cópia, por layout (px). */
-function telasDoLayout(nome: NomeLayout, copias: number, tk: Tokens): Caixa[] {
+function telasDoLayout(nome: NomeLayout, copias: number, tk: Tokens, cartao = false): Caixa[] {
   const esq = num(tk, '--safe-esquerda', 64);
   const base = A - num(tk, '--safe-base', 440);
   const topo = num(tk, '--safe-topo', 240);
@@ -264,6 +270,7 @@ function telasDoLayout(nome: NomeLayout, copias: number, tk: Tokens): Caixa[] {
     case 'tela-cheia':
       return [{ x: 0, y: 0, w: L, h: A }];
     case 'metade-inferior':
+      if (cartao) return [{ x: MARGEM_CARTAO, y: DIVISAO_PX + MARGEM_CARTAO, w: L - 2 * MARGEM_CARTAO, h: A - DIVISAO_PX - 2 * MARGEM_CARTAO }];
       return [{ x: 0, y: DIVISAO_PX, w: L, h: A - DIVISAO_PX }];
     case 'metade-superior':
       return [{ x: 0, y: 0, w: L, h: DIVISAO_PX }];
@@ -340,7 +347,8 @@ export function recorteParaTela(tela: Caixa, zoom: number, cabeca: LimitesCabeca
 export function estadoDoLayout(t: TrechoLayoutPlano, tk: Tokens, cabeca: LimitesCabeca): EstadoLayout {
   const nome = t.layout;
   const n = nome === 'grade' ? Math.min(4, Math.max(2, Math.round(t.copias ?? 4))) : 1;
-  const telas = telasDoLayout(nome, n, tk);
+  const cartao = nome === 'metade-inferior' && t.cartao === true;
+  const telas = telasDoLayout(nome, n, tk, cartao);
   // PIP: zoom de até 1,5 no rosto, menor se a cabeça (com folga) não couber no recorte.
   const zoom =
     nome === 'pip' && cabeca
@@ -349,7 +357,7 @@ export function estadoDoLayout(t: TrechoLayoutPlano, tk: Tokens, cabeca: Limites
         ? PIP.zoom
         : 1;
   const raioGrande = num(tk, '--raio-grande', 40);
-  const raio = nome === 'janela' ? raioGrande : nome === 'pip' ? Math.round(raioGrande * 0.6) : nome === 'grade' ? num(tk, '--raio-pequeno', 12) : 0;
+  const raio = nome === 'janela' || cartao ? raioGrande : nome === 'pip' ? Math.round(raioGrande * 0.6) : nome === 'grade' ? num(tk, '--raio-pequeno', 12) : 0;
   const copias = telas.map((tela) => ({ tela: cx(tela), recorte: nome === 'tela-cheia' ? { x: 0, y: 0, w: L, h: A } : recorteParaTela(tela, zoom, cabeca), raio }));
   // Área livre na faixa simétrica em volta do centro do quadro (V11; `faixaHorizontal`).
   const { x: esq, w } = faixaHorizontal(num(tk, '--safe-esquerda', 64), num(tk, '--safe-direita', 150));
@@ -358,7 +366,9 @@ export function estadoDoLayout(t: TrechoLayoutPlano, tk: Tokens, cabeca: Limites
   const esp = num(tk, '--espaco-md', 32);
   const meiaLegenda = (num(tk, '--legenda-max-linhas', 2) * num(tk, '--legenda-tamanho', 84) * 1.1) / 2;
   let areaLivre: Caixa | null = null;
-  if (nome === 'metade-inferior') areaLivre = { x: esq, y: topo, w, h: DIVISAO_PX - meiaLegenda - esp - topo };
+  // V19: com o card, a legenda fica na borda de cima dele e a área livre desce até ela.
+  const divisao = cartao ? DIVISAO_PX + MARGEM_CARTAO : DIVISAO_PX;
+  if (nome === 'metade-inferior') areaLivre = { x: esq, y: topo, w, h: divisao - meiaLegenda - esp - topo };
   else if (nome === 'metade-superior') {
     const y = DIVISAO_PX + meiaLegenda + esp;
     areaLivre = { x: esq, y, w, h: base - y };
@@ -371,8 +381,8 @@ export function estadoDoLayout(t: TrechoLayoutPlano, tk: Tokens, cabeca: Limites
     looks,
     rotulos,
     areaLivre: areaLivre && areaLivre.h > 0 ? cx(areaLivre) : null,
-    linhaBase: nome === 'metade-inferior' || nome === 'metade-superior' || nome === 'grade' ? DIVISAO_PX / A : null,
-    sombra: nome === 'janela' || nome === 'pip' || nome === 'grade',
+    linhaBase: nome === 'metade-inferior' || nome === 'metade-superior' || nome === 'grade' ? divisao / A : null,
+    sombra: nome === 'janela' || nome === 'pip' || nome === 'grade' || cartao,
     z: nome === 'pip' ? Z_PIP : 1,
   };
 }

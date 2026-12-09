@@ -24,6 +24,8 @@ import type { RitmoPlano } from './densidade.ts';
 import { looksDoArco, type TrechoArcoResolvido } from './arco.ts';
 import { convexo, lerCantos } from './plano-cenario.ts';
 import { parametrosComMarcas } from './caderno-de-receita.ts';
+import { conferirEtapas, ehCenaContinua, layoutDaCena, LIMITES_CONTINUA, parametroEtapas, type EtapaPlano } from './explicacao-continua.ts';
+import { lerIlustracoes } from './ilustracoes.ts';
 
 export const VERSAO_DECUPAGEM = 1;
 export const ARQUIVO_DECUPAGEM = 'decupagem.json';
@@ -71,6 +73,8 @@ export type EventoPlano = {
   legenda?: 'auto' | 'manter' | 'ocultar';
   /** V11: usa o bloco mesmo fora da afinidade do estilo (`estilos` no catálogo); exige `nota` com o porquê. */
   forcar_estilo?: boolean;
+  /** V19: explicação contínua (nível 3, padrão `explicacao-continua`): uma etapa por frase, até 8. */
+  etapas?: EtapaPlano[];
 };
 
 export type ExtraPlano = {
@@ -184,6 +188,7 @@ export type PlanoResolvido = {
 };
 
 let esquemaCache: Esquema | null = null;
+let ilustracoesCache: string[] | null = null;
 export function esquemaDecupagem(): Esquema {
   esquemaCache ??= JSON.parse(readFileSync(ARQUIVO_SCHEMA_DECUPAGEM, 'utf8')) as Esquema;
   return esquemaCache;
@@ -356,6 +361,14 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
         }
       }
       if (!ev.nota?.trim()) add(`${c}.nota`, 'obrigatorio', `\`${c}\` (${ev.id}) é uma cena sob medida e precisa de "nota": por que esta cena ilustra esta frase.`);
+      // V19: explicação contínua (etapas com fala própria, conferida contra o áudio de cada trecho).
+      if (ehCenaContinua(ev)) {
+        for (const p of conferirEtapas(ev, c, { palavras: ctx.palavras, ilustracoes: (ilustracoesCache ??= lerIlustracoes().map((x) => x.id)) })) add(p.caminho, p.codigo, p.mensagem);
+        const dur = ev.fim - ev.inicio;
+        if (dur > LIMITES_CONTINUA.maxDuracaoS + 1 / 60) {
+          avisos.push({ codigo: 'explicacao-continua-longa', mensagem: `${ev.id}: a cena contínua dura ${seg(dur)}; o teto é ${LIMITES_CONTINUA.maxDuracaoS} s (o QA reprova).`, dica: 'Divida em duas cenas com um respiro de 1 s entre elas.' });
+        }
+      }
       if (!ev.cena) {
         add(`${c}.cena`, 'obrigatorio', `\`${c}\` é de nível 3 e precisa de "cena" (HTML no projeto, ex.: cenas/selo.html).`);
       } else {
@@ -370,6 +383,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
         }
       }
     } else {
+      if (ehCenaContinua(ev)) add(`${c}.etapas`, 'valor', `\`${c}\` (${ev.id}): "etapas" só vale numa cena de nível 3 (padrão explicacao-continua).`);
       if (ev.cena !== undefined || ev.camada !== undefined) add(`${c}.cena`, 'valor', `\`${c}\` é de nível ${ev.nivel}: "cena" e "camada" só valem no nível 3.`);
       if (!ev.bloco) {
         add(`${c}.bloco`, 'obrigatorio', `\`${c}\` precisa de "bloco" (id do catálogo) no nível ${ev.nivel}.`);
@@ -444,7 +458,8 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       }
     }
     const camadaFinal = def ? def.camada : ev.camada ?? 'sobreposto';
-    const zonaFinal: ZonaPlano = (ev.zona ?? def?.zona_padrao ?? (camadaFinal === 'tela_cheia' ? 'tela-cheia' : 'terco-superior')) as ZonaPlano;
+    // V19: a cena contínua fica na área livre do layout que ela abre (a pessoa no card embaixo).
+    const zonaFinal: ZonaPlano = (ev.zona ?? def?.zona_padrao ?? (ehCenaContinua(ev) ? 'area-livre' : camadaFinal === 'tela_cheia' ? 'tela-cheia' : 'terco-superior')) as ZonaPlano;
     if (def && (camadaFinal === 'tela_cheia' || camadaFinal === 'camera') && zonaFinal !== 'tela-cheia') {
       add(`${c}.zona`, 'valor', `\`${c}\` (${def.id}, camada ${camadaFinal}) só aceita a zona "tela-cheia" (ou null).`);
     }
@@ -456,7 +471,8 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (comMarcas.faltando.length) avisos.push({ codigo: 'ancora-nao-ouvida', mensagem: `${ev.id} (${def?.id}): não ouvi ${comMarcas.faltando.map((x) => `"${x}"`).join(', ')} no trecho; o tique fica 0,6 s depois do anterior.`, dica: 'Use nas ancoras a palavra como está na transcrição, na ordem em que é dita.', detalhes: { evento: ev.id, faltando: comMarcas.faltando } });
     eventos.push({
       ...ev,
-      parametros: comMarcas.parametros,
+      // V26: marcas da lista de ingredientes. V19: a cena contínua recebe as etapas (instante da âncora e estado) no parâmetro `etapas`.
+      parametros: ehCenaContinua(ev) ? { ...comMarcas.parametros, etapas: parametroEtapas(ev) } : comMarcas.parametros,
       def,
       camadaFinal,
       usaRastreamento: def?.usa_rastreamento ?? null,
@@ -577,6 +593,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     if (t.layout !== 'grade' && (t.copias !== undefined || t.looks !== undefined || t.rotulos !== undefined)) {
       add(c, 'valor', `\`${c}\` (${t.layout}): "copias", "looks" e "rotulos" só valem na grade.`);
     }
+    if (t.cartao && t.layout !== 'metade-inferior') add(c, 'valor', `\`${c}\` (${t.layout}): "cartao" só vale no metade-inferior.`);
     const n = t.layout === 'grade' ? Math.round(t.copias ?? 4) : 1;
     if ((t.looks?.length ?? 0) > n || (t.rotulos?.length ?? 0) > n) add(c, 'valor', `\`${c}\`: mais looks ou rótulos (${Math.max(t.looks?.length ?? 0, t.rotulos?.length ?? 0)}) que cópias (${n}).`);
     (t.rotulos ?? []).forEach((r, k) => {
@@ -587,6 +604,13 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
     }
     trechosLayout.push({ ...t, quadros });
   });
+  // V19: a cena contínua abre o próprio layout (metade-inferior com a pessoa no card), da 1ª à
+  // última etapa; um trecho do plano que cruze a cena vence (o agente escolheu outro layout).
+  for (const ev of eventos) {
+    if (!ehCenaContinua(ev) || ev.nivel !== 3 || ev.camadaFinal !== 'sobreposto') continue;
+    if (trechosLayout.some((t) => t.quadros[0] < ev.quadros[1] && ev.quadros[0] < t.quadros[1])) continue;
+    trechosLayout.push(layoutDaCena(ev, [ev.quadros[0], ev.quadros[1]]));
+  }
   const ordLayout = [...trechosLayout].sort((a, b) => a.quadros[0] - b.quadros[0]);
   for (let k = 1; k < ordLayout.length; k++) {
     if (ordLayout[k]!.quadros[0] < ordLayout[k - 1]!.quadros[1]) add('layout.trechos', 'intervalo', `Os trechos de layout que começam em ${seg(ordLayout[k - 1]!.inicio)} e ${seg(ordLayout[k]!.inicio)} se sobrepõem.`);

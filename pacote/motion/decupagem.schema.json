@@ -162,7 +162,8 @@
         "rotulos": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 16 }, "description": "Só na grade: rótulo curto de cada cópia (ex.: [\"EDITADO\", \"ORIGINAL\"]); vazio = sem rótulo." },
         "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): o vídeo desliza do layout anterior para este; seca: troca no corte." },
         "fala": { "type": "string", "description": "Obrigatória (V11): a frase que a troca de layout ilustra, como está na transcrição, dentro do trecho. Sem frase, a troca é enfeite." },
-        "nota": { "type": "string", "description": "Obrigatória (V11): por que este layout ilustra esta frase (vai para o plano.md)." }
+        "nota": { "type": "string", "description": "Obrigatória (V11): por que este layout ilustra esta frase (vai para o plano.md)." },
+        "cartao": { "type": "boolean", "description": "V19, só em metade-inferior: a pessoa num card arredondado embaixo (com margem e sombra), a área livre em cima e a legenda na borda de cima do card. A cena contínua abre esse layout sozinha." }
       }
     },
 
@@ -200,7 +201,26 @@
           "description": "A legenda enquanto este evento está na tela. auto (padrão): some só se o bloco mostra o que está sendo dito (enfase-palavra, gancho-cinetico, texto-atras-pessoa, lista-progressiva, card-numero, cta-arroba; metade das palavras significativas, números pelo valor). manter: nunca some. ocultar: some mesmo sem repetir a fala."
         },
         "fala": { "type": "string", "description": "Trecho da fala correspondente (vai para o plano.md). Obrigatória no nível 3 (V10): a frase que a cena ilustra, como está na transcrição, dentro do intervalo do evento." },
-        "forcar_estilo": { "type": "boolean", "description": "V11: usa o bloco mesmo fora da afinidade do estilo (campo estilos do catálogo). Exige nota com o porquê; sem isso, o compor recusa o bloco (bloco-fora-do-estilo)." }
+        "forcar_estilo": { "type": "boolean", "description": "V11: usa o bloco mesmo fora da afinidade do estilo (campo estilos do catálogo). Exige nota com o porquê; sem isso, o compor recusa o bloco (bloco-fora-do-estilo)." },
+        "etapas": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/etapa" },
+          "description": "V19, só no nível 3 com o padrão explicacao-continua: a cena contínua, uma etapa por frase (2 a 8). Cada etapa tem a sua fala (conferida contra o áudio entre o início dela e o da próxima) e o estado que ela aplica no quadro da âncora. O evento começa na 1ª etapa e dura até 20 s."
+        }
+      }
+    },
+    "etapa": {
+      "type": "object",
+      "required": ["inicio", "estado"],
+      "additionalProperties": false,
+      "properties": {
+        "fala": { "type": "string", "description": "Obrigatória: a frase desta etapa, como está na transcrição, entre o início dela e o da próxima. Sem fala, a etapa é enfeite (cena-continua-sem-fala)." },
+        "inicio": { "$ref": "#/$defs/segundos", "description": "Início da frase da etapa (tempo editado, como o do evento). As etapas vêm em ordem, dentro do evento." },
+        "ancora": { "type": "string", "description": "Palavra da fala em que o estado entra (o quadro da âncora). Sem ela, a primeira palavra significativa da fala da etapa." },
+        "estado": { "type": "object", "description": "O que muda nesta etapa (motion/cenas/LEIAME.md, explicacao-continua): ilustracao, opcoes, titulo, selo, contador, destacar, rotulos, zoom. Tem de mudar algo visível." },
+        "nota": { "type": "string", "description": "Opcional: por que este estado ilustra esta frase." }
       }
     },
 

@@ -1,13 +1,14 @@
 /* Ilustração `planta` (V18): a planta de um apartamento em vista isométrica, em corte (paredes
  * baixas na frente), com móveis simples, cômodos que acendem e a metragem.
  * Partes: planta, comodo[suite1], comodo[suite2], comodo[sala], comodo[cozinha], comodo[varanda],
- * comodo[banho1], comodo[banho2].
+ * comodo[banho1], comodo[banho2], moveis (V19: com "moveis" pedida, a planta entra vazia e se
+ * mobília quando a parte acende).
  * Contador: m² (os cômodos aparecem um a um conforme a metragem soma).
  * Opções: semente.
  */
 B.registrar('planta', {
   vb: [-8, 145, 820, 810],
-  partes: ['planta', 'comodo[suite1]', 'comodo[suite2]', 'comodo[sala]', 'comodo[cozinha]', 'comodo[varanda]', 'comodo[banho1]', 'comodo[banho2]'],
+  partes: ['planta', 'comodo[suite1]', 'comodo[suite2]', 'comodo[sala]', 'comodo[cozinha]', 'comodo[varanda]', 'comodo[banho1]', 'comodo[banho2]', 'moveis'],
   ilustrativo: true,
   selo: 'Planta ilustrativa',
   contador: true,
@@ -128,6 +129,17 @@ B.registrar('planta', {
     el('line', { x1: cotaC[0], y1: cotaC[1], x2: cotaD[0], y2: cotaD[1], stroke: P.acento, 'stroke-width': 2.5 }, cotas);
     [cotaA, cotaB, cotaC, cotaD].forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 5, fill: P.acento }, cotas); });
 
+    // V19: com a parte "moveis" pedida, a planta entra vazia (só pisos e paredes) e os móveis
+    // entram quando a parte acende (a planta "se mobília" na fala).
+    var vazia = (ctx.partes || []).some(function (n) { return B.nomeParte(n).tipo === 'moveis'; });
+    function mobiliar(tl, t, d) {
+      moveis.forEach(function (c, i) {
+        tl.fromTo(c.g, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, t + (i / moveis.length) * d);
+        B.escalar(tl, c.g, c.xBase, c.yBase, [1, 0.3], [1, 1], t + (i / moveis.length) * d, 0.25, 'back.out(2)');
+      });
+      tl.fromTo(plantas, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, t + d * 0.6);
+    }
+
     function porId(id) { return comodos.filter(function (c) { return c.id === id; })[0] || null; }
 
     return {
@@ -135,6 +147,7 @@ B.registrar('planta', {
         var p = B.nomeParte(nome);
         // O rótulo da metragem fica na cota da direita, abaixo dela (fora da planta).
         if (p.tipo === 'planta') return { alvos: [contorno], ponto: Pp(LX + 0.7, LY * 0.5, 0), lado: 'baixo' };
+        if (p.tipo === 'moveis') return { alvos: [gCaixas], ponto: Pp(2.2, 5.3, 0.3), lado: 'baixo' };
         if (p.tipo === 'comodo') {
           var id = p.id.replace(/[^a-z0-9]/g, '');
           if (id === 'suite') id = 'suite1';
@@ -154,6 +167,11 @@ B.registrar('planta', {
         if (ctx.contador) comodos.forEach(function (c) { tl.set(c.piso, { opacity: 0.25 }, 0); });
         // As paredes sobem do piso; os móveis entram depois.
         paredes.forEach(function (c, i) { B.escalar(tl, c.g, c.xBase, c.yBase, [1, 0.001], [1, 1], t + d * 0.25 + (i / paredes.length) * d * 0.35, 0.28, 'power3.out'); });
+        if (vazia) {
+          moveis.forEach(function (c) { tl.set(c.g, { opacity: 0 }, 0); });
+          tl.set(plantas, { opacity: 0 }, 0);
+          return;
+        }
         moveis.forEach(function (c, i) {
           tl.fromTo(c.g, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, t + d * 0.55 + (i / moveis.length) * d * 0.4);
           B.escalar(tl, c.g, c.xBase, c.yBase, [1, 0.3], [1, 1], t + d * 0.55 + (i / moveis.length) * d * 0.4, 0.25, 'back.out(2)');
@@ -179,6 +197,10 @@ B.registrar('planta', {
       },
       destacar: function (tl, nome, t) {
         var p = B.nomeParte(nome);
+        if (p.tipo === 'moveis') {
+          mobiliar(tl, t, 0.6);
+          return;
+        }
         if (p.tipo === 'planta') {
           tl.fromTo(contorno, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, t);
           tl.fromTo(cotas, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, t);
