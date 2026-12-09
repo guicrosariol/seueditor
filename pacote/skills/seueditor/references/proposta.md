@@ -10,7 +10,7 @@ Uma mensagem pode ter mais de uma coisa. Separe as partes e trate cada uma.
 |---|---|---|
 | **Só aprovação** | "pode seguir", "bora", "manda ver", "tá ótimo", "perfeito", "show", "gostei", "fechou", 👍 | Siga para o passo 10 sem perguntar mais nada. Os pedidos de B-roll sem vídeo ficam com a alternativa. |
 | **Ajuste + aprovação** | "gostei, só tira o preto e branco", "tá bom, mas no preço põe só o número", "pode seguir, tirando a mira" | Faça o ajuste e siga direto para o passo 10. Diga em uma frase o que mudou ("Tirei o preto e branco. Vou montar."). |
-| **Só ajuste** | "tira o preto e branco", "no 0:39 quero o desenho do rosto", "achei muita coisa" | Faça o ajuste e mostre **só as linhas que mudaram** (mesma tabela, poucas linhas). Feche com "Assim fica bom? Se sim, eu monto." Não remonte a proposta inteira por 1 ou 2 mudanças. |
+| **Só ajuste** | "tira o preto e branco", "no 0:39 quero o desenho do rosto", "achei muita coisa" | Mude o plano, rode `seueditor proposta <p>` de novo e mande `dados.texto` como está. A CLI compara com a proposta anterior: com **1 ou 2 mudanças**, o texto traz só as linhas que mudaram; com **3 ou mais** (ou pedidos que mexem no vídeo todo, como ritmo ou estilo), traz o plano inteiro com **Novo**, **Mudou** e **Saiu** marcados, para ele ver o vídeo completo antes de aprovar. A pergunta do fim ("Assim fica bom? Se sim, eu monto.") já vem no texto. |
 | **Material** | um vídeo ou foto, com ou sem texto ("toma a fachada") | `extras receber` e `extras descrever` (`references/extras.md`). Ache o momento: o pedido de B-roll que o arquivo atende, ou o que ele disse ("isso é pro 0:22"). Ponha em `extras[]` no trecho do evento e tire o evento. Se não der para saber onde entra, pergunte citando as opções. Material **sem** outro pedido conta como aprovação do resto. |
 | **Promessa de material** | "vou gravar a fachada e te mando", "depois mando o vídeo" | Não monte. Diga que espera ("Combinado, quando mandar eu encaixo e monto.") e pare. |
 | **Sem material** | "não tenho esses vídeos", "não tenho" | Siga com as alternativas. Se não veio outro pedido, conta como aprovação: siga para o passo 10. |
@@ -42,7 +42,7 @@ Se a referência cai em **duas ou mais linhas** e o pedido não vale para todas 
 | "outro estilo", "não gostei das cores" | Proponha 2 estilos com uma frase cada (`references/sistema-de-estilos.md`) e espere a escolha. |
 | "gostei do X, põe mais disso" | Mais eventos do mesmo tipo, sem repetir o mesmo bloco seguido (`densidade-repeticao`). |
 
-Depois de mudar, rode `seueditor proposta <p>` para ter as linhas novas e mostre só as que mudaram (ou a tabela inteira, se mudou mais da metade).
+Depois de mudar, rode `seueditor proposta <p>` **uma vez** e mande `dados.texto` (`dados.modo` diz se veio só o que mudou ou o plano inteiro). Rodar duas vezes na mesma rodada apaga as marcas, porque a segunda compara com a primeira; se isso acontecer, ou se quiser mostrar tudo sem marcas, use `--do-zero`.
 
 ## 4. Preferência ou só este vídeo
 
@@ -58,7 +58,7 @@ Depois de mudar, rode `seueditor proposta <p>` para ter as linhas novas e mostre
 
 **"gostei, só tira essa mira do rosto"**: ajuste + aprovação. A mira é a linha 0:16 ("E hoje, a IA faz"). Tire o evento, diga "Tirei a mira. Vou montar o vídeo." e siga para o passo 10.
 
-**"tá muita coisa"**: só ajuste, de gosto. Tire os zooms repetidos (0:10 e 0:18) e o texto do 0:07, que repete a fala. Mostre as 3 linhas novas e pergunte "Assim fica bom? Se sim, eu monto."
+**"tá muita coisa"**: só ajuste, de gosto. Tire os zooms repetidos (0:10 e 0:18) e o texto do 0:07, que repete a fala. São 3 mudanças: a `proposta` manda o plano inteiro, com as linhas que saíram em **Saiu**.
 
 **um vídeo da fachada, sem texto**: material. Ele atende o pedido do 0:22. Receba, ponha no trecho do evento do prédio, tire o evento e, como não veio outro pedido, siga para o passo 10: "Encaixei a fachada no 0:22. Vou montar."
 

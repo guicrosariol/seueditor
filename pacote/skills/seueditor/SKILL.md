@@ -171,12 +171,12 @@ Antes de criar cenas ou compor, mostre o plano ao criador e espere a resposta (D
    "$CLI" proposta <p> --json
    ```
 
-   Mande `dados.texto` como está (a tabela quando / você fala / o que entra e a lista de vídeos), e feche com: "Quer mudar alguma coisa? Se tiver algum desses vídeos, manda aqui que eu encaixo. Se estiver bom, é só dizer *pode seguir*." Ele também fica em `projetos/<p>/proposta.md`.
+   Mande `dados.texto` como está: a tabela quando / você fala / o que entra, a lista de vídeos (se houver) e a pergunta do fim, que já vem pronta e só fala em vídeos quando há pedido. A proposta também fica em `projetos/<p>/proposta.md`.
 4. **Pare.** Não crie cenas nem componha antes da resposta.
 5. **Com a resposta, leia antes de agir:** a mensagem é aprovação, ajuste, ajuste com aprovação, material, promessa de material, pergunta ou dúvida? Se é ajuste, de qual momento e o que muda? Siga `references/proposta.md`. Em resumo:
    - aprovação ("pode seguir", "bora", "tá ótimo", 👍) ou material sem outro pedido: siga para o passo 10;
    - ajuste com aprovação ("gostei, só tira X"): ajuste e siga, dizendo em uma frase o que mudou;
-   - só ajuste: ajuste e mostre só as linhas que mudaram, perguntando se pode montar;
+   - só ajuste: mude o plano, rode `proposta` de novo e mande `dados.texto`. A CLI compara com a proposta anterior: com 1 ou 2 mudanças, manda só o que mudou; com 3 ou mais, o plano inteiro com **Novo**, **Mudou** e **Saiu** marcados;
    - pergunta, dúvida ("hmm", "?") ou promessa de mandar vídeo: responda e não monte.
 6. **Exceção:** se o criador pediu para fazer direto ("não precisa me mostrar", "faz tudo sozinho"), pule a espera e mande a prévia. Se ele disser que é sempre assim, grave como nota com `aprendizado` (ex.: "pular a proposta e ir direto para a prévia").
 

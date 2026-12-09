@@ -2,7 +2,7 @@
 // o vídeo. Lê o decupagem.json (sem exigir as cenas criadas), grava `proposta.md` no projeto e
 // devolve em `dados.texto` a tabela pronta para colar no chat, com os pedidos de B-roll.
 
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Comando } from '../cli.ts';
 import { carregarEstiloEfetivo } from '../aprendizado.ts';
@@ -12,16 +12,31 @@ import { ARQUIVO_DECUPAGEM, lerJsonDecupagem, type Decupagem } from '../decupage
 import { ErroSeuEditor } from '../erros.ts';
 import { ESTILO_PADRAO } from '../estilo.ts';
 import { lerProjeto } from '../projeto.ts';
-import { gerarProposta } from '../proposta.ts';
+import { gerarProposta, type LinhaProposta } from '../proposta.ts';
 import { pastaDoProjeto } from './compor.ts';
 
 export const ARQUIVO_PROPOSTA = 'proposta.md';
+/** As linhas da última proposta mostrada: a próxima rodada marca o que é novo, o que mudou e o que saiu. */
+export const ARQUIVO_PROPOSTA_LINHAS = 'proposta.json';
+
+function lerAnterior(arq: string): LinhaProposta[] | undefined {
+  if (!existsSync(arq)) return undefined;
+  try {
+    const j = JSON.parse(readFileSync(arq, 'utf8')) as { linhas?: unknown };
+    return Array.isArray(j.linhas) ? (j.linhas as LinhaProposta[]) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export const proposta: Comando = {
   nome: 'proposta',
   descricao: 'Mostra o plano em palavras simples (quando, o que a pessoa fala, o que entra) e os vídeos de apoio que deixariam cada momento melhor, para o criador aprovar antes de montar.',
   uso: '<projeto>',
-  opcoes: [{ nome: 'projeto', descricao: 'Nome ou pasta do projeto (alternativa ao argumento).', tipo: 'texto' }],
+  opcoes: [
+    { nome: 'projeto', descricao: 'Nome ou pasta do projeto (alternativa ao argumento).', tipo: 'texto' },
+    { nome: 'do-zero', descricao: 'Ignora a proposta anterior: mostra o plano inteiro, sem marcar o que mudou.', tipo: 'booleano' },
+  ],
   async executar(ctx) {
     const pasta = pastaDoProjeto(ctx);
     const projeto = lerProjeto(pasta);
@@ -36,12 +51,15 @@ export const proposta: Comando = {
     } catch {
       nomeEstilo = undefined;
     }
-    const r = gerarProposta(dec, lerCatalogoMotion().blocos, { duracaoS: tl.duracaoS, palavras: tl.transcricao.palavras, nomeEstilo });
+    const arqLinhas = join(pasta, ARQUIVO_PROPOSTA_LINHAS);
+    const anterior = ctx.opcoes['do-zero'] === true ? undefined : lerAnterior(arqLinhas);
+    const r = gerarProposta(dec, lerCatalogoMotion().blocos, { duracaoS: tl.duracaoS, palavras: tl.transcricao.palavras, nomeEstilo, anterior });
     const arquivo = join(pasta, ARQUIVO_PROPOSTA);
-    writeFileSync(arquivo, `${r.texto}\n`);
+    writeFileSync(arquivo, `${r.completo}\n\n${r.fechamento}\n`);
+    writeFileSync(arqLinhas, `${JSON.stringify({ linhas: r.linhas }, null, 2)}\n`);
     const semFala = r.linhas.filter((l) => !l.fala).map((l) => l.ref);
     return {
-      dados: { projeto: basename(pasta), linhas: r.linhas, pedidos: r.pedidos, texto: r.texto, arquivo },
+      dados: { projeto: basename(pasta), modo: r.modo, mudancas: r.mudancas, linhas: r.linhas, pedidos: r.pedidos, texto: r.texto, completo: r.completo, fechamento: r.fechamento, arquivo },
       avisos: semFala.length ? [{ codigo: 'proposta-sem-fala', mensagem: `Sem fala na proposta: ${semFala.join(', ')}.`, dica: 'Ponha "fala" nesses eventos: o criador se guia pela frase.' }] : [],
       texto: r.texto,
     };

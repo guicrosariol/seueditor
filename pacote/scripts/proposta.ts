@@ -24,7 +24,25 @@ export type LinhaProposta = {
   ref: string;
 };
 
-export type Proposta = { linhas: LinhaProposta[]; pedidos: { quando: string; broll: string; ref: string }[]; texto: string };
+export type MudancasProposta = { novas: string[]; mudaram: string[]; sairam: LinhaProposta[] };
+
+export type Proposta = {
+  linhas: LinhaProposta[];
+  pedidos: { quando: string; broll: string; ref: string }[];
+  /** O que mandar ao criador nesta rodada (já termina com a pergunta). */
+  texto: string;
+  /** A tabela inteira, com Novo/Mudou marcados (é o que vai para proposta.md). */
+  completo: string;
+  /** A pergunta do fim, que muda se há pedido de vídeo e se é uma rodada de ajuste. */
+  fechamento: string;
+  /** null na primeira proposta; nas seguintes, o que mudou desde a anterior. */
+  mudancas: MudancasProposta | null;
+  /** 'inteira' (primeira vez, nada mudou ou 3+ mudanças) ou 'so-mudancas' (1 ou 2). */
+  modo: 'inteira' | 'so-mudancas';
+};
+
+/** Até quantas mudanças a rodada de ajuste mostra só as linhas que mudaram. Acima disso, o plano inteiro. */
+export const LIMITE_SO_MUDANCAS = 2;
 
 const ROTULO: Record<TipoLinha, string> = {
   texto: 'Texto na tela',
@@ -130,7 +148,29 @@ function agrupar(linhas: LinhaProposta[]): LinhaProposta[][] {
   return grupos;
 }
 
-export function gerarProposta(dec: Decupagem, catalogo: BlocoMotion[], info: { duracaoS: number; palavras?: PalavraFalada[]; nomeEstilo?: string }): Proposta {
+function mesmaLinha(a: LinhaProposta, b: LinhaProposta): boolean {
+  return a.tipo === b.tipo && a.oque === b.oque && (a.broll ?? '') === (b.broll ?? '') && tempoCurto(a.inicio) === tempoCurto(b.inicio) && tempoCurto(a.fim) === tempoCurto(b.fim);
+}
+
+/** Compara pelo `ref` (id no plano) com a proposta anterior. */
+export function compararPropostas(anterior: LinhaProposta[], atual: LinhaProposta[]): MudancasProposta {
+  const antes = new Map(anterior.map((l) => [l.ref, l]));
+  const agora = new Set(atual.map((l) => l.ref));
+  const novas: string[] = [];
+  const mudaram: string[] = [];
+  for (const l of atual) {
+    const a = antes.get(l.ref);
+    if (!a) novas.push(l.ref);
+    else if (!mesmaLinha(a, l)) mudaram.push(l.ref);
+  }
+  return { novas, mudaram, sairam: anterior.filter((l) => !agora.has(l.ref)) };
+}
+
+export function gerarProposta(
+  dec: Decupagem,
+  catalogo: BlocoMotion[],
+  info: { duracaoS: number; palavras?: PalavraFalada[]; nomeEstilo?: string; anterior?: LinhaProposta[] },
+): Proposta {
   const porId = new Map(catalogo.map((b) => [b.id, b]));
   const linhas: LinhaProposta[] = [];
   const linha = (x: { inicio: number; fim: number; fala?: string }, tipo: TipoLinha, oque: string, ref: string, broll?: string) =>
@@ -157,20 +197,46 @@ export function gerarProposta(dec: Decupagem, catalogo: BlocoMotion[], info: { d
   linhas.sort((a, b) => a.inicio - b.inicio || a.fim - b.fim);
 
   const pedidos = linhas.filter((l) => l.broll).map((l) => ({ quando: l.quando, broll: l.broll!, ref: l.ref }));
+  const mudancas = info.anterior ? compararPropostas(info.anterior, linhas) : null;
+  const marca = (ref: string) => (mudancas?.novas.includes(ref) ? '**Novo:** ' : mudancas?.mudaram.includes(ref) ? '**Mudou:** ' : '');
+  const nMudancas = mudancas ? mudancas.novas.length + mudancas.mudaram.length + mudancas.sairam.length : 0;
+  const modo: Proposta['modo'] = nMudancas > 0 && nMudancas <= LIMITE_SO_MUDANCAS ? 'so-mudancas' : 'inteira';
   const cel = (s: string) => s.replace(/\|/g, '/');
-  const texto = [
+  const linhaTabela = (g: LinhaProposta[]) => {
+    const oque = g.map((l) => marca(l.ref) + (l.broll ? `**B-roll:** ${l.broll}. Se não tiver: ${l.oque}` : `${ROTULO[l.tipo]}: ${l.oque}`)).join(' + ');
+    const l = g[0]!;
+    return `| ${l.quando} | ${l.fala ? `“${cel(l.fala)}”` : '—'} | ${cel(oque)} |`;
+  };
+  const saiu = mudancas?.sairam.length
+    ? ['', '**Saiu:**', ...mudancas.sairam.map((l) => `- ${l.quando}: ${ROTULO[l.tipo]}: ${l.oque}`)]
+    : [];
+  const listaPedidos = pedidos.length
+    ? ['', '**Vídeos que deixariam melhor** (opcional; vídeo em pé, de 3 a 5 segundos):', ...pedidos.map((p, i) => `${i + 1}. ${p.quando}: ${p.broll}`)]
+    : [];
+  const ajuste = nMudancas > 0;
+  const fechamento = ajuste
+    ? pedidos.length
+      ? 'Assim fica bom? Se sim, eu monto. Se tiver algum desses vídeos, manda aqui que eu encaixo.'
+      : 'Assim fica bom? Se sim, eu monto.'
+    : pedidos.length
+      ? 'Quer mudar alguma coisa? Se tiver algum desses vídeos, manda aqui que eu encaixo. Se estiver bom, é só dizer *pode seguir*.'
+      : 'Quer mudar alguma coisa? Se estiver bom, é só dizer *pode seguir*.';
+  const cabecalhoTabela = ['| Quando | Você fala | O que entra |', '|---|---|---|'];
+  const completo = [
     `**O plano do seu vídeo** (${tempoCurto(info.duracaoS)} depois dos cortes${info.nomeEstilo ? `, estilo ${info.nomeEstilo}` : ''})`,
     '',
-    '| Quando | Você fala | O que entra |',
-    '|---|---|---|',
-    ...agrupar(linhas).map((g) => {
-      const oque = g.map((l) => (l.broll ? `**B-roll:** ${l.broll}. Se não tiver: ${l.oque}` : `${ROTULO[l.tipo]}: ${l.oque}`)).join(' + ');
-      const l = g[0]!;
-      return `| ${l.quando} | ${l.fala ? `“${cel(l.fala)}”` : '—'} | ${cel(oque)} |`;
-    }),
-    ...(pedidos.length
-      ? ['', '**Vídeos que deixariam melhor** (opcional; vídeo em pé, de 3 a 5 segundos):', ...pedidos.map((p, i) => `${i + 1}. ${p.quando}: ${p.broll}`)]
-      : []),
+    ...cabecalhoTabela,
+    ...agrupar(linhas).map(linhaTabela),
+    ...saiu,
+    ...listaPedidos,
   ].join('\n');
-  return { linhas, pedidos, texto };
+  const soMudancas = [
+    '**O que mudou no plano**',
+    '',
+    ...(agrupar(linhas).some((g) => g.some((l) => marca(l.ref))) ? [...cabecalhoTabela, ...agrupar(linhas).filter((g) => g.some((l) => marca(l.ref))).map(linhaTabela)] : []),
+    ...saiu,
+    ...listaPedidos,
+  ].join('\n');
+  const texto = `${modo === 'so-mudancas' ? soMudancas : completo}\n\n${fechamento}`;
+  return { linhas, pedidos, texto, completo, fechamento, mudancas, modo };
 }

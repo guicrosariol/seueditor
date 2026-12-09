@@ -68,6 +68,56 @@ describe('proposta (D27)', () => {
     assert.equal(r.linhas[1]!.fala, 'Por quê?');
   });
 
+  it('fechamento sem pedido de vídeo não fala em vídeos', () => {
+    const d = plano();
+    delete d.eventos[2]!.broll_sugerido;
+    const r = gerarProposta(d, catalogo, { duracaoS: 57.6 });
+    assert.equal(r.pedidos.length, 0);
+    assert.doesNotMatch(r.texto, /vídeos/);
+    assert.match(r.texto, /é só dizer \*pode seguir\*\.$/);
+    const c = gerarProposta(plano(), catalogo, { duracaoS: 57.6 });
+    assert.match(c.texto, /Se tiver algum desses vídeos/);
+    assert.equal(c.modo, 'inteira');
+    assert.equal(c.mudancas, null);
+  });
+
+  it('ajuste pequeno (1 ou 2 mudanças): mostra só o que mudou', () => {
+    const anterior = gerarProposta(plano(), catalogo, { duracaoS: 57.6 }).linhas;
+    const d = plano();
+    d.eventos[0]!.parametros = { texto: 'O NOVO FORMATO' };
+    const r = gerarProposta(d, catalogo, { duracaoS: 57.6, anterior });
+    assert.equal(r.modo, 'so-mudancas');
+    assert.deepEqual(r.mudancas, { novas: [], mudaram: ['e01'], sairam: [] });
+    assert.match(r.texto, /\*\*Mudou:\*\* Texto na tela: “O NOVO FORMATO”/);
+    assert.doesNotMatch(r.texto, /Residencial Aurora”|editou tudo/);
+    assert.match(r.texto, /Assim fica bom\? Se sim, eu monto\./);
+  });
+
+  it('ajuste grande (3+ mudanças): manda o plano inteiro, com Novo, Mudou e Saiu', () => {
+    const anterior = gerarProposta(plano(), catalogo, { duracaoS: 57.6 }).linhas;
+    const d = plano();
+    d.eventos[0]!.parametros = { texto: 'O NOVO FORMATO' };
+    d.eventos.splice(1, 1);
+    d.eventos.push({ id: 'e05', tipo_momento: 'enfase_palavra', inicio: 55, fim: 56.5, bloco: 'enfase-palavra', nivel: 1, zona: null, parametros: { palavra: 'MÁQUINA' }, fala: 'numa máquina de edição' } as Decupagem['eventos'][number]);
+    const r = gerarProposta(d, catalogo, { duracaoS: 57.6, anterior });
+    assert.equal(r.modo, 'inteira');
+    assert.deepEqual(r.mudancas!.novas, ['e05']);
+    assert.deepEqual(r.mudancas!.mudaram, ['e01']);
+    assert.deepEqual(r.mudancas!.sairam.map((l) => l.ref), ['e02']);
+    assert.match(r.texto, /^\*\*O plano do seu vídeo\*\*/);
+    assert.match(r.texto, /\*\*Novo:\*\* Texto na tela: “MÁQUINA”/);
+    assert.match(r.texto, /\*\*Saiu:\*\*\n- 0:10: Câmera: aproxima no seu rosto/);
+    assert.match(r.texto, /Residencial Aurora/);
+  });
+
+  it('sem mudança desde a anterior: plano inteiro, sem marcas', () => {
+    const anterior = gerarProposta(plano(), catalogo, { duracaoS: 57.6 }).linhas;
+    const r = gerarProposta(plano(), catalogo, { duracaoS: 57.6, anterior });
+    assert.equal(r.modo, 'inteira');
+    assert.doesNotMatch(r.texto, /Novo:|Mudou:|Saiu:/);
+    assert.match(r.texto, /Quer mudar alguma coisa\?/);
+  });
+
   it('o contrato aceita sugestao e broll_sugerido; a CLI tem o comando', () => {
     const e = esquemaDecupagem() as { $defs: Record<string, { properties: Record<string, unknown> }> };
     for (const k of ['sugestao', 'broll_sugerido']) assert.ok(e.$defs.evento!.properties[k], k);
