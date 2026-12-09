@@ -1,5 +1,7 @@
 # V32 — Ilustrações 3D híbridas (Three.js onde volume e câmera importam)
 
+> **Descartado em 2026-12-09 (D26).** O dono prefere B-roll de verdade a 3D. Fica como registro do spike.
+
 **Fase:** B · Repertório · **Depende de:** V18, V19 · **Decisões:** DV4, DV6
 
 ## Contexto

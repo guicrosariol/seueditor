@@ -45,6 +45,8 @@ Não há um número máximo de cenas por vídeo (DV4). O que limita é o ritmo e
 
 ## Ilustração temática (V18)
 
+**B-roll primeiro.** Se a coisa é real e específica (o imóvel do anúncio, o bairro, o produto do criador, o procedimento), o melhor é mostrar a gravação de verdade: peça o B-roll ou a foto ao criador, ligado à fala (`references/extras.md`, "Pedir material de apoio"). Com o material, ele entra como extra e a ilustração fica de fora nesse trecho. Sem material, ilustre como abaixo. Não há ilustração 3D.
+
 Quando a frase fala de **uma coisa que se vê** (um prédio, um endereço, uma planta, um músculo, uma região do corpo, um produto, dinheiro), a cena mostra a coisa, e não só o texto. Há 7 ilustrações vetoriais prontas, com partes que têm nome (`$MOTOR/motion/ilustracoes/ilustracoes.json`):
 
 | A frase fala de… | Ilustração | Partes mais usadas |

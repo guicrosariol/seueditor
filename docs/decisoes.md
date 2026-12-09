@@ -59,6 +59,10 @@ Decisões fechadas em 2026-12-04, depois da sessão de alinhamento sobre o [plan
   - variedade: com 6 ou mais eventos visuais, tipos diferentes ÷ eventos abaixo de 0,5 dá o aviso `densidade-variedade`. A meta de direção é escolher, para cada frase, o bloco que melhor a conta, de todo o catálogo;
   - padrões de cena e ilustrações valem em todos os estilos (o render do estilo dá o acabamento);
   - as regras de conteúdo de um bloco (número só da fala, fonte da lei, selo de ilustrativo, conta conferida) vão com ele para qualquer estilo; as regras de direção (vermelho escasso, looks, credencial do nicho) ficam no estilo delas.
+- **D26. Sem 3D; o real vem do B-roll (2026-12-09).** O 3D em Three.js (spike `spike-3d`, ticket V32) fica de fora do produto. **Por quê:** o dono prefere mostrar a coisa de verdade (o prédio, o bairro, o produto) com B-roll a reconstruí-la em 3D; o spike mostrou ganho visual restrito (o mapa ficou pior), 170 KB no ZIP e exceções no validador. **Como fica:**
+  - quando a fala mostra uma coisa real e específica (o imóvel, o lugar, o produto, o procedimento), o agente pede o B-roll ou a foto ao criador, ligado à fala, antes de planejar (`references/extras.md`); com o material, ele entra em `tela_cheia` ou numa colagem;
+  - sem material, seguem as ilustrações vetoriais do V18 e os blocos (2D, com o acabamento do estilo); o agente não inventa material;
+  - o V32 fica descartado; a branch `spike-3d` guarda o experimento.
 
 ## Critérios de "v1 pronta"
 1. O setup instala do zero numa **conta de usuário separada do macOS** e o autoteste passa.
