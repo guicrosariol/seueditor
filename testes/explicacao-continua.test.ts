@@ -356,3 +356,54 @@ describe('no Chrome: contador encadeado e estado na âncora (V19)', { skip: PULA
     assert.ok(valor(r.pilula) > 0, r.pilula);
   });
 });
+
+// ------------------------------------------------------------ Chrome: render do estilo nos desenhos da cena contínua
+
+describe('no Chrome: o render do estilo acaba cada desenho da cena contínua (V19 × V21)', { skip: PULAR }, () => {
+  const RENDERS = ['pb-sombra', 'traco-clinico', 'traco-tecnico', 'led', 'aquarela', 'giz', 'contorno-neon'] as const;
+  const ETAPAS = [
+    { t: 0.3, estado: { ilustracao: 'predio', titulo: 'Residencial Aurora', contador: { ate: 18, rotulo: 'andares' } } },
+    { t: 2.0, estado: { ilustracao: 'planta', destacar: ['moveis'] } },
+  ];
+  let nav: NavegadorChrome;
+  let p: PaginaChrome;
+  const dir = join(tmp, 'chrome-render');
+  before(async () => {
+    nav = await abrirChrome({ args: ['--allow-file-access-from-files'] });
+    p = await nav.newPage();
+    await p.setViewport({ width: 1080, height: 1920 });
+    mkdirSync(dir, { recursive: true });
+    gravarAssets(MARCAS.find((m) => m.id === 'editorial') ?? MARCAS[0]!, join(dir, 'assets'));
+    writeFileSync(join(dir, 'pagina.html'), PAGINA);
+  });
+  after(async () => {
+    await nav?.close();
+  });
+  const montar = async (render: string | null) => {
+    await p.goto(pathToFileURL(join(dir, 'pagina.html')).href, { waitUntil: 'load' });
+    const html = htmlComIlustracoes(htmlPadrao(), ['predio', 'planta'], render);
+    const ok = await p.evaluate<boolean>(`window.montar(${JSON.stringify(html)}, 'inst', ${JSON.stringify({ duracao_s: 5, inicio_s: 0, zona: 'area-livre', etapas: JSON.stringify(ETAPAS) })})`);
+    assert.ok(ok, `sem timeline (${render})`);
+    return p.evaluate<{ desenhos: string[]; repetidos: string[]; avisos: string[] }>(`(function () {
+      window.__timelines.inst.seek(3, false);
+      var ids = {}, rep = [];
+      Array.prototype.forEach.call(document.querySelectorAll('[id]'), function (el) { if (ids[el.id]) rep.push(el.id); ids[el.id] = 1; });
+      return {
+        desenhos: Array.prototype.map.call(document.querySelectorAll('#inst .ilustracao svg.desenho'), function (s) { return s.outerHTML; }),
+        repetidos: rep,
+        avisos: (window.SeuEditor.qa.avisos() || []).map(function (a) { return a.codigo; }),
+      };
+    })()`);
+  };
+  it('cada render muda os 2 desenhos, sem id repetido na página e sem aviso', async () => {
+    const chapado = await montar(null);
+    assert.equal(chapado.desenhos.length, 2);
+    for (const render of RENDERS) {
+      const r = await montar(render);
+      assert.equal(r.desenhos.length, 2, render);
+      assert.deepEqual(r.repetidos, [], `${render}: ids repetidos`);
+      assert.deepEqual(r.avisos, [], `${render}: avisos`);
+      r.desenhos.forEach((d, i) => assert.notEqual(d, chapado.desenhos[i], `${render}: o desenho ${i + 1} ficou igual ao chapado`));
+    }
+  });
+});

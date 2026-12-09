@@ -16,7 +16,7 @@ B.registrarRender('giz', { desenho: function (ctx) {
   'use strict';
   var P = ctx.cor, SE = ctx.SE, defs = ctx.defs;
   var s = ctx.escala > 0 ? ctx.escala : 1;
-  var id = 'giz-' + ctx.ID;
+  var id = 'giz-' + (ctx.idDesenho || ctx.ID);
   var tinta = P.tinta;
 
   // Filtro de giz do desenho (mais forte que o do texto): borda irregular e pó.

@@ -106,7 +106,8 @@ var B = (function () {
    *   traco(P)            o traço de base (depois das derivadas);
    *   paletaFinal(P, SE)  acerta as derivadas já calculadas;
    *   desenho(ctx)        acaba o desenho já montado; ctx = { svg|desenho, g, defs, raiz, fundo, svgFundo, linhas,
-   *                       ID, SE, P|cor, cheia, escala, vb };
+   *                       ID, idDesenho, SE, P|cor, cheia, escala, vb }; `ID` é a raiz da cena (seletores CSS) e
+   *                       `idDesenho` (V19: vários desenhos numa cena contínua) prefixa os ids de filtro e máscara;
    *   semFundo            na tela cheia, sem a arte de fundo da ilustração (o fundo é a textura do estilo).
    * o `seueditor cena criar` cola o arquivo do modo do estilo e chama B.usarRender(nome).
    * Sem render (ou `chapado`), nada muda.

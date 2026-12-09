@@ -215,6 +215,7 @@ B.continua = function (cfg) {
     if (e.r.cont && e.r.novoCont && !e.r.cont.etiqueta && e.r.cont.desenho) x.contadores.push(e.r.cont);
   });
 
+  var rend = B.render();
   var faltando = [];
   ordemInst.forEach(function (id) {
     var x = inst[id];
@@ -258,6 +259,9 @@ B.continua = function (cfg) {
         return d;
       },
     });
+    // V21: o render do estilo acaba cada desenho, como na cena de uma ilustração (cena.js). `ID` é a raiz
+    // (seletores CSS dos rótulos); `idDesenho` separa os ids de filtro de cada desenho da mesma cena.
+    if (rend && rend.desenho) rend.desenho({ svg: svg, desenho: svg, g: g, defs: defs, raiz: raiz, fundo: null, svgFundo: null, linhas: linhas, ID: ID, idDesenho: ID + '-' + id, SE: SE, P: P, cor: P, cheia: false, escala: s0, vb: vb });
     tl.set(wrap, { opacity: 0 }, 0);
   });
   if (faltando.length) SE.qa.aviso({ instancia: ID, codigo: 'sem-ilustracao', mensagem: 'A cena não tem o código da ilustração ' + faltando.join(', ') + ': crie com `seueditor cena criar <projeto> <evento>`.' });

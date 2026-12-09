@@ -26,7 +26,7 @@ B.registrarRender('aquarela', {
    * grosso e com as pontas redondas, como caneta.
    */
   desenho: function (ctx) {
-    var id = ctx.ID + '-aquarela';
+    var id = (ctx.idDesenho || ctx.ID) + '-aquarela';
     if (!document.getElementById(id)) {
       var f = B.el('filter', { id: id, x: '-4%', y: '-4%', width: '108%', height: '108%', 'color-interpolation-filters': 'sRGB' }, ctx.defs);
       B.el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.022', numOctaves: 2, seed: 5, result: 'onda' }, f);
