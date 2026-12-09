@@ -108,7 +108,7 @@ export type ConfigLegenda = {
   italico?: true;
   /** V27 (só quando o estilo liga): `font-family` das palavras com algarismos (`var(--fonte-numeros)`). */
   fonteNumeros?: string;
-  /** V30: na `caixa-progressiva`, o desenho da palavra de emoção marcada no plano (`legenda.papeis`, papel `emocao`); só com `legenda.composicao.emocao` no estilo. */
+  /** V30: fora da `composicao` (linear ou caixa progressiva), o desenho da palavra de emoção marcada no plano (`legenda.papeis`, papel `emocao`); só com `legenda.composicao.emocao` no estilo. */
   emocaoMarcada?: PapelComposicao;
 };
 
@@ -248,8 +248,8 @@ export function configDoEstilo(estilo: Estilo, fps = 30, opcoes: { tamanhoRefere
   let maxPalavrasLinha = leg.max_palavras_por_linha;
   let maxLinhas = leg.max_linhas;
   let alturaLinha = ALTURA_LINHA;
-  // V30 (Sessão): a palavra de emoção marcada troca de fonte também na caixa progressiva.
-  if (tipo === 'caixa-progressiva' && leg.composicao?.emocao) v20.emocaoMarcada = papeisComposicao(estilo).emocao;
+  // V30 (Sessão): a palavra de emoção marcada troca de fonte também na legenda linear e na caixa progressiva.
+  if (tipo !== 'composicao' && leg.composicao?.emocao) v20.emocaoMarcada = papeisComposicao(estilo).emocao;
   if (tipo === 'composicao') {
     // Composição (R7): poucas palavras por linha, a frase em até 3 linhas e espaço para a chave (1,6×).
     const papeis = papeisComposicao(estilo);

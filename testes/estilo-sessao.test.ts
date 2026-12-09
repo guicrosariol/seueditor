@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { lerCatalogoMotion, PASTA_MOTION } from '../pacote/scripts/catalogo.ts';
-import { blocosTextoDoPlano, textoQueRepete } from '../pacote/scripts/composicao.ts';
+import { blocosTextoDoPlano, ocultaLegendaPorPadrao, textoQueRepete } from '../pacote/scripts/composicao.ts';
 import { analisarDensidade, metaDensidade, type EventoDensidade } from '../pacote/scripts/densidade.ts';
 import { carregarEstilo, validarEstilo, variaveisCss } from '../pacote/scripts/estilo.ts';
 import { fontesDoEstilo, LICENCAS_CONHECIDAS } from '../pacote/scripts/fontes.ts';
@@ -48,7 +48,9 @@ describe('sessao.json', () => {
     assert.equal(sessao.movimento.punch_in.modo, 'deriva');
     assert.equal(sessao.movimento.ritmo.densidade, 'calmo');
     assert.equal(sessao.camera_e_legenda.punch_in.ativo, false);
-    assert.equal(sessao.camera_e_legenda.legenda.tipo, 'caixa-progressiva');
+    // Legenda linear com contorno (sem caixa: a caixa ficava vazia com a entrada em brisa).
+    assert.equal(sessao.camera_e_legenda.legenda.tipo, undefined);
+    assert.ok(sessao.camera_e_legenda.legenda.contorno.largura_px >= 6);
     assert.equal(sessao.camera_e_legenda.legenda.entrada_palavra, 'brisa');
     assert.equal(sessao.cortes.silencio_min_ms, 700);
     assert.equal(sessao.cortes.pausa_dramatica_max_ms, 1800);
@@ -67,12 +69,11 @@ describe('sessao.json', () => {
     assert.ok(contraste(c.texto, c.superficie) >= 7);
     assert.ok(contraste(c.texto_suave, c.superficie) >= 3.5);
   });
-  it('o CSS do estilo leva a respiração, a deriva e a caixa translúcida da legenda', () => {
+  it('o CSS do estilo leva a respiração e a deriva', () => {
     const css = new Map(variaveisCss(sessao).map((x) => [x.nome, x.valor]));
     assert.equal(css.get('--respiracao-inspirar'), '4s');
     assert.equal(css.get('--respiracao-expirar'), '6s');
     assert.equal(css.get('--punch-in-modo'), 'deriva');
-    assert.equal(Number(css.get('--legenda-caixa-opacidade')), 0.6);
   });
 });
 
@@ -186,11 +187,11 @@ describe('pausas preservadas e densidade calma', () => {
   });
 });
 
-describe('legenda: palavra de emoção na caixa progressiva', () => {
+describe('legenda: palavra de emoção na legenda linear', () => {
   const palavras = 'isso que você sente é culpa'.split(' ').map((texto, i) => ({ texto, inicio: i * 0.4, fim: i * 0.4 + 0.35 }));
   it('o Sessão leva o desenho da emoção (Literata itálico) e a palavra marcada ganha o papel', () => {
     const cfg = configDoEstilo(sessao);
-    assert.equal(cfg.tipo ?? sessao.camera_e_legenda.legenda.tipo, 'caixa-progressiva');
+    assert.equal(sessao.camera_e_legenda.legenda.tipo, undefined);
     assert.ok(cfg.emocaoMarcada);
     assert.equal(cfg.emocaoMarcada!.italico, true);
     assert.equal(cfg.emocaoMarcada!.fonte, 'var(--fonte-display)');
@@ -208,6 +209,10 @@ describe('legenda: palavra de emoção na caixa progressiva', () => {
       const p = planejarLegenda({ config: cfg, palavras, duracaoS: 3, papeis: [{ palavra: 'culpa', papel: 'emocao' }] } as never);
       assert.equal(p.emocao, undefined, id);
     }
+  });
+  it('a pergunta em tela cheia esconde a legenda (a pergunta já é a fala)', () => {
+    assert.equal(ocultaLegendaPorPadrao('pergunta-para-voce'), true);
+    assert.equal(ocultaLegendaPorPadrao('respire-comigo'), true);
   });
 });
 

@@ -580,8 +580,8 @@
               }
             }
             // Composição (V20): fonte, peso, tamanho (em em da linha), caixa, itálico e cor do papel.
-            // V30: na caixa progressiva, só a palavra de emoção marcada no plano (`plano.emocao`).
-            var desenhoPapel = composicao && p.papel ? composicao[p.papel] : progressiva && plano && plano.emocao && p.papel === 'emocao' ? plano.emocao : null;
+            // V30: fora da composição (linear ou caixa progressiva), só a palavra de emoção marcada no plano (`plano.emocao`).
+            var desenhoPapel = composicao && p.papel ? composicao[p.papel] : plano && plano.emocao && p.papel === 'emocao' ? plano.emocao : null;
             if (desenhoPapel) {
               var c = desenhoPapel;
               s.setAttribute('data-papel', p.papel);

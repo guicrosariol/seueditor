@@ -25,13 +25,13 @@ por minuto).
    pulo, batida, flash ou zoom rápido.
 
 ## Legenda
-- Tipo `caixa-progressiva` numa caixa translúcida de cantos grandes (grafite quente a 60%), Figtree 500,
-  50 px, caixa original, branca quente com sombra suave. A caixa garante o contraste sobre parede clara. As palavras ainda não ditas ficam quase invisíveis e cada uma entra como uma brisa
-  (sobe um pouco e aparece em 0,4 s). Até 2 linhas de 5 palavras.
+- Linear, sem caixa: Figtree 600, 54 px, caixa original, branca quente com contorno grafite de 8 px e sombra
+  suave (o contorno garante o contraste sobre parede clara). Cada palavra entra como uma brisa (sobe um pouco
+  e aparece em 0,4 s) no momento em que é dita. Até 2 linhas de 4 palavras.
 - **Palavra de emoção:** marque no plano e ela troca para Literata itálico (1,12×):
   `"legenda": { "papeis": [{ "palavra": "culpa", "papel": "emocao" }] }`. Só uma por frase, e só uma
   emoção que a pessoa disse.
-- Durante o `respire-comigo` a legenda some sozinha (a fala é a contagem). Use `"legenda": "manter"` no
+- Durante o `respire-comigo` (a fala é a contagem) e a `pergunta-para-voce` (a pergunta em tela cheia já é a fala) a legenda some sozinha. Use `"legenda": "manter"` no
   evento se a condução tiver instrução importante.
 
 ## Blocos do estilo

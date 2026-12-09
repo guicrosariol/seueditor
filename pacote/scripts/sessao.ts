@@ -7,13 +7,14 @@
 //   V22), com os intervalos bloqueados e o mínimo de 1 s que vieram daqui (`planosDeriva`).
 // - `movimento.respiracao` → `pausasPreservadas`: as pausas que o corte manteve (silêncio de pelo
 //   menos `cortes.silencio_min_ms` entre duas palavras) não contam como "trecho parado" na densidade.
-// - `respire-comigo` esconde a legenda por padrão (`LEGENDA_OCULTA_POR_PADRAO`).
+// - `respire-comigo` e `pergunta-para-voce` (a pergunta em tela cheia já é a fala) escondem a legenda
+//   por padrão (`LEGENDA_OCULTA_POR_PADRAO`).
 // - `exercicio-passos` e `respire-comigo` mudam a tela por dentro (`batidasDoBloco`): cada passo e
 //   cada troca de fase contam como mudança visual para o "parado".
 
 
 /** Blocos que escondem a legenda enquanto estão na tela, salvo `legenda: "manter"` no plano. */
-export const LEGENDA_OCULTA_POR_PADRAO: ReadonlySet<string> = new Set(['respire-comigo']);
+export const LEGENDA_OCULTA_POR_PADRAO: ReadonlySet<string> = new Set(['respire-comigo', 'pergunta-para-voce']);
 
 /**
  * Blocos longos por natureza que entram uma vez, devagar, e ficam quase parados (o exercício guiado e a
