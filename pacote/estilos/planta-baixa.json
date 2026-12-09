@@ -102,7 +102,7 @@
         "peso": 500,
         "caixa": "alta",
         "tamanho_pct": 100,
-        "opacidade_futura": 0.3,
+        "opacidade_futura": 0.6,
         "transicao_ms": 160,
         "fundo": "superficie",
         "opacidade_fundo": 0.88,

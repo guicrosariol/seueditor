@@ -55,7 +55,11 @@
       line-height: 1.15;
       box-sizing: border-box;
       text-align: center;
-      overflow-wrap: anywhere;
+      /* Palavra inteira: a coluna se alarga e o caber() encolhe as amostras ("Porcelanato" não quebra ao meio). */
+      overflow-wrap: normal;
+      hyphens: none;
+      width: max-content;
+      white-space: normal;
       color: var(--cor-texto, #FFFFFF);
       background: var(--cor-superficie, #1A1A24);
       border-radius: var(--raio-pequeno, 12px);
@@ -155,6 +159,13 @@
         for (var i = 0; i < 40 && (painel.offsetWidth > z.w - folga || painel.offsetHeight > z.h - folga); i++) {
           w *= 0.95; h *= 0.95;
           itens.forEach(function (it) { it.amostra.style.width = w + 'px'; it.amostra.style.height = h + 'px'; it.rot.style.fontSize = Math.max(30, Math.min(1, w / 300) * SE.numero('--tamanho-rotulo', 34)) + 'px'; });
+        }
+        // Palavra mais larga que a coluna (ex.: "Porcelanato"): todos os rótulos descem juntos até ela caber
+        // inteira, sem quebrar no meio nem vazar para o vizinho.
+        for (var k = 0; k < 20 && itens.some(function (it) { return it.rot.scrollWidth > it.rot.clientWidth + 1; }); k++) {
+          var fs = parseFloat(getComputedStyle(itens[0].rot).fontSize) * 0.95;
+          if (fs < 22) break;
+          itens.forEach(function (it) { it.rot.style.fontSize = fs + 'px'; });
         }
         // Correção visual 2: no piso de 30 px, se o painel ainda passa da zona, ele cresce para o centro
         // do quadro (preso na borda da zona do lado da margem, com a folga do giro).
