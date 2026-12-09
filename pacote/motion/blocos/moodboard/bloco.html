@@ -3,7 +3,9 @@
   com sombra (o `sombras.card` do estilo), levemente girados como amostras soltas sobre a prancha,
   cada um com um rótulo à mão (manuscrita: "porcelanato 120×120", "freijó"). Cada card é uma imagem
   do usuário (extra copiado para a composição: caminho relativo a ela) ou uma amostra desenhada
-  (madeira, porcelanato, concreto, marmore, linho, verde, terracota), em CSS, sem rede. Os cards
+  (madeira, porcelanato, concreto, marmore, linho, verde, terracota, granito, azulejo, cimento,
+  tijolinho), em CSS, sem rede, ou uma cor lisa em hex ("#1F4E5A" para "azul-petróleo", cor que a fala
+  disse e o agente traduziu). Os cards
   entram um a um (`marcas` ou em sequência), pousando com um ease suave.
   Pico (catálogo): t = 0 (o primeiro card pousa, papel).
 -->
@@ -76,7 +78,7 @@
       {"id":"duracao_s","type":"number","label":"Duração (s)","default":4,"min":2.4,"max":10},
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"}]},
-      {"id":"itens","type":"string","label":"Itens (rótulo|amostra ou imagem, um por linha)","default":"Piso único|porcelanato\nMarcenaria|madeira","maxLength":163},
+      {"id":"itens","type":"string","label":"Itens (rótulo|amostra, cor #hex ou imagem, um por linha)","default":"Piso único|porcelanato\nMarcenaria|madeira","maxLength":163},
       {"id":"marcas","type":"string","label":"Marcas (segundos, uma por linha)","default":"","maxLength":23}
     ]'
   >
@@ -119,7 +121,21 @@
         linho: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 4px), linear-gradient(#DCD3C1, #D2C8B4)',
         verde: 'linear-gradient(' + VERDE + ', ' + VERDE + ')',
         terracota: 'linear-gradient(' + ACENTO + ', ' + ACENTO + ')',
+        granito: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.7) 0 1.2px, transparent 2px), radial-gradient(circle at 70% 15%, rgba(200,200,200,0.55) 0 1.6px, transparent 2.4px), radial-gradient(circle at 55% 75%, rgba(255,255,255,0.45) 0 1px, transparent 1.8px), radial-gradient(circle at 85% 60%, rgba(110,110,115,0.8) 0 2.2px, transparent 3px), radial-gradient(circle at 35% 55%, rgba(90,90,95,0.7) 0 2.6px, transparent 3.4px), linear-gradient(150deg, #2E2E30, #1E1E20)',
+        azulejo: 'linear-gradient(90deg, rgba(160,165,165,0.7) 0 2px, transparent 2px), linear-gradient(0deg, rgba(160,165,165,0.7) 0 2px, transparent 2px), radial-gradient(90% 70% at 30% 25%, #FFFFFF, #E6EAEA)',
+        cimento: 'radial-gradient(60% 45% at 25% 30%, rgba(255,255,255,0.16), transparent 70%), radial-gradient(50% 40% at 75% 70%, rgba(0,0,0,0.1), transparent 70%), radial-gradient(circle at 60% 25%, rgba(0,0,0,0.06) 0 1px, transparent 2px), linear-gradient(165deg, #A9A8A4, #93928E)',
+        tijolinho: 'linear-gradient(0deg, rgba(232,222,206,0.9) 0 3px, transparent 3px 33.3%, rgba(232,222,206,0.9) 33.3% calc(33.3% + 3px), transparent calc(33.3% + 3px) 66.6%, rgba(232,222,206,0.9) 66.6% calc(66.6% + 3px), transparent calc(66.6% + 3px)), linear-gradient(90deg, transparent 0 49%, rgba(232,222,206,0.9) 49% 51%, transparent 51%), linear-gradient(180deg, #B4593A, #9C4A2F)',
       };
+      // Amostras que repetem em ladrilho (os pontos do granito, os azulejos pequenos); a última camada é o fundo.
+      var LADRILHO = { granito: '23px 19px, 31px 27px, 17px 21px, 37px 29px, 29px 41px, 100% 100%', azulejo: '33.4% 33.4%, 33.4% 33.4%, 100% 100%' };
+      // Nomes como a fala diz: sem acento, minúsculo, espaço vira hífen ("Cimento queimado" = "cimento-queimado").
+      var SINONIMOS = { 'cimento-queimado': 'cimento', 'tijolo': 'tijolinho', 'tijolo-aparente': 'tijolinho', 'madeira-clara': 'madeira', 'ladrilho': 'azulejo' };
+      function chaveAmostra(am) {
+        var k = am.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, '-');
+        return SINONIMOS[k] || k;
+      }
+      // Cor dita na fala ("parede azul-petróleo"): o agente escreve o hex e a amostra sai lisa nessa cor.
+      var HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
       var GIROS = [-2.5, 2, 1.5, -2];
       var marcas = SE.lista(v.marcas).map(function (x) { return parseFloat(String(x).replace(',', '.')); });
       var itens = SE.lista(v.itens).slice(0, 4).map(function (l, i) {
@@ -130,7 +146,11 @@
         var a = document.createElement('div');
         a.className = 'amostra';
         a.setAttribute('data-qa-caixa', 'imagem');
-        if (AMOSTRAS[am.toLowerCase()]) a.style.backgroundImage = AMOSTRAS[am.toLowerCase()];
+        if (HEX.test(am)) a.style.backgroundColor = am, a.style.backgroundImage = 'linear-gradient(' + am + ', ' + am + ')';
+        else if (AMOSTRAS[chaveAmostra(am)]) {
+          a.style.backgroundImage = AMOSTRAS[chaveAmostra(am)];
+          if (LADRILHO[chaveAmostra(am)]) a.style.backgroundSize = LADRILHO[chaveAmostra(am)], a.style.backgroundRepeat = 'repeat';
+        }
         else if (am) a.style.backgroundImage = 'url("' + am.replace(/"/g, '') + '")';
         var r = document.createElement('div');
         r.className = 'rotulo';

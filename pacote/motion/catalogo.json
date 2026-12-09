@@ -10511,13 +10511,13 @@
         10
       ],
       "zona_padrao": "terco-superior",
-      "descricao": "Até 4 cards com sombra, soltos e levemente girados como amostras sobre a prancha, cada um com um rótulo à mão: uma imagem do usuário (extra) ou uma amostra desenhada (madeira, porcelanato, concreto, marmore, linho, verde, terracota). Entram um a um.",
+      "descricao": "Até 4 cards com sombra, soltos e levemente girados como amostras sobre a prancha, cada um com um rótulo à mão: uma imagem do usuário (extra), uma amostra desenhada (madeira, porcelanato, concreto, marmore, granito, azulejo, cimento, tijolinho, linho, verde, terracota) ou uma cor lisa em hex. Entram um a um.",
       "quando_usar": "Quando a fala cita materiais e acabamentos (\"piso único\", \"marcenaria até o teto\"). Rótulos da fala; prefira as fotos do usuário às amostras desenhadas.",
       "parametros": {
         "itens": {
           "tipo": "string_list",
           "rotulo": "Itens",
-          "descricao": "Um por linha: \"Rótulo|amostra\" (madeira, porcelanato, concreto, marmore, linho, verde, terracota) ou \"Rótulo|<caminho da imagem na composição>\".",
+          "descricao": "Um por linha: \"Rótulo|amostra\" (madeira, porcelanato, concreto, marmore, granito, azulejo, cimento, tijolinho, linho, verde, terracota); \"Rótulo|#hex\" para uma cor dita na fala (\"parede azul-petróleo\" → \"Parede|#1F4E5A\"), com o hex escolhido por você; ou \"Rótulo|<caminho da imagem na composição>\". Aceita o nome como a fala diz: \"cimento queimado\", \"tijolo aparente\", \"mármore\".",
           "obrigatorio": true,
           "max_chars": 40,
           "max_itens": 4,

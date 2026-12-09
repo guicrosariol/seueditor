@@ -101,6 +101,15 @@ describe('blocos exclusivos no catálogo', () => {
   it('a planta leva o selo "Planta ilustrativa" sempre', () => {
     assert.match(readFileSync(join(PASTA_MOTION, 'blocos', 'planta-desenhando', 'bloco.html'), 'utf8'), /Planta ilustrativa/);
   });
+  it('o painel de materiais tem granito, azulejo, cimento e tijolinho, aceita cor em hex e o nome como a fala diz', () => {
+    const html = readFileSync(join(PASTA_MOTION, 'blocos', 'moodboard', 'bloco.html'), 'utf8');
+    for (const a of ['granito', 'azulejo', 'cimento', 'tijolinho']) assert.match(html, new RegExp(`\\b${a}: '`), a);
+    assert.match(html, /'cimento-queimado': 'cimento'/);
+    assert.match(html, /HEX\.test\(am\)/);
+    const item = lerCatalogoMotion().blocos.find((b) => b.id === 'moodboard')!.parametros.itens!;
+    assert.match(item.descricao ?? '', /#hex/);
+    assert.match(item.descricao ?? '', /tijolinho/);
+  });
 });
 
 describe('QA do Planta Baixa', () => {

@@ -312,7 +312,7 @@ const ROTEIRO_V28: Cena[] = [
   { bloco: 'traco-lapiseira', duracao: 1.0 },
   { bloco: 'carimbo-prancha', duracao: 2.6, extra: { projeto: 'Apartamento', prancha: 2, total: 4, escala: '1:50' }, nota: 'exemplo' },
   { bloco: 'ficha-imovel', duracao: 3.6, nota: 'exemplo' },
-  { bloco: 'moodboard', duracao: 3.2, extra: { itens: ['Porcelanato|porcelanato', 'Freijó|madeira', 'Linho|linho', 'Sálvia|verde'].join('\n') }, nota: 'exemplo' },
+  { bloco: 'moodboard', duracao: 3.2, extra: { itens: ['Porcelanato|porcelanato', 'Granito|granito', 'Azulejo|azulejo', 'Azul-petróleo|#1F4E5A'].join('\n') }, nota: 'exemplo' },
   { bloco: 'planta-desenhando', duracao: 4.4, extra: { variante: 'reforma', titulo: 'Reforma' }, nota: 'variante reforma (exemplo)' },
 ];
 

@@ -63,7 +63,7 @@ Variante `reforma`: a parede a demolir já sai vermelha e a peça nova terracota
 | `carimbo-prancha` | sobreposto | O selo de seção (projeto, `prancha`/`total`; escala e data só se ditas). Não abre o layout. |
 | `ficha-imovel` | sobreposto | A ficha em linhas finas (`"Rótulo\|Valor"`, até 6), cada linha na palavra (`marcas`), números contando. Só valores ditos. |
 | `traco-lapiseira` | tela cheia | Transição entre seções: a lapiseira atravessa na diagonal e o papel cobre e revela. |
-| `moodboard` | sobreposto | Materiais citados (`"Rótulo\|amostra"` ou `"Rótulo\|caminho da imagem"`, até 4): amostras desenhadas `madeira`, `porcelanato`, `concreto`, `marmore`, `linho`, `verde`, `terracota` ou fotos do usuário (extras). |
+| `moodboard` | sobreposto | Materiais citados (`"Rótulo\|amostra"` ou `"Rótulo\|caminho da imagem"`, até 4): amostras desenhadas `madeira`, `porcelanato`, `concreto`, `marmore`, `granito`, `azulejo`, `cimento` (cimento queimado), `tijolinho`, `linho`, `verde`, `terracota`; uma cor dita na fala como hex (`"Parede\|#1F4E5A"` para "azul-petróleo"); ou fotos do usuário (extras), sempre preferidas. |
 
 **Entram também:** ilustrações `planta`, `predio`, `mapa` (V18, com render `traco-tecnico`),
 `ilustracao-rotulada`, `ilustracao-contador`, `antes-depois` (reforma), `card-numero` (número curto),
