@@ -74,6 +74,8 @@ export const LIMIARES_ACABAMENTO = {
   topoTolPx: 2,
   /** Linha da legenda cujo centro se afasta do centro da frase mais que esta fração da largura do quadro. */
   linhaSoltaFracao: 0.16,
+  /** Diferença máxima (px) entre o início das linhas para a frase contar como alinhada à esquerda. */
+  alinhamentoEsquerdaPx: 12,
   /** Palavra separada da vizinha na mesma linha por mais que isto × o tamanho da fonte. */
   palavraSoltaEm: 1.1,
   /** Uma ocorrência só conta com pelo menos esta quantidade de quadros amostrados (ruído de entrada). */
@@ -370,10 +372,14 @@ export function analisarLegendaSolta(textos: readonly TextoMedido[], fps: number
     const x1 = Math.max(...lista.map((t) => t.x + t.w));
     const centro = (x0 + x1) / 2;
     if (linhas.size >= 2) {
+      // Frase alinhada à esquerda (datilografia do Autos): todas as linhas começam no mesmo x; o bloco
+      // é a margem esquerda, não o centro.
+      const inicios = [...linhas.values()].map((ws) => Math.min(...ws.map((t) => t.x)));
+      const aEsquerda = Math.max(...inicios) - Math.min(...inicios) <= L.alinhamentoEsquerdaPx;
       for (const ws of linhas.values()) {
         const a = Math.min(...ws.map((t) => t.x));
         const b = Math.max(...ws.map((t) => t.x + t.w));
-        const desvio = Math.abs((a + b) / 2 - centro);
+        const desvio = aEsquerda ? Math.abs(a - x0) : Math.abs((a + b) / 2 - centro);
         if (desvio > L.linhaSoltaFracao * 1080) ocorr.push({ chave: frase, valor: desvio, item: { q, frase, texto: ws.map((t) => t.texto).join(' '), motivo: 'linha', desvio } });
       }
     }

@@ -25,8 +25,8 @@ por minuto).
    pulo, batida, flash ou zoom rápido.
 
 ## Legenda
-- Linear, sem caixa: Figtree 600, 54 px, caixa original, branca quente com contorno grafite de 8 px e sombra
-  suave (o contorno garante o contraste sobre parede clara). Cada palavra entra como uma brisa (sobe um pouco
+- Linear, sem caixa: Figtree 600, 54 px, caixa original, grafite com contorno creme de 8 px, sem sombra
+  (grafite garante o contraste em sala clara; o contorno creme, sobre roupa ou fundo escuro). Cada palavra entra como uma brisa (sobe um pouco
   e aparece em 0,4 s) no momento em que é dita. Até 2 linhas de 4 palavras.
 - **Palavra de emoção:** marque no plano e ela troca para Literata itálico (1,12×):
   `"legenda": { "papeis": [{ "palavra": "culpa", "papel": "emocao" }] }`. Só uma por frase, e só uma

@@ -202,6 +202,11 @@ describe('QA de acabamento: palavra solta da legenda', () => {
     const t = [0, 1, 2].flatMap((q) => [...palavra(q, 'E', 420, 40, 0), ...palavra(q, 'se', 475, 60, 0), ...palavra(q, 'eu', 440, 60, 1), ...palavra(q, 'fosse', 515, 150, 1)]);
     assert.equal(falhas(analisarLegendaSolta(t, FPS)).length, 0);
   });
+  it('a frase alinhada à esquerda (datilografia do Autos) é um bloco só, mesmo com linhas de larguras diferentes', () => {
+    // "metros quadrados" (larga) e "e" (curta) começam no mesmo x: o centro difere muito, a margem não.
+    const t = [0, 1, 2].flatMap((q) => [...palavra(q, 'metros', 120, 220, 0), ...palavra(q, 'quadrados', 360, 330, 0), ...palavra(q, 'e', 120, 40, 1)]);
+    assert.equal(falhas(analisarLegendaSolta(t, FPS)).length, 0);
+  });
 });
 
 describe('Equilíbrio das linhas da legenda', () => {
