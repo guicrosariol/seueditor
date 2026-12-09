@@ -32,7 +32,7 @@ import { ADIANTO_S, escAttr, estiloParaComposicao, gravarAssetsEstilo, jsonScrip
 import { executarBinario, type PaginaChrome } from './motor.ts';
 import { pastaSeuEditor } from './pastas.ts';
 import { lerProjeto } from './projeto.ts';
-import { analisarTextoNaBorda, analisarVisual, resumir, safeEfetiva, type ItemQa, type ResumoQa } from './qa.ts';
+import { analisarEtapas, analisarTextoNaBorda, analisarVisual, resumir, safeEfetiva, type ItemQa, type ResumoQa } from './qa.ts';
 import { FPS_QA, medirComposicao } from './qa-medicao.ts';
 import { amostraEm, type ArquivoRosto } from './rastreamento.ts';
 import { renderHf } from './saida.ts';
@@ -922,6 +922,7 @@ export async function validarCena(pasta: string, eventoId: string, opcoes: { aoP
   const deslocar = (x: ItemQa): ItemQa => ({ ...x, ...(x.t !== undefined ? { t: Number((x.t + m.inicio).toFixed(3)) } : {}), ...(x.inicio !== undefined ? { inicio: Number((x.inicio + m.inicio).toFixed(3)) } : {}), ...(x.fim !== undefined ? { fim: Number((x.fim + m.inicio).toFixed(3)) } : {}) });
   itens.push(...visuais.map(deslocar));
   itens.push(...analisarTextoNaBorda(medicao.quadros, FPS).map(deslocar));
+  itens.push(...analisarEtapas(medicao.etapas, FPS).map(deslocar));
   void tCena;
 
   add({ regra: 'timeline', estado: temTimeline ? 'ok' : 'falha', mensagem: temTimeline ? 'A cena registra a timeline e monta sem erro.' : 'A cena não registrou a timeline em window.__timelines.' });

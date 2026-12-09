@@ -81,8 +81,29 @@ export type MedicaoVisual = {
   conteudos?: ConteudoMedido[];
   /** V25: menor tamanho efetivo (px) de cada família vigiada (`min_px`), a cada 3 quadros. */
   fontes?: { q: number; familia: string; px: number; instancia: string | null }[];
+  /** Alvos das etapas dos blocos (`data-qa-etapa`), cada um no quadro em que já deveria aparecer. */
+  etapas?: EtapaMedida[];
   tempoS: number;
 };
+/**
+ * Alvo de uma etapa de bloco (`data-qa-etapa="<t>"` e `data-qa-etapa-acao`, CONTRATO 2.7), medido no
+ * quadro `q` (início do bloco + t + `ATRASO_ETAPA_QA_S`, limitado ao último quadro do bloco).
+ */
+export type EtapaMedida = {
+  instancia: string;
+  bloco: string | null;
+  /** Segundos desde o início do bloco. */
+  t: number;
+  acao: string;
+  q: number;
+  /** Opacidade efetiva (produto até a raiz; 0 se algum ancestral está escondido). */
+  opacidade: number;
+  caixa: Caixa;
+  /** O `[data-qa-card]` mais próximo que contém o alvo, ou null. */
+  card: Caixa | null;
+};
+/** Quanto depois do tempo da etapa o alvo já tem de estar no quadro (s). */
+export const ATRASO_ETAPA_QA_S = 0.6;
 
 export type Safe = { topo: number; base: number; esquerda: number; direita: number };
 
@@ -979,6 +1000,41 @@ export function analisarTextoNaBorda(quadros: readonly QuadroMedido[], fps: numb
   }
   if (!itens.length) itens.push(itemOk('texto-na-borda', 'visual', instancias.size ? `Textos dentro dos cards${legendaEmCaixa ? ' e da caixa da legenda' : ''} com folga (${instancias.size} card(s), ${medidos} medições).` : 'Sem bloco com fundo próprio para medir.', { cards: instancias.size, medicoes: medidos, fracaoPadding: fr, ...(legendaEmCaixa ? { legendaEmCaixa: true } : {}) }));
   return itens.sort((a, b) => (a.inicio ?? 0) - (b.inicio ?? 0));
+}
+
+// ------------------------------------------------------------ etapas dos blocos
+
+/**
+ * Etapa invisível (CONTRATO 2.7, `data-qa-etapa`): cada alvo de uma etapa tem de estar no quadro
+ * `ATRASO_ETAPA_QA_S` depois do tempo dela: opacidade efetiva > 0,05, área > 0, dentro do quadro
+ * 1080×1920 e dentro do card que o contém (tolerância de 2 px). Uma falha por alvo.
+ */
+export function analisarEtapas(etapas: readonly EtapaMedida[] | undefined, fps: number): ItemQa[] {
+  const tol = 2;
+  const itens: ItemQa[] = [];
+  const lista = etapas ?? [];
+  const px = (v: number) => `${v.toFixed(0)} px`;
+  lista.forEach((e, i) => {
+    const c = e.caixa;
+    let motivo: string | null = null;
+    if (!(e.opacidade > 0.05)) motivo = `opacidade ${e.opacidade.toFixed(2).replace('.', ',')}`;
+    else if (!(c.w > 0 && c.h > 0)) motivo = 'área zero';
+    else if (c.x < -tol || c.y < -tol || c.x + c.w > 1080 + tol || c.y + c.h > 1920 + tol)
+      motivo = `fora do quadro: caixa em x ${px(c.x)}, y ${px(c.y)}, ${px(c.w)} × ${px(c.h)}`;
+    else if (e.card && (c.x < e.card.x - tol || c.y < e.card.y - tol || c.x + c.w > e.card.x + e.card.w + tol || c.y + c.h > e.card.y + e.card.h + tol))
+      motivo = `fora do card: caixa em x ${px(c.x)}, y ${px(c.y)}; card em x ${px(e.card.x)}, y ${px(e.card.y)}, ${px(e.card.w)} × ${px(e.card.h)}`;
+    if (!motivo) return;
+    const ts = e.t.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+    itens.push({
+      id: `etapa-invisivel/${e.instancia}/${e.acao || 'etapa'}/${i}`, regra: 'etapa-invisivel', categoria: 'visual', estado: 'falha', camada: 'plano',
+      instancia: e.instancia, bloco: e.bloco, t: arred(e.q / fps), inicio: arred(e.q / fps), fim: arred((e.q + 1) / fps),
+      mensagem: `${e.instancia} (${e.bloco ?? '?'}): a etapa "${e.acao}" de ${ts} s não aparece no quadro (${motivo}).`,
+      dica: 'É defeito do bloco (o alvo da etapa some, sai do quadro ou do card): confira se ele mede o tamanho ao montar (o clipe ainda está escondido) ou se a animação da etapa chega a mostrá-lo. Numa cópia de nível 2, corrija; num bloco do catálogo, avise. Componha de novo e rode o QA.',
+      medidas: { acao: e.acao, tEtapa: e.t, quadro: e.q, opacidade: e.opacidade, caixa: caixaPx(c), ...(e.card ? { card: caixaPx(e.card) } : {}) },
+    });
+  });
+  if (!itens.length) itens.push(itemOk('etapa-invisivel', 'visual', lista.length ? `Todas as etapas dos blocos aparecem no quadro (${lista.length} alvo(s)).` : 'Sem bloco com etapas marcadas.', { alvos: lista.length }));
+  return itens;
 }
 
 // ------------------------------------------------------------ ritmo

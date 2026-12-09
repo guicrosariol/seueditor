@@ -387,12 +387,16 @@
       area.appendChild(cotaTxt);
 
       // Conversão viewBox → px da área (meet, centrado).
-      var esc = 1, ox = 0, oy = 0;
+      // O HyperFrames monta o bloco com o clipe escondido (área zero): as posições só valem medidas com a
+      // área na tela. `medido` fica falso até lá, e o ResizeObserver refaz tudo quando a área ganha tamanho.
+      var esc = 1, ox = 0, oy = 0, medido = false;
       function medir() {
         var w = area.clientWidth, h = area.clientHeight;
-        esc = Math.min(w / 1000, h / 800) || 1;
+        if (!(w > 0 && h > 0)) return false;
+        esc = Math.min(w / 1000, h / 800);
         ox = (w - 1000 * esc) / 2;
         oy = (h - 800 * esc) / 2;
+        return true;
       }
       function colocar(elx, x, y) {
         elx.style.left = (ox + x * esc).toFixed(1) + 'px';
@@ -401,7 +405,8 @@
       // Tamanho dos rótulos: o do estilo, reduzido até caber no cômodo (mesmo tamanho para todos).
       var baseRot = SE.numero('--tamanho-rotulo', 34);
       function posicionar() {
-        medir();
+        if (!medir()) return;
+        medido = true;
         var tam = Math.max(14, Math.min(baseRot, 300 * esc * 0.24));
         for (var k = 1; k <= 5; k++) {
           var c = comodos[k], r = rotulos[k];
@@ -472,6 +477,7 @@
       });
       posicionar();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(posicionar, function () {});
+      if (typeof ResizeObserver === 'function') new ResizeObserver(function () { posicionar(); }).observe(area);
 
       // ---------------------------------------------------------------- tempos do desenho
       // Tudo pronto em até 3,6 s; nos blocos curtos, comprime (sempre antes da saída).
@@ -512,8 +518,27 @@
 
       // ---------------------------------------------------------------- etapas na timeline
       var tituloAtual = titulo0;
+      // O que cada etapa mostra, para o QA conferir que aparece dentro do card (`data-qa-etapa`, regra etapa-invisivel).
+      function alvoEtapa(e) {
+        switch (e.acao) {
+          case 'titulo': return e.span || null;
+          case 'rotulo': return rotulos[e.n].el;
+          case 'acender': return tintas[e.n];
+          case 'demolir': return nota;
+          case 'nova': return nova;
+          case 'piso': return gPiso;
+          case 'luz': return luz;
+          case 'cota': return cotaTxt;
+        }
+        return null;
+      }
       etapas.forEach(function (e) {
         var t = Math.max(e.t, T(0.4));
+        var alvo = alvoEtapa(e);
+        if (alvo) {
+          alvo.setAttribute('data-qa-etapa', String(noQ(t)));
+          alvo.setAttribute('data-qa-etapa-acao', e.acao);
+        }
         switch (e.acao) {
           case 'titulo':
             if (!e.span) break;
@@ -560,6 +585,8 @@
         }
       });
       void pronto;
+      // Rede de segurança para o ResizeObserver: o primeiro quadro com a área na tela posiciona.
+      tl.eventCallback('onUpdate', function () { if (!medido) posicionar(); });
       tl.fromTo(card, { opacity: 1 }, { opacity: 0, duration: fimSaida - inicioSaida, ease: eSaida, immediateRender: false }, inicioSaida);
 
       window.__timelines = window.__timelines || {};

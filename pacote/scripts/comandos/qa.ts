@@ -54,6 +54,7 @@ import {
   analisarSfx,
   analisarVisual,
   analisarTextoNaBorda,
+  analisarEtapas,
   analisarLegendaNasTrocas,
   arred,
   instantesDeRisco,
@@ -199,6 +200,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   };
   itens.push(...analisarVisual({ medicao, fps, zonasEm, safe, fraseEm, entradaMs: estilo?.movimento.duracoes_ms.entrada }));
   itens.push(...analisarTextoNaBorda(medicao.quadros, fps));
+  itens.push(...analisarEtapas(medicao.etapas, fps));
   // Correção visual (QA de acabamento): credencial fora do rosto, texto no topo, tamanho efetivo,
   // palavra solta da legenda e sombras do estilo. O contraste real dos textos vem depois, com o vídeo.
   progresso('QA: medindo os textos (tamanho, posição e o que está atrás)...');

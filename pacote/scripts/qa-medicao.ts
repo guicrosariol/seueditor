@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ErroSeuEditor } from './erros.ts';
 import { abrirChrome, executarBinario, type PaginaChrome } from './motor.ts';
-import type { CaixaMedida, ConteudoMedido, InstanciaMedida, MedicaoVisual, QuadroMedido } from './qa.ts';
+import { ATRASO_ETAPA_QA_S, type CaixaMedida, type ConteudoMedido, type EtapaMedida, type InstanciaMedida, type MedicaoVisual, type QuadroMedido } from './qa.ts';
 import type { TextoMedido } from './qa-acabamento.ts';
 
 export const FPS_QA = 30;
@@ -190,6 +190,39 @@ const SCRIPT_PAGINA = `
       if (x1 > x0) out.push([id, Math.round(x0 - raizRect.left), Math.round(y0 - raizRect.top), Math.round(x1 - x0), Math.round(y1 - y0), Math.round(mx / massa)]);
     });
     return out;
+  };
+  // Etapas dos blocos (data-qa-etapa, CONTRATO 2.7): cada alvo marcado, com o tempo da etapa (s
+  // desde o início do bloco) e a ação. [instância, bloco, t, ação, índice no host].
+  window.__qaEtapas = function () {
+    var out = [];
+    hosts.forEach(function (h) {
+      var host = document.getElementById(h.id + '--qa-host');
+      if (!host) return;
+      var raiz = document.getElementById(h.id);
+      var bloco = raiz ? raiz.getAttribute('data-seueditor-bloco') : null;
+      Array.prototype.forEach.call(host.querySelectorAll('[data-qa-etapa]'), function (el, k) {
+        var t = parseFloat(el.getAttribute('data-qa-etapa'));
+        if (!isFinite(t)) return;
+        out.push([h.id, bloco, t, el.getAttribute('data-qa-etapa-acao') || '', k]);
+      });
+    });
+    return out;
+  };
+  // No quadro já posicionado (__qaMedir): opacidade efetiva, caixa do alvo e a do card que o contém.
+  window.__qaEtapaMedir = function (id, k) {
+    var host = document.getElementById(id + '--qa-host');
+    var el = host ? host.querySelectorAll('[data-qa-etapa]')[k] : null;
+    if (!el) return null;
+    var rr = document.getElementById('main').getBoundingClientRect();
+    var o = 1;
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      var cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') { o = 0; break; }
+      o *= parseFloat(cs.opacity);
+    }
+    var cx = function (r) { return [Math.round((r.left - rr.left) * 10) / 10, Math.round((r.top - rr.top) * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
+    var card = el.parentElement ? el.parentElement.closest('[data-qa-card]') : null;
+    return [Math.round(o * 1000) / 1000, cx(el.getBoundingClientRect()), card && host.contains(card) ? cx(card.getBoundingClientRect()) : null];
   };
   // Esconde (ou mostra de novo) a legenda, para fotografar o fundo que fica sob ela.
   window.__qaLegenda = function (visivel) {
@@ -618,9 +651,10 @@ export async function medirComposicao(
       const r = await p.evaluate<[string, number, number, number, number, number][]>(`window.__qaConteudo(${JSON.stringify([inst.id])})`);
       for (const [id, x, y, w, h, cm] of r) conteudos.push({ instancia: id, bloco: inst.bloco, q, caixa: { x, y, w, h }, centroMassaX: cm });
     }
+    const etapas = await medirEtapas(p, instancias, opcoes.quadros);
     const erros = await p.evaluate<string[]>('window.__qaErros()');
     await opcoes.depois?.(p);
-    return { quadros, passo, instancias, avisosBlocos, tokens, erros, conteudos, ...(vigiar ? { fontes } : {}), tempoS: (performance.now() - t0) / 1000 };
+    return { quadros, passo, instancias, avisosBlocos, tokens, erros, conteudos, ...(etapas.length ? { etapas } : {}), ...(vigiar ? { fontes } : {}), tempoS: (performance.now() - t0) / 1000 };
   } catch (erro) {
     if (erro instanceof ErroSeuEditor) throw erro;
     throw new ErroSeuEditor('falha-medicao-visual', `Não consegui medir a composição no Chrome: ${erro instanceof Error ? erro.message : String(erro)}`, {
@@ -629,6 +663,28 @@ export async function medirComposicao(
   } finally {
     await nav.close();
   }
+}
+
+/**
+ * Etapas dos blocos (`data-qa-etapa`, regra `etapa-invisivel`): cada alvo medido no quadro de
+ * `início do bloco + t + ATRASO_ETAPA_QA_S`, limitado ao último quadro do bloco.
+ */
+async function medirEtapas(p: PaginaChrome, instancias: readonly InstanciaMedida[], quadros: number): Promise<EtapaMedida[]> {
+  const alvos = await p.evaluate<[string, string | null, number, string, number][]>('window.__qaEtapas()');
+  const out: EtapaMedida[] = [];
+  for (const [id, bloco, t, acao, k] of alvos) {
+    const inst = instancias.find((i) => i.id === id);
+    if (!inst) continue;
+    const ultimo = Math.ceil(inst.fim * FPS_QA - 1e-3) - 1;
+    const q = Math.max(Math.round(inst.inicio * FPS_QA), Math.min(Math.round((inst.inicio + t + ATRASO_ETAPA_QA_S) * FPS_QA), ultimo));
+    if (q < 0 || q >= quadros) continue;
+    await p.evaluate(`window.__qaMedir(${q}, ${q + 1}, ${FPS_QA})`);
+    const r = await p.evaluate<[number, [number, number, number, number], [number, number, number, number] | null] | null>(`window.__qaEtapaMedir(${JSON.stringify(id)}, ${k})`);
+    if (!r) continue;
+    const cx = (a: [number, number, number, number]) => ({ x: a[0], y: a[1], w: a[2], h: a[3] });
+    out.push({ instancia: id, bloco, t, acao, q, opacidade: r[0], caixa: cx(r[1]), card: r[2] ? cx(r[2]) : null });
+  }
+  return out;
 }
 
 // ------------------------------------------------------------ textos (QA de acabamento)
