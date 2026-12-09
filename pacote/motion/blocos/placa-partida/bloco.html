@@ -204,7 +204,8 @@
         return fim;
       }
       var vazio = centrar('');
-      var chega1 = girar(vazio, alvo1, 0, false);
+      // O giro começa com o painel aberto: no painel ainda achatado a letra que passa sai minúscula.
+      var chega1 = girar(vazio, alvo1, entrada, false);
       var fimTudo = chega1;
       if (alvo2) {
         var t2ini = Math.max(chega1 + 0.5, dur * 0.5);

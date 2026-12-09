@@ -477,7 +477,9 @@ const SCRIPT_PAGINA = `
         // card/tarja logo abaixo, até achar uma cor opaca ou o vídeo. Os filhos do texto não contam.
         var k = 0;
         while (k < pilha.length && pilha[k] !== el) k++;
-        if (k >= pilha.length) k = 0;
+        // O ponto fora do próprio texto (texto girado: a caixa reta dele cobre o que está ao lado, como
+        // a outra fita das fitas cruzadas) não diz o que está atrás das letras: não conta.
+        if (k >= pilha.length) return;
         // Correção visual 2: um filho do texto com z-index negativo (a tarja dentro do destaque) vem
         // antes do texto na pilha, mas é pintado atrás dele: entra na frente da busca.
         var atras = [];

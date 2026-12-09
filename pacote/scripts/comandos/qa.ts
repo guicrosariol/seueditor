@@ -202,7 +202,11 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
   // palavra solta da legenda e sombras do estilo. O contraste real dos textos vem depois, com o vídeo.
   progresso('QA: medindo os textos (tamanho, posição e o que está atrás)...');
   const textos: TextoMedido[] = await medirTextos(comp, join(pasta, 'trabalho', 'qa', 'textos'), { quadros });
-  itens.push(...analisarRostoCredencial(medicao, fps, zonasEm));
+  // Quadros da troca de layout (o vídeo anda para o lugar ou volta à tela cheia): o bloco da área livre
+  // entra ou sai enquanto o rosto passa por ela (V13). Credencial e contraste não contam ali.
+  const emTrocaDeLayout = (q: number) =>
+    !!planoLayout?.ativo && planoLayout.segmentos.some((x, i) => i > 0 && x.transicaoQ > 0 && q >= x.q0 && q < x.q0 + x.transicaoQ);
+  itens.push(...analisarRostoCredencial(medicao, fps, zonasEm, undefined, emTrocaDeLayout));
   itens.push(...analisarTextoNoTopo(textos, fps, safe, new Set(lerCatalogoMotion().blocos.filter((b) => b.funcao === 'transicao').map((b) => b.id))));
   itens.push(...analisarTextoForaDaCaixa(textos, fps));
   itens.push(...analisarTamanhoTexto(textos, fps));
@@ -432,7 +436,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       const p90 = percentilCinza(img, LARGURA_FUNDO, ALTURA_FUNDO, caixa, 0.9);
       return p10 === null || p90 === null ? null : { p10, p90 };
     };
-    itens.push(...analisarContrasteTexto(textos, fps, fundoVideo));
+    itens.push(...analisarContrasteTexto(textos, fps, fundoVideo, emTrocaDeLayout));
   }
   const amostrasContraste: AmostraContraste[] = [];
   for (const a of amostrasFrase) {

@@ -184,7 +184,6 @@
       var largura = valorEl.scrollWidth;
       valorEl.textContent = formatar(valor);
       valorEl.style.minWidth = Math.ceil(Math.max(largura, valorEl.scrollWidth)) + 'px';
-      SE.caber(rotulo, z.w - 2 * 56 - 24, 0, 32);
       function encaixar() {
         valorEl.textContent = formatar(max);
         var lg = valorEl.scrollWidth;
@@ -193,8 +192,17 @@
         pos.style.scale = '';
         var w = placa.offsetWidth, h = placa.offsetHeight;
         var s = Math.min(1, (z.w - 16) / Math.max(1, w), (z.h - 8) / Math.max(1, h));
+        // A placa encolhe inteira para caber; o rótulo fica com pelo menos 30 px na tela.
+        if (s < 1 && v.rotulo && parseFloat(getComputedStyle(rotulo).fontSize) * s < 30) {
+          rotulo.style.fontSize = Math.ceil(30 / s) + 'px';
+          w = placa.offsetWidth; h = placa.offsetHeight;
+          s = Math.min(1, (z.w - 16) / Math.max(1, w), (z.h - 8) / Math.max(1, h));
+          rotulo.style.fontSize = Math.ceil(30 / s) + 'px';
+        }
         pos.style.scale = s < 1 ? String(s.toFixed(4)) : '';
       }
+      // O rótulo cabe na largura (piso 32 px) e, a cada ajuste, a placa encaixa de novo (com o piso na tela).
+      SE.caber(rotulo, z.w - 2 * 56 - 24, 0, 32, encaixar);
       encaixar();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixar, function () {});
 

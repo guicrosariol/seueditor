@@ -72,6 +72,10 @@ describe('QA de acabamento: credencial no rosto', () => {
   it('a credencial no topo da safe area passa', () => {
     assert.equal(falhas(analisarRostoCredencial(medicao(300), FPS, () => ZONAS)).length, 0);
   });
+  it('na troca de layout (o rosto passa pela área livre enquanto o bloco entra) não conta', () => {
+    assert.equal(falhas(analisarRostoCredencial(medicao(860), FPS, () => ZONAS, undefined, () => true)).length, 0);
+    assert.equal(falhas(analisarRostoCredencial(medicao(860), FPS, () => ZONAS, undefined, (q) => q < 3)).length, 1);
+  });
 });
 
 describe('Faixa livre do rosto (credencial, aviso e carimbo)', () => {
@@ -160,6 +164,10 @@ describe('QA de acabamento: contraste sem sombra', () => {
     const r = falhas(analisarContrasteTexto(t, FPS, null));
     assert.equal(r.length, 1);
     assert.ok(Number(r[0]!.medidas!.contraste) < 1.3);
+  });
+  it('na troca de layout o contraste não conta (o vídeo ainda anda para o lugar)', () => {
+    const t = quadros(4, () => ({ bloco: 'card-numero', texto: '68', cor: '#ffe45c', fundos: [{ tipo: 'cor', cor: '#f3eee2' }] }));
+    assert.equal(falhas(analisarContrasteTexto(t, FPS, null, () => true)).length, 0);
   });
   it('branco sobre parede clara do vídeo falha; sobre o vídeo escuro passa', () => {
     const claro = quadros(4, () => ({ fundos: [{ tipo: 'video' }] }));

@@ -327,6 +327,10 @@
   // scripts/composicao.ts (zonaForaDoRosto), que avisa a legenda. Sem rosto, devolve `z`.
   function foraDoRosto(z, inicio, dur, altMin) {
     if (!z) return z;
+    // A área livre do layout já fica fora do vídeo: o rosto só passa por ela na troca de layout,
+    // quando o vídeo anda para o lugar junto com a entrada do bloco (V13). O bloco fica nela.
+    var livre = areaLivre(inicio);
+    if (livre && Math.abs(livre.x - z.x) < 1 && Math.abs(livre.y - z.y) < 1 && Math.abs(livre.w - z.w) < 1 && Math.abs(livre.h - z.h) < 1) return z;
     var u = null;
     var passos = Math.max(1, Math.ceil((dur || 0) / 0.1));
     for (var k = 0; k <= passos; k++) {

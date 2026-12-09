@@ -105,7 +105,7 @@
       var comFlash = !(v.flash === false || v.flash === 'false');
 
       // Nunca no rosto (correção visual): a faixa livre abaixo do queixo ou acima da cabeça.
-      var z = SE.foraDoRosto(SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro'), Number(v.inicio_s), dur, 360);
+      var z = SE.foraDoRosto(SE.zona(v.zona, Number(v.inicio_s)) || SE.zona('centro'), Number(v.inicio_s), dur, 280);
       var pos = document.getElementById(ID + '-posicao');
       pos.style.left = z.x + 'px';
       pos.style.top = z.y + 'px';
@@ -114,15 +114,23 @@
       // Inclinado 8°: a caixa girada cabe na zona com folga para a borda dupla.
       var ANG = -8;
       SE.caber(texto, z.w - 2 * 56 - 2 * 10 - 80, z.h * 0.55, 72);
-      SE.caber(rotulo, z.w - 2 * 56 - 2 * 10 - 80, 0, 22);
       function encaixar() {
         pos.style.scale = '';
         var w = selo.offsetWidth + 24, h = selo.offsetHeight + 24;
         var a = (Math.abs(ANG) * Math.PI) / 180;
         var wr = w * Math.cos(a) + h * Math.sin(a), hr = w * Math.sin(a) + h * Math.cos(a);
         var s = Math.min(1, (z.w - 8) / (wr * 1.25), (z.h - 8) / (hr * 1.25));
+        // O selo encolhe inteiro para caber; o rótulo fica com pelo menos 30 px na tela.
+        if (s < 1 && rotulo.textContent && parseFloat(getComputedStyle(rotulo).fontSize) * s < 30) {
+          rotulo.style.fontSize = Math.ceil(30 / s) + 'px';
+          w = selo.offsetWidth + 24; h = selo.offsetHeight + 24;
+          wr = w * Math.cos(a) + h * Math.sin(a); hr = w * Math.sin(a) + h * Math.cos(a);
+          s = Math.min(1, (z.w - 8) / (wr * 1.25), (z.h - 8) / (hr * 1.25));
+          rotulo.style.fontSize = Math.ceil(30 / s) + 'px';
+        }
         pos.style.scale = s < 1 ? String(s.toFixed(4)) : '';
       }
+      SE.caber(rotulo, z.w - 2 * 56 - 2 * 10 - 80, 0, 22, encaixar);
       encaixar();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixar, function () {});
 

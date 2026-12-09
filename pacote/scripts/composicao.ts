@@ -274,7 +274,7 @@ export const ALTURA_FORA_DO_ROSTO: Readonly<Record<string, number>> = {
   'assinatura-oab': 260,
   'carimbo-medico': 220,
   'carimbo-decisao': 200,
-  'carimbo-pr': 360,
+  'carimbo-pr': 280,
   // Correção visual 2.
   'cta-arroba': 260,
   'carimbo-prancha': 280,
@@ -2309,7 +2309,8 @@ function caixaDoBloco(e: EventoResolvido, tk: Tokens, rosto: RostoEdicao | null,
   const z = caixaZona ? caixaZona(e.zonaFinal, e.quadros[0]) : zonaPx(e.zonaFinal, tk);
   // Credencial, aviso e carimbo saem do rosto (o bloco faz a mesma conta no render).
   const alt = e.bloco ? ALTURA_FORA_DO_ROSTO[e.bloco] : undefined;
-  if (z && alt) return zonaForaDoRosto(z, rostoNoTrecho(rosto, e.quadros[0] / FPS, e.quadros[1] / FPS), tk, alt);
+  // A área livre do layout já fica fora do vídeo (o bloco faz a mesma conta em SE.foraDoRosto).
+  if (z && alt && e.zonaFinal !== 'area-livre') return zonaForaDoRosto(z, rostoNoTrecho(rosto, e.quadros[0] / FPS, e.quadros[1] / FPS), tk, alt);
   return z;
 }
 

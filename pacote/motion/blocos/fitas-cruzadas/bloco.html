@@ -95,7 +95,7 @@
       var fimSaida = dur - Q;
 
       var ANG = 11;                      // inclinação das fitas (graus)
-      var LARG_FITA = 1800;              // passa do quadro dos dois lados mesmo inclinada
+      var LARG_FITA = 1800;              // passa do quadro dos dois lados mesmo inclinada (montar() ajusta)
       var cy = z.y + z.h / 2;            // as fitas se cruzam no centro da zona, em x = 540
       var eixo = document.getElementById(ID + '-eixo');
       eixo.style.top = cy + 'px';
@@ -116,7 +116,13 @@
         var inclina = Math.tan((ANG * Math.PI) / 180) * z.w;
         tam = Math.max(40, Math.min(base * 1.3, (z.h - inclina) / 1.5 / 1.36));
         alt = Math.round(tam * 1.36);
+        // Só o comprimento que cruza o quadro inclinado (mais uma folga): a fita de 1800 px girada
+        // subia acima da faixa de cima com a parte que fica fora da tela.
+        var rad = (ANG * Math.PI) / 180;
+        LARG_FITA = Math.ceil(1080 / Math.cos(rad) + alt * Math.tan(rad)) + 40;
         fitas.forEach(function (f, k) {
+          f.el.style.width = LARG_FITA + 'px';
+          f.el.style.left = (540 - LARG_FITA / 2) + 'px';
           f.el.style.height = alt + 'px';
           f.el.style.top = -alt / 2 + 'px';
           f.txt.style.fontSize = tam + 'px';

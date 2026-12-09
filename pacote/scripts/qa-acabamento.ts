@@ -125,9 +125,17 @@ function piores<T extends { q: number }>(lista: readonly { chave: string; valor:
  * rosto (a caixa do rosto inteira, da testa ao queixo, com a câmera): a regra `rosto` geral só vê
  * olhos e boca, e o aviso na testa passava.
  */
-export function analisarRostoCredencial(medicao: MedicaoVisual, fps: number, zonasEm: (t: number) => Zonas | null, blocos: ReadonlySet<string> = BLOCOS_CREDENCIAL): ItemQa[] {
+export function analisarRostoCredencial(
+  medicao: MedicaoVisual,
+  fps: number,
+  zonasEm: (t: number) => Zonas | null,
+  blocos: ReadonlySet<string> = BLOCOS_CREDENCIAL,
+  ignorar: (q: number) => boolean = () => false,
+): ItemQa[] {
   const ocorr: { chave: string; valor: number; item: { q: number; instancia: string; bloco: string; caixa: Caixa; rosto: Caixa } }[] = [];
   for (const q of medicao.quadros) {
+    // Na troca de layout o vídeo anda para o lugar enquanto o bloco entra (ou sai): o rosto passa.
+    if (ignorar(q.q)) continue;
     const cx = q.caixas.filter((c) => c.bloco && blocos.has(c.bloco) && c.opacidade >= 0.3 && c.papel !== 'tela-cheia');
     if (!cx.length) continue;
     const z = zonasEm(q.q / fps);
@@ -298,13 +306,13 @@ export function luminanciaAtras(f: FundoTexto, lumTexto: number, video: { p10: n
  * medidos, sem contar a sombra nem o halo: pelo menos `contrasteMin` (3:1). Um contorno colado à
  * letra (≥ 3 px) que contraste com o texto conta como apoio. Uma falha por texto (o pior quadro).
  */
-export function analisarContrasteTexto(textos: readonly TextoMedido[], fps: number, fundoVideo: FundoVideo | null): ItemQa[] {
+export function analisarContrasteTexto(textos: readonly TextoMedido[], fps: number, fundoVideo: FundoVideo | null, ignorar: (q: number) => boolean = () => false): ItemQa[] {
   const L = LIMIARES_ACABAMENTO;
   const ocorr: { chave: string; valor: number; item: TextoMedido & { c: number; onde: string } }[] = [];
   let medidos = 0;
   let pior = Infinity;
   for (const t of textos) {
-    if (t.opacidade < 0.9) continue;
+    if (t.opacidade < 0.9 || ignorar(t.q)) continue;
     const lt = luminanciaHex(t.cor);
     // Contorno colado à letra (≥ 3 px) que se separa do texto: a letra lê pela borda se a borda
     // também se separar do fundo. Vale o melhor dos dois caminhos.
