@@ -132,7 +132,13 @@
   // V21: blocos cujo texto fica todo sobre um card na cor da superfície. Num estilo de superfície clara
   // e texto branco (Estúdio Noir), o texto do card vira escuro (textoSobreSuperficie); nos outros
   // estilos o contraste já passa de 3:1 e nada muda.
-  var CARDS_DE_SUPERFICIE = ['card-numero', 'lista-progressiva', 'cta-arroba', 'card-app', 'notificacao', 'comentario-cta', 'card-vidro', 'antes-depois', 'assinatura-profissional', 'prompt-digitando', 'menu-lateral', 'timeline-editor'];
+  // O estilo é acabamento (2026-12-09): os blocos desenhados para outros estilos também entram no
+  // Noir, e os de card na superfície precisam da mesma troca.
+  var CARDS_DE_SUPERFICIE = ['card-numero', 'lista-progressiva', 'cta-arroba', 'card-app', 'notificacao', 'comentario-cta', 'card-vidro', 'antes-depois', 'assinatura-profissional', 'prompt-digitando', 'menu-lateral', 'timeline-editor',
+    'ficha-imovel', 'extrato', 'juros-compostos', 'candle-grafico', 'mito-fato', 'quesitos', 'artigo-de-lei', 'assinatura-oab', 'prazo-calendario',
+    'laudo', 'faixa-referencia', 'regua-medida', 'timer-cozinha', 'lista-ingredientes', 'medida-caseira', 'rotulo-bancada', 'foto-fita',
+    'cronometro-intervalo', 'series-reps', 'barra-esforco', 'pace-placar', 'exercicio-passos', 'moodboard', 'cota', 'rosa-dos-ventos', 'carimbo-prancha',
+    'faixa-cotacoes', 'placa-partida', 'numero-pontos'];
 
   function variaveis(raiz, instancia) {
     // O id do bloco também está no host da montagem: o nome pode estar na raiz ou logo dentro dela.
@@ -371,7 +377,21 @@
     if (!el) return;
     var base = parseFloat(getComputedStyle(el).fontSize);
     var minimo = min || 24;
+    var esperando = false;
     function ajustar() {
+      // Sem layout ainda (a prévia do HyperFrames pode montar o bloco antes de dar tamanho a ele):
+      // medir agora gravaria largura 0 (o card-numero ficava estreito com o número vazando). Espera
+      // o elemento ganhar tamanho e ajusta então. No render o layout já existe e nada muda.
+      if (!(el.scrollWidth > 0) && (el.textContent || '').trim()) {
+        if (!esperando && typeof ResizeObserver === 'function') {
+          esperando = true;
+          var ro = new ResizeObserver(function () {
+            if (el.scrollWidth > 0) { ro.disconnect(); esperando = false; ajustar(); }
+          });
+          ro.observe(el);
+        }
+        return;
+      }
       var tamanho = base;
       el.style.fontSize = tamanho + 'px';
       while ((el.scrollWidth > largura || (altura && el.scrollHeight > altura)) && tamanho > minimo) {

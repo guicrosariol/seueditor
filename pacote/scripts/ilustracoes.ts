@@ -32,7 +32,8 @@ export type Ilustracao = {
   ilustrativo: boolean;
   /** Aceita o padrão `ilustracao-contador` (o desenho muda com o número). */
   contador: string | null;
-  estilos: string[];
+  /** Antigo filtro por estilo: a ilustração vale em todos (o render do estilo dá o acabamento). */
+  estilos?: string[];
   exemplo: { padrao: string; fala: string; parametros: Record<string, unknown> };
 };
 

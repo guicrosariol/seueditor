@@ -83,7 +83,7 @@ describe('blocos do Sessão', () => {
   it('os 6 exclusivos estão no catálogo, só para o estilo, próprios e no fim', () => {
     for (const id of EXCLUSIVOS) {
       const b = porId.get(id);
-      assert.deepEqual(b?.estilos, ['sessao'], id);
+      assert.equal(b?.estilo_origem, 'sessao', id);
       assert.equal(b?.origem.tipo, 'proprio', id);
       assert.ok(readFileSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html'), 'utf8').includes(`data-seueditor-bloco="${id}"`));
     }
@@ -129,8 +129,9 @@ describe('ilustrações do Sessão', () => {
     const ilus = lerIlustracoes();
     const roda = ilus.find((i) => i.id === 'roda-emocoes');
     assert.ok(roda);
-    assert.ok((roda as { estilos?: string[] }).estilos?.includes('sessao'));
-    assert.ok((ilus.find((i) => i.id === 'corpo') as { estilos?: string[] }).estilos?.includes('sessao'));
+    // Sem filtro por estilo: vale no Sessão e em todos os outros.
+    assert.equal((roda as { estilos?: string[] }).estilos, undefined);
+    assert.ok(ilus.find((i) => i.id === 'corpo'));
     const js = readFileSync(join(PASTA_MOTION, 'ilustracoes', 'roda-emocoes.js'), 'utf8');
     for (const s of ['alegria', 'confianca', 'medo', 'surpresa', 'tristeza', 'aversao', 'raiva', 'expectativa']) assert.ok(js.includes(`'${s}'`), s);
   });

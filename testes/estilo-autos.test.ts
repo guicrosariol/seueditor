@@ -198,7 +198,7 @@ describe('Autos: os 7 blocos exclusivos no catálogo', () => {
     for (const id of BLOCOS_AUTOS) {
       const b = cat.blocos.find((x) => x.id === id);
       assert.ok(b, id);
-      assert.deepEqual(b!.estilos, ['autos'], id);
+      assert.equal(b!.estilo_origem, 'autos', id);
       assert.ok(existsSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html')), id);
       for (const s of b!.sfx ?? []) assert.ok((FAMILIAS_SFX as readonly string[]).includes(s.familia), `${id}: ${s.familia}`);
     }
@@ -289,14 +289,14 @@ describe('Autos: legenda datilografada com marca-texto', () => {
 // ---------------------------------------------------------------- ilustrações
 
 describe('Autos: ilustrações balança e documento', () => {
-  it('estão na biblioteca, com partes nomeadas e afinidade com o Autos', () => {
+  it('estão na biblioteca, com partes nomeadas e sem filtro por estilo', () => {
     const il = lerIlustracoes();
     const b = il.find((i) => i.id === 'balanca')!;
     const d = il.find((i) => i.id === 'documento')!;
     assert.deepEqual(b.partes, ['prato[esquerdo]', 'prato[direito]', 'fiel', 'haste', 'base', 'peso']);
     assert.deepEqual(d.partes, ['documento', 'clausula[n]', 'assinatura', 'carimbo']);
-    assert.deepEqual(b.estilos, ['autos']);
-    assert.deepEqual(d.estilos, ['autos']);
+    assert.equal(b.estilos, undefined); // vale em todos os estilos
+    assert.equal(d.estilos, undefined);
   });
 });
 

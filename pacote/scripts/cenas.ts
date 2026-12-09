@@ -130,7 +130,7 @@ export type PadraoCena = {
   lateral?: boolean;
   /** V12: SFX da entrada e de cada marca (o `mixar` usa; sem o campo, o genérico de `sfx-denso.ts`). */
   sfx?: SfxPadraoCena;
-  /** V18: estilos em que o padrão combina (afinidade); sem o campo, todos. */
+  /** Antigo filtro por estilo: sem o campo, o padrão vale em todos (o estilo dá o acabamento). */
   estilos?: string[];
   /** V18: o padrão leva uma ilustração (`--ilustracao <id>`, motion/ilustracoes/) e os rótulos têm de estar na fala. */
   ilustracao?: boolean;

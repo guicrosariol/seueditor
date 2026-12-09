@@ -42,8 +42,15 @@ export const EXTENSOES_BROLL = ['.mp4', '.mov', '.m4v', '.webm'];
 export type Nivel = 1 | 2 | 3;
 export type ZonaPlano = 'terco-superior' | 'centro' | 'terco-inferior' | 'acima-da-legenda' | 'ancorado-rosto' | 'tela-cheia' | 'area-livre';
 
-/** V11: estilos do pacote (a afinidade do catálogo só vale para eles; um estilo próprio aceita todos os blocos). */
-export const ESTILOS_CONHECIDOS: readonly string[] = ['editorial', 'tech-mono', 'pop-cor', 'dinamico-creator', 'lousa'];
+/**
+ * Estilos do pacote. A lista `estilos` do catálogo (só nos efeitos de caráter forte) vale para eles; um
+ * estilo próprio do usuário aceita todos os blocos. O estilo é acabamento: os blocos desenhados para um
+ * estilo (`estilo_origem`) entram em qualquer outro.
+ */
+export const ESTILOS_CONHECIDOS: readonly string[] = [
+  'editorial', 'tech-mono', 'pop-cor', 'dinamico-creator',
+  'estudio-noir', 'prontuario', 'autos', 'pregao', 'caderno-de-receita', 'placar', 'planta-baixa', 'lousa', 'sessao',
+];
 
 /**
  * V11 (decisão provisória): teto de looks por vídeo, em qualquer densidade. Até ~60 s: 2 looks de
@@ -394,7 +401,7 @@ export function validarDecupagem(valor: unknown, ctx: ContextoValidacao): Result
       } else {
         def = porId.get(ev.bloco)!;
         origemHtml = join(fileURLToPath(new URL('../motion/', import.meta.url)), def.caminho, 'bloco.html');
-        // V11: afinidade bloco × estilo (o caráter do estilo). Fora dela, só com forcar_estilo e nota.
+        // Efeito de caráter forte fora dos estilos dele (glitch num estilo sóbrio): só com forcar_estilo e nota.
         const estiloPlano = dec.estilo ?? 'dinamico-creator';
         if (def.estilos && ESTILOS_CONHECIDOS.includes(estiloPlano) && !def.estilos.includes(estiloPlano)) {
           if (ev.forcar_estilo !== true) {

@@ -290,7 +290,7 @@ describe('catálogo e ilustrações do Pregão', () => {
     for (const id of EXCLUSIVOS) {
       const b = cat.blocos.find((x) => x.id === id);
       assert.ok(b, id);
-      assert.deepEqual(b.estilos, ['pregao'], id);
+      assert.equal(b.estilo_origem, 'pregao', id);
     }
     assert.ok(ids.indexOf('letreiro-led') > ids.indexOf('assinatura-profissional'));
   });
@@ -315,8 +315,8 @@ describe('catálogo e ilustrações do Pregão', () => {
     assert.doesNotMatch(codigoIlustracao('grafico-objeto'), /registrarRender\('led'/);
     assert.equal(codigoIlustracao('termometro-mercado', 'led'), codigoIlustracao('termometro-mercado', 'led'));
     const il = lerIlustracoes();
-    assert.ok(il.find((i) => i.id === 'termometro-mercado')?.estilos?.includes('pregao'));
-    assert.ok(il.find((i) => i.id === 'grafico-objeto')?.estilos?.includes('pregao'));
+    // Sem filtro por estilo: valem no Pregão e em todos os outros.
+    for (const id of ['termometro-mercado', 'grafico-objeto']) assert.equal(il.find((i) => i.id === id)?.estilos, undefined, id);
   });
 });
 

@@ -26,7 +26,11 @@ inclinada**, e música com pulso: o começo da trilha é puxado para que a batid
   3 palavras numa linha. A palavra ativa ganha a tarja amarela inclinada (−6°) com texto preto.
 - Palavras com algarismo ("4", "12", "30%") saem na Saira Stencil One.
 
-## Blocos do estilo
+## Assinatura
+Os blocos desenhados para o Placar. São a marca do estilo: entram **nos momentos mais fortes** do treino
+(o número que importa, o recorde), no máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa
+`assinatura-excesso`).
+
 | Bloco | Camada | Quando |
 | --- | --- | --- |
 | `cronometro-intervalo` | sobreposto | Um tempo dito ("40 segundos", "90 de descanso", "os primeiros dois segundos"): `trabalho_s`, `descanso_s`, rótulos de até 14 letras (use palavras da fala). Até 60 s. |
@@ -36,26 +40,36 @@ inclinada**, e música com pulso: o começo da trilha é puxado para que a batid
 | `execucao-certa-errada` | tela cheia | A pessoa mostra o jeito errado e o certo: `errado_s` e `certo_s` são os inícios (tempo editado) de cada trecho; o compositor põe as duas cópias do vídeo nas janelas. `linhas_errado`/`linhas_certo`: 3 pontos em % da janela para o ângulo (joelho, coluna), marcados à mão (sem pose automática). A legenda some sozinha durante o bloco. |
 | `pace-placar` | sobreposto | Corrida com pace dito ("5:30 por quilômetro"), distância e tempo opcionais. Chegam juntos em 1,20 s. |
 
-**Entram também:** `titulo-impacto`, `gancho-cartaz`, `numero-gigante` (sem tarja), `card-numero`
-(números em stencil; prefira números curtos), `lista-progressiva`, `zoom-impacto`, `borrao-movimento`,
-`flash-transicao`, `contorno-pessoa`, `clones-pessoa`, `fundo-trocado`, `seta-desenhada`,
-`palavra-por-batida`, `fitas-cruzadas`, `antes-depois`, `cta-arroba`, `comentario-cta`, `punch-in-olhos`
-(seco, 1,15).
+## O resto do catálogo
+Qualquer bloco do catálogo entra, com o acabamento do estilo (preto, amarelo de segurança, números em
+stencil). Escolha o bloco que melhor conta cada frase. Combinam bem com treino, por exemplo:
+- `exercicio-passos` (do Sessão): a sequência do exercício, um passo por vez, com o tempo dito.
+- `prazo-calendario` (do Autos): o desafio de 30 dias, a contagem até a prova.
+- `mito-fato` (do Prontuário): "mito: suar mais emagrece mais", sempre com a fonte dita.
+- `respire-comigo` (do Sessão): a respiração conduzida no alongamento ou na volta à calma.
+- `lista-ingredientes` (do Caderno de Receita): a refeição pré-treino que a pessoa lista.
 
-**Ficam fora:** `texto-neon`, `card-vidro`, `prompt-digitando`, `timeline-editor`, `menu-lateral`,
-`citacao`, `frase-desfoque`, `grao-filme`, `palavra-pendulo`.
+E os da base de sempre: `gancho-cartaz`, `numero-gigante` (sem tarja), `card-numero` (números em stencil;
+prefira números curtos), `lista-progressiva`, `zoom-impacto`, `borrao-movimento`, `flash-transicao`,
+`fundo-trocado`, `seta-desenhada`, `palavra-por-batida`, `antes-depois`, `cta-arroba`, `comentario-cta`,
+`punch-in-olhos` (seco, 1,15). Dos efeitos fortes, entram no Placar: `titulo-impacto`, `contorno-pessoa`,
+`clones-pessoa`, `hud-rastreamento` e `fitas-cruzadas`.
+
+## Ficam fora
+Os efeitos de caráter forte que o catálogo deixa fora do Placar (o `compor` recusa sem `forcar_estilo`):
+`glitch-rgb`, `rasgo-papel`, `grao-filme`, `scanlines`, `texto-glitch`, `texto-neon`, `texto-espalhado`.
 
 As placas do estilo ocupam o terço superior quase inteiro: alterne com `centro` só quando o rosto estiver
 baixo no quadro (o QA falha se a placa cobrir olhos ou boca). O aviso `densidade-mesmo-lugar` é esperado.
 
 ## Cenas e ilustrações
-- Ilustrações do V18 saem em `render: "contorno-neon"`: contorno amarelo com brilho sobre o preto; a parte
+- Qualquer ilustração entra e sai em `render: "contorno-neon"`: contorno amarelo com brilho sobre o preto; a parte
   que acende fica vermelha.
 - `corpo` tem a vista de costas (`opcoes: "vista=costas"`, ou `auto`) e 12 grupos musculares que acendem:
   `musculo[peitoral|deltoide|biceps|triceps|antebraco|abdomen|trapezio|dorsal|gluteo|quadriceps|posterior|panturrilha]`.
   Peitoral, bíceps, abdômen e quadríceps só de frente; tríceps, trapézio, dorsal, glúteo e posterior só de costas.
-- Padrões de cena preferidos: `fluxo-passos` (a sequência do exercício), `comparacao-numeros` (antes × depois
-  da carga ou do tempo), `linha-do-tempo` (a semana de treino).
+- Todos os padrões de cena entram; combinam bem `fluxo-passos` (a sequência do exercício), `comparacao-numeros`
+  (antes × depois da carga ou do tempo), `linha-do-tempo` (a semana de treino).
 
 ## Looks e som
 - Looks: `moody`, `pb`, `flash-cor` (amarelo). Nunca `quente`.

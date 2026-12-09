@@ -75,7 +75,8 @@ O exemplo completo e válido está em `catalogo.exemplo.json`.
 | `quando_usar` | não | Dica curta do momento narrativo. |
 | `parametros` | sim | Objeto `{ <id>: parâmetro }` (pode ser `{}`). Ids em `snake_case`. |
 | `sfx` | sim | Picos de movimento para o mixer (pode ser `[]`). |
-| `estilos` | não | Afinidade (V11): os estilos com que o bloco combina (`editorial`, `tech-mono`, `pop-cor`, `dinamico-creator`). Sem o campo, combina com os quatro. Fora da lista, o `compor` recusa o bloco, a menos que o evento traga `"forcar_estilo": true` e uma `nota`. |
+| `estilos` | não | Só nos 12 efeitos de caráter forte (glitch, neon, scanlines...): os estilos em que o bloco cabe. Sem o campo, o bloco entra em todos (o estilo é acabamento). Fora da lista, o `compor` recusa o bloco, a menos que o evento traga `"forcar_estilo": true` e uma `nota`. |
+| `estilo_origem` | não | O estilo para o qual o bloco foi desenhado (a assinatura dele). Não restringe: o bloco entra em qualquer estilo com o acabamento do estilo ativo; no estilo de origem conta para o teto de assinatura do QA (`assinatura-excesso`, 1 a cada 30 s). |
 | `lateral` | não | `true` nos blocos laterais por natureza (callout, seta, cursor, menu lateral, HUD...): usam a safe assimétrica (`SeuEditor.zona(nome, t, { lateral: true })`) e ficam fora da regra `desequilibrio-horizontal` do QA, que exige o conjunto no centro do quadro. |
 | `usa_rastreamento` | sim | `"rosto"` (lê o `rosto.json`), `"mascara"` (texto atrás da pessoa) ou `null`. |
 | `tokens_consumidos` | sim | Variáveis CSS do estilo que o bloco usa, todas de `estilos/TOKENS.md`. |

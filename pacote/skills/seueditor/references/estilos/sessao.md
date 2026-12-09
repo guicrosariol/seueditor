@@ -34,7 +34,12 @@ por minuto).
 - Durante o `respire-comigo` (a fala é a contagem) e a `pergunta-para-voce` (a pergunta em tela cheia já é a fala) a legenda some sozinha. Use `"legenda": "manter"` no
   evento se a condução tiver instrução importante.
 
-## Blocos do estilo
+## Assinatura
+Os blocos desenhados para o Sessão. São a marca do estilo: entram **nos momentos mais fortes** (a
+respiração conduzida, a pergunta que fica, a emoção nomeada), no máximo 1 a cada 30 s (2 num vídeo de 1 min;
+o QA avisa `assinatura-excesso`). As `formas-respirando` também contam: prefira um trecho longo a várias
+entradas curtas.
+
 | Bloco | Camada | Quando |
 | --- | --- | --- |
 | `formas-respirando` | sobreposto (tela toda) | Ambiente: 2 ou 3 formas orgânicas nas bordas que respiram no relógio do estilo, nos trechos de fala sem outro bloco. `posicao: "fundo"` faz um fundo de linho (a pessoa sai) para um card ou cena. Sem SFX. |
@@ -44,14 +49,27 @@ por minuto).
 | `linha-calma` | sobreposto | Uma frase curta dita (até 36 caracteres) com uma linha ondulada que se desenha devagar embaixo; sem `frase`, só a linha, para separar duas partes. |
 | `exercicio-passos` | sobreposto | Exercício ou sequência numerada dita (técnica 5-4-3-2-1, "primeiro... segundo..."): um passo por vez no mesmo card. Ponha em `marcas_s` o instante (desde o início do bloco) em que cada passo é dito. `tempos` só se a pessoa disser ("30 segundos"). |
 
-**Entram também:** `frase-desfoque`, `lista-progressiva` (com duração longa), `card-vidro`, `cta-arroba`,
+## O resto do catálogo
+Qualquer bloco do catálogo entra, com o acabamento do estilo (linho, argila e sálvia, Literata e Figtree,
+entradas lentas). Escolha o bloco que melhor conta cada frase, sem perder a calma (regra 1). Combinam bem
+com terapia e autocuidado, por exemplo:
+- `quadro-emoldurado` (do Estúdio Noir): a foto do usuário numa moldura, "eu, aos 20 anos".
+- `macete` (da Lousa): um post-it com a frase curta para lembrar ("sentir não é agir").
+- `quesitos` (do Autos): "sinais de que é hora de procurar ajuda: …", marcados um a um.
+- `foto-fita` (do Caderno de Receita): fotos do usuário presas com fita numa página.
+- `esquema-giz` (da Lousa): uma ideia no centro e as partes dela em ramos ("ansiedade: corpo, pensamento,
+  comportamento").
+
+E os da base de sempre: `frase-desfoque`, `lista-progressiva` (com duração longa), `card-vidro`, `cta-arroba`,
 `assinatura-profissional` e as cenas `citacao`, `pergunta-resposta` e `fluxo-passos`.
 
-**Ficam fora** (o QA avisa `sessao-bloco-de-energia`): `glitch-rgb`, `texto-glitch`, `texto-neon`,
-`scanlines`, `zoom-impacto`, `borrao-movimento`, `flash-transicao`, `titulo-impacto`, `gancho-cartaz`,
-`palavra-roleta`, `palavra-por-batida`, `numero-gigante`, `fitas-cruzadas`, `clones-pessoa`,
-`hud-rastreamento`, `rasgo-papel`, `notificacao`, `prompt-digitando`. Evite também o `card-numero` com
-contagem rápida.
+## Ficam fora
+Os efeitos de caráter forte, que o catálogo deixa fora do Sessão (o `compor` recusa sem `forcar_estilo`):
+`glitch-rgb`, `rasgo-papel`, `grao-filme`, `scanlines`, `titulo-impacto`, `texto-glitch`, `texto-neon`,
+`texto-espalhado`, `contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`. Pela direção do
+estilo (a edição desacelera), evite também os blocos de energia `zoom-impacto`, `borrao-movimento`,
+`flash-transicao`, `gancho-cartaz`, `palavra-roleta`, `palavra-por-batida`, `numero-gigante`, `notificacao` e
+`prompt-digitando` (o QA avisa `sessao-bloco-de-energia`), e o `card-numero` com contagem rápida.
 
 ## Roda de emoções (cores do `nomeando-emocao` e da ilustração `roda-emocoes`)
 | Família | Cor | Palavras (exemplos) |
@@ -71,8 +89,8 @@ ilustração `roda-emocoes` (cena `ilustracao-rotulada`) tem os 8 setores com os
 
 ## Câmera, cenas e looks
 - Sem punch-in. A câmera faz uma **deriva** muito lenta (1,00 → 1,02 em 10 s) em cada trecho, sozinha.
-- Ilustrações do V18 em `render: "aquarela"` (traço com borda irregular e grão de papel): `corpo` para
-  consciência corporal ("onde você sente a ansiedade?") e `roda-emocoes`.
+- Qualquer ilustração entra e sai em `render: "aquarela"` (traço com borda irregular e grão de papel). As do
+  nicho: `corpo` para consciência corporal ("onde você sente a ansiedade?") e `roda-emocoes`.
 - Look só `quente`, leve. Bloqueados (o QA avisa `sessao-look-bloqueado`): `pb`, `tinta`, `flash-cor`, `frio`.
 
 ## Som

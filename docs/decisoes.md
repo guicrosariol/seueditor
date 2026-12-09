@@ -51,6 +51,15 @@ Decisões fechadas em 2026-12-04, depois da sessão de alinhamento sobre o [plan
 - **D23.** Acervo próprio de cerca de 15 trilhas e 40 SFX de licença livre, catalogados à mão.
 - **D24.** Fica fora da v1: saídas 16:9 e 1:1, entrada horizontal com reframe, Windows e os outros 4 estilos-base.
 
+## Decisões posteriores
+- **D25. Estilo como acabamento (2026-12-09).** O estilo muda como o bloco fica (cores, fontes, textura, render das ilustrações, som, legenda), não quais blocos entram. **Por quê:** o dono achou as edições repetitivas: cada guia de nicho fechava um cardápio de blocos e o planejador repetia sempre os mesmos (no Estúdio Noir, 4 pranchetas num vídeo de 57 s); o estilo limitava o que aparecia na tela. **Como fica:**
+  - qualquer bloco do catálogo entra em qualquer estilo, com o acabamento do estilo ativo; os blocos desenhados para um estilo levam `estilo_origem` no catálogo e entram em todos os outros;
+  - só os 12 efeitos de caráter forte (glitch, neon, scanlines, grão, rasgo, título de impacto, texto espalhado, contorno, clones, HUD, fitas) mantêm a lista `estilos`; fora dela o `compor` recusa, a menos de `forcar_estilo` com nota. A trava vale nos 13 estilos;
+  - assinatura com teto: os blocos de origem do estilo ativo entram nos momentos mais fortes, no máximo 1 a cada 30 s (aviso `assinatura-excesso`);
+  - variedade: com 6 ou mais eventos visuais, tipos diferentes ÷ eventos abaixo de 0,5 dá o aviso `densidade-variedade`. A meta de direção é escolher, para cada frase, o bloco que melhor a conta, de todo o catálogo;
+  - padrões de cena e ilustrações valem em todos os estilos (o render do estilo dá o acabamento);
+  - as regras de conteúdo de um bloco (número só da fala, fonte da lei, selo de ilustrativo, conta conferida) vão com ele para qualquer estilo; as regras de direção (vermelho escasso, looks, credencial do nicho) ficam no estilo delas.
+
 ## Critérios de "v1 pronta"
 1. O setup instala do zero numa **conta de usuário separada do macOS** e o autoteste passa.
 2. Os 3 vídeos do corpus, mais um caso com extras e música própria, passam de ponta a ponta no Claude (aba Code) com o QA automático verde.

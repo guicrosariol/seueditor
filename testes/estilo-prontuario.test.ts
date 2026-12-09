@@ -137,7 +137,7 @@ describe('Prontuário: blocos no catálogo (V23)', () => {
     assert.deepEqual(cat.blocos.slice(pos, pos + EXCLUSIVOS.length).map((b) => b.id), EXCLUSIVOS);
     assert.ok(pos > cat.blocos.findIndex((b) => b.id === 'assinatura-profissional'));
     for (const id of EXCLUSIVOS) {
-      assert.deepEqual(porId.get(id)!.estilos, ['prontuario'], id);
+      assert.equal(porId.get(id)!.estilo_origem, 'prontuario', id);
       assert.ok(existsSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html')), id);
     }
     assert.equal(porId.get('linha-ecg')!.sfx[0]!.t, PICO_LINHA_ECG_S);
@@ -167,15 +167,15 @@ describe('Prontuário: legenda sob a linha-ecg', () => {
 
 describe('Prontuário: ilustrações (V23)', () => {
   const ils = lerIlustracoes();
-  it('coração, dente e coluna: partes, exemplo com rótulos da fala, afinidade com os 4 estilos e o Prontuário', () => {
+  it('coração, dente e coluna: partes, exemplo com rótulos da fala, valem em todos os estilos', () => {
     for (const id of ['coracao', 'dente', 'coluna']) {
       const i = ils.find((x) => x.id === id)!;
       assert.ok(i, id);
       assert.ok(i.partes.length >= 3, id);
-      assert.deepEqual([...i.estilos].sort(), [...QUATRO, 'prontuario'].sort(), id);
+      assert.equal(i.estilos, undefined, id); // o estilo é acabamento: a ilustração vale em todos
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, id);
     }
-    for (const id of ['rosto-anatomia', 'corpo', 'produto']) assert.ok(ils.find((x) => x.id === id)!.estilos.includes('prontuario'), id);
+    for (const id of ['rosto-anatomia', 'corpo', 'produto']) assert.ok(ils.find((x) => x.id === id), id);
   });
   it('o render traco-clinico vai colado na cena (um arquivo próprio) e trocar a ilustração não deixa resto', () => {
     assert.equal(arquivoRender('traco-clinico'), 'render-traco-clinico.js');

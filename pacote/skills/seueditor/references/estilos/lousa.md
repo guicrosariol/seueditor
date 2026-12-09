@@ -9,7 +9,9 @@ Leia quando o estilo do vídeo for `lousa` (aulas curtas, concursos, vestibular 
 - Layout padrão `dividida-grafico-em-cima`: a lousa em cima, o professor embaixo. Use `tela-cheia` nos trechos sem nada escrito.
 - O `compor` calcula sozinho as marcas de tempo (`marcas`) da `escrita-giz`, do `esquema-giz` e da `questao-prova` pela transcrição. **Não escreva `marcas` no plano**, a não ser para corrigir um caso que o QA apontou.
 
-## 2. Qual bloco para cada momento
+## 2. Assinatura: os blocos da lousa
+
+Os blocos desenhados para a Lousa. São a marca do estilo: entram **nos momentos mais fortes** da aula (o termo central, a questão, a conta que resolve), no máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa `assinatura-excesso`). O `apagador` é transição e não conta no teto.
 
 | Momento da fala | Bloco | Como preencher |
 | --- | --- | --- |
@@ -21,11 +23,23 @@ Leia quando o estilo do vídeo for `lousa` (aulas curtas, concursos, vestibular 
 | Um mnemônico ("SOH CAH TOA") | `macete` | O post-it é a única coisa que não é giz: use só para macete. |
 | Troca de assunto ("agora o segundo caso") | `apagador` | Transição de 0,8 a 1,4 s. No máximo 1 a cada ~20 s; não use como enfeite. |
 
-Também combinam: `lista-progressiva`, `pergunta-resposta`, `fluxo-passos`, `linha-do-tempo`, `antes-depois`, os traços à mão (`circulo-desenhado`, `seta-desenhada`, `sublinhado-desenhado`, `palavra-riscada`, `moldura-tracejada`), `card-numero`, `comentario-cta` ("comenta a letra") e `cta-arroba`. Ficam fora os blocos de outros mundos (glitch, neon, scanlines, vidro, HUD, zoom de impacto, borrão, grão de filme): não use, mesmo quando o `compor` aceita.
+## 3. O resto do catálogo
 
-## 3. Ilustrações de aula
+Qualquer bloco do catálogo entra, com o acabamento do estilo (textos grandes a giz, moldura de madeira nas telas cheias). Escolha o bloco que melhor conta cada frase. Combinam bem com aula, por exemplo:
 
-Quando a frase fala de uma coisa que se vê, use uma cena `ilustracao-rotulada` (veja `cena-sob-medida.md`). As de aula:
+- `juros-compostos` (do Pregão): matemática financeira, a curva calculada de verdade.
+- `cronometro-intervalo` (do Placar): o pomodoro ("25 minutos de estudo, 5 de descanso"), o tempo de prova.
+- `prazo-calendario` (do Autos): "faltam 30 dias para o ENEM".
+- `quesitos` (do Autos): "a crase acontece se: …", condições marcadas uma a uma.
+- `faixa-referencia` (do Prontuário): "a nota de corte foi 700, você tirou 680", o valor na régua.
+
+E os da base de sempre: `lista-progressiva`, `antes-depois`, os traços à mão (`circulo-desenhado`, `seta-desenhada`, `sublinhado-desenhado`, `palavra-riscada`, `moldura-tracejada`), `card-numero`, `comentario-cta` ("comenta a letra") e `cta-arroba`. Os padrões de cena (`pergunta-resposta`, `fluxo-passos`, `linha-do-tempo`...) também entram.
+
+**Ficam fora** os efeitos de caráter forte, que o catálogo deixa fora da Lousa (o `compor` recusa sem `forcar_estilo`): `glitch-rgb`, `rasgo-papel`, `grao-filme`, `scanlines`, `titulo-impacto`, `texto-glitch`, `texto-neon`, `texto-espalhado`, `contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`.
+
+## 4. Ilustrações de aula
+
+Quando a frase fala de uma coisa que se vê, use uma cena `ilustracao-rotulada` (veja `cena-sob-medida.md`). Qualquer ilustração entra e sai hachurada a giz (render `giz`). As de aula:
 
 - `globo`: continentes (`continente[america-do-sul]`...), `equador`, `pino` (opção `pino`: "lat lon" ou um continente).
 - `celula`: `nucleo`, `mitocondria`, `membrana`, `ribossomo`, `golgi`... (`tipo=vegetal` traz `parede`, `cloroplasto`, `vacuolo`).
@@ -33,18 +47,18 @@ Quando a frase fala de uma coisa que se vê, use uma cena `ilustracao-rotulada` 
 
 Os rótulos saem só da fala, como em todo estilo.
 
-## 4. Regras de conteúdo
+## 5. Regras de conteúdo
 
 - **Banca e ano** na `questao-prova` (`banca`, `ano`) só quando o professor disse no vídeo. Fora disso o QA avisa `questao-sem-fonte`: tire os campos. Nunca atribua a uma banca uma questão que ela não fez.
 - **Conta certa sempre.** O bloco não mostra conta errada; o plano com conta errada é recusado.
 - O texto a giz é o que o professor diz, não um resumo inventado. Encurte, mas com as palavras dele.
 
-## 5. Ritmo
+## 6. Ritmo
 
 - `densidade: padrao`, cortes a cada 2 a 5 s: aula pede respiro. Deixe a escrita terminar antes do próximo bloco (o QA `escrita-giz-sincronia` falha se uma palavra terminar mais de 0,3 s depois de ser dita).
 - Um quadro de cada vez na lousa: não empilhe dois blocos de giz no mesmo trecho.
 - Punch-in suave (1,08) nos bordões do professor.
 
-## 6. Som
+## 7. Som
 
 Trilha calma (`lo-fi`, `calmo` ou `divertido`) baixa, a −26 dB. Os efeitos vêm dos blocos: risco (`swoosh-texto`) quando o giz começa a escrever, batida leve (`tick-sutil`) no ponto final e nos ramos, `ding-positivo` na alternativa certa, `erro-seco` na pegadinha, `papel` no apagador e no post-it. Os sons próprios de giz e de apagador dependem da aprovação do acervo (V20-proposta-sfx.md).

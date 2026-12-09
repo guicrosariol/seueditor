@@ -17,7 +17,7 @@ O agente não edita estes arquivos. O `seueditor cena criar <projeto> <evento> -
 | `dente` (V23) | cárie, canal, gengiva, implante | `dente`, `coroa`, `esmalte`, `dentina`, `polpa`, `canal`, `raiz`, `gengiva`, `osso` | — | sim |
 | `coluna` (V23) | coluna, hérnia, postura, vértebras | `coluna`, `regiao[cervical\|toracica\|lombar\|sacral]`, `vertebra[c1..l5]`, `disco[c2-c3..l5-s1]` | — | sim |
 
-`ilustracoes.json` traz, para cada uma: o arquivo, quando usar, as partes, as opções (`parametros.opcoes`, uma `chave=valor` por linha, listas com `;`), o selo, se aceita contador, a afinidade com os estilos e um exemplo completo (fala, partes, rótulos e âncoras).
+`ilustracoes.json` traz, para cada uma: o arquivo, quando usar, as partes, as opções (`parametros.opcoes`, uma `chave=valor` por linha, listas com `;`), o selo, se aceita contador e um exemplo completo (fala, partes, rótulos e âncoras).
 
 Estrutura:
 
@@ -29,6 +29,6 @@ Estrutura:
 - `continua.js` (V19): a montagem do padrão `explicacao-continua` (`B.continua`): um painel fixo na zona da cena que se transforma a cada etapa, com morph entre ilustrações (o prédio "deita" e vira o mapa; o mapa mergulha no pino e vira a planta), câmera dentro do desenho (o `viewBox` do SVG anda até a parte, nítido em qualquer escala), contador que parte do valor da etapa anterior (nunca de zero; `compacto` escreve "710 mil" e "1,1 mi"), etiqueta de preço, cabeçalho e selo persistentes. Uma instância por ilustração das etapas (todas coladas juntas, com `codigoIlustracoes`).
 - Partes do V19 para começar vazio: `moveis` na `planta` (entra só com pisos e paredes; os móveis entram quando a parte é destacada) e `musculos` no `rosto-anatomia` (entra só em traço; os músculos aparecem quando destacados).
 
-Regras (as mesmas das cenas): só tokens do estilo (cores derivadas por mistura, fontes por `var(--fonte-…)`), sem rede, sem relógio nem acaso, timeline pausada. Funcionam nos 4 estilos (testado em `testes/ilustracoes.test.ts`) e no Prontuário (`testes/estilo-prontuario.test.ts`).
+Regras (as mesmas das cenas): só tokens do estilo (cores derivadas por mistura, fontes por `var(--fonte-…)`), sem rede, sem relógio nem acaso, timeline pausada. Valem em todos os estilos (sem lista de estilos: o render do estilo dá o acabamento). Testadas nos 4 estilos de base (`testes/ilustracoes.test.ts`) e no Prontuário (`testes/estilo-prontuario.test.ts`).
 
 Para olhar de perto, sem render: `SEUEDITOR_MOTOR=$PWD/testes/saidas/.motor node ferramentas/v18/quadros.ts` (folhas em `testes/saidas/v18/folhas/`).

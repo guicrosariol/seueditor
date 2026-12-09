@@ -8,7 +8,7 @@ Quatro camadas, da mais fraca para a mais forte:
 
 | Camada | Arquivo | O que pode mudar |
 | --- | --- | --- |
-| Estilo-base | `$MOTOR/estilos/<id>.json` (`dinamico-creator`, `editorial`, `tech-mono`, `pop-cor` e os 10 de nicho da seção 2) | Tudo. Nunca edite: é substituído a cada atualização. |
+| Estilo-base | `$MOTOR/estilos/<id>.json` (`dinamico-creator`, `editorial`, `tech-mono`, `pop-cor` e os 9 de nicho da seção 2) | Tudo. Nunca edite: é substituído a cada atualização. |
 | Estilo do usuário | `$SE/estilos/<id>.json` (mesmo id vence o de base) | Tudo. Ainda não é criado pela v1. |
 | Aprendizado | `$SE/aprendizado.md` | Cortes, áudio, legenda e parte do visual (punch-in e ritmo). Vence o estilo. |
 | Marca | `$SE/perfil.md` (seção `## Marca`) | **Só** cores, fontes e logo. Vence o estilo nesses campos. |
@@ -54,17 +54,17 @@ Os estilos de nicho regulado trazem `regras_conteudo`: os termos que a norma do 
 - **No QA:** os avisos `regra-nicho-<id>`, `credencial-ausente`, `assinatura-ausente` e `aviso-padrao-ausente` (nunca falha).
 - **Credencial:** vem do `perfil.md` (`conselho: CRM-SP`, `registro`, `especialidade`, `rqe`). Ponha o bloco `assinatura-profissional` nos primeiros 3 s, com os parâmetros vazios: o `compor` preenche nome e credencial com o perfil. Para o aviso padrão do estilo, outro evento `assinatura-profissional` com `"modo": "aviso"` no fim ou junto do CTA.
 
-### Afinidade bloco × estilo (V11)
+### O estilo é acabamento, não cardápio (2026-12-09)
 
-Cada estilo tem um caráter, e nem todo bloco combina com ele (regra do dono: "alguns motions não combinavam com o estilo"). O catálogo diz, em `estilos` de cada bloco, com quais estilos ele combina; sem o campo, o bloco combina com os quatro.
+O estilo muda **como** o bloco fica (cores, fontes, textura, render das ilustrações, som, legenda), não **quais** blocos entram. Escolha para cada frase o bloco que melhor conta aquela frase, de todo o catálogo, e deixe o estilo dar o acabamento.
 
-| Estilo | Caráter | Fora dele |
-| --- | --- | --- |
-| `editorial` | sóbrio, serifa, entrada com desfoque | glitch (`glitch-rgb`, `texto-glitch`), `texto-neon`, `texto-espalhado`, `rasgo-papel`, `titulo-impacto`, `clones-pessoa`, `scanlines`, `hud-rastreamento`, `contorno-pessoa` |
-| `tech-mono` | seco, grade, mono | `texto-neon`, glitch colorido (`glitch-rgb`, `texto-glitch`), `texto-espalhado`, `rasgo-papel`, `titulo-impacto`, `clones-pessoa`, `grao-filme` |
-| `pop-cor` e `dinamico-creator` | barulhentos | aceitam todos (o `texto-neon` só existe nesses dois) |
-
-O `compor` recusa um bloco fora da afinidade do estilo do plano. Para usar mesmo assim, ponha `"forcar_estilo": true` no evento **com uma `nota`** que diga por quê (o `compor` aceita e avisa `bloco-forcado-no-estilo`). Prefira trocar o bloco: no Editorial, a ênfase vira `enfase-palavra` ou `frase-desfoque`; no Tech/Mono, `gancho-cartaz`, `card-numero` ou uma interface do V08.
+- **Qualquer bloco entra em qualquer estilo.** Os blocos desenhados para um estilo de nicho trazem no catálogo o campo `estilo_origem` (ex.: `prancheta` → `estudio-noir`, `ficha-imovel` → `planta-baixa`, `juros-compostos` → `pregao`, `mito-fato` → `prontuario`, `timer-cozinha` → `caderno-de-receita`). O campo só diz de onde o bloco veio: ele entra em todos os outros estilos com o acabamento do estilo ativo: as cores, as fontes e a textura são as do estilo do plano, não as do estilo de origem.
+- **Assinatura com teto.** No estilo de origem, esses blocos são a assinatura dele: guarde-os para os momentos mais fortes, no máximo **1 a cada 30 s** (2 num vídeo de 1 min). Acima disso o QA avisa `assinatura-excesso`. As transições do estilo (`folha-passando`, `pagina-virando`, `linha-ecg`, `apagador`, `traco-lapiseira`), os blocos de ambiente (`carimbo-medico`, `faixa-cotacoes`, `letreiro-led`, `formas-respirando`...), os de CTA e a câmera são estrutura do vídeo: não contam no teto nem na variedade. A tabela "Assinatura" de cada `references/estilos/<id>.md` diz quando usar cada um.
+- **Variedade.** Com 6 ou mais eventos visuais (câmera, transição, ambiente e CTA não contam), tipos de recurso diferentes ÷ eventos abaixo de 0,5 dá o aviso `densidade-variedade`: o vídeo está repetindo os mesmos blocos. Troque alguns pelo bloco que melhor conta a frase (ficha, contador, lista, cena desenhada, interface...).
+- **Só os efeitos de caráter forte têm lista de estilos.** São 12: `glitch-rgb`, `rasgo-papel`, `grao-filme`, `scanlines`, `titulo-impacto`, `texto-glitch`, `texto-neon`, `texto-espalhado`, `contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`. O campo `estilos` do bloco no `pacote/motion/catalogo.json` diz onde cada um vale (ex.: glitch e neon só no Pop/Cor e no Dinâmico/Creator; `grao-filme` também no Editorial, no Estúdio Noir e no Caderno de Receita; `scanlines` também no Tech/Mono e no Pregão). A trava vale nos 13 estilos do pacote; um estilo próprio do usuário aceita todos.
+- **Fora da lista, o `compor` recusa.** Para usar mesmo assim, ponha `"forcar_estilo": true` no evento **com uma `nota`** que diga por quê (o `compor` aceita e avisa `bloco-forcado-no-estilo`). Prefira trocar o bloco: no Editorial, a ênfase vira `enfase-palavra` ou `frase-desfoque`; no Tech/Mono, `gancho-cartaz`, `card-numero` ou uma interface do V08.
+- **Cenas e ilustrações (nível 3) valem em todos os estilos.** Os padrões de cena e as ilustrações não têm lista de estilos; o render do estilo dá o acabamento (giz na Lousa, aquarela no Caderno e no Sessão, LED no Pregão, P&B com sombra no Estúdio Noir, traço técnico no Planta Baixa, traço clínico no Prontuário). O `rosto-anatomia` no Noir sai em P&B com sombra.
+- **As regras de conteúdo vão com o bloco.** Número só da fala, fonte da lei, conta conferida, uma ideia por prancheta etc. valem em qualquer estilo onde o bloco aparecer (no QA: `valor-fora-da-fala`, `mito-fato-sem-fonte`, `antes-depois-sem-nota`, `linha-ecg-fora-do-corte`, `noir-prancheta-sem-objeto`, `autos-texto-de-lei-sem-fonte`, `autos-carimbos-seguidos`, `caderno-dica-da-vo-repetida`, `caderno-lista-sem-tique`, `placar-cronometro-curto`, `placar-carimbo-repetido`, `planta-numero-fora-da-fala`, `planta-carimbo-ordem`, `sessao-respire-com-corte`). Já as regras de **direção** de cada estilo (o vermelho escasso do Noir, pranchetas seguidas, looks proibidos, o selo de ilustrativo em todo desenho de imóvel do Planta Baixa, credencial do nicho, regras do conselho) continuam só no estilo delas.
 
 - Na dúvida, pergunte ao usuário mostrando as opções em uma frase cada. Não troque o estilo de um projeto aprovado sem pedir.
 - Para usar: `"estilo": "editorial"` no `decupagem.json` (ou `estilo: editorial` no `perfil.md`) e, uma vez por máquina, `seueditor estilo fontes editorial` para baixar as fontes (Instrument Serif e Inter Tight, licença OFL). Sem elas o `compor` para com `fontes-ausentes`.

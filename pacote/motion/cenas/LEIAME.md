@@ -24,7 +24,7 @@ Estrutura comum:
 - Tela cheia ocupa a área: tipografia de display (`--tamanho-gancho`, `--tamanho-numero`) e `SeuEditor.encaixar(pos, esc, z, { ampliar, preencher })` amplia o conjunto, centrado. Os itens que ainda vão entrar ficam no lugar desde o começo, apagados (na `linha-do-tempo`, o HOJE já posicionado; na `comparacao-numeros`, o rótulo e o trilho; no `antes-depois`, o rótulo do depois; na `pergunta-resposta`, a linha da resposta). O `cena validar` reprova menos de 55% da altura da área no fim do primeiro terço ou com tudo na tela.
 - Legível no celular: rótulos com piso de 36 px (`max(36px, var(--tamanho-rotulo))`); o `cena validar` reprova texto abaixo de 30 px na tela (tamanho efetivo, com a escala).
 - `.posicao` (na zona) > `#__BLOCO__-esc` (tamanho natural, reduzido por `SeuEditor.encaixar`) > card com `data-qa-caixa` e `data-qa-card` (fora da tela cheia).
-- Só tokens do estilo, fontes do estilo, sem rede, timeline pausada e determinística. Funcionam nos 4 estilos (testado em `testes/cenas.test.ts`).
+- Só tokens do estilo, fontes do estilo, sem rede, timeline pausada e determinística. Valem em todos os estilos, sem lista de estilos: o estilo dá o acabamento (testado nos 4 de base em `testes/cenas.test.ts`).
 - `marca-no-rosto` segue os olhos do rastreamento (`SeuEditor.trajetoria`); com rastreamento fraco no trecho, mostra só o card e avisa (`fallback`).
   A linha guia e o traço têm caixas `data-qa-caixa="marca-rosto"` (o QA mede a colisão com a legenda; a legenda desvia até abaixo do traço). O "11" tem metade da distância entre os olhos de altura e espessura proporcional ao rosto.
 

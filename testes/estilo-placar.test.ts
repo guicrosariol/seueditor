@@ -88,7 +88,7 @@ describe('estilo Placar (V27): catálogo e afinidade', () => {
     const pos = cat.blocos.findIndex((b) => b.id === EXCLUSIVOS[0]);
     assert.deepEqual(cat.blocos.slice(pos, pos + EXCLUSIVOS.length).map((b) => b.id), EXCLUSIVOS);
     assert.ok(pos > cat.blocos.findIndex((b) => b.id === 'assinatura-profissional'));
-    for (const id of EXCLUSIVOS) assert.deepEqual(porId.get(id)!.estilos, ['placar'], id);
+    for (const id of EXCLUSIVOS) assert.equal(porId.get(id)!.estilo_origem, 'placar', id);
   });
   it('os blocos que entram têm o placar na afinidade (ou valem em todos os estilos); os que ficam fora, não', () => {
     for (const id of ENTRAM) {
@@ -140,7 +140,7 @@ describe('estilo Placar (V27): ilustrações', () => {
     const musculos = corpo.partes.filter((p) => p.startsWith('musculo['));
     assert.equal(musculos.length, 12);
     assert.ok(corpo.opcoes.vista);
-    assert.ok(corpo.estilos.includes('placar'));
+    assert.equal(corpo.estilos, undefined); // vale em todos os estilos
     const js = readFileSync(join(PASTA_MOTION, 'ilustracoes', 'corpo.js'), 'utf8');
     for (const m of musculos) assert.ok(js.includes(`'${m}'`), m);
   });

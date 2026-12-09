@@ -202,7 +202,7 @@ describe('blocos e ilustrações do Caderno de Receita', () => {
     for (const id of BLOCOS) {
       const b = cat.blocos.find((x) => x.id === id);
       assert.ok(b, id);
-      assert.deepEqual(b!.estilos, [ID], id);
+      assert.equal(b!.estilo_origem, ID, id);
       assert.ok(existsSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html')), id);
     }
     // Juntos, depois dos blocos de antes (integração: os de outros estilos de nicho podem vir depois).
@@ -225,7 +225,7 @@ describe('blocos e ilustrações do Caderno de Receita', () => {
     assert.ok(arquivoRender('aquarela')!.endsWith('render-aquarela.js'));
     for (const id of ['utensilios', 'ingredientes-base']) {
       const i = porId[id]!;
-      assert.deepEqual(i.estilos, [ID]);
+      assert.equal(i.estilos, undefined, id); // vale em todos os estilos
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, id);
       const c = codigoIlustracao(id, 'aquarela');
       assert.equal(c, codigoIlustracao(id, 'aquarela'));

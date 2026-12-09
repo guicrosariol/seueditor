@@ -18,15 +18,17 @@ sombra de janela, objeto com sombra) que explica a ideia com calma.
    vermelho vai para dinheiro, número que vira a história e a emoção central ("burnout", "larguei").
    Contam os blocos que pintam no acento (`valor-brilho`, `card-numero`, `numero-gigante`, `enfase-palavra`, `gancho-cinetico`,
    `sublinhado-desenhado`, `circulo-desenhado`). O QA avisa `noir-vermelho-excesso`.
-2. **A prancheta explica, o estúdio conta.** Prancheta só em frase que cita uma coisa concreta
-   (ferramenta, número, objeto, lugar, um passo da lista). Opinião e emoção ficam no estúdio, na pessoa.
+2. **A explicação concreta vai num bloco, o estúdio conta.** A frase que cita uma coisa concreta
+   (ferramenta, número, objeto, lugar, um passo da lista) ganha o bloco que melhor a mostra: prancheta,
+   ficha, cena desenhada, contador, lista... Opinião e emoção ficam no estúdio, na pessoa.
 3. **Uma ideia por prancheta:** um título, um objeto (ou um grupo de até 3), um complemento. Nada de
    lista longa. O QA avisa `noir-prancheta-sem-objeto`.
 4. **Entre 2 pranchetas, pelo menos 2 s de estúdio.** O QA avisa `noir-pranchetas-seguidas`. Para duas
    coisas seguidas, use a variante `troca` numa prancheta só.
 
-Com o estilo, o aviso `densidade-repeticao` da prancheta (o mesmo recurso antes de 12 s) é esperado: a
-prancheta é o recurso do estilo. Respeite a regra 4 e siga.
+Com o teto da assinatura (abaixo), a prancheta não é mais o recurso de toda frase concreta. Se o
+`densidade-repeticao` ou o `assinatura-excesso` apontarem a prancheta, troque uma delas por outro bloco do
+catálogo.
 
 ## Legenda
 - Legenda padrão, linear: Urbanist 800, branca, com borda preta de 6 px, até 2 linhas centralizadas.
@@ -34,26 +36,41 @@ prancheta é o recurso do estilo. Respeite a regra 4 e siga.
 - Durante a prancheta e o quadro emoldurado a legenda some sozinha (o título e o complemento da prancheta
   fazem o papel dela).
 
-## Blocos do estilo
+## Assinatura
+Os blocos desenhados para o Estúdio Noir. São a marca do estilo: entram **nos momentos mais fortes**, no
+máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa `assinatura-excesso`).
+
 | Bloco | Camada | Quando |
 | --- | --- | --- |
-| `prancheta` | tela cheia | A ideia concreta da frase: `titulo` (com `*palavra*` em manuscrita), `complemento`, `objetos` (até 3 ícones: relogio, dinheiro, notebook, celular, cofre, foguete, cafe, alvo, cadeado, maleta, lampada, mudo, tesoura) ou `imagem` (extra do usuário, vira card P&B). `arco: true` desenha o arco cinza. Variante `troca` (`troca`, `troca_s`, `complemento_troca`): o objeto sai e outro entra. |
-| `valor-brilho` | sobreposto | O número ou valor da história ("R$ 30 mil", "55%") em vermelho com brilho e um complemento em manuscrita branca. Prefira ao `card-numero`. |
+| `prancheta` | tela cheia | A ideia concreta mais forte do vídeo: `titulo` (com `*palavra*` em manuscrita), `complemento`, `objetos` (até 3 ícones: relogio, dinheiro, notebook, celular, cofre, foguete, cafe, alvo, cadeado, maleta, lampada, mudo, tesoura) ou `imagem` (extra do usuário, vira card P&B). `arco: true` desenha o arco cinza. Variante `troca` (`troca`, `troca_s`, `complemento_troca`): o objeto sai e outro entra. |
+| `valor-brilho` | sobreposto | O número ou valor que vira a história ("R$ 30 mil", "55%") em vermelho com brilho e um complemento em manuscrita branca. |
 | `quadro-emoldurado` | tela cheia | Foto do usuário em P&B numa moldura pendurada sobre a grade: "eu era assim", "o meu primeiro escritório". |
 
-**Entram também:** `enfase-palavra`, `gancho-cinetico`, `texto-atras-pessoa`, `lista-progressiva`,
-`card-numero`, `numero-gigante`, `frase-desfoque`, `vinheta`, `grao-filme` (fraco), `zoom-impacto`,
-`punch-in-olhos` (seco, 1,08), `sublinhado-desenhado`, `cta-arroba` e as interfaces do V08. Nos cards claros
-(lista, CTA, card de número) o texto vira grafite sozinho (a superfície do estilo é clara).
+## O resto do catálogo
+Qualquer bloco do catálogo entra, com o acabamento do estilo: nos cards claros (lista, CTA, card de número)
+o texto vira grafite sozinho (a superfície do estilo é clara) e o acento é o vermelho com brilho, que conta
+para a regra 1. Escolha o bloco que melhor conta cada frase. Combinam bem com histórias de negócio e
+carreira, por exemplo:
+- `extrato` (do Pregão): "para onde ia o meu dinheiro", os gastos e o saldo de um mês contado na fala.
+- `juros-compostos` (do Pregão): a conta de um aporte ou de uma dívida dita, calculada de verdade.
+- `prazo-calendario` (do Autos): "em 30 dias eu larguei tudo", um prazo em dias.
+- `cronometro-intervalo` (do Placar): um tempo dito ("os 2 primeiros segundos", "90 segundos de vídeo").
+- `ficha-imovel` (do Planta Baixa): os dados de um negócio em linhas "rótulo … valor" (só valores ditos).
 
-**Ficam fora:** `glitch-rgb`, `texto-neon`, `texto-glitch`, `scanlines`, `fitas-cruzadas`, `clones-pessoa`,
-`texto-espalhado`, `rasgo-papel`, `titulo-impacto`, `flash-transicao` e qualquer bloco com mais de uma cor
-de acento. Nada de flash, whip ou glitch: a transição é o corte seco.
+E os da base de sempre: `enfase-palavra`, `gancho-cinetico`, `texto-atras-pessoa`, `lista-progressiva`,
+`card-numero`, `numero-gigante`, `frase-desfoque`, `sublinhado-desenhado`, `vinheta`, `zoom-impacto`,
+`punch-in-olhos` (seco, 1,08), `cta-arroba` e as interfaces do V08.
+
+## Ficam fora
+Os efeitos de caráter forte que o catálogo deixa fora do Noir (o `compor` recusa sem `forcar_estilo`):
+`glitch-rgb`, `rasgo-papel`, `scanlines`, `titulo-impacto`, `texto-glitch`, `texto-neon`, `texto-espalhado`,
+`contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`. O `grao-filme` entra (fraco).
+Pela direção do estilo, nada de flash, whip ou glitch: a transição é o corte seco (evite o `flash-transicao`).
 
 ## Cenas e ilustrações
 - As cenas de nível 3 pintam o fundo com a textura `prancheta`; o texto da cena vira grafite.
-- Ilustrações do V18 saem em `render: "pb-sombra"` (cinzas, traço preto, sombra de contato):
-  `grafico-objeto`, `produto`, `predio`.
+- Qualquer ilustração entra e sai em `render: "pb-sombra"` (cinzas, traço preto, sombra de contato):
+  `grafico-objeto`, `produto` e `predio` combinam com o nicho, e o `rosto-anatomia` também sai em P&B com sombra.
 
 ## Looks e som
 - Look só `pb`, e só em memória ruim ("quando eu estava quebrado"). Nenhum look colorido.

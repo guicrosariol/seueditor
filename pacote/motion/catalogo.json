@@ -5622,9 +5622,7 @@
           "ganho_db": -24
         }
       ],
-      "estilos": [
-        "estudio-noir"
-      ],
+      "estilo_origem": "estudio-noir",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",
@@ -5713,9 +5711,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "estudio-noir"
-      ],
+      "estilo_origem": "estudio-noir",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--raio-medio",
@@ -5816,9 +5812,7 @@
           "ganho_db": -24
         }
       ],
-      "estilos": [
-        "estudio-noir"
-      ],
+      "estilo_origem": "estudio-noir",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",
@@ -5956,9 +5950,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V23): a forma P-QRS-T em SVG com o traço revelado por dasharray, a cabeça cravada no pico em 0,40 s."
       },
-      "estilos": [
-        "prontuario"
-      ]
+      "estilo_origem": "prontuario"
     },
     {
       "id": "laudo",
@@ -6087,9 +6079,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V23)."
       },
-      "estilos": [
-        "prontuario"
-      ]
+      "estilo_origem": "prontuario"
     },
     {
       "id": "faixa-referencia",
@@ -6246,9 +6236,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V23)."
       },
-      "estilos": [
-        "prontuario"
-      ]
+      "estilo_origem": "prontuario"
     },
     {
       "id": "mito-fato",
@@ -6349,9 +6337,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V23)."
       },
-      "estilos": [
-        "prontuario"
-      ]
+      "estilo_origem": "prontuario"
     },
     {
       "id": "carimbo-medico",
@@ -6446,9 +6432,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V23)."
       },
-      "estilos": [
-        "prontuario"
-      ]
+      "estilo_origem": "prontuario"
     },
     {
       "id": "regua-medida",
@@ -6568,9 +6552,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V23)."
       },
-      "estilos": [
-        "prontuario"
-      ]
+      "estilo_origem": "prontuario"
     },
     {
       "id": "artigo-de-lei",
@@ -6669,9 +6651,7 @@
           "ganho_db": -24
         }
       ],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -6768,9 +6748,7 @@
           "ganho_db": -12
         }
       ],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-alerta",
@@ -6872,9 +6850,7 @@
           "ganho_db": -18
         }
       ],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento-2",
@@ -6968,9 +6944,7 @@
         }
       },
       "sfx": [],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "lateral": true,
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -7048,9 +7022,7 @@
           "ganho_db": -12
         }
       ],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento-2",
@@ -7149,9 +7121,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento-2",
@@ -7247,9 +7217,7 @@
           "ganho_db": -20
         }
       ],
-      "estilos": [
-        "autos"
-      ],
+      "estilo_origem": "autos",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento-2",
@@ -7336,9 +7304,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "pregao"
-      ],
+      "estilo_origem": "pregao",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -7396,9 +7362,7 @@
           "ganho_db": -20
         }
       ],
-      "estilos": [
-        "pregao"
-      ],
+      "estilo_origem": "pregao",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -7520,9 +7484,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "pregao"
-      ],
+      "estilo_origem": "pregao",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -7637,9 +7599,7 @@
           "ganho_db": -12
         }
       ],
-      "estilos": [
-        "pregao"
-      ],
+      "estilo_origem": "pregao",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -7729,9 +7689,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "pregao"
-      ],
+      "estilo_origem": "pregao",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -7828,9 +7786,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "pregao"
-      ],
+      "estilo_origem": "pregao",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -7936,9 +7892,7 @@
           "ganho_db": -22
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-md",
@@ -8024,9 +7978,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-fundo",
@@ -8156,9 +8108,7 @@
           "ganho_db": -22
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-md",
@@ -8256,9 +8206,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -8360,9 +8308,7 @@
           "ganho_db": -22
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--raio-medio",
@@ -8475,9 +8421,7 @@
           "ganho_db": -22
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-md",
@@ -8563,9 +8507,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "lousa"
-      ],
+      "estilo_origem": "lousa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -8720,9 +8662,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "timer-cozinha",
@@ -8817,9 +8757,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "medida-caseira",
@@ -8935,9 +8873,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "foto-fita",
@@ -9026,9 +8962,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "rotulo-bancada",
@@ -9129,9 +9063,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "pagina-virando",
@@ -9210,9 +9142,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "dica-da-vo",
@@ -9283,9 +9213,7 @@
         "licenca": "LicenseRef-SeuEditor",
         "adaptacoes": "Escrito do zero (V26, Caderno de Receita)."
       },
-      "estilos": [
-        "caderno-de-receita"
-      ]
+      "estilo_origem": "caderno-de-receita"
     },
     {
       "id": "cronometro-intervalo",
@@ -9348,9 +9276,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "placar"
-      ],
+      "estilo_origem": "placar",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",
@@ -9457,9 +9383,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "placar"
-      ],
+      "estilo_origem": "placar",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",
@@ -9588,9 +9512,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "placar"
-      ],
+      "estilo_origem": "placar",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",
@@ -9685,9 +9607,7 @@
           "ganho_db": -12
         }
       ],
-      "estilos": [
-        "placar"
-      ],
+      "estilo_origem": "placar",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-acento",
@@ -9808,9 +9728,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "placar"
-      ],
+      "estilo_origem": "placar",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-fundo",
@@ -9906,9 +9824,7 @@
           "ganho_db": -14
         }
       ],
-      "estilos": [
-        "placar"
-      ],
+      "estilo_origem": "placar",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-superficie",
@@ -10014,9 +9930,7 @@
           "ganho_db": -18
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-sm",
@@ -10123,9 +10037,7 @@
           "ganho_db": -16
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-xs",
@@ -10213,9 +10125,7 @@
           "ganho_db": -18
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-md",
@@ -10318,9 +10228,7 @@
           "ganho_db": -20
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "lateral": true,
       "usa_rastreamento": null,
       "tokens_consumidos": [
@@ -10413,9 +10321,7 @@
           "ganho_db": -18
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-md",
@@ -10480,9 +10386,7 @@
           "ganho_db": -22
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--cor-fundo",
@@ -10547,9 +10451,7 @@
           "ganho_db": -18
         }
       ],
-      "estilos": [
-        "planta-baixa"
-      ],
+      "estilo_origem": "planta-baixa",
       "usa_rastreamento": null,
       "tokens_consumidos": [
         "--espaco-sm",
@@ -10652,9 +10554,7 @@
         "--respiracao-expirar"
       ],
       "caminho": "blocos/formas-respirando",
-      "estilos": [
-        "sessao"
-      ]
+      "estilo_origem": "sessao"
     },
     {
       "id": "respire-comigo",
@@ -10750,9 +10650,7 @@
         "--desfoque-entrada"
       ],
       "caminho": "blocos/respire-comigo",
-      "estilos": [
-        "sessao"
-      ]
+      "estilo_origem": "sessao"
     },
     {
       "id": "pergunta-para-voce",
@@ -10839,9 +10737,7 @@
         "--desfoque-entrada"
       ],
       "caminho": "blocos/pergunta-para-voce",
-      "estilos": [
-        "sessao"
-      ]
+      "estilo_origem": "sessao"
     },
     {
       "id": "nomeando-emocao",
@@ -10943,9 +10839,7 @@
         "--espaco-md"
       ],
       "caminho": "blocos/nomeando-emocao",
-      "estilos": [
-        "sessao"
-      ]
+      "estilo_origem": "sessao"
     },
     {
       "id": "linha-calma",
@@ -11028,9 +10922,7 @@
         "--espaco-md"
       ],
       "caminho": "blocos/linha-calma",
-      "estilos": [
-        "sessao"
-      ]
+      "estilo_origem": "sessao"
     },
     {
       "id": "exercicio-passos",
@@ -11143,9 +11035,7 @@
         "--legenda-max-linhas"
       ],
       "caminho": "blocos/exercicio-passos",
-      "estilos": [
-        "sessao"
-      ]
+      "estilo_origem": "sessao"
     }
   ]
 }

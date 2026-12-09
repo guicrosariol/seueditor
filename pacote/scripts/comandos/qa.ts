@@ -24,7 +24,7 @@ import type { Comando, Mensagem } from '../cli.ts';
 import { lerCatalogoMotion } from '../catalogo.ts';
 import { ARQUIVO_AUDIO_FINAL, lerTimeline, trechosFundoComposto } from '../composicao.ts';
 import { ARQUIVO_CORTES, paraEditado, type Timeline } from '../cortes.ts';
-import { analisarDensidade, camerasForaDaTelaCheia, eventosDensidade, metaDensidade } from '../densidade.ts';
+import { analisarDensidade, analisarVariedade, camerasForaDaTelaCheia, eventosDensidade, eventosVariedade, metaDensidade } from '../densidade.ts';
 import { ARQUIVO_DECUPAGEM, lerJsonDecupagem, validarDecupagem, type PlanoResolvido } from '../decupagem.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { carregarEstiloEfetivo } from '../aprendizado.ts';
@@ -69,6 +69,7 @@ import {
   type CaixaMedida,
   type BordaCorte,
   type EventoRitmo,
+  REGRAS_DE_BLOCO,
   type ItemQa,
   type MedicaoVisual,
   type PalavraClipe,
@@ -524,6 +525,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
       pausas: estilo ? pausasPreservadas(estilo.movimento, tl.transcricao.palavras, estilo.cortes.silencio_min_ms) : [],
     }).itens,
   );
+  itens.push(...analisarVariedade(eventosVariedade(plano, { blocos: [...catalogo.values()] }, descartados), tl.duracaoS, estilo?.id ?? null));
 
   // ---------------------------------------------------------------- sincronia
   const bordas: BordaCorte[] = tl.juncoes.flatMap((j) => [
@@ -559,6 +561,13 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     itens.push(...analisarLegendaSincronia(planoPalavras, palavrasDaTimeline(tl), fps));
     itens.push(...analisarLegendaComposicao(legenda));
   }
+  // O estilo é acabamento: os blocos desenhados para um estilo entram em qualquer outro. As regras de
+  // conteúdo desses blocos (número da fala, fonte da lei, selo de ilustrativo...) valem onde o bloco
+  // estiver; as de direção do estilo (vermelho escasso, looks, credencial do nicho) só no estilo dele.
+  const origemDe = new Map([...catalogo.values()].map((b) => [b.id, b.estilo_origem]));
+  const usaBlocosDe = (id: string) => plano.eventos.some((e) => !!e.bloco && origemDe.get(e.bloco) === id);
+  const regrasDo = (id: string) => estilo?.id === id || usaBlocosDe(id);
+  const doEstilo = (id: string, lista: ItemQa[]): ItemQa[] => (estilo?.id === id ? lista : lista.filter((i) => REGRAS_DE_BLOCO.has(i.regra)));
   // Regras de nicho (V20): termos que a norma do conselho desaconselha, credencial e aviso padrão. Só avisos.
   if (estilo?.regras_conteudo) {
     const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
@@ -572,17 +581,20 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     // V23: as regras do estilo Prontuário (qa-prontuario.ts).
     if (estilo.id === 'prontuario') itens.push(...analisarProntuario({ eventos: plano.eventos, looks: plano.looks, juncoes: tl.juncoes.map((j) => j.t), palavras: palavrasDaTimeline(tl), fps, credencial }));
   }
+  if (estilo?.id !== 'prontuario' && usaBlocosDe('prontuario')) {
+    itens.push(...doEstilo('prontuario', analisarProntuario({ eventos: plano.eventos, looks: plano.looks, juncoes: tl.juncoes.map((j) => j.t), palavras: palavrasDaTimeline(tl), fps, credencial: undefined })));
+  }
   // V21: direção do Estúdio Noir (vermelho escasso, estúdio entre pranchetas). Só avisos.
-  if (estilo?.id === ID_ESTUDIO_NOIR) itens.push(...analisarEstudioNoir({ legenda, eventos: plano.eventos, fps }));
+  if (regrasDo(ID_ESTUDIO_NOIR)) itens.push(...doEstilo(ID_ESTUDIO_NOIR, analisarEstudioNoir({ legenda, eventos: plano.eventos, fps })));
   // Estilo Autos (V24): carimbos espaçados e texto de lei só com fonte.
-  if (estilo?.id === 'autos') itens.push(...analisarAutos(plano.eventos, fps));
+  if (regrasDo('autos')) itens.push(...doEstilo('autos', analisarAutos(plano.eventos, fps)));
   // Faixa de cotações (V25): o que foi montado no index não tem número fora da fala e do plano.
   itens.push(...analisarCotacoes(cotacoesDoIndex(index, plano.eventos), tl.transcricao.palavras));
   itens.push(...analisarNumerosDaFala(plano.eventos, tl.transcricao.palavras));
   // Lousa (V29): sincronia da escrita a giz, conta conferida, banca/ano da questão.
   if (plano.eventos.some((e) => e.bloco && (BLOCOS_LOUSA as readonly string[]).includes(e.bloco))) itens.push(...analisarLousa(plano.eventos, palavrasDaTimeline(tl)));
   // V26: direção do Caderno de Receita (uma dica da vó, sem look frio na comida, tiques, nutrição). Só avisos.
-  if (estilo?.id === ID_CADERNO_DE_RECEITA) {
+  if (regrasDo(ID_CADERNO_DE_RECEITA)) {
     let marca: { nicho?: string; credencial?: Credencial } = {};
     try {
       const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
@@ -590,18 +602,18 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     } catch {
       marca = {};
     }
-    itens.push(...analisarCadernoDeReceita({ eventos: plano.eventos, looks: plano.looks, palavras: palavrasDaTimeline(tl), regras: estilo.regras_conteudo, nicho: marca.nicho, credencial: marca.credencial, fps }));
+    itens.push(...doEstilo(ID_CADERNO_DE_RECEITA, analisarCadernoDeReceita({ eventos: plano.eventos, looks: plano.looks, palavras: palavrasDaTimeline(tl), regras: estilo?.id === ID_CADERNO_DE_RECEITA ? estilo.regras_conteudo : undefined, nicho: marca.nicho, credencial: marca.credencial, fps })));
   }
   // V27: regras do estilo Placar (carimbo único, sem look quente, cronômetro inteiro).
-  if (estilo?.id === ESTILO_PLACAR) itens.push(...analisarPlacar({ eventos: plano.eventos, looks: plano.looks, fps }));
+  if (regrasDo(ESTILO_PLACAR)) itens.push(...doEstilo(ESTILO_PLACAR, analisarPlacar({ eventos: plano.eventos, looks: plano.looks, fps })));
   // V28: direção do Planta Baixa (selo ilustrativo obrigatório, números da fala, carimbos em ordem).
-  if (estilo?.id === ID_PLANTA_BAIXA) itens.push(...analisarPlantaBaixa({ eventos: plano.eventos, palavras: palavrasDaTimeline(tl), fps }));
+  if (regrasDo(ID_PLANTA_BAIXA)) itens.push(...doEstilo(ID_PLANTA_BAIXA, analisarPlantaBaixa({ eventos: plano.eventos, palavras: palavrasDaTimeline(tl), fps })));
   const arqMix = join(pasta, 'audio-final.json');
   const mix = existsSync(arqMix)
     ? (JSON.parse(readFileSync(arqMix, 'utf8')) as { sfx?: { disparos?: { id: string; evento: string | null; t: number }[] }; medicoes?: { ducking?: { diferencaDb: number } | null } })
     : null;
   // V30: regras próprias do Sessão.
-  if (estilo?.id === 'sessao') {
+  if (regrasDo('sessao')) {
     let temCredencial = false;
     try {
       const arqPerfil = join(pastaSeuEditor(), 'perfil.md');
@@ -609,7 +621,7 @@ export async function rodarQa(pasta: string, opcoes: OpcoesQa): Promise<{ relato
     } catch {
       temCredencial = false;
     }
-    itens.push(...analisarSessao({ fps, juncoes: tl.juncoes.map((j) => j.t), eventos: plano.eventos, looks: plano.looks ?? [], sfx: mix?.sfx?.disparos ?? [], intervaloSfxMs: estilo.som.sfx.intervalo_min_ms ?? null, palavras: palavrasDaTimeline(tl), temCredencial }));
+    itens.push(...doEstilo('sessao', analisarSessao({ fps, juncoes: tl.juncoes.map((j) => j.t), eventos: plano.eventos, looks: plano.looks ?? [], sfx: mix?.sfx?.disparos ?? [], intervaloSfxMs: estilo?.som.sfx.intervalo_min_ms ?? null, palavras: palavrasDaTimeline(tl), temCredencial })));
   }
   if (mix?.sfx?.disparos) {
     const ev = new Map([...plano.eventos, ...plano.extras].map((e) => [e.id, { inicio: e.quadros[0] / fps - 0.0005, fim: e.quadros[1] / fps }]));

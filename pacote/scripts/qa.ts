@@ -26,6 +26,22 @@ export type CategoriaQa = 'visual' | 'ritmo' | 'sincronia' | 'audio' | 'mp4';
  */
 export type CamadaQa = 'cortes' | 'plano' | 'legenda' | 'rastreamento' | 'mixagem' | 'composicao' | 'render';
 
+/**
+ * Regras de QA dos estilos de nicho que conferem o CONTEÚDO de um bloco (número da fala, fonte da lei,
+ * selo de ilustrativo, mecânica do bloco). O estilo é acabamento: o bloco entra em qualquer estilo, e
+ * essas regras vão junto. As demais regras de cada estilo (vermelho escasso, looks, credencial do
+ * nicho) são de direção e valem só no estilo delas.
+ */
+export const REGRAS_DE_BLOCO: ReadonlySet<string> = new Set([
+  'valor-fora-da-fala', 'mito-fato-sem-fonte', 'antes-depois-sem-nota', 'linha-ecg-fora-do-corte',
+  'noir-prancheta-sem-objeto',
+  'autos-texto-de-lei-sem-fonte', 'autos-carimbos-seguidos',
+  'caderno-dica-da-vo-repetida', 'caderno-lista-sem-tique',
+  'placar-cronometro-curto', 'placar-carimbo-repetido',
+  'planta-numero-fora-da-fala', 'planta-carimbo-ordem',
+  'sessao-respire-com-corte',
+]);
+
 export type ItemQa = {
   id: string;
   regra: string;

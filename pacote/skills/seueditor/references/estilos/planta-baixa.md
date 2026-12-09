@@ -26,11 +26,13 @@ Grafite, terracota para o que é novo, sálvia para área externa, vermelho para
    que várias plantas curtas: cada etapa é uma mudança de estado presa a uma palavra da fala (conta como
    mudança visual para a densidade). Enquanto o V19 (explicação contínua) não existe, é assim que o estilo
    explica uma reforma.
-4. **Carimbo numera as seções.** Um `carimbo-prancha` no começo de cada seção do roteiro (o problema, as
-   decisões, o resultado), com o mesmo `total` e a `prancha` subindo de 1 em 1 (o QA avisa
-   `planta-carimbo-ordem`). Com o gráfico em cima (layout dividido), ponha o carimbo nos trechos em tela
-   cheia, na zona `terco-superior` (canto de cima, longe do rosto). O aviso `densidade-repeticao` do
-   carimbo e do `traco-lapiseira` entre seções é esperado: são os marcadores do estilo.
+4. **Carimbo numera as seções.** O `carimbo-prancha` vai no começo de uma seção do roteiro (o problema,
+   as decisões, o resultado), com o mesmo `total` e a `prancha` subindo de 1 em 1 (o QA avisa
+   `planta-carimbo-ordem`). Ele conta no teto da assinatura: num vídeo curto, marque as seções com a
+   `traco-lapiseira` (transição, não conta no teto) e guarde o carimbo para quando couber. Com o gráfico em
+   cima (layout dividido), ponha o carimbo nos trechos em tela cheia, na zona `terco-superior` (canto de
+   cima, longe do rosto). O aviso `densidade-repeticao` da `traco-lapiseira` entre seções é esperado: é o
+   marcador do estilo.
 5. **Linha se desenha, não aparece.** Traço fino, sem flash, sem glitch, sem zoom brusco; a transição
    entre seções é a `traco-lapiseira`, o resto é corte seco ou dissolver curto.
 
@@ -54,7 +56,12 @@ derrubou ... trouxe luz natural para a cozinha"):
 `["0 cota 42 m²", "2.4 demolir parede", "4.1 rotulo 2 Cozinha", "4.7 rotulo 1 Sala", "5.5 remover", "9.6 luz", "10.6 acender 2"]`.
 Variante `reforma`: a parede a demolir já sai vermelha e a peça nova terracota, sem etapas.
 
-## Blocos do estilo
+## Assinatura
+Os blocos desenhados para o Planta Baixa. São a marca do estilo: entram **nos momentos mais fortes** (a
+reforma explicada, os dados do imóvel), no máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa
+`assinatura-excesso`). A `traco-lapiseira` é transição e não conta no teto. Uma `planta-desenhando` longa,
+com etapas, conta uma vez só.
+
 | Bloco | Camada | Quando |
 | --- | --- | --- |
 | `planta-desenhando` | sobreposto | A planta 2D técnica que se desenha e muda na fala (acima). Use `"zona": null` (a área livre do layout dividido). |
@@ -65,15 +72,28 @@ Variante `reforma`: a parede a demolir já sai vermelha e a peça nova terracota
 | `traco-lapiseira` | tela cheia | Transição entre seções: a lapiseira atravessa na diagonal e o papel cobre e revela. |
 | `moodboard` | sobreposto | Materiais citados (`"Rótulo\|amostra"` ou `"Rótulo\|caminho da imagem"`, até 4): amostras desenhadas `madeira`, `porcelanato`, `concreto`, `marmore`, `granito`, `azulejo`, `cimento` (cimento queimado), `tijolinho`, `linho`, `verde`, `terracota`; uma cor dita na fala como hex (`"Parede\|#1F4E5A"` para "azul-petróleo"); ou fotos do usuário (extras), sempre preferidas. |
 
-**Entram também:** ilustrações `planta`, `predio`, `mapa` (V18, com render `traco-tecnico`),
-`ilustracao-rotulada`, `ilustracao-contador`, `antes-depois` (reforma), `card-numero` (número curto),
-`comparacao-numeros`, `linha-do-tempo` (cronograma de obra), `fluxo-passos`, `lista-progressiva`,
-`seta-desenhada`, `circulo-desenhado`, `rotulo-pilula`, `moldura-tracejada`, `colagem` (`janela`, `pilha`),
-`cta-arroba` e o `punch-in-olhos`, que neste estilo é em **deriva** (aproxima devagar e linear, 1,06).
+## O resto do catálogo
+Qualquer bloco do catálogo entra, com o acabamento do estilo (papel-manteiga, Jost fina, grafite e
+terracota). Escolha o bloco que melhor conta cada frase. Combinam bem com imóvel e obra, por exemplo:
+- `extrato` (do Pregão): o custo da obra item a item, com o total calculado.
+- `conta-armada` (da Lousa): a conta do m² ("68 mil em 42 metros"), conferida.
+- `prazo-calendario` (do Autos): o prazo da obra ou da entrega em dias.
+- `quesitos` (do Autos): "antes de comprar, confira: matrícula, IPTU, condomínio".
+- `foto-fita` (do Caderno de Receita): fotos da obra (antes, durante, depois) presas com fita.
 
-**Ficam fora:** `glitch-rgb`, `texto-glitch`, `texto-neon`, `scanlines`, `zoom-impacto`, `fitas-cruzadas`,
-`titulo-impacto`, `palavra-roleta`, `clones-pessoa`, `hud-rastreamento`, `flash-transicao`. Evite também
-`numero-gigante` com tarja e o `card-numero` com número longo.
+E os da base de sempre: `antes-depois` (reforma), `card-numero` (número curto), `lista-progressiva`,
+`seta-desenhada`, `circulo-desenhado`, `rotulo-pilula`, `moldura-tracejada`, `cta-arroba` e o
+`punch-in-olhos`, que neste estilo é em **deriva** (aproxima devagar e linear, 1,06). Todos os padrões de
+cena e ilustrações entram com o render `traco-tecnico` (`planta`, `predio`, `mapa` são as do nicho;
+`ilustracao-rotulada`, `ilustracao-contador`, `comparacao-numeros`, `linha-do-tempo` para cronograma de obra,
+`fluxo-passos`), e a `colagem` (`janela`, `pilha`).
+
+## Ficam fora
+Os efeitos de caráter forte, que o catálogo deixa fora do Planta Baixa (o `compor` recusa sem
+`forcar_estilo`): `glitch-rgb`, `rasgo-papel`, `grao-filme`, `scanlines`, `titulo-impacto`, `texto-glitch`,
+`texto-neon`, `texto-espalhado`, `contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`.
+Pela regra 5 (linha se desenha), evite também o `flash-transicao`, o `zoom-impacto`, o `numero-gigante` com
+tarja e o `card-numero` com número longo.
 
 ## Legenda
 - `caixa-progressiva` sem caixa visível, com um **filete acima e abaixo** da frase (como a legenda de uma

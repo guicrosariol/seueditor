@@ -90,7 +90,7 @@ describe('blocos do Noir', () => {
   it('os 3 exclusivos estão no catálogo, só para o estilo, e no fim', () => {
     const ids = ['prancheta', 'valor-brilho', 'quadro-emoldurado'];
     for (const id of ids) {
-      assert.deepEqual(porId.get(id)?.estilos, ['estudio-noir'], id);
+      assert.equal(porId.get(id)?.estilo_origem, 'estudio-noir', id);
       assert.ok(readFileSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html'), 'utf8').includes(`data-seueditor-bloco="${id}"`));
     }
     // No fim do catálogo de antes (depois dos blocos do V20); os outros estilos de nicho vêm depois (integração).
@@ -123,9 +123,9 @@ describe('ilustrações pb-sombra', () => {
     assert.equal(sem, codigoIlustracao('predio', 'chapado'));
     assert.ok(!sem.includes('B.usarRender("') && !sem.includes('render-pb-sombra'));
   });
-  it('grafico-objeto, produto e predio valem no Noir', () => {
-    const doNoir = lerIlustracoes().filter((i) => (i as { estilos?: string[] }).estilos?.includes('estudio-noir')).map((i) => i.id).sort();
-    assert.deepEqual(doNoir, ['grafico-objeto', 'predio', 'produto']);
+  it('toda ilustração vale no Noir (o estilo é acabamento: sem filtro por estilo)', () => {
+    const comFiltro = lerIlustracoes().filter((i) => (i as { estilos?: string[] }).estilos).map((i) => i.id);
+    assert.deepEqual(comFiltro, []);
   });
 });
 

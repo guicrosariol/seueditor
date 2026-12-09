@@ -318,13 +318,6 @@
       "marcas": "uma por parte (a parte acende e o rótulo entra)",
       "itens": "partes",
       "ilustracao": true,
-      "estilos": [
-        "dinamico-creator",
-        "editorial",
-        "tech-mono",
-        "pop-cor",
-        "placar"
-      ],
       "exemplo": {
         "ilustracao": "rosto-anatomia",
         "partes": [
@@ -372,12 +365,6 @@
       "marcas": "o começo e o fim da contagem",
       "itens": null,
       "ilustracao": true,
-      "estilos": [
-        "dinamico-creator",
-        "editorial",
-        "tech-mono",
-        "pop-cor"
-      ],
       "exemplo": {
         "ilustracao": "predio",
         "de": 11,
@@ -420,12 +407,6 @@
       "marcas": "a âncora de cada etapa (o `cena criar` calcula a partir das etapas)",
       "itens": null,
       "continua": true,
-      "estilos": [
-        "dinamico-creator",
-        "editorial",
-        "tech-mono",
-        "pop-cor"
-      ],
       "exemplo": {
         "etapas": [
           { "fala": "esse é o residencial Aurora", "inicio": 22.34, "ancora": "residencial", "estado": { "titulo": "Residencial Aurora", "ilustracao": "predio" } },

@@ -29,9 +29,8 @@ const PULAR = FALTA ? `${FALTA}. Instale o motor de desenvolvimento ou defina SE
 const tmp = mkdtempSync(join(tmpdir(), 'seueditor-ilustracoes-'));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
-// V26: as ilustrações dos estilos de nicho (afinidade só com o estilo delas) têm testes próprios.
-const BASE4 = ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono'];
-const ilustracoes = lerIlustracoes().filter((i) => i.estilos.some((e) => BASE4.includes(e)));
+// O estilo é acabamento (2026-12-09): toda ilustração vale em todos os estilos, com o render do estilo.
+const ilustracoes = lerIlustracoes();
 const padroes = lerPadroes();
 const htmlPadrao = (id: string) => readFileSync(join(PASTA_PADROES_CENA, padroes.find((p) => p.id === id)!.arquivo), 'utf8');
 const lista = (x: unknown) => (Array.isArray(x) ? x.join('\n') : x);
@@ -44,10 +43,8 @@ describe('biblioteca de ilustrações (V18)', () => {
     for (const i of ilustracoes) {
       assert.ok(existsSync(join(PASTA_ILUSTRACOES, i.arquivo)), i.arquivo);
       assert.ok(i.partes.length > 0, i.id);
-      // As 7 do V18 valem para os 4 estilos de base; os de nicho (V21+) acrescentam o id deles nas que usam.
-      // As novas (V23+) têm a afinidade que o estilo delas escolheu (pelo menos um estilo).
-      if (V18.includes(i.id)) for (const e of ['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']) assert.ok(i.estilos.includes(e), `${i.id}: ${e}`);
-      else assert.ok(i.estilos.length > 0, i.id);
+      // Sem filtro por estilo: a ilustração vale em todos (o render do estilo dá o acabamento).
+      assert.equal(i.estilos, undefined, i.id);
       assert.ok(['ilustracao-rotulada', 'ilustracao-contador'].includes(i.exemplo.padrao), i.id);
       // O exemplo do catálogo respeita a própria regra: os rótulos saem da fala.
       assert.ok(conferirRotulosNaFala(textosDaCena(i.exemplo.padrao, i.exemplo.parametros), i.exemplo.fala).ok, i.id);

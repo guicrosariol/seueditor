@@ -79,7 +79,7 @@ describe('render traco-tecnico e ilustrações', () => {
     assert.match(codigoIlustracao('planta', 'traco-tecnico'), /registrarRender\('traco-tecnico'/);
   });
   it('planta, mapa e prédio aceitam o estilo', () => {
-    for (const id of ['planta', 'mapa', 'predio']) assert.ok(ilustracaoPorId(id)?.estilos?.includes(ID_PLANTA_BAIXA), id);
+    for (const id of ['planta', 'mapa', 'predio']) assert.ok(ilustracaoPorId(id) && !ilustracaoPorId(id)!.estilos, id);
   });
 });
 
@@ -89,7 +89,7 @@ describe('blocos exclusivos no catálogo', () => {
     for (const id of BLOCOS_V28) {
       const b = cat.blocos.find((x) => x.id === id);
       assert.ok(b, id);
-      assert.deepEqual(b!.estilos, [ID_PLANTA_BAIXA], id);
+      assert.equal(b!.estilo_origem, ID_PLANTA_BAIXA, id);
       assert.ok(existsSync(join(PASTA_MOTION, 'blocos', id, 'bloco.html')), id);
     }
     const ids = cat.blocos.map((b) => b.id);

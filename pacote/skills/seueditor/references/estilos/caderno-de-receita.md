@@ -21,7 +21,8 @@ as etapas (fotos com fita, página virando).
 4. **Página virando só entre etapas.** Use `pagina-virando` na troca de etapa que a fala anuncia ("agora
    a cobertura", "passo 2") e no máximo uma a cada ~6 s; dentro da etapa, corte seco. Com o estilo, o
    aviso `densidade-repeticao` da página virando (o mesmo recurso antes de 12 s) é esperado: a página é a
-   estrutura da receita. Deixe 1 s de vídeo depois dela antes do próximo bloco.
+   estrutura da receita (como transição, ela não conta no teto da assinatura). Deixe 1 s de vídeo depois
+   dela antes do próximo bloco.
 5. **Nunca look frio, pb nem tinta na comida.** Só o `quente`, e ele já sai com a proteção de comida do
    estilo (o tomate não vira laranja, a salada não amarela). O QA avisa `caderno-look-frio`.
 
@@ -30,7 +31,11 @@ as etapas (fotos com fita, página virando).
   linhas centralizadas. A borda creme segura a leitura em cabelo escuro, roupa branca e parede clara.
   A letra à mão (Caveat no tomate) fica nos blocos.
 
-## Blocos do estilo
+## Assinatura
+Os blocos desenhados para o Caderno de Receita. São a marca do estilo: entram **nos momentos mais fortes**
+da receita, no máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa `assinatura-excesso`). A
+`pagina-virando` é transição e não conta no teto.
+
 | Bloco | Camada | Quando |
 | --- | --- | --- |
 | `lista-ingredientes` | sobreposto | A pessoa lista os ingredientes. `itens` (até 6, como foram ditos), `quantidades` (só as ditas), `ancoras` (a palavra de cada item). `modo: "resumo"` no fim. |
@@ -48,22 +53,34 @@ Em plano de cima (a câmera olhando a bancada), o trecho da lista e do timer vai
 `metade-superior` (o vídeo em cima, a metade de baixo livre) com o bloco na `zona: "terco-inferior"`:
 a comida fica inteira e o caderno embaixo.
 
-**Entram também:** `legenda-palavra-ativa`, `lista-progressiva` (prefira a `lista-ingredientes`),
-`card-numero` (tempo, temperatura, rendimento), `antes-depois` (massa crua × assada), `seta-desenhada`,
-`circulo-desenhado`, `sublinhado-desenhado` (traço de caneta, ornamento `fita-adesiva`), `rotulo-pilula`,
-`palavra-riscada` ("açúcar" riscado → "mel"), `comentario-cta` ("comente RECEITA") e `cta-arroba`.
+## O resto do catálogo
+Qualquer bloco do catálogo entra, com o acabamento do estilo (papel creme, Fraunces e Caveat, tomate e
+manjericão). Escolha o bloco que melhor conta cada frase. Combinam bem com receita, por exemplo:
+- `ficha-imovel` (do Planta Baixa): a ficha da receita em linhas "rótulo … valor" (rendimento, tempo,
+  porções), só com valores ditos.
+- `exercicio-passos` (do Sessão): o modo de preparo um passo por vez, com o tempo de cada um se a pessoa disse.
+- `conta-armada` (da Lousa): "pra dobrar a receita", a regra de três ou a soma armada, conferida.
+- `mito-fato` (do Prontuário): "mito: lavar o frango tira as bactérias", sempre com a fonte dita.
+- `extrato` (do Pregão): quanto custou a marmita, item por item, com o total calculado.
 
-**Ficam fora:** `glitch-rgb`, `texto-glitch`, `texto-neon`, `scanlines`, `hud-rastreamento`,
-`texto-decodifica`, `prompt-digitando`, `timeline-editor`, `menu-lateral`, `clones-pessoa`,
-`fitas-cruzadas`. Nada de flash nem whip: a transição é o corte seco ou a página virando.
+E os da base de sempre: `card-numero` (tempo, temperatura, rendimento), `antes-depois` (massa crua ×
+assada), `palavra-riscada` ("açúcar" riscado → "mel"), `seta-desenhada`, `circulo-desenhado`,
+`sublinhado-desenhado` (traço de caneta, ornamento `fita-adesiva`), `rotulo-pilula`, `comentario-cta`
+("comente RECEITA") e `cta-arroba`.
+
+## Ficam fora
+Os efeitos de caráter forte que o catálogo deixa fora do Caderno (o `compor` recusa sem `forcar_estilo`):
+`glitch-rgb`, `rasgo-papel`, `scanlines`, `titulo-impacto`, `texto-glitch`, `texto-neon`, `texto-espalhado`,
+`contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`. O `grao-filme` entra. Pela direção
+do estilo, nada de flash nem whip: a transição é o corte seco ou a página virando.
 
 ## Cenas e ilustrações
-- Padrões preferidos: `fluxo-passos` (modo de preparo), `comparacao-numeros` (receita normal × versão
-  leve, com os números da fala) e `pergunta-resposta` ("posso trocar por…?").
-- Ilustrações em `render: "aquarela"` (traço de caneta marrom e aguada com o grão do papel):
-  `ingredientes-base` (partes `ovo`, `farinha`, `leite`, `manteiga`, `tomate`, `limao`; opção
-  `itens=ovo;farinha;leite` para mostrar só os da fala) e `utensilios` (partes `panela`, `tampa`, `forma`,
-  `batedor`). Os rótulos saem da fala, como sempre.
+- Todos os padrões de cena entram; combinam bem `fluxo-passos` (modo de preparo), `comparacao-numeros`
+  (receita normal × versão leve, com os números da fala) e `pergunta-resposta` ("posso trocar por…?").
+- Qualquer ilustração entra e sai em `render: "aquarela"` (traço de caneta marrom e aguada com o grão do
+  papel). As da cozinha: `ingredientes-base` (partes `ovo`, `farinha`, `leite`, `manteiga`, `tomate`, `limao`;
+  opção `itens=ovo;farinha;leite` para mostrar só os da fala) e `utensilios` (partes `panela`, `tampa`,
+  `forma`, `batedor`). Os rótulos saem da fala, como sempre.
 
 ## Looks e som
 - Look só `quente`, nas frases de "olha que lindo" (a massa dourando, o recheio escorrendo). A proteção de

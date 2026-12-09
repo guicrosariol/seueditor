@@ -13,7 +13,9 @@ Estas palavras ganham ▲ verde (alta) ou ▼ vermelho (queda) na hora em que s�
 - **Alta:** subiu, sobe, subir, subindo, subiram, alta, altas, lucro, lucros, lucrou, valorizou, valorização, disparou, dispara, cresceu, cresce, crescimento, ganho, ganhos, ganhou, rendeu, rentabilidade, máxima, recorde, avançou, saltou, positivo.
 - **Queda:** caiu, cai, cair, caindo, caíram, queda, quedas, prejuízo, prejuízos, desvalorizou, desvalorização, despencou, derreteu, perdeu, perda, perdas, mínima, negativo, recuou, recuo, crash, quebrou, afundou, tombou.
 
-## Blocos exclusivos
+## Assinatura
+Os blocos desenhados para o Pregão. São a marca do estilo: entram **nos momentos mais fortes** (a conta que importa, o veredito, o movimento do preço), no máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa `assinatura-excesso`). A `faixa-cotacoes` conta como um evento: uma faixa longa vale mais que várias curtas. O `letreiro-led` conta no teto mesmo quando abre uma seção: use na seção mais forte e corte seco nas outras.
+
 | Bloco | Quando usar |
 | --- | --- |
 | `letreiro-led` | Frase curta ou número no painel de LED. `entrada: varredura` (acende linha a linha em 6 quadros) é a **transição de seção** do estilo; `letreiro` rola a frase. |
@@ -23,11 +25,20 @@ Estas palavras ganham ▲ verde (alta) ou ▼ vermelho (queda) na hora em que s�
 | `placa-partida` | Títulos de seção e o veredito: `texto` "VALE A PENA?" vira `texto_final` "DEPENDE". |
 | `extrato` | "Para onde vai o seu dinheiro": linhas `data · descrição · valor` entrando uma a uma, débitos em vermelho, saldo final calculado. |
 
-Ilustrações do V18 neste estilo saem em pontos de LED (`render: "led"`): `grafico-objeto` (moedas, cofre, notas) e `termometro-mercado` (medo ↔ ganância, com o ponteiro no `valor`).
+Qualquer ilustração e padrão de cena entra; as ilustrações saem em pontos de LED (`render: "led"`). As do nicho: `grafico-objeto` (moedas, cofre, notas) e `termometro-mercado` (medo ↔ ganância, com o ponteiro no `valor`).
 
-## Blocos existentes
-- **Entram:** `card-numero`, `numero-gigante`, `numero-pontos`, `comparacao-numeros`, `antes-depois`, `lista-progressiva`, `scanlines` (fraco), `texto-decodifica`, `notificacao` (alerta de preço), `card-app` (corretora genérica), `prompt-digitando`, `zoom-impacto`, `palavra-riscada`, `rotulo-pilula`, `hud-rastreamento` (só em "análise"), `cta-arroba`.
-- **Ficam fora:** `rasgo-papel`, `fitas-cruzadas`, `clones-pessoa`, `texto-neon` (o brilho do estilo é o LED), `texto-espalhado`, `palavra-pendulo` e os blocos de rabisco (círculo, seta, sublinhado e moldura desenhados).
+## O resto do catálogo
+Qualquer bloco do catálogo entra, com o acabamento do estilo (fundo preto, números em LED âmbar). Escolha o bloco que melhor conta cada frase. Combinam bem com finanças, por exemplo:
+- `conta-armada` (da Lousa): a conta da taxa, a regra de três do rendimento, conferida.
+- `prazo-calendario` (do Autos): o vencimento, "em 30 dias", os dias úteis até o resgate.
+- `ficha-imovel` (do Planta Baixa): a ficha de um investimento em linhas "rótulo … valor" (valor, taxa, prazo), só com valores ditos.
+- `mito-fato` (do Prontuário): "mito: a poupança rende bem", sempre com a fonte dita.
+- `barra-esforco` (do Placar): uma escala dita, como o risco de 1 a 10 ou o quanto da renda vai para a dívida.
+
+E os da base de sempre: `card-numero`, `numero-gigante`, `numero-pontos`, `antes-depois`, `lista-progressiva`, `texto-decodifica`, `notificacao` (alerta de preço), `card-app` (corretora genérica), `prompt-digitando`, `zoom-impacto`, `palavra-riscada`, `rotulo-pilula`, `cta-arroba`. Dos efeitos fortes, entram no Pregão: `scanlines` (fraco) e `hud-rastreamento` (só em "análise").
+
+## Ficam fora
+Os efeitos de caráter forte que o catálogo deixa fora do Pregão (o `compor` recusa sem `forcar_estilo`): `glitch-rgb`, `rasgo-papel`, `grao-filme`, `titulo-impacto`, `texto-glitch`, `texto-neon` (o brilho do estilo é o LED), `texto-espalhado`, `contorno-pessoa`, `clones-pessoa`, `fitas-cruzadas`.
 
 ## Ritmo, looks e layout
 - Ritmo de notícia: densidade intensa, cortes secos de 1,2 a 3 s, punch-in 1,12 seco.

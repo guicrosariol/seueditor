@@ -108,6 +108,8 @@ A meta vem de `ritmo.densidade` (estilo ou plano; tabela em `direcao-editorial.m
 | `densidade-mesmo-lugar` | Três gráficos seguidos na mesma zona e lado em 10 s. Alterne a zona (cima/centro) ou o lado (`lado`/`alinhamento`). A `area-livre` de um layout aberto não conta. |
 | `densidade-respiro` | Gráfico entrando logo depois de uma virada ou transição (antes do respiro do nível). Atrase o gráfico ou tire-o. |
 | `densidade-sem-motivo` | Evento sem `fala` ou sem `nota`. Escreva a frase ouvida e o porquê; se não houver porquê, tire o evento. (Em `layout.trechos` e `looks.trechos` a falta já recusa o plano.) |
+| `densidade-variedade` | Com 6 ou mais eventos visuais (câmera, transição, ambiente e CTA não contam), poucos tipos de recurso: tipos diferentes ÷ eventos abaixo de 0,5 (aviso). A `mensagem` lista os repetidos. Troque alguns pelo bloco que melhor conta a frase, de todo o catálogo (ficha, contador, lista, cena desenhada, interface...): qualquer bloco entra com o acabamento do estilo (`references/sistema-de-estilos.md`, seção 2). |
+| `assinatura-excesso` | Os blocos desenhados para o estilo ativo (`estilo_origem` no catálogo, a assinatura dele) passaram do teto de 1 a cada 30 s (2 num vídeo de 1 min) (aviso). Transição, ambiente e CTA não contam. Guarde a assinatura para os momentos mais fortes e troque as outras por blocos de outros estilos ou da base, que entram com o acabamento do estilo. |
 
 ### Sincronia (camada `cortes`, `legenda`, `mixagem`)
 

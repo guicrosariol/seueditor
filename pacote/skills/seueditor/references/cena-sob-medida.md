@@ -57,6 +57,8 @@ Quando a frase fala de **uma coisa que se vê** (um prédio, um endereço, uma p
 | um produto (sérum, pote, caixa) | `produto` | `conteudo`, `tampa`, `rotulo` |
 | preço, dinheiro | `grafico-objeto` | `moedas`, `notas`, `pilha[n]` |
 
+As ilustrações e os padrões de cena **valem em todos os estilos**: nenhum tem lista de estilos. O render do estilo do plano dá o acabamento (giz na Lousa, aquarela no Caderno de Receita e no Sessão, pontos de LED no Pregão, P&B com sombra no Estúdio Noir, traço técnico no Planta Baixa, traço clínico no Prontuário). As ilustrações dos estilos de nicho (`coracao`, `dente`, `coluna`, `balanca`, `documento`, `termometro-mercado`, `globo`, `celula`, `eixo-grafico`, `ingredientes-base`, `utensilios`, `roda-emocoes`) também entram em qualquer estilo: a `balanca` cabe num vídeo de finanças no Pregão, o `globo` num vídeo de viagem no Dinâmico/Creator.
+
 Dois padrões usam a ilustração:
 
 - `ilustracao-rotulada`: cada parte acende e ganha um rótulo com linha de chamada **na palavra dela**. `partes` e `rotulos` na mesma ordem das `ancoras` (até 4); rótulo `-` acende a parte sem texto (ex.: o pino do mapa no "fica").

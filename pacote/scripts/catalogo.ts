@@ -139,8 +139,18 @@ export type BlocoMotion = {
   quando_usar?: string;
   parametros: Record<string, ParametroBloco>;
   sfx: SfxBloco[];
-  /** V11: estilos em que o bloco combina (afinidade); sem o campo, todos. */
+  /**
+   * Estilos em que o bloco cabe. Sem o campo, todos: o estilo é acabamento (cor, fonte, render, som) e
+   * vale para qualquer bloco. Só os efeitos de caráter forte (glitch, neon, scanlines...) trazem a lista,
+   * para ficar fora dos estilos sóbrios.
+   */
   estilos?: string[];
+  /**
+   * Estilo para o qual o bloco foi desenhado (a assinatura dele). Não restringe: o bloco entra em
+   * qualquer estilo com o acabamento do estilo ativo. No estilo de origem, conta para o teto de
+   * assinatura do QA (`assinatura-excesso`).
+   */
+  estilo_origem?: string;
   /** V11: lateral por natureza (fora de `desequilibrio-horizontal`). */
   lateral?: boolean;
   usa_rastreamento: 'rosto' | 'mascara' | null;

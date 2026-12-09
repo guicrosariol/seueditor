@@ -15,6 +15,8 @@ Os tempos do plano são em segundos de tempo editado. O compositor arredonda par
 
 Leia a fala inteira e marque os momentos. Nem toda frase precisa de bloco. Quantos eventos cabem depende da **densidade** (seção 3.1): no `padrao`, um evento a cada 2 a 4 s com respiros; no `intenso`, um a cada 1 a 2 s; no `calmo`, um a cada 4 a 10 s.
 
+O "bloco típico" da tabela é ponto de partida, não lista fechada: para cada frase, procure no catálogo inteiro (`pacote/motion/catalogo.json`, `descricao` e `quando_usar`) o bloco que melhor conta aquela frase, qualquer que seja o estilo (seção 5). Um número de dinheiro pode ser `extrato` ou `juros-compostos`; um tempo, `timer-cozinha` ou `cronometro-intervalo`; os dados de algo, `ficha-imovel`. Varie: o mesmo bloco em toda frase parecida cansa (`densidade-variedade`).
+
 | `tipo_momento` | O que se ouve | Bloco típico (zona) | Duração |
 | --- | --- | --- | --- |
 | `gancho` | 0–3 s: promessa, pergunta forte, afirmação polêmica | `gancho-cinetico` (terço superior); `gancho-cartaz` para frase curta e forte; `frase-desfoque` para suspense | 1,4–4 s, começando em 0,1 s |
@@ -63,7 +65,7 @@ ou fixar a meta à mão com `"eventos_por_min": [35, 50]` (vence o nível). Use 
 
 **O que conta como evento**: cada bloco, cena de nível 3, extra e trecho de `layout` conta **uma vez, na entrada** (na explicação contínua, cada etapa conta uma vez, na âncora dela; o layout que a cena abre não conta) (a legenda e os cortes não contam). **Os looks não contam** (nem para a meta, nem para o "parado"): são raros e têm teto próprio (seção 10). Punch-in que o `compor` tira (fora da `tela-cheia`) não conta. Para o "parado", contam as entradas, as saídas e as marcas de uma cena de nível 3 (`parametros.marcas`).
 
-A meta do `intenso` (25 a 60) é **provisória** (V11, rodada 3): com os looks fora da conta e a afinidade de estilo (seção 5), 30 por minuto deixava de ser alcançável sem inventar eventos. Abaixo da meta, o QA avisa; não invente evento para bater o número.
+A meta do `intenso` (25 a 60) é **provisória** (V11, rodada 3): com os looks fora da conta e os efeitos fortes travados por estilo (seção 5), 30 por minuto deixava de ser alcançável sem inventar eventos. Abaixo da meta, o QA avisa; não invente evento para bater o número.
 
 **As quatro camadas**: um vídeo denso não é um bloco de texto atrás do outro. Reparta os eventos entre as camadas e alterne:
 
@@ -113,7 +115,7 @@ Antes de compor, rode `seueditor densidade <projeto>`: ele conta os eventos por 
 
 Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro-fora-do-limite`. Escreva textos curtos, em caixa alta onde o bloco é de impacto, sem copiar a frase inteira.
 
-**Afinidade com o estilo (V11)**: nem todo bloco combina com todo estilo (glitch, neon e texto espalhado não cabem no Editorial; neon e glitch colorido não cabem no Tech/Mono). O `compor` recusa o bloco fora da afinidade; para forçar, `"forcar_estilo": true` no evento, com a `nota` dizendo por quê. Tabela em `references/sistema-de-estilos.md`, seção 2.
+**Bloco e estilo (2026-12-09): o estilo é acabamento, não cardápio.** Para cada frase, escolha **o bloco que melhor conta aquela frase, de todo o catálogo**, inclusive os desenhados para outro estilo (`estilo_origem`: `ficha-imovel`, `extrato`, `juros-compostos`, `mito-fato`, `timer-cozinha`, `conta-armada`, `prancheta`...): eles entram com as cores, fontes, textura e som do estilo do plano. Os blocos de origem do próprio estilo são a assinatura dele: só nos momentos mais fortes, no máximo 1 a cada 30 s (o QA avisa `assinatura-excesso`). **Meta de variedade:** com 6 ou mais eventos visuais (sem contar câmera), use pelo menos metade de tipos diferentes (tipos ÷ eventos ≥ 0,5); abaixo disso o QA avisa `densidade-variedade`. Só os 12 efeitos de caráter forte (glitch, neon, scanlines, grão, rasgo, título de impacto, texto espalhado, contorno, clones, HUD, fitas) têm lista de estilos no catálogo: fora dela o `compor` recusa; para forçar, `"forcar_estilo": true` no evento, com a `nota` dizendo por quê. Detalhes em `references/sistema-de-estilos.md`, seção 2 ("O estilo é acabamento, não cardápio").
 
 **No centro do quadro (V11)**: as zonas dos blocos, cenas, colagens, a área livre dos layouts e a legenda são simétricas em volta do centro do quadro (de 150 a 930 px; a safe da direita é maior por causa dos botões da plataforma). Os blocos e as cenas ficam centrados e usam a largura; o QA reprova o conjunto a mais de ~22 px do centro (`desequilibrio-horizontal`). Só os blocos laterais por natureza (callout, seta, cursor, menu lateral) e os com `lado`/`alinhamento` escolhido ficam de lado.
 
@@ -178,7 +180,7 @@ Os textos têm limite de caracteres (`max_chars`): passar dá o aviso `parametro
 
 - **Ênfase: escolha pelo que a fala faz**, não pelo gosto. Corrige ou troca uma ideia → `palavra-riscada`. Descarta opções até a certa → `palavra-roleta`. Fecha com uma palavra forte → `titulo-impacto` (no máximo 1 ou 2 por vídeo). Marca a palavra que importa → `circulo-desenhado` ou `sublinhado-desenhado`. Aponta para algo na tela → `seta-desenhada` ou `moldura-tracejada`. Dá nome ao trecho → `rotulo-pilula`. Erro, falha, tecnologia → `texto-glitch`. Nome, lugar, clima noturno → `texto-neon`. Palavra-tema que merece a tela → `texto-espalhado`. Na dúvida, `enfase-palavra`.
 - **Pelo estilo:** os traços à mão (`circulo-desenhado`, `sublinhado-desenhado`, `seta-desenhada`, `palavra-riscada`, `moldura-tracejada`) servem em todos, mas no Pop/Cor (`ornamento: "rabisco"`) eles saem soltos e "fervendo", como na referência. `texto-glitch`, `glitch-rgb` e `scanlines` combinam com Tech/Mono e Pop/Cor; evite no Editorial, que pede `frase-desfoque`, `borrao-movimento`, `grao-filme` e o marca-texto (`traco: "marca-texto"`).
-- **Variedade:** não repita o mesmo bloco de ênfase mais de 2 vezes num vídeo curto; alterne com `enfase-palavra` e respiros. Os blocos de efeito (glitch, zoom, rasgo, texto-glitch, neon, título de impacto) cansam rápido: 1 ou 2 por vídeo.
+- **Variedade:** não repita o mesmo bloco de ênfase mais de 2 vezes num vídeo curto; alterne com `enfase-palavra`, com outros blocos do catálogo e com respiros (o QA avisa `densidade-variedade` quando poucos tipos se repetem no vídeo todo). Os blocos de efeito (glitch, zoom, rasgo, texto-glitch, neon, título de impacto) cansam rápido: 1 ou 2 por vídeo.
 - **Transições:** só num corte (`juncoes[].t`), com o bloco começando **no** quadro do corte. O borrão é a mais discreta e serve em qualquer estilo; o rasgo, no máximo uma por vídeo.
 - **Texturas** (`grao-filme`, `scanlines`, `vinheta`): eventos `overlay_ambiente` longos, em tela cheia. O grão pode cobrir o vídeo todo (leve); as scanlines, só alguns segundos; a vinheta, um trecho sério. Elas não escondem a legenda nem disputam atenção, mas uma de cada vez.
 

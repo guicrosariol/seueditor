@@ -11,7 +11,7 @@ import { carregarEstiloEfetivo } from '../aprendizado.ts';
 import { lerCatalogoMotion } from '../catalogo.ts';
 import { lerTimeline } from '../composicao.ts';
 import { ARQUIVO_DECUPAGEM, erroDecupagemInvalida, lerJsonDecupagem, validarDecupagem } from '../decupagem.ts';
-import { analisarDensidade, eventosDensidade, faixaImagem, faixaTexto, metaDensidade, NOME_CAMADA, CAMADAS_DENSIDADE } from '../densidade.ts';
+import { analisarDensidade, analisarVariedade, eventosDensidade, eventosVariedade, faixaImagem, faixaTexto, metaDensidade, NOME_CAMADA, CAMADAS_DENSIDADE } from '../densidade.ts';
 import { ESTILO_PADRAO, type Estilo } from '../estilo.ts';
 import { LAYOUT_DO_ESTILO } from '../layout.ts';
 import { salvarPng } from '../folha.ts';
@@ -45,6 +45,7 @@ export const densidade: Comando = {
     const meta = metaDensidade(estilo?.movimento.ritmo.densidade ?? null, plano.ritmo);
     const eventos = eventosDensidade(plano, catalogo, { layoutEstilo: LAYOUT_DO_ESTILO[estilo?.camera_e_legenda.layout_padrao ?? 'tela-cheia'] ?? null, brollPorFrase: estilo?.gravacao?.broll_por_frase === true });
     const r = analisarDensidade(eventos, tl.duracaoS, meta);
+    r.itens.push(...analisarVariedade(eventosVariedade(plano, catalogo), tl.duracaoS, estilo?.id ?? null));
     const txt = faixaTexto(eventos, tl.duracaoS);
     let arquivos: { texto: string; png: string } | null = null;
     if (!ctx.opcoes['sem-faixa']) {

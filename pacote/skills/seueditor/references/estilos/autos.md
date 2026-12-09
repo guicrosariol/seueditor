@@ -17,22 +17,25 @@ motivacional, tutorial de software e finanças de mercado.
    escreva texto de lei de memória: o `compor` recusa o texto sem fonte (`texto-de-lei-sem-fonte`).
    Ponha em `trecho` as palavras exatas que a fala cita e em `marca_s` o instante (relativo ao bloco)
    em que a fala chega nelas: o marca-texto passa ali.
-2. **Uma folha por seção.** Monte a `folha-dos-autos` do início ao fim (camada fixa) e, em cada
-   virada de assunto, uma `folha-passando` começando no quadro do corte, com o número seguinte. Em
-   `trocas` da `folha-dos-autos`, os mesmos instantes (relativos ao início dela). Três a cinco folhas
-   num vídeo de 60 s; mais que isso vira ruído.
+2. **Uma folha por seção.** Em cada virada de assunto, uma `folha-passando` começando no quadro do
+   corte, com o número seguinte (é transição: não conta no teto da assinatura). A `folha-dos-autos`
+   (camada fixa do início ao fim, com `trocas` nos mesmos instantes, relativos ao início dela) conta como
+   um bloco de assinatura: use quando couber no teto. Três a cinco folhas num vídeo de 60 s; mais que isso
+   vira ruído.
 3. **O carimbo é o veredito.** `carimbo-decisao` só na conclusão de um ponto ("DEFERIDO",
    "INDEFERIDO", "GOLPE", "PRAZO", "NULO", "URGENTE"; até 12 letras). No máximo um a cada 8 s (o QA
    avisa `autos-carimbos-seguidos`). `cor: "auto"` escolhe azul para DEFERIDO/VÁLIDO e vermelho para o
    resto. Com `papel: true` o carimbo sai sobre uma folha (para quando o fundo atrás é a pessoa).
 4. **Prazo é calendário.** "7 dias", "30 dias úteis": `prazo-calendario` com `dias` e, se o prazo é
    em dias úteis, `dias_uteis: true` e `comeca_em` (dia da semana do 1º dia): os fins de semana saem
-   riscados "não conta".
+   riscados "não conta". Com o teto da assinatura já usado, o prazo vai num `card-numero`.
 5. **"Você tem direito se…" é `quesitos`.** De 2 a 4 itens curtos (até 40 letras), na ordem da fala.
-   `marcados` vazio marca todos; use "1,3" quando a fala diz que um dos itens **não** vale.
-6. **Assinatura no fim, aviso junto.** Termine com a `assinatura-oab` (o `compor` preenche nome e
-   "OAB/UF 000.000" com o perfil.md) e uma `assinatura-profissional` com `modo: "aviso"` (o aviso
-   padrão do estilo). A credencial é exigida: sem conselho e registro no perfil.md, o QA avisa.
+   `marcados` vazio marca todos; use "1,3" quando a fala diz que um dos itens **não** vale. Com o teto
+   já usado, uma `lista-progressiva` com `marcador: "check"`.
+6. **Credencial no fim, aviso junto.** Termine com a credencial na tela e uma `assinatura-profissional`
+   com `modo: "aviso"` (o aviso padrão do estilo). A `assinatura-oab` (o `compor` preenche nome e "OAB/UF
+   000.000" com o perfil.md) é a versão do estilo; quando o teto da assinatura já foi usado, a
+   `assinatura-profissional` também vale como credencial. Sem conselho e registro no perfil.md, o QA avisa.
 7. **Marca-texto nas palavras-chave.** A legenda marca em amarelo as palavras que o plano marca como
    chave; o `enfase-palavra` e o `gancho-cinetico` usam a tarja como marca-texto. Uma ou duas por
    frase, nunca a frase toda.
@@ -44,7 +47,11 @@ motivacional, tutorial de software e finanças de mercado.
    com o `zoom-em-detalhe` antes de usar. Não escreva o nome do cliente em nenhum bloco.
 10. **Looks:** só `pb`, e só para "antigamente / a lei antiga". Nada de look colorido.
 
-## Blocos
+## Assinatura
+
+Os blocos desenhados para o Autos. São a marca do estilo: entram **nos momentos mais fortes** (o artigo
+que decide o caso, o veredito), no máximo 1 a cada 30 s (2 num vídeo de 1 min; o QA avisa
+`assinatura-excesso`). A `folha-passando` é transição e não conta no teto.
 
 | Bloco | Para quê |
 | --- | --- |
@@ -56,19 +63,33 @@ motivacional, tutorial de software e finanças de mercado.
 | `quesitos` | "( ) … / (X) …": itens datilografados marcados com X de máquina. |
 | `assinatura-oab` | A assinatura em manuscrita se desenha (900 ms) sobre a linha; nome e OAB datilografados. |
 
-Entram também: `legenda-palavra-ativa`, `lista-progressiva` (prefira `quesitos`), `card-numero`,
-`antes-depois` ("lei antiga / lei nova"), `palavra-riscada`, `sublinhado-desenhado`,
-`circulo-desenhado`, `seta-desenhada`, `pergunta-resposta`, `linha-do-tempo`, `fluxo-passos`,
-`citacao`, `notificacao` (golpe de WhatsApp), `card-app`, `cta-arroba`. Ficam fora: `glitch-rgb`,
-`texto-neon`, `texto-glitch`, `scanlines`, `clones-pessoa`, `texto-espalhado`, `fitas-cruzadas`,
-`hud-rastreamento`, `card-vidro`, `palavra-roleta`, `zoom-impacto`.
+## O resto do catálogo
+
+Qualquer bloco do catálogo entra, com o acabamento do estilo (papel ofício, Courier datilografada,
+marca-texto amarelo). Escolha o bloco que melhor conta cada frase. Combinam bem com direito, por exemplo:
+- `mito-fato` (do Prontuário): "mito: o patrão pode descontar…", com a lei como fonte.
+- `conta-armada` (da Lousa): a conta da rescisão ou da multa ("40% do FGTS"), conferida.
+- `extrato` (do Pregão): a cobrança indevida ou os descontos no salário, linha por linha.
+- `ficha-imovel` (do Planta Baixa): os dados de um contrato em linhas "rótulo … valor" (prazo, multa,
+  reajuste), só com valores ditos.
+- `exercicio-passos` (do Sessão): o passo a passo do que fazer ("junte os prints, registre o B.O.…").
+
+E os da base de sempre: `lista-progressiva` (ou `quesitos`), `card-numero`, `antes-depois` ("lei antiga /
+lei nova"), `palavra-riscada`, `sublinhado-desenhado`, `circulo-desenhado`, `seta-desenhada`,
+`notificacao` (golpe de WhatsApp), `card-app`, `cta-arroba`.
+
+## Ficam fora
+
+Os efeitos de caráter forte, que o catálogo deixa fora do Autos (o `compor` recusa sem `forcar_estilo`):
+`glitch-rgb`, `rasgo-papel`, `grao-filme`, `scanlines`, `titulo-impacto`, `texto-glitch`, `texto-neon`,
+`texto-espalhado`, `contorno-pessoa`, `clones-pessoa`, `hud-rastreamento`, `fitas-cruzadas`.
 
 ## Cenas e ilustrações
 
-- Padrões de cena com a textura de papel: `pergunta-resposta` ("pergunta do cliente / resposta"),
-  `linha-do-tempo` (fases do processo), `comparacao-numeros` (valor cobrado × valor devido), `citacao`
-  (trecho de decisão, com aspas grandes em Caslon). Trecho de decisão também só com fonte.
-- Ilustrações: `balanca` (partes `prato[esquerdo]`, `prato[direito]`, `fiel`, `haste`, `base`,
+- Todos os padrões de cena entram, com a textura de papel. Combinam bem `pergunta-resposta` ("pergunta do
+  cliente / resposta"), `linha-do-tempo` (fases do processo), `comparacao-numeros` (valor cobrado × valor
+  devido) e `citacao` (trecho de decisão, com aspas grandes em Caslon). Trecho de decisão também só com fonte.
+- Qualquer ilustração entra; as do direito são `balanca` (partes `prato[esquerdo]`, `prato[direito]`, `fiel`, `haste`, `base`,
   `peso`; o prato acendido pende) e `documento` (`documento`, `clausula[n]`, `assinatura`,
   `carimbo`; a cláusula ganha o marca-texto). Os rótulos saem da fala, como em toda ilustração.
 

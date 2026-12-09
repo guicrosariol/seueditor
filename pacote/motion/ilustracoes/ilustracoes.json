@@ -11,7 +11,6 @@
       "opcoes": { "andares": "quantos andares (na rotulada; no contador vale o `ate`), padrão 12", "janelas": "janelas por andar (3 a 7), padrão 5", "semente": "muda o desenho das janelas e da cidade, padrão 7" },
       "ilustrativo": false,
       "contador": "andares: cada passo do contador sobe um andar",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario", "planta-baixa"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "18 andares subindo em Pinheiros.", "parametros": { "ilustracao": "predio", "de": 11, "ate": 18, "rotulo": "andares", "detalhe": "em Pinheiros", "ancoras": ["18", "Pinheiros"] } }
     },
     {
@@ -23,7 +22,6 @@
       "opcoes": { "ruas": "nomes das ruas (até 4, separados por ;), de cenário: use nomes genéricos ou os da região", "destino": "metro, escola, praia, parque, hospital, mercado (ícone do destino), padrão metro", "semente": "muda as quadras e os prédios, padrão 3" },
       "ilustrativo": true,
       "contador": "minutos: a rota se desenha e o ponto anda até o destino",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "planta-baixa"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Olha onde ele fica. A 4 minutos a pé do metrô.", "parametros": { "ilustracao": "mapa", "partes": ["pino", "rota", "destino"], "rotulos": ["-", "4 minutos a pé", "Metrô"], "ancoras": ["fica", "minutos", "metrô"] } }
     },
     {
@@ -35,7 +33,6 @@
       "opcoes": { "area": "metragem total (só no texto do agente; o desenho tem a mesma divisão), padrão 72", "semente": "padrão 1" },
       "ilustrativo": true,
       "contador": "m²: os cômodos aparecem um a um até a metragem",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "planta-baixa"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Por dentro, 72 metros quadrados da suíte e varandas gourmet.", "parametros": { "ilustracao": "planta", "partes": ["planta", "comodo[suite1]", "comodo[varanda]"], "rotulos": ["72 m²", "Suíte", "Varanda gourmet"], "ancoras": ["72", "suíte", "varandas"] } }
     },
     {
@@ -47,7 +44,6 @@
       "opcoes": {},
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Na testa, o frontal faz a linha horizontal. O corrugador faz o famoso 11.", "parametros": { "ilustracao": "rosto-anatomia", "partes": ["musculo[frontal]", "linhas[testa]", "musculo[corrugador]", "linhas[11]"], "rotulos": ["Frontal", "Linha horizontal", "Corrugador", "O famoso 11"], "ancoras": ["frontal", "horizontal", "corrugador", "11"] } }
     },
     {
@@ -59,7 +55,6 @@
       "opcoes": { "vista": "frente, costas ou auto (padrão): auto vira de costas quando os músculos pedidos são de costas (tríceps, trapézio, dorsal, glúteo, posterior). Peitoral, bíceps, abdômen e quadríceps só de frente; deltoide, antebraço e panturrilha nas duas (V27)" },
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario", "placar", "sessao"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Quem sente dor no joelho quase sempre tem a lombar fraca.", "parametros": { "ilustracao": "corpo", "partes": ["regiao[joelho]", "regiao[lombar]"], "rotulos": ["Joelho", "Lombar"], "ancoras": ["joelho", "lombar"] } }
     },
     {
@@ -71,7 +66,6 @@
       "opcoes": { "tipo": "frasco, pote ou caixa, padrão frasco", "texto": "texto no rótulo do produto (opcional; tem de estar na fala)", "nivel": "quanto do frasco está cheio (0 a 1), padrão 0.75" },
       "ilustrativo": false,
       "contador": "o nível do conteúdo sobe junto com o número (ml, %)",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Esse sérum tem vitamina C e vem com conta-gotas.", "parametros": { "ilustracao": "produto", "partes": ["conteudo", "tampa"], "rotulos": ["Vitamina C", "Conta-gotas"], "ancoras": ["vitamina", "conta-gotas"] } }
     },
     {
@@ -83,12 +77,11 @@
       "opcoes": { "objetos": "o que aparece: moedas;notas;cofre (lista com ;), padrão os três", "semente": "padrão 5" },
       "ilustrativo": false,
       "contador": "valor: as pilhas de moedas e de notas crescem com o número",
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "estudio-noir", "prontuario", "pregao"],
       "exemplo": { "padrao": "ilustracao-contador", "fala": "E o preço? A partir de 1 milhão e 100.", "parametros": { "ilustracao": "grafico-objeto", "de": 0, "ate": 1.1, "casas_decimais": 1, "prefixo": "R$", "sufixo": " mi", "detalhe": "a partir de", "ancoras": ["partir", "100"] } }
     },
-    {"id": "coracao", "arquivo": "coracao.js", "nome": "Coração", "quando": "A frase fala do coração, de uma câmara ou de um vaso (\"o ventrículo esquerdo bombeia para a aorta\", \"a coronária entupida\"). Cardiologia, check-up, pressão, infarto. O coração bate devagar enquanto está na tela.", "partes": ["coracao", "camara[atrio-direito]", "camara[atrio-esquerdo]", "camara[ventriculo-direito]", "camara[ventriculo-esquerdo]", "vaso[aorta]", "vaso[pulmonar]", "vaso[cava-superior]", "vaso[cava-inferior]", "vaso[coronaria]"], "opcoes": {}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "O ventrículo esquerdo bombeia o sangue para a aorta.", "parametros": {"ilustracao": "coracao", "partes": ["camara[ventriculo-esquerdo]", "vaso[aorta]"], "rotulos": ["Ventrículo esquerdo", "Aorta"], "ancoras": ["ventrículo", "aorta"]}}},
-    {"id": "dente", "arquivo": "dente.js", "nome": "Dente (molar em corte)", "quando": "A frase fala de uma camada do dente ou do que fica em volta (\"a cárie passa do esmalte e chega na dentina\", \"o canal\", \"a gengiva\"). Odontologia: cárie, canal, gengivite, implante.", "partes": ["dente", "coroa", "esmalte", "dentina", "polpa", "canal", "raiz", "gengiva", "osso"], "opcoes": {"semente": "muda os poros do osso, padrão 5"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A cárie passa do esmalte, chega na dentina e inflama a polpa.", "parametros": {"ilustracao": "dente", "partes": ["esmalte", "dentina", "polpa"], "rotulos": ["Esmalte", "Dentina", "Polpa"], "ancoras": ["esmalte", "dentina", "polpa"]}}},
-    {"id": "coluna", "arquivo": "coluna.js", "nome": "Coluna vertebral (de lado)", "quando": "A frase fala da coluna, de uma região ou de uma vértebra ou disco (\"a hérnia entre a L4 e a L5\", \"a cervical\", \"a cifose\"). Fisioterapia, ortopedia, postura, dor nas costas. As vértebras de referência saem numeradas.", "partes": ["coluna", "regiao[cervical]", "regiao[toracica]", "regiao[lombar]", "regiao[sacral]", "vertebra[c1..c7|t1..t12|l1..l5]", "disco[c2-c3..l5-s1]"], "opcoes": {"numeros": "regioes (C1, C7, T1, T12, L1, L5 e o sacro), todas ou nenhum; padrão regioes"}, "ilustrativo": true, "contador": null, "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "prontuario"], "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A hérnia de disco mais comum fica entre a L4 e a L5, na lombar.", "parametros": {"ilustracao": "coluna", "partes": ["regiao[lombar]", "disco[l4-l5]"], "rotulos": ["Lombar", "Disco L4-L5"], "ancoras": ["lombar", "L4"]}}},
+    {"id": "coracao", "arquivo": "coracao.js", "nome": "Coração", "quando": "A frase fala do coração, de uma câmara ou de um vaso (\"o ventrículo esquerdo bombeia para a aorta\", \"a coronária entupida\"). Cardiologia, check-up, pressão, infarto. O coração bate devagar enquanto está na tela.", "partes": ["coracao", "camara[atrio-direito]", "camara[atrio-esquerdo]", "camara[ventriculo-direito]", "camara[ventriculo-esquerdo]", "vaso[aorta]", "vaso[pulmonar]", "vaso[cava-superior]", "vaso[cava-inferior]", "vaso[coronaria]"], "opcoes": {}, "ilustrativo": true, "contador": null, "exemplo": {"padrao": "ilustracao-rotulada", "fala": "O ventrículo esquerdo bombeia o sangue para a aorta.", "parametros": {"ilustracao": "coracao", "partes": ["camara[ventriculo-esquerdo]", "vaso[aorta]"], "rotulos": ["Ventrículo esquerdo", "Aorta"], "ancoras": ["ventrículo", "aorta"]}}},
+    {"id": "dente", "arquivo": "dente.js", "nome": "Dente (molar em corte)", "quando": "A frase fala de uma camada do dente ou do que fica em volta (\"a cárie passa do esmalte e chega na dentina\", \"o canal\", \"a gengiva\"). Odontologia: cárie, canal, gengivite, implante.", "partes": ["dente", "coroa", "esmalte", "dentina", "polpa", "canal", "raiz", "gengiva", "osso"], "opcoes": {"semente": "muda os poros do osso, padrão 5"}, "ilustrativo": true, "contador": null, "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A cárie passa do esmalte, chega na dentina e inflama a polpa.", "parametros": {"ilustracao": "dente", "partes": ["esmalte", "dentina", "polpa"], "rotulos": ["Esmalte", "Dentina", "Polpa"], "ancoras": ["esmalte", "dentina", "polpa"]}}},
+    {"id": "coluna", "arquivo": "coluna.js", "nome": "Coluna vertebral (de lado)", "quando": "A frase fala da coluna, de uma região ou de uma vértebra ou disco (\"a hérnia entre a L4 e a L5\", \"a cervical\", \"a cifose\"). Fisioterapia, ortopedia, postura, dor nas costas. As vértebras de referência saem numeradas.", "partes": ["coluna", "regiao[cervical]", "regiao[toracica]", "regiao[lombar]", "regiao[sacral]", "vertebra[c1..c7|t1..t12|l1..l5]", "disco[c2-c3..l5-s1]"], "opcoes": {"numeros": "regioes (C1, C7, T1, T12, L1, L5 e o sacro), todas ou nenhum; padrão regioes"}, "ilustrativo": true, "contador": null, "exemplo": {"padrao": "ilustracao-rotulada", "fala": "A hérnia de disco mais comum fica entre a L4 e a L5, na lombar.", "parametros": {"ilustracao": "coluna", "partes": ["regiao[lombar]", "disco[l4-l5]"], "rotulos": ["Lombar", "Disco L4-L5"], "ancoras": ["lombar", "L4"]}}},
     {
       "id": "balanca",
       "arquivo": "balanca.js",
@@ -98,7 +91,6 @@
       "opcoes": { "pende": "nenhum, esquerdo ou direito: o lado que pesa logo na entrada, padrão nenhum" },
       "ilustrativo": false,
       "contador": null,
-      "estilos": ["autos"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "De um lado o consumidor, do outro a loja: a lei protege o consumidor.", "parametros": { "ilustracao": "balanca", "partes": ["prato[esquerdo]", "prato[direito]"], "rotulos": ["Consumidor", "Loja"], "ancoras": ["consumidor", "loja"] } }
     },
     {
@@ -110,7 +102,6 @@
       "opcoes": { "clausulas": "quantas cláusulas na folha (2 a 5), padrão 4", "carimbo": "texto do carimbo (até 12 letras; tem de estar na fala), padrão vazio (só o aro)" },
       "ilustrativo": false,
       "contador": null,
-      "estilos": ["autos"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Antes de assinar o contrato, leia a cláusula de cancelamento.", "parametros": { "ilustracao": "documento", "partes": ["clausula[3]", "assinatura"], "rotulos": ["Cancelamento", "Assinar"], "ancoras": ["cancelamento", "assinar"] } }
     },
     {
@@ -122,7 +113,6 @@
       "opcoes": { "valor": "onde o ponteiro para (0 = medo extremo, 100 = ganância extrema), padrão 72" },
       "ilustrativo": false,
       "contador": "o ponteiro anda com o número (índice de 0 a 100)",
-      "estilos": ["pregao"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Hoje o mercado saiu do medo e foi para a ganância.", "parametros": { "ilustracao": "termometro-mercado", "partes": ["medo", "ganancia"], "rotulos": ["Medo", "Ganância"], "opcoes": "valor=78", "ancoras": ["medo", "ganância"] } }
     },
     {
@@ -134,7 +124,6 @@
       "opcoes": { "centro": "longitude do meio do globo (−180 a 180), padrão −35 (Américas e África)", "pino": "onde fica o pino: \"lat lon\" (ex.: -15 -48) ou o id de um continente, padrão o Brasil" },
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["lousa", "dinamico-creator", "editorial", "tech-mono", "pop-cor"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "O Brasil fica na América do Sul, e a linha do equador passa bem no norte.", "parametros": { "ilustracao": "globo", "partes": ["pino", "continente[america-do-sul]", "equador"], "rotulos": ["Brasil", "América do Sul", "Equador"], "ancoras": ["Brasil", "América", "equador"] } }
     },
     {
@@ -146,7 +135,6 @@
       "opcoes": { "tipo": "animal ou vegetal (a vegetal tem parede, cloroplastos e vacúolo), padrão animal" },
       "ilustrativo": true,
       "contador": null,
-      "estilos": ["lousa", "dinamico-creator", "editorial", "tech-mono", "pop-cor"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "O núcleo guarda o DNA e a mitocôndria produz a energia da célula.", "parametros": { "ilustracao": "celula", "partes": ["nucleo", "mitocondria"], "rotulos": ["Núcleo", "Mitocôndria"], "ancoras": ["núcleo", "mitocôndria"] } }
     },
     {
@@ -158,7 +146,6 @@
       "opcoes": { "tipo": "quadratica, linear, seno ou exponencial, padrão quadratica", "a": "coeficiente a, padrão 1", "b": "coeficiente b, padrão 0", "c": "coeficiente c, padrão −4 (y = x² − 4: raízes −2 e 2)", "xmin": "padrão −5", "xmax": "padrão 5" },
       "ilustrativo": false,
       "contador": null,
-      "estilos": ["lousa", "dinamico-creator", "editorial", "tech-mono", "pop-cor"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "A parábola desce até o vértice e corta o eixo x nas duas raízes.", "parametros": { "ilustracao": "eixo-grafico", "partes": ["curva", "vertice", "raiz"], "rotulos": ["Parábola", "Vértice", "Raízes"], "ancoras": ["parábola", "vértice", "raízes"] } }
     },
     {
@@ -179,9 +166,6 @@
       },
       "ilustrativo": false,
       "contador": null,
-      "estilos": [
-        "caderno-de-receita"
-      ],
       "exemplo": {
         "padrao": "ilustracao-rotulada",
         "fala": "A base é simples: três ovos, duas xícaras de farinha e uma de leite.",
@@ -222,9 +206,6 @@
       },
       "ilustrativo": false,
       "contador": null,
-      "estilos": [
-        "caderno-de-receita"
-      ],
       "exemplo": {
         "padrao": "ilustracao-rotulada",
         "fala": "Unta a forma, bate tudo com o batedor e a calda vai na panela tampada.",
@@ -257,7 +238,6 @@
       "opcoes": {},
       "ilustrativo": false,
       "contador": null,
-      "estilos": ["dinamico-creator", "editorial", "tech-mono", "pop-cor", "sessao"],
       "exemplo": { "padrao": "ilustracao-rotulada", "fala": "Antes da raiva, quase sempre vem o medo.", "parametros": { "ilustracao": "roda-emocoes", "partes": ["setor[raiva]", "setor[medo]"], "rotulos": ["Raiva", "Medo"], "ancoras": ["raiva", "medo"] } }
     }
   ]

@@ -109,7 +109,7 @@ describe('blocos exclusivos da Lousa (V29) no catálogo', () => {
     assert.ok(pos > ids.indexOf('assinatura-profissional'));
     for (const id of BLOCOS_LOUSA) {
       const b = cat.blocos.find((x) => x.id === id)!;
-      assert.deepEqual(b.estilos, ['lousa'], id);
+      assert.equal(b.estilo_origem, 'lousa', id);
       assert.ok(existsSync(join(PASTA_MOTION, b.caminho, 'bloco.html')), id);
     }
     assert.equal(cat.blocos.find((b) => b.id === 'apagador')!.funcao, 'transicao');
@@ -205,7 +205,7 @@ describe('ilustrações de aula e render giz (V29)', () => {
     for (const id of ['globo', 'celula', 'eixo-grafico']) {
       const il = ilustracaoPorId(id);
       assert.ok(il, id);
-      assert.ok(il!.estilos.includes('lousa'), id);
+      assert.equal(il!.estilos, undefined, id); // sem filtro por estilo
     }
   });
 

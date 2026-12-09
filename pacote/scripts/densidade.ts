@@ -549,6 +549,78 @@ export function analisarDensidade(eventos: readonly EventoDensidade[], duracaoS:
   };
 }
 
+/** Eventos visuais do plano para a variedade: o recurso de cada um (bloco ou padrão de cena) e a origem dele. */
+export type EventoVariedade = { id: string; inicio: number; recurso: string; camera: boolean; origem?: string | null };
+
+/** Teto da assinatura do estilo: no máximo 1 bloco dele a cada estes segundos (2 num vídeo de 1 min). */
+export const ASSINATURA_A_CADA_S = 30;
+/** Variedade mínima: tipos de recurso diferentes / eventos visuais (sem câmera), a partir de 6 eventos. */
+export const VARIEDADE_MIN = 0.5;
+
+/** Quantos blocos de assinatura do estilo cabem no vídeo. */
+export function tetoAssinatura(duracaoS: number): number {
+  return Math.max(1, Math.round(duracaoS / ASSINATURA_A_CADA_S));
+}
+
+/** Os eventos do plano para `analisarVariedade` (câmera, transição, ambiente e CTA não contam: são estrutura). */
+export function eventosVariedade(plano: PlanoResolvido, catalogo: Pick<CatalogoMotion, 'blocos'>, descartados?: ReadonlySet<string>): EventoVariedade[] {
+  const porId = new Map(catalogo.blocos.map((b) => [b.id, b]));
+  return plano.eventos
+    .filter((e) => !descartados?.has(e.id))
+    .map((e) => {
+      const def = e.bloco ? porId.get(e.bloco) ?? null : null;
+      const recurso = e.bloco ?? (e.padrao ? `cena:${e.padrao}` : `cena:${e.id}`);
+      // Câmera, transição, ambiente e CTA são estrutura do vídeo, não explicação: ficam fora da
+      // variedade e do teto da assinatura (o carimbo do Prontuário no começo e no fim, a faixa de cotações).
+      const camera = e.camadaFinal === 'camera' || ['enquadramento', 'transicao', 'overlay_ambiente', 'cta'].includes(def?.funcao ?? '');
+      return { id: e.id, inicio: s(e.quadros[0]), recurso, camera, origem: def?.estilo_origem ?? null };
+    })
+    .sort((a, b) => a.inicio - b.inicio);
+}
+
+/**
+ * O estilo é acabamento, não cardápio (2026-12-09). Duas regras de aviso, camada `plano`:
+ * - `densidade-variedade`: com 6 ou mais eventos visuais, poucos tipos de recurso (o mesmo bloco
+ *   repetido no vídeo inteiro): troque alguns por outros blocos do catálogo, que entram com o
+ *   acabamento do estilo;
+ * - `assinatura-excesso`: os blocos desenhados para o estilo ativo (`estilo_origem`) passam do teto
+ *   (1 a cada 30 s, `tetoAssinatura`): a assinatura é marca, não resposta padrão.
+ */
+export function analisarVariedade(eventos: readonly EventoVariedade[], duracaoS: number, estilo: string | null): ItemQa[] {
+  const itens: ItemQa[] = [];
+  const visuais = eventos.filter((e) => !e.camera);
+  const tipos = new Map<string, number>();
+  for (const e of visuais) tipos.set(e.recurso, (tipos.get(e.recurso) ?? 0) + 1);
+  const fracao = visuais.length ? tipos.size / visuais.length : 1;
+  if (visuais.length >= 6 && fracao < VARIEDADE_MIN) {
+    const repetidos = [...tipos].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} (${n}×)`);
+    itens.push({
+      id: 'densidade-variedade', regra: 'densidade-variedade', categoria: 'ritmo', estado: 'aviso', camada: 'plano',
+      mensagem: `Pouca variedade: ${tipos.size} tipo(s) de recurso em ${visuais.length} eventos visuais${repetidos.length ? `; repetidos: ${repetidos.join(', ')}` : ''}.`,
+      dica: 'Troque alguns pelo bloco que melhor conta a frase (ficha, contador, lista, cena desenhada, interface...). Qualquer bloco do catálogo entra com o acabamento do estilo.',
+      medidas: { tipos: tipos.size, eventos: visuais.length, fracao: arred(fracao, 2), minimo: VARIEDADE_MIN },
+    });
+  } else {
+    itens.push(ok('densidade-variedade', `${tipos.size} tipo(s) de recurso em ${visuais.length} eventos visuais.`, { tipos: tipos.size, eventos: visuais.length }));
+  }
+  if (estilo) {
+    const assin = visuais.filter((e) => e.origem === estilo);
+    const tetoFinal = tetoAssinatura(duracaoS);
+    if (assin.length > tetoFinal) {
+      itens.push({
+        id: 'assinatura-excesso', regra: 'assinatura-excesso', categoria: 'ritmo', estado: 'aviso', camada: 'plano', t: arred(assin[tetoFinal]!.inicio, 2),
+        mensagem: `${assin.length} blocos de assinatura do estilo ${estilo} (${[...new Set(assin.map((e) => e.recurso))].join(', ')}) em ${num(duracaoS, 0)} s; o teto é ${tetoFinal}.`,
+        dica: 'Guarde a assinatura para os momentos mais fortes e use outros blocos do catálogo no resto: eles entram com o acabamento do estilo.',
+        medidas: { assinatura: assin.length, teto: tetoFinal, eventos: assin.map((e) => e.id) },
+      });
+    } else {
+      itens.push(ok('assinatura-excesso', `${assin.length} bloco(s) de assinatura do estilo (teto ${tetoFinal}).`, { assinatura: assin.length, teto: tetoFinal }));
+    }
+  }
+  return itens;
+}
+
+
 // ------------------------------------------------------------ faixa da linha do tempo
 
 const LETRA: Record<CamadaDensidade, string> = { texto: 'T', camera: 'C', cor: 'K', 'ui-cena': 'U' };
