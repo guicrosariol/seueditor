@@ -5,7 +5,7 @@
 **Fase:** B · Repertório · **Depende de:** V18, V19 · **Decisões:** DV4, DV6
 
 ## Contexto
-O spike de 2026-12-08 (branch `spike-3d`, relatório em `ferramentas/spike-3d/RELATORIO.md`) refez as 4 primeiras etapas do imóvel do V19 em Three.js r170 e comparou com o SVG nos 4 estilos:
+O spike de 2026-12-08 (branch `spike-3d`, relatório em `docs/spikes/spike-3d.md`) refez as 4 primeiras etapas do imóvel do V19 em Three.js r170 e comparou com o SVG nos 4 estilos:
 
 - **Cabe no custo.** O render padrão usa SwiftShader (CPU). O 3D sem sombras custa ~67 ms por quadro, contra ~81 ms do SVG do V19. Com sombras, ~99 ms. Em tela cheia com sombras, ~214 ms, acima do limite. O vídeo de 60 s renderizou no mesmo tempo que a versão SVG.
 - **É determinístico.** Deu 1 hash por instante em 6 caminhos de seek, com tudo em função de `t`.

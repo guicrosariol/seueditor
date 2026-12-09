@@ -62,7 +62,7 @@ Decisões fechadas em 2026-12-04, depois da sessão de alinhamento sobre o [plan
 - **D26. Sem 3D; o real vem do B-roll (2026-12-09).** O 3D em Three.js (spike `spike-3d`, ticket V32) fica de fora do produto. **Por quê:** o dono prefere mostrar a coisa de verdade (o prédio, o bairro, o produto) com B-roll a reconstruí-la em 3D; o spike mostrou ganho visual restrito (o mapa ficou pior), 170 KB no ZIP e exceções no validador. **Como fica:**
   - quando a fala mostra uma coisa real e específica (o imóvel, o lugar, o produto, o procedimento), o agente pede o B-roll ou a foto ao criador, ligado à fala, antes de planejar (`references/extras.md`); com o material, ele entra em `tela_cheia` ou numa colagem;
   - sem material, seguem as ilustrações vetoriais do V18 e os blocos (2D, com o acabamento do estilo); o agente não inventa material;
-  - o V32 fica descartado; a branch `spike-3d` guarda o experimento.
+  - o V32 fica descartado; a branch `spike-3d` foi apagada; o relatório ficou em `docs/spikes/spike-3d.md`.
 
 ## Critérios de "v1 pronta"
 1. O setup instala do zero numa **conta de usuário separada do macOS** e o autoteste passa.
