@@ -242,7 +242,10 @@
       // Sem a lousa (na área livre do layout), o anel sai junto com o termo: a área não fica vazia.
       SE.giz.desenhar(tl, anel, semLousa && !chave ? T0 : q(fimT + 0.05), chave ? 0.4 : 0.3);
       var t = fimT + (chave ? 0.5 : 0.4);
-      var limite = dur - 0.5;
+      // Com marcas, cada ramo entra na palavra dele. Sem marcas, os ramos terminam com folga: o esquema
+      // completo fica pelo menos ~1 s na tela antes de sair (antes o último ramo acabava 0,3 s antes da saída).
+      var semMarcas = !marcas.some(function (m) { return isFinite(m); });
+      var limite = semMarcas ? dur - Math.min(1.2, dur * 0.3) : dur - 0.5;
       itens.forEach(function (it, i) {
         var ti = isFinite(marcas[i]) ? Math.max(fimT + 0.1, marcas[i]) : t;
         ti = q(Math.min(limite - 0.3, ti));

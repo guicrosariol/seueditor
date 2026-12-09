@@ -27,11 +27,13 @@
       background: var(--cor-acento, #FFE14D);
     }
     #__BLOCO__ .texto {
+      /* Altura do próprio texto (centrado no disco por translate): o SE.caber mede o texto, não o disco.
+         Com inset: 22px a caixa media 316 px de altura, sempre acima de 270, e o texto caía no mínimo. */
       position: absolute;
-      inset: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      left: 22px;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
       text-align: center;
       font-family: var(--fonte-display, "Anton", sans-serif);
       font-weight: var(--peso-display-forte, 400);
