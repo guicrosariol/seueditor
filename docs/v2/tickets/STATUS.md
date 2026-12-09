@@ -40,6 +40,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-09 — instalação limpa simulada (HOME isolado, ZIP em quarentena, downloads reais): código 0, motor completo, 29 famílias de fontes, autoteste verde (53,6 s). Codex 0.159 (sandbox workspace-write): skills achadas e seguidas; whisper abortava sem GPU (agora tenta de novo com `-ng`); o Chrome do motor não abre no sandbox (`EPERM`), o guia do autoteste manda pedir *Full access*. Antigravity: CLI pede login do Google com HOME isolado, não testado.
 - 2026-12-09 — teste cego — lote de correções: fontes de todos os estilos baixadas na instalação (`estilo fontes --todos`); `estilo sugerir` só casa flexões e conta repetição, e aceita perfil ausente; palavra curta da legenda não pisca; `receber` sem `--projeto` cria um projeto novo; pasta `trabalho/agente/`; acento e cedilha dentro da tarja; QA mede texto girado e fundo em SVG; timeline-editor com piso de 30 px; Noir legível no HUD, na timeline e na explicação contínua; prévia acha porta livre; proposta avisa `sugestao-longa`; linhas novas no checklist-qa.
 - 2026-12-09 — V32 — descartado (D26): sem 3D no produto; o real vem do B-roll do criador e, sem ele, das ilustrações vetoriais do V18.
 - 2026-12-09 — V19, V32 — branch `v19` integrada na `v1` (V19, ticket V32 e a correção do `$&` no QA); a cena contínua passa a colar o render de ilustração do estilo (V21).

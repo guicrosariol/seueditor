@@ -563,7 +563,10 @@ export async function transcreverVideo(video: string, opcoes: OpcoesTranscreverC
   const saidaBase = join(opcoes.pastaTrabalho, `${opcoes.nome}.whisper`);
   const args = argumentosWhisper(modelo, wav, saidaBase, opcoes.idioma);
   const inicioWhisper = performance.now();
-  const r = await executarBinario('whisper-cli', args);
+  let r = await executarBinario('whisper-cli', args);
+  // Sem acesso à GPU (Metal), o whisper aborta ao alocar o buffer (GGML_ASSERT(buffer)): é o que
+  // acontece dentro do sandbox do Codex. Tenta de novo só na CPU (mais lento, mesmo resultado).
+  if (r.codigo !== 0) r = await executarBinario('whisper-cli', [...args, '-ng']);
   const tempoWhisperS = (performance.now() - inicioWhisper) / 1000;
   if (r.codigo !== 0) {
     throw new ErroSeuEditor('falha-whisper', `O whisper falhou ao transcrever ${opcoes.nome}.`, {

@@ -37,7 +37,8 @@ O vídeo de teste não tem fala de verdade: é normal a transcrição sair vazia
 - **Falhou:** `ok: false`, `erros[0].codigo` é `autoteste-falhou` e `dados.passos[]` traz cada passo com `{ nome, titulo, ok, estado, tempoS, erro?, codigo?, dica? }`. O primeiro com `estado: "falhou"` é o que quebrou; os seguintes ficam `pulado`.
   1. Explique ao usuário em uma frase qual parte falhou, usando o `titulo` (ex.: "o teste parou na transcrição da fala").
   2. Siga a `dica` do passo. Quase sempre ela manda retomar a instalação do motor: vá para `instalacao-e-retomada.md`, depois rode o autoteste de novo.
-  3. Se a falha se repetir depois de retomar o motor, rode `"$CLI" autoteste --manter --json` (a pasta de teste fica em `dados.pasta`), diga ao usuário que é um problema para o suporte e informe o `titulo`, o `erro` e essa pasta.
+  3. **Bloqueio do app, não do motor.** Se o `erro` ou os `detalhes` falarem em `EPERM`, `operation not permitted` ou `Failed to launch the browser process`, quem bloqueou foi o modo de segurança do seu app (no Codex, o sandbox): o Chrome do motor precisa abrir e escutar em `127.0.0.1`. Não retome o motor. Explique ao usuário em uma frase que o editor precisa abrir um navegador invisível no próprio computador, peça para ele dar acesso total a esta conversa (no Codex: modo de permissão *Full access*) e rode o autoteste de novo.
+  4. Se a falha se repetir depois de retomar o motor, rode `"$CLI" autoteste --manter --json` (a pasta de teste fica em `dados.pasta`), diga ao usuário que é um problema para o suporte e informe o `titulo`, o `erro` e essa pasta.
 
 | Passo que falhou | Causa mais comum |
 | --- | --- |
@@ -45,7 +46,7 @@ O vídeo de teste não tem fala de verdade: é normal a transcrição sair vazia
 | `amostra`, `normalizar` | ffmpeg danificado ou disco cheio. |
 | `receber` | Sem espaço ou sem permissão na pasta `Seu Editor`. |
 | `transcrever` | Modelo de transcrição incompleto ou danificado. |
-| `rastrear` | Chrome ou MediaPipe bloqueados ou danificados (o macOS pode pedir permissão para o `chrome-headless-shell`). |
+| `rastrear` | Chrome ou MediaPipe bloqueados ou danificados (o macOS pode pedir permissão para o `chrome-headless-shell`). Com `EPERM` ou `Failed to launch the browser process`: sandbox do app (item 3 acima). |
 | `compor` | HyperFrames incompleto ou fontes do estilo fora do computador: rode `"$CLI" estilo fontes dinamico-creator --json` (precisa de internet). |
 | `mixar` | ffmpeg danificado ou disco cheio. |
 | `renderizar` | Disco cheio, ou Chrome/HyperFrames com problema. |
