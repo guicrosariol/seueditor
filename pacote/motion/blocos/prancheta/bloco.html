@@ -293,7 +293,7 @@
       };
       var desenhoIcone = function (nome) {
         nome = String(nome || '').trim().toLowerCase();
-        return ICONES[nome] || (SE.icones && SE.icones[nome] ? SE.icone(nome) : SE.icone('documento'));
+        return ICONES[nome] || (SE.icones && SE.icones.indexOf(nome) >= 0 ? SE.icone(nome) : SE.icone('documento'));
       };
       var areaObj = { x: G.x + 40, y: G.y + 40, w: G.w - 80, h: G.h - 80 };
       var montarObjetos = function (el, nomes, imagem) {
