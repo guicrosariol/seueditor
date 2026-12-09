@@ -40,6 +40,7 @@ Estados: `pendente` · `em andamento` · `aguardando você` · `feito` · `bloqu
 
 ## Registro
 <!-- Uma linha por evento, a mais recente no topo. -->
+- 2026-12-09 — teste cego — lote de correções: fontes de todos os estilos baixadas na instalação (`estilo fontes --todos`); `estilo sugerir` só casa flexões e conta repetição, e aceita perfil ausente; palavra curta da legenda não pisca; `receber` sem `--projeto` cria um projeto novo; pasta `trabalho/agente/`; acento e cedilha dentro da tarja; QA mede texto girado e fundo em SVG; timeline-editor com piso de 30 px; Noir legível no HUD, na timeline e na explicação contínua; prévia acha porta livre; proposta avisa `sugestao-longa`; linhas novas no checklist-qa.
 - 2026-12-09 — V32 — descartado (D26): sem 3D no produto; o real vem do B-roll do criador e, sem ele, das ilustrações vetoriais do V18.
 - 2026-12-09 — V19, V32 — branch `v19` integrada na `v1` (V19, ticket V32 e a correção do `$&` no QA); a cena contínua passa a colar o render de ilustração do estilo (V21).
 - 2026-12-09 — V21, V23–V30 — feito: os 9 estilos de nicho aprovados pelo dono (galeria de quadros, um por vez); provas finais re-renderizadas com o código integrado, QA final 0 falhas nas 9 (`testes/saidas/final/vNN/se/prontos/`); `v2/integracao` juntado no `v1`.

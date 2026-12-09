@@ -167,6 +167,7 @@
           textoDestaque.className = 'rotulo-palavra';
           textoDestaque.id = ID + '-tdest';
           textoDestaque.textContent = p;
+          if (SE.tarjaComAcento) SE.tarjaComAcento(tarja, p);
           s.appendChild(tarja);
           s.appendChild(textoDestaque);
         } else {

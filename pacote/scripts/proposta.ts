@@ -174,7 +174,7 @@ export function gerarProposta(
   const porId = new Map(catalogo.map((b) => [b.id, b]));
   const linhas: LinhaProposta[] = [];
   const linha = (x: { inicio: number; fim: number; fala?: string }, tipo: TipoLinha, oque: string, ref: string, broll?: string) =>
-    linhas.push({ inicio: x.inicio, fim: x.fim, quando: tempoCurto(x.inicio), fala: falaDoTrecho(x, info.palavras), tipo, oque: curta(oque, 110), ref, ...(broll?.trim() ? { broll: curta(broll, 110) } : {}) });
+    linhas.push({ inicio: x.inicio, fim: x.fim, quando: tempoCurto(x.inicio), fala: falaDoTrecho(x, info.palavras), tipo, oque: curta(oque, 160), ref, ...(broll?.trim() ? { broll: curta(broll, 160) } : {}) });
 
   for (const e of dec.eventos ?? []) {
     const def = e.bloco ? porId.get(e.bloco) : undefined;

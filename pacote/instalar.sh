@@ -259,6 +259,19 @@ NODE="$MOTOR/runtime/node/bin/node"
 NODE_OK=0
 [ -x "$NODE" ] && "$NODE" -e 'process.exit(0)' >/dev/null 2>&1 && NODE_OK=1
 
+# Fontes de todos os estilos (Google Fonts, uma vez): o vídeo sai com a fonte certa em qualquer
+# estilo, mesmo offline depois. Fica no cache, que sobrevive às atualizações.
+FONTES_ESTADO=pulado
+if [ $SEM_RUNTIME = 0 ] && [ $NODE_OK = 1 ]; then
+  msg "      Fontes dos estilos:"
+  if SEUEDITOR_MOTOR="$MOTOR" "$NODE" "$MOTOR/scripts/seueditor.ts" estilo fontes --todos; then
+    FONTES_ESTADO=completo
+  else
+    FONTES_ESTADO=falhou
+    erro "não consegui baixar as fontes dos estilos (precisa de internet uma vez)."
+  fi
+fi
+
 # ------------------------------------------------------------------ hosts
 
 detectado() { # $1 = host; imprime o motivo e devolve 0 se o host está instalado
@@ -438,6 +451,7 @@ cat > "$MOTOR/instalado.json.tmp" <<JSON
   "pasta": $(json_str "$PASTA"),
   "motor": $(json_str "$MOTOR"),
   "runtime": "$RUNTIME_ESTADO",
+  "fontes": "$FONTES_ESTADO",
   "skills": $(json_lista "$SKILLS_NOMES"),
   "agentes": $AGENTES_QTD,
   "hosts": [$HOSTS_JSON]
@@ -459,6 +473,10 @@ case $RUNTIME_ESTADO in
   pulado) msg "Runtime: não verificado (--sem-runtime)." ;;
   incompleto) msg "Runtime: INCOMPLETO (veja as mensagens acima)."; CODIGO=3 ;;
   falhou) msg "Runtime: FALHOU (veja o ERRO acima)."; CODIGO=3 ;;
+esac
+case $FONTES_ESTADO in
+  completo) msg "Fontes: as de todos os estilos estão no computador." ;;
+  falhou) msg "Fontes: FALTANDO (veja o ERRO acima)."; [ $CODIGO = 0 ] && CODIGO=3 ;;
 esac
 if [ -n "$HOSTS_OK" ]; then
   msg "Hosts com o Seu Editor:$HOSTS_OK"

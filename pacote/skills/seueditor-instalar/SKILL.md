@@ -38,11 +38,12 @@ Leia `"$MOTOR/instalado.json"` (`versao`, `modo`, `versaoAnterior`, `runtime`, `
 Antes de começar, diga ao usuário em uma ou duas frases o que vai acontecer: preparar o motor (alguns minutos, só na primeira vez), um teste automático e umas poucas perguntas sobre a marca.
 
 1. **Motor.** Rode `"$CLI" motor verificar --json`. Se `ok` for `false`, ou se `instalado.json` disser `"runtime"` diferente de `"completo"`, siga `references/instalacao-e-retomada.md` até o motor ficar completo.
-2. **Subagentes pendentes.** Se algum `hosts[].estadoAgentes` for `"pendente"`, rode `bash "$MOTOR/instalar.sh"` uma vez com o motor completo (é rápido e não baixa nada de novo).
-3. **Autoteste.** `references/autoteste.md`. Só siga quando ele terminar verde.
-4. **Marca.** `references/entrevista-da-marca.md`: perguntas, `perfil.md` e a prévia em imagem.
-5. **Estilo.** `references/escolha-do-estilo.md`.
-6. **Fim.** Diga em uma frase que está tudo pronto e que, para editar, é só mandar um vídeo vertical na conversa e dizer o que quer (a skill `seueditor` cuida do resto).
+2. **Fontes.** Se `instalado.json` disser `"fontes"` diferente de `"completo"`, rode `"$CLI" estilo fontes --todos --json` (precisa de internet uma vez; repetir não baixa de novo o que já está no computador). Sem as fontes, o vídeo sai com uma letra genérica.
+3. **Subagentes pendentes.** Se algum `hosts[].estadoAgentes` for `"pendente"`, rode `bash "$MOTOR/instalar.sh"` uma vez com o motor completo (é rápido e não baixa nada de novo).
+4. **Autoteste.** `references/autoteste.md`. Só siga quando ele terminar verde.
+5. **Marca.** `references/entrevista-da-marca.md`: perguntas, `perfil.md` e a prévia em imagem.
+6. **Estilo.** `references/escolha-do-estilo.md`.
+7. **Fim.** Diga em uma frase que está tudo pronto e que, para editar, é só mandar um vídeo vertical na conversa e dizer o que quer (a skill `seueditor` cuida do resto).
 
 Se o usuário quiser parar no meio, pare. Na próxima conversa, este roteiro recomeça do primeiro passo que não estiver pronto (motor completo, autoteste verde, `perfil.md` existente).
 

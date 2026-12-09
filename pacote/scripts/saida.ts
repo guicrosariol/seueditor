@@ -12,6 +12,7 @@
 //   `prontos/<projeto>-vN.mp4` sem sobrescrever versões anteriores.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { ARQUIVO_TIMELINE } from './cortes.ts';
 import { ARQUIVO_DECUPAGEM } from './decupagem.ts';
@@ -77,6 +78,23 @@ function lerRespostaHf(stdout: string): RespostaHf | null {
 }
 
 /** Sobe o preview do HyperFrames em segundo plano e devolve a URL (localhost). */
+/** A porta está livre para ouvir em localhost? (Teste cego: outra prévia ou outro app na 3017.) */
+export function portaEstaLivre(porta: number): Promise<boolean> {
+  return new Promise((ok) => {
+    const s = createServer();
+    s.once('error', () => ok(false));
+    s.listen({ port: porta, host: '127.0.0.1', exclusive: true }, () => s.close(() => ok(true)));
+  });
+}
+
+/** A primeira porta livre a partir de `inicio` (tenta 40). */
+export async function portaLivre(inicio = PORTA_PREVIA): Promise<number> {
+  for (let p = inicio; p < inicio + 40; p++) if (await portaEstaLivre(p)) return p;
+  throw new ErroSeuEditor('sem-porta-livre', `As portas de ${inicio} a ${inicio + 39} estão ocupadas.`, {
+    dica: 'Pare prévias antigas com `seueditor previa <projeto> --parar` ou escolha uma porta com --porta.',
+  });
+}
+
 export async function iniciarPrevia(pasta: string, comp: string, porta = PORTA_PREVIA): Promise<EstadoPrevia> {
   const r = await executarHyperframes(['preview', comp, '--background', '--no-open', '--json', '--port', String(porta)], { cwd: comp, timeoutMs: 120_000 });
   const j = lerRespostaHf(r.stdout);

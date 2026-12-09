@@ -225,7 +225,7 @@
         <div id="__BLOCO__-rotulos" class="rotulos"></div>
         <div id="__BLOCO__-etiqueta" class="etiqueta">
           <svg id="__BLOCO__-etq-forma" xmlns="http://www.w3.org/2000/svg">
-            <path id="__BLOCO__-etq-corpo" stroke-opacity="0.15" stroke-width="3" stroke-linejoin="round"></path>
+            <path id="__BLOCO__-etq-corpo" data-qa-fundo stroke-opacity="0.15" stroke-width="3" stroke-linejoin="round"></path>
             <circle id="__BLOCO__-etq-furo" r="14" stroke-opacity="0.35" stroke-width="3"></circle>
             <path id="__BLOCO__-etq-fio" fill="none" stroke-width="4" stroke-linecap="round"></path>
           </svg>
@@ -243,6 +243,9 @@
       var SE = window.SeuEditor;
       var raiz = document.getElementById(ID);
       var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
+      // A cena inteira fica sobre a superfície: no estilo de superfície clara (Estúdio Noir), o texto
+      // e o acento trocam para a cor que lê nela (teste cego: "Residencial Aurora" branco no cinza claro).
+      if (SE.textoSobreSuperficie) SE.textoSobreSuperficie(raiz);
       /*@ilustracoes*/
       var tl = gsap.timeline({ paused: true });
       if (typeof SEUEDITOR_ILUSTRACOES === 'undefined' || !SEUEDITOR_ILUSTRACOES.continua) {

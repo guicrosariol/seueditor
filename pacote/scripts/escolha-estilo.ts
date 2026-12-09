@@ -25,7 +25,7 @@ const VOCABULARIO: Readonly<Record<string, readonly string[]>> = {
   'historia-pessoal': ['historia', 'decidi', 'larguei', 'mudei', 'lembro', 'infancia', 'sonho', 'vida', 'saudade', 'jornada'],
   negocios: ['empresa', 'negocio', 'vendas', 'cliente', 'clientes', 'lucro', 'faturamento', 'empreender', 'gestao', 'lideranca', 'carreira'],
   tecnologia: ['app', 'aplicativo', 'software', 'ferramenta', 'codigo', 'programar', 'computador', 'site', 'automacao', 'prompt', 'chatgpt'],
-  ia: ['ia', 'inteligencia', 'artificial', 'chatgpt', 'claude', 'prompt', 'modelo', 'agente'],
+  ia: ['ia', 'inteligencia', 'artificial', 'chatgpt', 'gpt', 'claude', 'gemini', 'prompt', 'agente', 'automacao'],
   tutorial: ['passo', 'tutorial', 'clique', 'configurar', 'instalar', 'abra', 'botao'],
   humor: ['piada', 'engracado', 'zoeira', 'meme', 'risada', 'react', 'desafio', 'trollagem'],
   beleza: ['maquiagem', 'pele', 'skincare', 'cabelo', 'batom', 'base', 'unha'],
@@ -60,7 +60,17 @@ const VOCABULARIO: Readonly<Record<string, readonly string[]>> = {
   criadores: ['criador', 'criadores', 'conteudo', 'seguidores', 'viralizar', 'edicao', 'reels'],
 };
 
-const prefixo = (k: string) => (k.length >= 5 ? k.slice(0, Math.max(5, k.length - 2)) : null);
+/**
+ * Flexões aceitas: a palavra do vocabulário sem a vogal final (e o "s"), mais um final de plural,
+ * gênero, verbo ou derivado comum. "investir" casa "investindo"; "partida" não casa "partir"; "correr"
+ * não casa "corretor". Palavras com menos de 4 letras só casam exatas.
+ */
+const SUFIXOS = new Set(['', 'a', 'o', 'e', 's', 'as', 'os', 'es', 'ar', 'er', 'ir', 'ando', 'endo', 'indo', 'ado', 'ada', 'ados', 'adas', 'ido', 'ida', 'idos', 'idas', 'ou', 'ei', 'amos', 'em', 'am', 'cao', 'coes', 'mente', 'inho', 'inha', 'zinho', 'zinha']);
+function raiz(k: string): string | null {
+  if (k.length < 4) return null;
+  const r = k.replace(/(es|s)$/, '').replace(/[aeiou]$/, '').replace(/(ar|er|ir)$/, '');
+  return r.length >= 4 ? r : null;
+}
 
 /** Palavras do nicho: o vocabulário dele, mais as partes do próprio slug ("moda-de-rua" → moda, rua). */
 function palavrasDoNicho(nicho: string): string[] {
@@ -68,15 +78,22 @@ function palavrasDoNicho(nicho: string): string[] {
 }
 
 /**
- * Ranking dos estilos para o texto (nicho do perfil + roteiro). Cada palavra distinta do roteiro
- * que pertence a um nicho do estilo vale 1; o nicho do perfil, se bater com um nicho do estilo,
+ * Ranking dos estilos para o texto (nicho do perfil + roteiro). Cada palavra do roteiro que pertence
+ * a um nicho do estilo vale o número de vezes que aparece (até 3); o nicho do perfil, se bater com um nicho do estilo,
  * vale 5. Empate e nada casado: o `padrao` (Dinâmico/Creator). Devolve no máximo `max` sugestões.
  */
 export function sugerirEstilo(e: { roteiro: string; nichoPerfil?: string | null; estilos: readonly EstiloCandidato[]; padrao?: string; max?: number }): Sugestao[] {
   const padrao = e.padrao ?? 'dinamico-creator';
-  const palavras = new Set(e.roteiro.split(/\s+/).map(normalizarPalavra).filter(Boolean));
+  // Quantas vezes cada palavra aparece (até 3): o assunto que volta pesa mais que uma menção solta.
+  const contagem = new Map<string, number>();
+  for (const w of e.roteiro.split(/\s+/).map(normalizarPalavra).filter(Boolean)) contagem.set(w, Math.min(3, (contagem.get(w) ?? 0) + 1));
+  const palavras = [...contagem.keys()];
   const perfil = e.nichoPerfil ? normalizarPalavra(e.nichoPerfil.replace(/\s+/g, '-')) : '';
-  const casa = (w: string, k: string) => w === k || (prefixo(k) !== null && w.startsWith(prefixo(k)!));
+  const casa = (w: string, k: string) => {
+    if (w === k) return true;
+    const r = raiz(k);
+    return r !== null && w.startsWith(r) && SUFIXOS.has(w.slice(r.length));
+  };
   const ranking = e.estilos.map((s) => {
     let pontos = 0;
     const achados: string[] = [];
@@ -91,7 +108,7 @@ export function sugerirEstilo(e: { roteiro: string; nichoPerfil?: string | null;
         if (vocab.some((k) => casa(w, k)) && !achados.includes(w)) {
           achados.push(w);
           nichosAchados.add(n);
-          pontos += 1;
+          pontos += contagem.get(w)!;
         }
       }
     }

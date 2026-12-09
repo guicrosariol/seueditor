@@ -26,7 +26,7 @@ import {
   type Estilo,
   type FaceCss,
 } from '../estilo.ts';
-import { baixarFontes, facesEmCache, fontesDoEstilo, pastaCacheFontes } from '../fontes.ts';
+import { baixarFontes, facesEmCache, fontesDoEstilo, juntarPedidos, pastaCacheFontes } from '../fontes.ts';
 import { lerPerfil, textoCredencial, type Marca } from '../perfil.ts';
 import { credencialAusente, verificarRegras } from '../regras-nicho.ts';
 import { sugerirEstilo } from '../escolha-estilo.ts';
@@ -150,10 +150,20 @@ const css: Comando = {
 
 const fontes: Comando = {
   nome: 'fontes',
-  descricao: 'Baixa do Google Fonts (uma vez) as fontes do estilo e da marca, para o render funcionar offline.',
-  uso: '<estilo>',
-  opcoes: [OPCAO_PERFIL],
+  descricao: 'Baixa do Google Fonts (uma vez) as fontes do estilo e da marca, ou de todos os estilos com --todos, para o render funcionar offline.',
+  uso: '<estilo> | --todos',
+  opcoes: [OPCAO_PERFIL, { nome: 'todos', descricao: 'As fontes de todos os estilos (o instalador usa esta forma).', tipo: 'booleano' }],
   async executar(ctx) {
+    if (ctx.opcoes.todos === true) {
+      const pedidos = juntarPedidos(listarEstilos().map((x) => fontesDoEstilo(carregarEstilo(x.id).estilo)));
+      const resultado = await baixarFontes(pedidos, { pasta: pastaCacheFontes() });
+      const baixadas = resultado.familias.filter((f) => f.estado === 'baixada').length;
+      return {
+        dados: { estilo: null, perfil: null, ...resultado },
+        avisos: [],
+        texto: `Fontes de todos os estilos: ${resultado.familias.length} famílias (${baixadas} baixadas agora). Cache: ${resultado.cache}`,
+      };
+    }
     const r = estiloComPerfil(ctx);
     const pedidos = fontesDoEstilo(r.estilo);
     const resultado = await baixarFontes(pedidos, { pasta: pastaCacheFontes() });
@@ -185,7 +195,8 @@ const regras: Comando = {
     const ocorrencias = verificarRegras(rc, texto.split(/\s+/).filter(Boolean));
     // Credencial: o perfil passado, ou o perfil.md padrão.
     const padrao = join(pastaSeuEditor(), 'perfil.md');
-    const arqPerfil = typeof ctx.opcoes.perfil === 'string' ? resolve(ctx.opcoes.perfil) : existsSync(padrao) ? padrao : null;
+    const pedidoPerfil = typeof ctx.opcoes.perfil === 'string' ? resolve(ctx.opcoes.perfil) : null;
+    const arqPerfil = pedidoPerfil ? (existsSync(pedidoPerfil) ? pedidoPerfil : null) : existsSync(padrao) ? padrao : null;
     const credencial = arqPerfil ? lerPerfil(arqPerfil).marca.credencial : undefined;
     const falta = credencialAusente(rc, credencial);
     const avisos: Mensagem[] = ocorrencias.map((o) => ({ codigo: o.codigo, mensagem: o.mensagem, dica: 'Só um aviso: reescreva o trecho se fizer sentido para você.' }));
@@ -223,7 +234,10 @@ const sugerir: Comando = {
   executar(ctx) {
     const roteiro = textoDaOpcao(ctx);
     const padrao = join(pastaSeuEditor(), 'perfil.md');
-    const arqPerfil = typeof ctx.opcoes.perfil === 'string' ? resolve(ctx.opcoes.perfil) : existsSync(padrao) ? padrao : null;
+    // Perfil que ainda não existe (o criador não fez a entrevista da marca) não é erro: sugere só pelo roteiro.
+    const pedido = typeof ctx.opcoes.perfil === 'string' ? resolve(ctx.opcoes.perfil) : null;
+    const arqPerfil = pedido ? (existsSync(pedido) ? pedido : null) : existsSync(padrao) ? padrao : null;
+    const avisos: Mensagem[] = pedido && !arqPerfil ? [{ codigo: 'perfil-ausente', mensagem: `Não achei o perfil em ${pedido}: sugeri só pelo roteiro.`, dica: 'Sem problema: a entrevista da marca (skill seueditor-instalar) cria o perfil.md quando o criador quiser.' }] : [];
     const nichoPerfil = arqPerfil ? (lerPerfil(arqPerfil).marca.nicho ?? null) : null;
     const estilos = listarEstilos().flatMap(({ id }) => {
       try {
@@ -237,6 +251,7 @@ const sugerir: Comando = {
     const sugestoes = sugerirEstilo({ roteiro, nichoPerfil, estilos });
     return {
       dados: { sugestoes, nichoPerfil, perfil: arqPerfil },
+      avisos,
       texto: sugestoes.map((x, i) => `${i === 0 ? 'Sugestão' : 'Alternativa'}: ${x.nome} (${x.id}): ${x.motivo}.`).join('\n'),
     };
   },

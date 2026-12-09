@@ -16,6 +16,8 @@ import { gerarProposta, type LinhaProposta } from '../proposta.ts';
 import { pastaDoProjeto } from './compor.ts';
 
 export const ARQUIVO_PROPOSTA = 'proposta.md';
+/** maxLength de `sugestao` e `broll_sugerido` no decupagem.schema.json. */
+const LIMITE_SUGESTAO = 110;
 /** As linhas da última proposta mostrada: a próxima rodada marca o que é novo, o que mudou e o que saiu. */
 export const ARQUIVO_PROPOSTA_LINHAS = 'proposta.json';
 
@@ -58,9 +60,18 @@ export const proposta: Comando = {
     writeFileSync(arquivo, `${r.completo}\n\n${r.fechamento}\n`);
     writeFileSync(arqLinhas, `${JSON.stringify({ linhas: r.linhas }, null, 2)}\n`);
     const semFala = r.linhas.filter((l) => !l.fala).map((l) => l.ref);
+    // O texto do criador não é cortado em silêncio: o que passa do limite do contrato vira aviso.
+    const longos = [
+      ...dec.eventos.flatMap((e) => [e.sugestao, e.broll_sugerido].some((t) => (t?.trim().length ?? 0) > LIMITE_SUGESTAO) ? [e.id] : []),
+      ...(dec.layout?.trechos ?? []).flatMap((t, i) => ((t.sugestao?.trim().length ?? 0) > LIMITE_SUGESTAO ? [`layout[${i}]`] : [])),
+      ...(dec.looks?.trechos ?? []).flatMap((t, i) => ((t.sugestao?.trim().length ?? 0) > LIMITE_SUGESTAO ? [`looks[${i}]`] : [])),
+    ];
     return {
       dados: { projeto: basename(pasta), modo: r.modo, mudancas: r.mudancas, linhas: r.linhas, pedidos: r.pedidos, texto: r.texto, completo: r.completo, fechamento: r.fechamento, arquivo },
-      avisos: semFala.length ? [{ codigo: 'proposta-sem-fala', mensagem: `Sem fala na proposta: ${semFala.join(', ')}.`, dica: 'Ponha "fala" nesses eventos: o criador se guia pela frase.' }] : [],
+      avisos: [
+        ...(semFala.length ? [{ codigo: 'proposta-sem-fala', mensagem: `Sem fala na proposta: ${semFala.join(', ')}.`, dica: 'Ponha "fala" nesses eventos: o criador se guia pela frase.' }] : []),
+        ...(longos.length ? [{ codigo: 'sugestao-longa', mensagem: `"sugestao" ou "broll_sugerido" com mais de ${LIMITE_SUGESTAO} caracteres: ${longos.join(', ')}.`, dica: 'Encurte para uma frase só (o que aparece na tela); acima de 160 a proposta corta com "…".' }] : []),
+      ],
       texto: r.texto,
     };
   },

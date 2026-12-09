@@ -400,7 +400,8 @@ export function redistribuirTempos(palavras: readonly PalavraLegenda[], minS = 0
     if (fim - ini < precisa) fim = Math.max(fim, Math.min(prox, ini + precisa));
     if (fim - ini < precisa) ini = Math.max(anterior, Math.min(ini, fim - precisa));
     if (fim > ini) {
-      const pesos = grupo.map((p) => Math.max(1, tamanho(textoExibido(p.texto))));
+      // Peso mínimo de 3 caracteres: "E" e "o" não ficam com 1 quadro só (a palavra ativa piscaria).
+      const pesos = grupo.map((p) => Math.max(3, tamanho(textoExibido(p.texto))));
       const total = pesos.reduce((a, b) => a + b, 0);
       let t = ini;
       grupo.forEach((p, k) => {
@@ -415,6 +416,45 @@ export function redistribuirTempos(palavras: readonly PalavraLegenda[], minS = 0
       });
     }
     i = j + 1;
+  }
+  // Segunda passada: a palavra que ficou curta pega tempo da pausa antes dela e, se ainda faltar,
+  // da vizinha que tem sobra, sem deixar a vizinha abaixo de `minS` (primeiro a seguinte, depois a anterior).
+  for (let k = 0; k < n; k++) {
+    const p = out[k]!;
+    let falta = minS - (p.fim - p.inicio);
+    if (falta <= 1e-6) continue;
+    // Pausa antes dela: começa um pouco antes (a palavra acende no silêncio, não pisca).
+    const fimAnt = k > 0 ? out[k - 1]!.fim : 0;
+    if (p.inicio - fimAnt > 1e-6) {
+      const d = Math.min(falta, p.inicio - fimAnt);
+      p.inicio = r3(p.inicio - d);
+      p.ajustada = true;
+      falta -= d;
+      if (falta <= 1e-6) continue;
+    }
+    const prox = out[k + 1];
+    if (prox && Math.abs(prox.inicio - p.fim) < 1e-6) {
+      const sobra = prox.fim - prox.inicio - minS;
+      const d = Math.min(falta, Math.max(0, sobra));
+      if (d > 1e-6) {
+        p.fim = r3(p.fim + d);
+        prox.inicio = p.fim;
+        p.ajustada = true;
+        prox.ajustada = true;
+        falta -= d;
+      }
+    }
+    const ant = out[k - 1];
+    if (falta > 1e-6 && ant && Math.abs(ant.fim - p.inicio) < 1e-6) {
+      const sobra = ant.fim - ant.inicio - minS;
+      const d = Math.min(falta, Math.max(0, sobra));
+      if (d > 1e-6) {
+        p.inicio = r3(p.inicio - d);
+        ant.fim = p.inicio;
+        p.ajustada = true;
+        ant.ajustada = true;
+      }
+    }
   }
   return out;
 }

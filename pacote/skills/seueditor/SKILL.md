@@ -17,7 +17,7 @@ CLI="$MOTOR/bin/seueditor"          # use sempre: "$CLI" <comando> --json
 
 - Todo comando aceita `--json` e devolve uma linha `{ "ok", "dados", "erros", "avisos" }`. Leia `erros[0].mensagem` e `erros[0].dica`; os textos já estão em PT-BR. Nas references, `seueditor <comando>` quer dizer `"$CLI" <comando> --json`.
 - Cada vídeo vira um projeto em `$SE/projetos/<data>-<tema>/`. O `<p>` dos comandos é o nome dessa pasta (vem em `dados.projeto` do `receber`).
-- Você escreve à mão **só**: `projetos/<p>/decupagem.json` (o plano), as cenas `projetos/<p>/cenas/*.html` (nível 3) e as cópias de nível 2 em `projetos/<p>/composicao/blocos/<id>/bloco.html`. Todo o resto é gravado pelos comandos. Nunca edite nada em `$MOTOR`, e só mexa no `aprendizado.md` e no `perfil.md` pelos comandos `aprendizado` e `perfil`.
+- Você escreve à mão **só**: `projetos/<p>/decupagem.json` (o plano), as cenas `projetos/<p>/cenas/*.html` (nível 3) e as cópias de nível 2 em `projetos/<p>/composicao/blocos/<id>/bloco.html`. Todo o resto é gravado pelos comandos. Arquivos seus de apoio (notas, listas, roteiros em texto, scripts de conferência) vão em `projetos/<p>/trabalho/agente/`, nunca soltos na pasta do projeto nem em `$SE`. Nunca edite nada em `$MOTOR`, e só mexa no `aprendizado.md` e no `perfil.md` pelos comandos `aprendizado` e `perfil`.
 - Nunca use `sudo`, Homebrew, `npm install` nem o ffmpeg ou o Node do sistema.
 - Comandos demorados (normalizar, rastrear, rascunho, renderizar) podem passar do limite de tempo do seu ambiente: rode em segundo plano e acompanhe. Enquanto isso, diga ao usuário o que está acontecendo em uma frase.
 
@@ -52,8 +52,10 @@ O fluxo tem **uma parada obrigatória**: a proposta (passo 9). Você corta, plan
 ### 2. Receber
 
 ```sh
-"$CLI" receber <video1> [<video2> ...] --projeto "<tema curto>" --json
+"$CLI" receber <video1> [<video2> ...] --json
 ```
+
+- Antes da transcrição você ainda não sabe o tema: rode sem `--projeto` e o projeto novo se chama `<data>-video` (`video-2`, `video-3`... se já houver um hoje). Se o criador já disse o tema, use `--projeto "<tema curto>"`. `--projeto` com o nome de um projeto que já existe **soma** os vídeos a ele: use só quando o criador mandar mais partes do mesmo vídeo.
 
 - Vários vídeos: entram na ordem em que foram enviados (D15). Se a fala sugerir outra ordem (ex.: o vídeo 2 é claramente a abertura), pergunte antes de seguir.
 - Fotos, prints e vídeos de apoio (B-roll) não entram aqui: veja o passo 7 e `references/extras.md`. Uma música mandada pelo usuário também (passo 7).
@@ -163,7 +165,7 @@ Quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o m
 
 Antes de criar cenas ou compor, mostre o plano ao criador e espere a resposta (D27).
 
-1. **No plano, escreva para o criador.** Em cada evento, trecho de `layout` e de `looks`, ponha `sugestao`: o que aparece, em palavras simples, sem nome de bloco nem jargão ("O prédio sobe andar por andar até o 18", "A palavra MILHARES grande, em vermelho", "A câmera chega perto do seu rosto").
+1. **No plano, escreva para o criador.** Em cada evento, trecho de `layout` e de `looks`, ponha `sugestao` (uma frase, até 110 caracteres): o que aparece, em palavras simples, sem nome de bloco nem jargão ("O prédio sobe andar por andar até o 18", "A palavra MILHARES grande, em vermelho", "A câmera chega perto do seu rosto").
 2. **Peça B-roll onde a fala mostra algo real.** Quando a frase fala de uma coisa real e específica que o criador pode filmar ou já tem (o imóvel, o bairro, o produto dele, o consultório, o procedimento, o resultado, o app na tela), ponha no evento `broll_sugerido`: o vídeo que deixaria o momento melhor, dito como pedido ("a fachada do Residencial Aurora", "você aplicando o produto na mão"). O próprio evento é o que entra se ele não mandar. No máximo 3 pedidos por vídeo, nos momentos em que o real mais convence. Não peça B-roll de ideia abstrata (preço, conceito, conselho): aí é animação.
 3. **Gere e mande a proposta:**
 

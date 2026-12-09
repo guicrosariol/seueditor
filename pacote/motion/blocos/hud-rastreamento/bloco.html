@@ -133,6 +133,8 @@
       var alvo = document.getElementById(ID + '-alvo');
       var etiqueta = document.getElementById(ID + '-etiqueta');
       var placa = document.getElementById(ID + '-placa');
+      // A placa é superfície: o texto e a leitura em acento trocam de cor só nela se não lerem (Noir).
+      if (SE.textoSobreSuperficie) SE.textoSobreSuperficie(placa);
       var molde = document.getElementById(ID + '-molde');
 
       var tl = gsap.timeline({ paused: true });

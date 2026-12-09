@@ -6,7 +6,7 @@
 import { basename } from 'node:path';
 import type { Comando } from '../cli.ts';
 import { ErroUso } from '../erros.ts';
-import { estadoPrevia, exigirComposicao, iniciarPrevia, pararPrevia, PORTA_PREVIA, renderizarRascunho } from '../saida.ts';
+import { estadoPrevia, exigirComposicao, iniciarPrevia, pararPrevia, PORTA_PREVIA, portaLivre, renderizarRascunho } from '../saida.ts';
 import { pastaDoProjeto } from './compor.ts';
 
 export const previa: Comando = {
@@ -47,6 +47,12 @@ export const previa: Comando = {
         avisos,
         texto: `Rascunho: ${r.arquivo} (${r.tempoS.toFixed(1)} s)`,
       };
+    }
+    // Sem --porta: se a prévia deste projeto já está no ar, usa a dela; senão, a primeira porta livre
+    // a partir da padrão (outra prévia ou outro app pode estar na 3017).
+    if (typeof ctx.opcoes.porta !== 'string') {
+      const atual = await estadoPrevia(comp);
+      porta = atual.url && atual.porta ? atual.porta : await portaLivre(PORTA_PREVIA);
     }
     const e = await iniciarPrevia(pasta, comp, porta);
     return {

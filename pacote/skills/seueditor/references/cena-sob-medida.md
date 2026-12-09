@@ -112,7 +112,7 @@ Partes novas para começar vazio e completar na etapa: `moveis` (a planta entra 
 
 ```json
 { "id": "c10-imovel", "tipo_momento": "explicacao", "inicio": 22.34, "fim": 37.8,
-  "bloco": null, "nivel": 3, "padrao": "explicacao-continua", "camada": "sobreposto", "zona": "area-livre",
+  "bloco": null, "nivel": 3, "padrao": "explicacao-continua", "camada": "sobreposto", "zona": "area-livre", "parametros": {},
   "fala": "esse é o residencial Aurora. 18 andares subindo em pinheiros. Olha onde ele fica. (…) A partir de 1 milhão e 100.",
   "nota": "As frases falam do mesmo imóvel: o painel se transforma a cada frase.",
   "etapas": [
@@ -124,7 +124,7 @@ Partes novas para começar vazio e completar na etapa: `moveis` (a planta entra 
   ] }
 ```
 
-Depois: `seueditor cena criar <projeto> c10-imovel` (cola as ilustrações de todas as etapas e calcula o quadro da âncora de cada uma em `parametros.marcas`) e `seueditor cena validar <projeto> c10-imovel`.
+`parametros` é obrigatório em todo evento, mesmo vazio (`{}`): o `cena criar` preenche as marcas. Depois: `seueditor cena criar <projeto> c10-imovel` (cola as ilustrações de todas as etapas e calcula o quadro da âncora de cada uma em `parametros.marcas`) e `seueditor cena validar <projeto> c10-imovel`.
 
 O que o `cena validar` e o QA cobram:
 

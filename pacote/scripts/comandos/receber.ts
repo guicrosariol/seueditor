@@ -8,16 +8,26 @@ import { basename, extname, join, resolve } from 'node:path';
 import type { Comando, Mensagem } from '../cli.ts';
 import { ErroSeuEditor, ErroUso } from '../erros.ts';
 import { ALVO } from '../normalizacao.ts';
-import { pastaRecebidos } from '../pastas.ts';
+import { pastaProjetos, pastaRecebidos } from '../pastas.ts';
 import { sondar, type ProbeVideo } from '../probe.ts';
 import {
   criarProjeto,
+  dataLocal,
+  slugificar,
   idClipe,
   lerProjeto,
   localizarProjeto,
   salvarProjeto,
   type Clipe,
 } from '../projeto.ts';
+
+/** "video", ou "video-2", "video-3"... o primeiro que ainda não existe hoje. */
+export function nomeLivre(base: string): string {
+  for (let n = 1; ; n++) {
+    const nome = n === 1 ? base : `${base}-${n}`;
+    if (!existsSync(join(pastaProjetos(), `${dataLocal()}-${slugificar(nome)}`))) return nome;
+  }
+}
 
 /** Mensagem da D12 para vídeo horizontal (ou quadrado). */
 export function mensagemNaoVertical(arquivo: string, largura: number, altura: number): string {
@@ -118,14 +128,11 @@ export const receber: Comando = {
   nome: 'receber',
   descricao: 'Recebe vídeos verticais: copia para recebidos/ e registra no projeto, na ordem de envio.',
   uso: '<arquivos...>',
-  opcoes: [{ nome: 'projeto', descricao: 'Nome do projeto (ou pasta existente) que recebe os clipes.', tipo: 'texto' }],
+  opcoes: [{ nome: 'projeto', descricao: 'Tema curto do projeto (ou pasta existente) que recebe os clipes. Sem ele, cria um projeto novo "video".', tipo: 'texto' }],
   async executar(ctx) {
+    // Sem --projeto (o agente ainda não sabe o tema antes da transcrição): um projeto NOVO chamado
+    // "video" ("video-2", "video-3"... se já houver hoje). Nunca soma clipes a um projeto existente.
     const nomeProjeto = typeof ctx.opcoes.projeto === 'string' ? ctx.opcoes.projeto.trim() : '';
-    if (!nomeProjeto) {
-      throw new ErroUso('projeto-ausente', 'Informe o projeto com --projeto <nome>.', {
-        dica: 'Exemplo: seueditor receber IMG_0001.MOV --projeto "dicas de café"',
-      });
-    }
     if (ctx.args.length === 0) {
       throw new ErroUso('arquivos-ausentes', 'Informe ao menos um arquivo de vídeo.', {
         dica: 'Exemplo: seueditor receber IMG_0001.MOV IMG_0002.MOV --projeto "dicas de café"',
@@ -161,9 +168,9 @@ export const receber: Comando = {
     }
 
     // 2. Projeto (existente ou novo).
-    let pasta = localizarProjeto(nomeProjeto);
+    let pasta = nomeProjeto ? localizarProjeto(nomeProjeto) : null;
     const criado = !pasta;
-    if (!pasta) pasta = criarProjeto(nomeProjeto);
+    if (!pasta) pasta = criarProjeto(nomeProjeto || nomeLivre('video'));
     const projeto = lerProjeto(pasta);
 
     // 3. Copia e registra, na ordem dos argumentos.

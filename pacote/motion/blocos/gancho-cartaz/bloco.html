@@ -213,6 +213,7 @@
       var destaqueEl = els.filter(function (e) { return e.classList.contains('destaque'); })[0];
       var tarja = document.getElementById(ID + '-tarja');
       if (tarja && !italico) SE.inclinarTarja(tarja); // V27: 0deg (estilos de antes) não muda nada
+      if (tarja && !italico && destaqueEl && SE.tarjaComAcento) SE.tarjaComAcento(tarja, destaqueEl.textContent);
       function diagramar() {
         var m = medir(els);
         els.forEach(function (e, k) {

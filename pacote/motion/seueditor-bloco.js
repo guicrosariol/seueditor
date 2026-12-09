@@ -40,6 +40,7 @@
  *                                    { nome, tremor, ferve, espessura, opacidade, ponta, filtro }
  *   aplicarTraco(svg, opcoes)        aplica o perfil num <svg> de traço (filtro, opacidade, ponta; V20)
  *   inclinarTarja(el)                skew da tarja do destaque (--tarja-inclinacao; 0deg não muda nada; V27)
+ *   tarjaComAcento(el, texto)        cresce a tarja quando o destaque tem acento ou cedilha (o acento não sai da tarja)
  *   faixaSeguranca(el, opcoes)       tira zebrada na borda da placa (--faixa-seguranca: 1; senão nada; V27)
  *   cantosCenario(texto)             "x y, x y, x y, x y" (% do quadro) → 4 pontos em px, ou null (V20)
  *   respiracao()                     relógio de respiração do estilo (V30): { inspirar, expirar, ciclo, ativa } em s
@@ -575,6 +576,21 @@
     if (!el || !g || !window.gsap) return 0;
     window.gsap.set(el, { skewX: g });
     return g;
+  }
+
+  // Tarja com acento (teste cego): o acento de "CONTEÚDO" e a cedilha de "AÇÃO" passam da caixa da
+  // tarja; o texto do destaque é da cor "sobre o acento" (escura no Pop / Cor), e a parte que sai cai
+  // sobre o vídeo e some ("CONTEUDO"). Cresce a tarja para cima e/ou para baixo só quando o texto tem
+  // essas letras; sem elas, nada muda. Devolve { alto, baixo }.
+  var RE_ACENTO_ALTO = /[ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÑáàâãäéèêëíìîïóòôõöúùûüñ]/;
+  var RE_ACENTO_BAIXO = /[Çç]/;
+  function tarjaComAcento(el, texto) {
+    var t = String(texto || '');
+    var r = { alto: RE_ACENTO_ALTO.test(t), baixo: RE_ACENTO_BAIXO.test(t) };
+    if (!el) return r;
+    if (r.alto) el.style.top = '-0.12em';
+    if (r.baixo) el.style.bottom = '-0.16em';
+    return r;
   }
 
   // Faixa de segurança (V20/V27, `tokens.faixa_seguranca`, Placar): uma tira zebrada amarelo/preto a
@@ -1586,6 +1602,7 @@
     traco: traco,
     aplicarTraco: aplicarTraco,
     inclinarTarja: inclinarTarja,
+    tarjaComAcento: tarjaComAcento,
     faixaSeguranca: faixaSeguranca,
     cantosCenario: cantosCenario,
     respiracao: respiracao,

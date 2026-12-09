@@ -313,7 +313,26 @@ const SCRIPT_PAGINA = `
         o *= parseFloat(c2.opacity);
       }
       if (o < 0.3) continue;
-      var escala = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
+      var escala = (function (el, sx, sy) {
+        // Texto girado (nome de rua na vertical): a caixa na tela troca largura por altura e a razão
+        // caixa/tamanho mede errado (30 px viravam 6 px). Com rotação na cadeia, a escala vem das
+        // próprias transformações (raiz do determinante, que a rotação não muda).
+        var girado = false, s = 1;
+        for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+          var c = getComputedStyle(e);
+          if (c.rotate && c.rotate !== 'none' && parseFloat(c.rotate) % 180 !== 0) girado = true;
+          if (c.transform && c.transform !== 'none') {
+            var m = new DOMMatrixReadOnly(c.transform);
+            if (Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3) girado = true;
+            s *= Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+          }
+          if (c.scale && c.scale !== 'none') {
+            var ps = c.scale.split(' ').map(parseFloat);
+            s *= ps.length > 1 ? Math.sqrt(Math.abs(ps[0] * ps[1])) : Math.abs(ps[0]);
+          }
+        }
+        return girado ? s : Math.min(sx > 0 ? sx : 1, sy > 0 ? sy : 1);
+      })(el, el.offsetWidth > 0 ? r.width / el.offsetWidth : 1, el.offsetHeight > 0 ? r.height / el.offsetHeight : 1);
       var px = Math.round(parseFloat(cs.fontSize) * escala * 10) / 10;
       if (!(fam in menor) || px < menor[fam][1]) {
         var inst = el.closest('[data-composition-id]');
@@ -450,7 +469,26 @@ const SCRIPT_PAGINA = `
       var er = el.getBoundingClientRect();
       var sx = el.offsetWidth > 0 ? er.width / el.offsetWidth : 1;
       var sy = el.offsetHeight > 0 ? er.height / el.offsetHeight : 1;
-      var escala = Math.min(sx > 0 ? sx : 1, sy > 0 ? sy : 1);
+      var escala = (function (el, sx, sy) {
+        // Texto girado (nome de rua na vertical): a caixa na tela troca largura por altura e a razão
+        // caixa/tamanho mede errado (30 px viravam 6 px). Com rotação na cadeia, a escala vem das
+        // próprias transformações (raiz do determinante, que a rotação não muda).
+        var girado = false, s = 1;
+        for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+          var c = getComputedStyle(e);
+          if (c.rotate && c.rotate !== 'none' && parseFloat(c.rotate) % 180 !== 0) girado = true;
+          if (c.transform && c.transform !== 'none') {
+            var m = new DOMMatrixReadOnly(c.transform);
+            if (Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3) girado = true;
+            s *= Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+          }
+          if (c.scale && c.scale !== 'none') {
+            var ps = c.scale.split(' ').map(parseFloat);
+            s *= ps.length > 1 ? Math.sqrt(Math.abs(ps[0] * ps[1])) : Math.abs(ps[0]);
+          }
+        }
+        return girado ? s : Math.min(sx > 0 ? sx : 1, sy > 0 ? sy : 1);
+      })(el, sx, sy);
       var bloco = el.closest('[data-seueditor-bloco]');
       var inst = el.closest('[data-composition-id]');
       var nomeBloco = bloco ? bloco.getAttribute('data-seueditor-bloco') : null;
@@ -532,6 +570,18 @@ const SCRIPT_PAGINA = `
           // Traço em SVG dentro de um bloco (grade, arco, ícone): é desenho de linha, não fundo; o fundo
           // é o que está embaixo dele (correção visual 2). Fora dos blocos, o SVG conta como imagem.
           if (tag === 'svg' || (e2.namespaceURI === 'http://www.w3.org/2000/svg')) {
+            // Forma em SVG marcada como fundo (a etiqueta de preço da explicação contínua): é o que está
+            // atrás do texto, pela cor de preenchimento (teste cego: a etiqueta era medida contra o card).
+            if (e2.hasAttribute && e2.hasAttribute('data-qa-fundo')) {
+              var csf = getComputedStyle(e2);
+              var pf = rgba(csf.fill);
+              if (pf) {
+                var af = pf.a * (parseFloat(csf.fillOpacity) || 1) * opacidadeAte(e2);
+                if (af >= 0.85) { achado = { tipo: 'cor', cor: hex(pf) }; break; }
+                if (af >= 0.05 && !veu) veu = { cor: hex(pf), a: af };
+              }
+              continue;
+            }
             if (e2.closest('[data-seueditor-bloco]')) continue;
             achado = { tipo: 'video' }; break;
           }

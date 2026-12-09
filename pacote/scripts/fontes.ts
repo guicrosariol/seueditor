@@ -166,6 +166,27 @@ export function fontesDoEstilo(estilo: Estilo): PedidoFonte[] {
   });
 }
 
+/**
+ * Junta os pedidos de vários estilos: uma entrada por `chaveFamilia`, com a união dos pesos.
+ * O instalador baixa assim as fontes de todos os estilos de uma vez (o vídeo sai offline em qualquer estilo).
+ */
+export function juntarPedidos(listas: PedidoFonte[][]): PedidoFonte[] {
+  const porChave = new Map<string, PedidoFonte>();
+  for (const lista of listas) {
+    for (const p of lista) {
+      const k = chaveFamilia(p);
+      const atual = porChave.get(k);
+      if (!atual) {
+        porChave.set(k, { ...p, pesos: [...p.pesos] });
+        continue;
+      }
+      atual.pesos = [...new Set([...atual.pesos, ...p.pesos])].sort((a, b) => a - b);
+      if (p.italico) atual.italico = true;
+    }
+  }
+  return [...porChave.values()];
+}
+
 export function slugFamilia(familia: string): string {
   return familia.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

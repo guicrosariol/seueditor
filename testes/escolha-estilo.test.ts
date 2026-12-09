@@ -83,3 +83,25 @@ describe('escolha do estilo entre 13 (V20)', () => {
     }
   });
 });
+
+describe('sugerirEstilo: achados do teste cego', () => {
+  const estilos = [
+    { id: 'placar', nome: 'Placar', nichos: ['fitness', 'esporte', 'corrida', 'lutas'] },
+    { id: 'tech-mono', nome: 'Tech / Mono', nichos: ['tecnologia', 'ia'] },
+    { id: 'dinamico-creator', nome: 'Dinâmico', nichos: ['humor'] },
+  ];
+  it('"a partir de" e "corretor" não puxam esporte nem corrida', () => {
+    const r = sugerirEstilo({ roteiro: 'O preço? A partir de 1 milhão. Se eu fosse o corretor de imóveis.', estilos });
+    assert.equal(r[0]!.id, 'dinamico-creator');
+    assert.equal(r.length, 1);
+  });
+  it('flexões ainda casam ("corridas", "treinando")', () => {
+    const r = sugerirEstilo({ roteiro: 'Minhas corridas de domingo', estilos });
+    assert.equal(r[0]!.id, 'placar');
+  });
+  it('IA que volta na fala pesa mais (contagem até 3)', () => {
+    const r = sugerirEstilo({ roteiro: 'E hoje, a IA faz. Eu só gravei e a IA editou tudo no Claude.', estilos });
+    assert.equal(r[0]!.id, 'tech-mono');
+    assert.equal(r[0]!.pontos, 3);
+  });
+});

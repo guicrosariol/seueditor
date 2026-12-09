@@ -273,8 +273,11 @@ describe('receber e normalizar (ffmpeg do motor)', { skip: PULAR }, () => {
     assert.equal(existsSync(join(pasta, 'projetos')), false);
   });
 
-  it('exige --projeto e arquivos (uso inválido)', () => {
-    assert.equal(cli('receber', 'a.mov').codigo, 2);
+  it('exige arquivos (uso inválido); sem --projeto, valida o vídeo antes de criar qualquer projeto', () => {
+    const r = cli('receber', 'a.mov');
+    assert.equal(r.codigo, 1);
+    assert.equal(r.envelope.erros[0]!.codigo, 'arquivo-inexistente');
+    assert.equal(existsSync(join(pasta, 'projetos')), false);
     assert.equal(cli('receber', '--projeto', 'x').codigo, 2);
     assert.equal(cli('normalizar').codigo, 2);
   });
@@ -386,6 +389,20 @@ describe('receber e normalizar (ffmpeg do motor)', { skip: PULAR }, () => {
     const n2 = cli('normalizar', '--projeto', 'Teste de Café');
     assert.equal(n2.codigo, 0);
     assert.ok((n2.envelope.dados.clipes as any[]).every((c) => c.estado === 'ja-pronto'));
+  });
+
+  it('sem --projeto: cria um projeto novo "video" e depois "video-2", nunca soma ao que já existe', async () => {
+    const v = await gerarVideo('sem-tema.mp4', 360, 640, { segundos: 1 });
+    const v2 = await gerarVideo('sem-tema-2.mp4', 360, 640, { segundos: 2 });
+    const a = cli('receber', v);
+    assert.equal(a.codigo, 0, JSON.stringify(a.envelope.erros));
+    const pa = (a.envelope.dados as { projeto: string }).projeto;
+    assert.match(pa, /^\d{4}-\d{2}-\d{2}-video(-\d+)?$/);
+    const b = cli('receber', v2);
+    assert.equal(b.codigo, 0, JSON.stringify(b.envelope.erros));
+    const pb = (b.envelope.dados as { projeto: string }).projeto;
+    assert.notEqual(pb, pa);
+    assert.match(pb, /-video-\d+$/);
   });
 
   it('normalizar em projeto inexistente dá erro orientativo', () => {

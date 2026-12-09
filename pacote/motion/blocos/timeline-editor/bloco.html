@@ -99,7 +99,7 @@
       overflow: hidden;
       font-family: var(--fonte-corpo, "Inter", sans-serif);
       font-weight: var(--peso-corpo-forte, 800);
-      font-size: 24px;
+      font-size: 34px;
       line-height: 1;
       white-space: nowrap;
       color: var(--cor-sobre-acento, #0A0A0F);
@@ -246,18 +246,22 @@
         partes.forEach(function (p) {
           var el = document.createElement('div');
           el.className = 'clipe' + (i % 2 ? ' b' : '');
+          // O texto do clipe tem de ler no acento do clipe (Noir: branco sobre o cinza do acento 2).
+          if (SE.corLegivel) el.style.color = el.dataset.cor = SE.corLegivel(SE.token('--cor-sobre-acento', '#0A0A0F'), SE.token(i % 2 ? '--cor-acento-2' : '--cor-acento', '#FFE14D'), 3);
           el.style.left = p[0] + 'px';
           el.style.width = p[1] + 'px';
           el.textContent = p[2];
           $(p[0] >= xCorte ? 'dir' : 'esq').appendChild(el);
-          // O rótulo cabe no clipe: a fonte encolhe e, se ainda não couber, o nome é cortado com "…".
+          // O rótulo cabe no clipe: a fonte encolhe até 30 px (o mínimo legível no celular, teste cego);
+          // se ainda não couber, o clipe fica sem rótulo (um "C…" não diz nada e reprova no QA).
           if (p[2]) {
-            SE.caber(el, p[1], 0, 16, function (e) {
-              var t = p[2];
-              while (e.scrollWidth > e.clientWidth + 1 && t.length > 1) {
-                t = t.slice(0, -1);
-                e.textContent = t + '…';
-              }
+            SE.caber(el, p[1], 0, 30, function (e) {
+              // A cada medida (inclusive quando a fonte termina de carregar), volta o nome inteiro e
+              // encolhe até 30 px; se ainda não couber, o clipe fica sem rótulo.
+              e.textContent = p[2];
+              var tam = parseFloat(e.style.fontSize) || 34;
+              while (e.scrollWidth > e.clientWidth + 1 && tam > 30) { tam -= 2; e.style.fontSize = tam + 'px'; }
+              if (e.scrollWidth > e.clientWidth + 1) e.textContent = '';
             });
           }
         });
