@@ -146,7 +146,8 @@
         "cor": { "type": "string", "x-formato": "nome de uma cor do estilo (alerta, acento, acento_2...) ou #RRGGBB", "description": "Só tinta e flash-cor. Padrão: a cor do estilo (camera_e_legenda.looks)." },
         "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): entra e sai em ~0,3 s; seca: liga e desliga no corte. O flash-cor sempre sobe rápido e se apaga até o fim do trecho." },
         "fala": { "type": "string", "description": "Obrigatória (V11): a frase que o look ilustra, como está na transcrição, dentro do trecho. Sem frase, o look é enfeite." },
-        "nota": { "type": "string", "description": "Obrigatória (V11): por que este look ilustra esta frase (vai para o plano.md)." }
+        "nota": { "type": "string", "description": "Obrigatória (V11): por que este look ilustra esta frase (vai para o plano.md)." },
+        "sugestao": { "type": "string", "maxLength": 110, "description": "D27: o que entra aqui, em palavras simples para o criador (\"O prédio sobe andar por andar até o 18\"). Vai para a proposta (seueditor proposta); sem ela, a proposta usa o nome do bloco." }
       }
     },
     "trechoLayout": {
@@ -163,6 +164,7 @@
         "transicao": { "enum": ["animada", "seca"], "description": "animada (padrão): o vídeo desliza do layout anterior para este; seca: troca no corte." },
         "fala": { "type": "string", "description": "Obrigatória (V11): a frase que a troca de layout ilustra, como está na transcrição, dentro do trecho. Sem frase, a troca é enfeite." },
         "nota": { "type": "string", "description": "Obrigatória (V11): por que este layout ilustra esta frase (vai para o plano.md)." },
+        "sugestao": { "type": "string", "maxLength": 110, "description": "D27: o que entra aqui, em palavras simples para o criador (\"O prédio sobe andar por andar até o 18\"). Vai para a proposta (seueditor proposta); sem ela, a proposta usa o nome do bloco." },
         "cartao": { "type": "boolean", "description": "V19, só em metade-inferior: a pessoa num card arredondado embaixo (com margem e sombra), a área livre em cima e a legenda na borda de cima do card. A cena contínua abre esse layout sozinha." }
       }
     },
@@ -201,6 +203,8 @@
           "description": "A legenda enquanto este evento está na tela. auto (padrão): some só se o bloco mostra o que está sendo dito (enfase-palavra, gancho-cinetico, texto-atras-pessoa, lista-progressiva, card-numero, cta-arroba; metade das palavras significativas, números pelo valor). manter: nunca some. ocultar: some mesmo sem repetir a fala."
         },
         "fala": { "type": "string", "description": "Trecho da fala correspondente (vai para o plano.md). Obrigatória no nível 3 (V10): a frase que a cena ilustra, como está na transcrição, dentro do intervalo do evento." },
+        "sugestao": { "type": "string", "maxLength": 110, "description": "D27: o que entra aqui, em palavras simples para o criador (\"O prédio sobe andar por andar até o 18\"). Vai para a proposta (seueditor proposta); sem ela, a proposta usa o nome do bloco." },
+        "broll_sugerido": { "type": "string", "maxLength": 110, "description": "D27: o vídeo de apoio que deixaria este momento melhor, em palavras simples (\"a fachada do Residencial Aurora, 3 a 5 s, em pé\"). A proposta pede ao criador; o evento é o que entra se ele não mandar. Com o vídeo, ele vira um extra e este evento sai do plano." },
         "forcar_estilo": { "type": "boolean", "description": "V11: usa o bloco mesmo fora da afinidade do estilo (campo estilos do catálogo). Exige nota com o porquê; sem isso, o compor recusa o bloco (bloco-fora-do-estilo)." },
         "etapas": {
           "type": "array",

@@ -447,6 +447,8 @@ export function svgLooks(usos: readonly UsoLook[], proteger: 'pele' | 'comida' =
 
 /** Trecho do plano (`looks.trechos[]`). */
 export type TrechoLookPlano = {
+  /** D27: o que muda aqui, em palavras simples para o criador (vai para a proposta). */
+  sugestao?: string;
   inicio: number;
   fim: number;
   look: LookTrecho;

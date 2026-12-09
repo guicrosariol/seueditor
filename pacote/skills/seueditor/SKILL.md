@@ -34,7 +34,9 @@ CLI="$MOTOR/bin/seueditor"          # use sempre: "$CLI" <comando> --json
 
 ## Fluxo do envio à entrega
 
-Antes de começar, diga em uma frase o que vai acontecer ("Vou cortar as pausas, pôr legenda, animações e trilha, conferir tudo e te mando uma prévia. Leva uns minutos.").
+Antes de começar, diga em uma frase o que vai acontecer ("Vou transcrever e cortar as pausas e já te mando o plano do vídeo, momento a momento, para você aprovar antes de eu montar. Leva uns minutos.").
+
+O fluxo tem **uma parada obrigatória**: a proposta (passo 9). Você corta, planeja e mostra o plano em palavras simples; o criador discute no chat ou manda os vídeos de apoio; só então você monta, confere e manda a prévia.
 
 ### 1. Marca e memória
 
@@ -136,7 +138,7 @@ No fim, o `rastrear` confere a gravação e pode avisar `pouca-luz`, `rosto-cort
 
 ### 7. Extras e música
 
-- Extras (prints, fotos, B-roll): `references/extras.md`. Na dúvida sobre onde um extra entra, pergunte (D16); o pedido do usuário sempre vence.
+- Extras (prints, fotos, B-roll) que vieram junto com o vídeo: `references/extras.md`. Na dúvida sobre onde um extra entra, pergunte (D16); o pedido do usuário sempre vence. Os vídeos de apoio que **faltam** você pede na proposta (passo 9), não aqui.
 - Música do usuário: `"$CLI" musica receber <arquivo> --projeto <p> --json`. Ela substitui a do acervo. Sem música do usuário, escolha a trilha pelo clima do vídeo e ponha o id no plano (`"trilha"`, `references/direcao-editorial.md`, seção 8); sem o campo, o `mixar` sorteia uma das faixas que combinam com o estilo.
 - Para ver o vídeo (enquadramento, onde está o rosto, o que tem no fundo): `"$CLI" folha <pasta do projeto>/normalizados/clipe-01.mp4 --grade --json` e abra o PNG.
 
@@ -151,13 +153,35 @@ Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada u
 
 Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`; seção 3.1 da direção editorial). Todo evento, trecho de `layout` e de `looks` leva `fala` e `nota`. Looks são raros (até 2 trechos e 2 `flash-cor` por ~60 s, só em virada forte) e não contam para a meta. O estilo é acabamento, não cardápio: qualquer bloco do catálogo entra em qualquer estilo, com as cores, fontes e som do estilo; escolha para cada frase o bloco que melhor a conta e varie. Os blocos de assinatura do estilo (`estilo_origem`) entram só nos momentos mais fortes, no máximo 1 a cada 30 s, e só os 12 efeitos de caráter forte (glitch, neon, scanlines...) são recusados fora dos estilos deles (`references/sistema-de-estilos.md`, seção 2). Antes de compor, confira o ritmo com `"$CLI" densidade <p> --json` (eventos por minuto e por camada, trechos parados, poluídos e repetidos) e olhe a faixa `trabalho/densidade/faixa.png`.
 
-Para cada evento de nível 3, antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
+Para cada evento de nível 3, depois da proposta (passo 9) e antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
 
 Quando a frase fala de uma coisa que se vê (prédio, endereço, planta, músculo do rosto, região do corpo, produto, dinheiro), a cena pode desenhar a coisa: padrões `ilustracao-rotulada` e `ilustracao-contador` com `cena criar ... --ilustracao <id>` (seção "Ilustração temática" de `references/cena-sob-medida.md`). Os rótulos saem só da fala.
 
 Quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o mesmo procedimento), faça uma cena `explicacao-continua` com `etapas` (uma por frase, até 8, cada uma com a própria `fala`): o painel se transforma sem sair da tela (seção "Explicação contínua" de `references/cena-sob-medida.md`).
 
-### 9. Compor, mixar e compor
+### 9. Proposta: o criador aprova o plano (pare e espere)
+
+Antes de criar cenas ou compor, mostre o plano ao criador e espere a resposta (D27).
+
+1. **No plano, escreva para o criador.** Em cada evento, trecho de `layout` e de `looks`, ponha `sugestao`: o que aparece, em palavras simples, sem nome de bloco nem jargão ("O prédio sobe andar por andar até o 18", "A palavra MILHARES grande, em vermelho", "A câmera chega perto do seu rosto").
+2. **Peça B-roll onde a fala mostra algo real.** Quando a frase fala de uma coisa real e específica que o criador pode filmar ou já tem (o imóvel, o bairro, o produto dele, o consultório, o procedimento, o resultado, o app na tela), ponha no evento `broll_sugerido`: o vídeo que deixaria o momento melhor, dito como pedido ("a fachada do Residencial Aurora", "você aplicando o produto na mão"). O próprio evento é o que entra se ele não mandar. No máximo 3 pedidos por vídeo, nos momentos em que o real mais convence. Não peça B-roll de ideia abstrata (preço, conceito, conselho): aí é animação.
+3. **Gere e mande a proposta:**
+
+   ```sh
+   "$CLI" proposta <p> --json
+   ```
+
+   Mande `dados.texto` como está (a tabela quando / você fala / o que entra e a lista de vídeos), e feche com: "Quer mudar alguma coisa? Se tiver algum desses vídeos, manda aqui que eu encaixo. Se estiver bom, é só dizer *pode seguir*." Ele também fica em `projetos/<p>/proposta.md`.
+4. **Pare.** Não crie cenas nem componha antes da resposta.
+5. **Com a resposta:**
+   - Pedido de mudança ("tira o preto e branco", "no preço põe só o número"): mude o plano. Muitas mudanças: rode a `proposta` de novo e mande; poucas: confirme em uma frase e siga.
+   - Mandou vídeos ou fotos: `extras receber` e `extras descrever` (`references/extras.md`), ponha cada um em `extras[]` no trecho do evento que tinha o `broll_sugerido` e **tire esse evento** do plano. Se o vídeo não mostra o que foi pedido, diga em uma frase e use a alternativa.
+   - "Pode seguir" (ou qualquer aprovação): siga com o plano como está; os pedidos de B-roll sem vídeo ficam com a alternativa.
+6. **Exceção:** se o criador pediu para fazer direto ("não precisa me mostrar", "faz tudo sozinho"), pule a espera e mande a prévia. Se ele disser que é sempre assim, grave como nota com `aprendizado` (ex.: "pular a proposta e ir direto para a prévia").
+
+Depois da resposta: `cena criar`, `cena validar` e `densidade` (passo 8) e siga para o passo 10.
+
+### 10. Compor, mixar e compor
 
 ```sh
 "$CLI" compor <p> --json
@@ -168,7 +192,7 @@ Quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o m
 - O primeiro `compor` valida o plano (`decupagem-invalida` traz `detalhes.problemas[]` com o campo e o motivo: corrija o plano e componha de novo) e monta a edição. Leia os `avisos` antes de mixar: `legenda-sem-posicao-livre`, `legenda-pouco-contraste`, `destaque-fora-do-texto`, `parametro-fora-do-limite`, `duracao-fora-da-recomendada`, `bloco-sem-rastreamento`, `rastreamento-sob-camera` (tabela "Avisos e erros" abaixo).
 - O `mixar` trata a voz, põe a trilha (abaixa na fala) e os efeitos sonoros dos blocos, em -14 LUFS. O segundo `compor` liga esse áudio na edição (é rápido: só refaz o que mudou).
 
-### 10. Conferir (QA) e corrigir antes de mostrar
+### 11. Conferir (QA) e corrigir antes de mostrar
 
 ```sh
 "$CLI" qa <p> --sem-folhas --json            # rápido, enquanto corrige
@@ -181,7 +205,7 @@ Quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o m
 - A mesma falha voltou depois de **duas** correções: pare, explique ao usuário em uma frase e pergunte como prefere seguir.
 - Não mostre nada ao usuário antes do QA aprovado.
 
-### 11. Prévia
+### 12. Prévia
 
 ```sh
 "$CLI" previa <p> --json
@@ -189,7 +213,7 @@ Quando várias frases seguidas falam de **um só assunto** (o mesmo imóvel, o m
 
 Mande a URL de `dados.url` ("Pronto! Abre esse link para ver a prévia: …") e pergunte se quer mudar algo. Se o navegador não abrir ou o usuário preferir, mande o rascunho (`projetos/<p>/previa/rascunho.mp4`). Pedidos de ajuste: `references/ajustes-e-memoria.md`.
 
-### 12. Aprovado: MP4 final
+### 13. Aprovado: MP4 final
 
 ```sh
 "$CLI" previa <p> --parar --json
@@ -200,7 +224,7 @@ Mande a URL de `dados.url` ("Pronto! Abre esse link para ver a prévia: …") e 
 - O `renderizar` grava a próxima versão livre em `$SE/prontos/<p>-vN.mp4` e nunca sobrescreve uma versão entregue.
 - O `qa --final` confere o MP4 (duração, quadros, áudio, D20). Falha na camada `render`: renderize de novo.
 
-### 13. Entregar
+### 14. Entregar
 
 Diga onde está o arquivo (`$SE/prontos/<p>-vN.mp4`) e resuma em uma ou duas frases o que foi feito (ex.: "Cortei 23 segundos de pausas, pus legenda, 14 animações e a sua música."). Se ficou algum aviso que você olhou e aceitou, diga qual em uma frase. Ofereça ajustes ("Se quiser mudar algo, é só falar.").
 
@@ -208,6 +232,7 @@ Diga onde está o arquivo (`$SE/prontos/<p>-vN.mp4`) e resuma em uma ou duas fra
 
 | Situação | Pergunta curta |
 | --- | --- |
+| Plano pronto, antes de montar (sempre, passo 9) | A proposta: "Quer mudar alguma coisa? Se tiver algum desses vídeos, manda aqui que eu encaixo." |
 | Vários vídeos e a fala sugere outra ordem | "O vídeo 2 parece ser a abertura. Coloco ele primeiro?" |
 | Vídeo horizontal | "Esse vídeo está deitado. Consegue me mandar a versão em pé (vertical)?" |
 | Extra sem lugar claro na fala | "Onde você quer o print do anúncio: quando fala do preço ou no fim?" |
@@ -259,7 +284,7 @@ Todo o resto você decide sozinho, pelas references.
 | `cena-sem-fala` | Cena de nível 3 sem `fala` ou `nota`: ponha a frase (como se ouve no trecho) e o motivo no evento. |
 | `cena-reprovada` | O `cena validar` achou falhas: corrija cada item (`detalhes.relatorio.itens`) e valide de novo (`references/cena-sob-medida.md`). |
 | `ancora-nao-ouvida` | Uma âncora da cena não está na fala do trecho: use a palavra como está na transcrição. |
-| `qa-reprovado` | Passo 10. |
+| `qa-reprovado` | Passo 11. |
 | `composicao-desatualizada` | Componha de novo antes de renderizar ou de rodar o QA. |
 | `versao-existente` | Use a próxima versão da `dica` (ou rode `renderizar` sem `--versao`). |
 | `fora-da-d20` | Renderize de novo; se repetir, `"$CLI" autoteste --json` e fale com o suporte. |

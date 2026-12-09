@@ -45,7 +45,7 @@ Não há um número máximo de cenas por vídeo (DV4). O que limita é o ritmo e
 
 ## Ilustração temática (V18)
 
-**B-roll primeiro.** Se a coisa é real e específica (o imóvel do anúncio, o bairro, o produto do criador, o procedimento), o melhor é mostrar a gravação de verdade: peça o B-roll ou a foto ao criador, ligado à fala (`references/extras.md`, "Pedir material de apoio"). Com o material, ele entra como extra e a ilustração fica de fora nesse trecho. Sem material, ilustre como abaixo. Não há ilustração 3D.
+**B-roll primeiro.** Se a coisa é real e específica (o imóvel do anúncio, o bairro, o produto do criador, o procedimento), ponha `broll_sugerido` no evento: a proposta (SKILL.md, passo 9) pede o vídeo ao criador, e esta cena é a alternativa se ele não mandar. Não há ilustração 3D.
 
 Quando a frase fala de **uma coisa que se vê** (um prédio, um endereço, uma planta, um músculo, uma região do corpo, um produto, dinheiro), a cena mostra a coisa, e não só o texto. Há 7 ilustrações vetoriais prontas, com partes que têm nome (`$MOTOR/motion/ilustracoes/ilustracoes.json`):
 
@@ -178,7 +178,7 @@ Quando **não** usar: frases de assuntos diferentes em sequência (o prédio e, 
 
    Rascunho só da cena (`previa/cenas/<evento>.mp4`) e a folha de quadros (`previa/cenas/<evento>.png`). Abra a folha e confira: o texto cabe, o item entra na palavra, nada cobre o rosto (salvo a `marca-no-rosto`, que aponta para ele).
 
-6. **Compor, mixar, QA.** O fluxo normal (`SKILL.md`, passos 9 em diante). O `seueditor qa` mede a cena junto com a legenda e os outros blocos.
+6. **Compor, mixar, QA.** O fluxo normal (`SKILL.md`, passos 10 em diante). O `seueditor qa` mede a cena junto com a legenda e os outros blocos.
 
 ## Compor com os tokens
 

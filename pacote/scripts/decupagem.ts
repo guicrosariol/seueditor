@@ -80,6 +80,10 @@ export type EventoPlano = {
   legenda?: 'auto' | 'manter' | 'ocultar';
   /** V11: usa o bloco mesmo fora da afinidade do estilo (`estilos` no catálogo); exige `nota` com o porquê. */
   forcar_estilo?: boolean;
+  /** D27: o que entra aqui, em palavras simples para o criador (vai para a proposta). */
+  sugestao?: string;
+  /** D27: o vídeo de apoio que deixaria este momento melhor; o evento é a alternativa se o criador não mandar. */
+  broll_sugerido?: string;
   /** V19: explicação contínua (nível 3, padrão `explicacao-continua`): uma etapa por frase, até 8. */
   etapas?: EtapaPlano[];
 };

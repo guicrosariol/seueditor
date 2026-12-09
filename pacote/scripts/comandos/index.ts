@@ -18,6 +18,7 @@ import { musica } from './musica.ts';
 import { normalizar } from './normalizar.ts';
 import { perfil } from './perfil.ts';
 import { previa } from './previa.ts';
+import { proposta } from './proposta.ts';
 import { qa } from './qa.ts';
 import { conferirGravacao } from './conferir-gravacao.ts';
 import { densidade } from './densidade.ts';
@@ -29,4 +30,4 @@ import { transcrever } from './transcrever.ts';
 import { transcricao } from './transcricao.ts';
 import { versao } from './versao.ts';
 
-export const comandos: Comando[] = [versao, motor, tomadas, receber, normalizar, transcrever, transcricao, cortes, rastrear, conferirGravacao, folha, extras, estilo, perfil, marca, catalogo, musica, cena, densidade, compor, mixar, previa, renderizar, qa, aprendizado, autoteste];
+export const comandos: Comando[] = [versao, motor, tomadas, receber, normalizar, transcrever, transcricao, cortes, rastrear, conferirGravacao, folha, extras, estilo, perfil, marca, catalogo, musica, cena, densidade, proposta, compor, mixar, previa, renderizar, qa, aprendizado, autoteste];

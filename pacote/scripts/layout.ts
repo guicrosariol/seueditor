@@ -53,6 +53,8 @@ export const MIN_ENQUADRAMENTO = 0.95;
 
 /** Trecho do plano (`layout.trechos[]`), já no quadro. */
 export type TrechoLayoutPlano = {
+  /** D27: o que muda aqui, em palavras simples para o criador (vai para a proposta). */
+  sugestao?: string;
   inicio: number;
   fim: number;
   layout: NomeLayout;
