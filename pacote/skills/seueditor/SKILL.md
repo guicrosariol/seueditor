@@ -151,7 +151,7 @@ Escreva `projetos/<p>/decupagem.json`: os momentos do vídeo e o bloco de cada u
 - `references/cena-sob-medida.md`: a cena de nível 3 que ilustra exatamente uma frase (padrões, `cena criar`, `cena validar`, `cena previa`, limite de custo);
 - `references/sistema-de-estilos.md`: o que vem do estilo, da marca e do aprendizado.
 
-Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`; seção 3.1 da direção editorial). Todo evento, trecho de `layout` e de `looks` leva `fala` e `nota`. Looks são raros (até 2 trechos e 2 `flash-cor` por ~60 s, só em virada forte) e não contam para a meta. O estilo é acabamento, não cardápio: qualquer bloco do catálogo entra em qualquer estilo, com as cores, fontes e som do estilo; escolha para cada frase o bloco que melhor a conta e varie. Os blocos de assinatura do estilo (`estilo_origem`) entram só nos momentos mais fortes, no máximo 1 a cada 30 s, e só os 12 efeitos de caráter forte (glitch, neon, scanlines...) são recusados fora dos estilos deles (`references/sistema-de-estilos.md`, seção 2). Antes de compor, confira o ritmo com `"$CLI" densidade <p> --json` (eventos por minuto e por camada, trechos parados, poluídos e repetidos) e olhe a faixa `trabalho/densidade/faixa.png`.
+Densidade (V11): o ritmo vem de `ritmo.densidade` (`calmo`, `padrao`, `intenso`; seção 3.1 da direção editorial). Todo evento, trecho de `layout` e de `looks` leva `fala` e `nota`. Looks são raros (até 2 trechos e 2 `flash-cor` por ~60 s, só em virada forte) e não contam para a meta. O estilo é acabamento, não cardápio: qualquer bloco do catálogo entra em qualquer estilo, com as cores, fontes e som do estilo; escolha para cada frase o bloco que melhor a conta e varie. Os blocos de assinatura do estilo (`estilo_origem`) entram só nos momentos mais fortes, no máximo 1 a cada 30 s, e só os 12 efeitos de caráter forte (glitch, neon, scanlines...) são recusados fora dos estilos deles (`references/sistema-de-estilos.md`, seção 2). Depois da proposta aprovada e das cenas criadas (o `densidade` recusa um evento de nível 3 sem a cena), e antes de compor, confira o ritmo com `"$CLI" densidade <p> --json` (eventos por minuto e por camada, trechos parados, poluídos e repetidos) e olhe a faixa `trabalho/densidade/faixa.png`.
 
 Para cada evento de nível 3, depois da proposta (passo 9) e antes de compor: `"$CLI" cena criar <p> <evento> --json`, `"$CLI" cena validar <p> <evento> --json` e, para olhar, `"$CLI" cena previa <p> <evento> --json` (abra o PNG). Detalhes em `references/cena-sob-medida.md`.
 
@@ -173,10 +173,11 @@ Antes de criar cenas ou compor, mostre o plano ao criador e espere a resposta (D
 
    Mande `dados.texto` como está (a tabela quando / você fala / o que entra e a lista de vídeos), e feche com: "Quer mudar alguma coisa? Se tiver algum desses vídeos, manda aqui que eu encaixo. Se estiver bom, é só dizer *pode seguir*." Ele também fica em `projetos/<p>/proposta.md`.
 4. **Pare.** Não crie cenas nem componha antes da resposta.
-5. **Com a resposta:**
-   - Pedido de mudança ("tira o preto e branco", "no preço põe só o número"): mude o plano. Muitas mudanças: rode a `proposta` de novo e mande; poucas: confirme em uma frase e siga.
-   - Mandou vídeos ou fotos: `extras receber` e `extras descrever` (`references/extras.md`), ponha cada um em `extras[]` no trecho do evento que tinha o `broll_sugerido` e **tire esse evento** do plano. Se o vídeo não mostra o que foi pedido, diga em uma frase e use a alternativa.
-   - "Pode seguir" (ou qualquer aprovação): siga com o plano como está; os pedidos de B-roll sem vídeo ficam com a alternativa.
+5. **Com a resposta, leia antes de agir:** a mensagem é aprovação, ajuste, ajuste com aprovação, material, promessa de material, pergunta ou dúvida? Se é ajuste, de qual momento e o que muda? Siga `references/proposta.md`. Em resumo:
+   - aprovação ("pode seguir", "bora", "tá ótimo", 👍) ou material sem outro pedido: siga para o passo 10;
+   - ajuste com aprovação ("gostei, só tira X"): ajuste e siga, dizendo em uma frase o que mudou;
+   - só ajuste: ajuste e mostre só as linhas que mudaram, perguntando se pode montar;
+   - pergunta, dúvida ("hmm", "?") ou promessa de mandar vídeo: responda e não monte.
 6. **Exceção:** se o criador pediu para fazer direto ("não precisa me mostrar", "faz tudo sozinho"), pule a espera e mande a prévia. Se ele disser que é sempre assim, grave como nota com `aprendizado` (ex.: "pular a proposta e ir direto para a prévia").
 
 Depois da resposta: `cena criar`, `cena validar` e `densidade` (passo 8) e siga para o passo 10.
