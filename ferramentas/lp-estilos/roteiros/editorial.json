@@ -1,0 +1,214 @@
+{
+  "estilo": "editorial",
+  "titulo": "O que faz um ambiente parecer caro",
+  "$comentario": "Interiores de alto padrão, tom de revista. Mostra a serifa com itálico dourado, a legenda em caixa verde, entradas com desfoque, moodboard e ritmo mais calmo.",
+  "falas": [
+    "O que faz um ambiente parecer caro?",
+    "Não é o preço.",
+    "É o que você tira.",
+    "Menos peças na sala.",
+    "Mais espaço vazio.",
+    "O olho descansa e entende o valor.",
+    "Segundo ponto: luz.",
+    "Nunca uma luz só no teto.",
+    "Luz baixa.",
+    "Luz lateral.",
+    "Luz quente.",
+    "Três camadas, sempre.",
+    "E por último,",
+    "a textura que se repete.",
+    "Linho, madeira e pedra no mesmo tom.",
+    "Mesma paleta.",
+    "Mesmo acabamento.",
+    "Mesma história em cada canto.",
+    "É isso que chamam de elegância.",
+    "Menos.",
+    "Luz.",
+    "Textura.",
+    "Qual dos três falta na sua casa?",
+    "Me conta aqui."
+  ],
+  "resumo": "Demonstração do estilo Editorial: três detalhes que fazem um ambiente parecer caro, em tom de revista.",
+  "ritmo": {
+    "densidade": "padrao"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cinetico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "O QUE FAZ UM AMBIENTE PARECER CARO?",
+        "destaque": "CARO?"
+      },
+      "nota": "A pergunta da capa, com o itálico dourado.",
+      "sugestao": "A pergunta no topo com CARO em itálico dourado"
+    },
+    {
+      "id": "e02-riscada",
+      "tipo_momento": "virada",
+      "de": 2,
+      "ate": 3,
+      "bloco": "palavra-riscada",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "riscada": "O PREÇO",
+        "nova": "O QUE TIRA"
+      },
+      "nota": "Desfaz a ideia comum.",
+      "sugestao": "O PREÇO riscado e O QUE TIRA no lugar",
+      "dura": 3.3
+    },
+    {
+      "id": "e03-desfoque",
+      "tipo_momento": "enfase_palavra",
+      "de": 5,
+      "ate": 6,
+      "bloco": "circulo-desenhado",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavra": "VAZIO",
+        "apoio": "mais espaço"
+      },
+      "nota": "A frase entra do desfoque, como o olho que descansa.",
+      "sugestao": "VAZIO circulado"
+    },
+    {
+      "id": "e04-luz",
+      "tipo_momento": "enfase_palavra",
+      "de": 7,
+      "bloco": "enfase-palavra",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavra": "LUZ",
+        "apoio": "segundo ponto"
+      },
+      "nota": "Abre o segundo assunto.",
+      "sugestao": "LUZ em itálico dourado",
+      "dura": 0.95
+    },
+    {
+      "id": "e05-lista",
+      "tipo_momento": "lista_passos",
+      "de": 9,
+      "ate": 12,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "TRÊS CAMADAS",
+        "itens": [
+          "Luz baixa",
+          "Luz lateral",
+          "Luz quente"
+        ],
+        "marcador": "numero"
+      },
+      "nota": "As camadas de luz entram uma por fala.",
+      "sugestao": "Lista das três luzes"
+    },
+    {
+      "id": "e06-moodboard",
+      "tipo_momento": "enfase_palavra",
+      "de": 14,
+      "ate": 15,
+      "bloco": "frase-desfoque",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "frase": "Linho, madeira e pedra"
+      },
+      "nota": "Os materiais surgem do desfoque.",
+      "sugestao": "Linho, madeira e pedra surgindo do desfoque"
+    },
+    {
+      "id": "e07-pendulo",
+      "tipo_momento": "lista_passos",
+      "de": 16,
+      "ate": 18,
+      "bloco": "palavra-pendulo",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "PALETA",
+          "ACABAMENTO",
+          "HISTÓRIA"
+        ]
+      },
+      "nota": "As três repetições balançam no lugar.",
+      "sugestao": "PALETA, ACABAMENTO e HISTÓRIA se revezando"
+    },
+    {
+      "id": "e08-sublinhado",
+      "tipo_momento": "enfase_palavra",
+      "de": 19,
+      "bloco": "sublinhado-desenhado",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "frase": "CHAMAM DE ELEGÂNCIA",
+        "destaque": "ELEGÂNCIA"
+      },
+      "nota": "A palavra da marca, sublinhada.",
+      "sugestao": "ELEGÂNCIA sublinhada"
+    },
+    {
+      "id": "e09-batida",
+      "tipo_momento": "virada",
+      "de": 20,
+      "ate": 22,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "MENOS",
+          "LUZ",
+          "TEXTURA"
+        ]
+      },
+      "nota": "O resumo em três palavras.",
+      "sugestao": "MENOS, LUZ e TEXTURA uma por vez"
+    },
+    {
+      "id": "e10-pergunta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "pergunta-para-voce",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.2,
+      "depois": 0.6,
+      "parametros": {
+        "pergunta": "Qual dos três falta na sua casa?",
+        "apoio": "Me conta aqui",
+        "pessoa": "janela"
+      },
+      "nota": "A pergunta fica na tela para o comentário.",
+      "sugestao": "A pergunta grande na tela com você numa janela"
+    },
+    {
+      "id": "e11-grao",
+      "tipo_momento": "overlay_ambiente",
+      "de": 1,
+      "ate": 24,
+      "bloco": "grao-filme",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "intensidade": "leve"
+      },
+      "nota": "Grão leve de revista no vídeo inteiro.",
+      "sugestao": "Um grão leve de filme no vídeo todo"
+    }
+  ]
+}

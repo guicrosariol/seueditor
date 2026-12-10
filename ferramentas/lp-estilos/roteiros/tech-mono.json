@@ -1,0 +1,259 @@
+{
+  "estilo": "tech-mono",
+  "titulo": "E-mail no piloto automático",
+  "$comentario": "Tutorial de produtividade com IA em 3 passos. Mostra a tela dividida, cards brancos de interface, etiqueta mono na legenda, cursor clicando, menu, notificação e pílula que se transforma.",
+  "falas": [
+    "Eu não abro mais a minha caixa de e-mail.",
+    "A IA responde.",
+    "Passo um: conecta o e-mail",
+    "ao seu agente de IA.",
+    "Leva dois minutos.",
+    "Ele lê tudo que chega e separa.",
+    "Passo dois: regras.",
+    "Você escreve em português o que importa.",
+    "Cliente primeiro.",
+    "Boleto depois.",
+    "Spam fora.",
+    "Sem configurar nada.",
+    "Sem código nenhum.",
+    "Passo três: o resumo.",
+    "Toda manhã chega um resumo pronto.",
+    "Doze respondidos.",
+    "Três urgentes.",
+    "Um que precisa de você.",
+    "Eu ganho uma hora toda manhã com isso.",
+    "Conecta.",
+    "Regras.",
+    "Resumo.",
+    "Quer o passo a passo completo?",
+    "Comenta EMAIL aqui."
+  ],
+  "resumo": "Demonstração do estilo Tech/Mono: tutorial em 3 passos para deixar o e-mail com a IA.",
+  "ritmo": {
+    "densidade": "intenso"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cinetico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "NÃO ABRO MAIS MEU E-MAIL",
+        "destaque": "E-MAIL"
+      },
+      "nota": "A promessa na abertura.",
+      "sugestao": "NÃO ABRO MAIS MEU E-MAIL com E-MAIL em laranja"
+    },
+    {
+      "id": "e02-decodifica",
+      "tipo_momento": "enfase_palavra",
+      "de": 2,
+      "bloco": "texto-decodifica",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "A IA RESPONDE",
+        "rotulo": "automático"
+      },
+      "nota": "O texto se decodifica como uma máquina.",
+      "sugestao": "A IA RESPONDE se montando letra por letra",
+      "dura": 1.6
+    },
+    {
+      "id": "e03-clique",
+      "tipo_momento": "ui_mockup",
+      "de": 3,
+      "ate": 4,
+      "bloco": "cursor-clique",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "botao": "Conectar e-mail",
+        "botao_depois": "Conectado"
+      },
+      "nota": "O passo um na tela.",
+      "sugestao": "O cursor clica em Conectar e-mail"
+    },
+    {
+      "id": "e04-minutos",
+      "tipo_momento": "numero_dado",
+      "de": 5,
+      "bloco": "card-numero",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": 2,
+        "sufixo": "MIN",
+        "rotulo": "para configurar"
+      },
+      "nota": "O tempo do passo.",
+      "sugestao": "Card com 2 MIN",
+      "depois": 0.4
+    },
+    {
+      "id": "e05-menu",
+      "tipo_momento": "ui_mockup",
+      "de": 6,
+      "bloco": "menu-lateral",
+      "nivel": 1,
+      "zona": null,
+      "dura": 1.8,
+      "parametros": {
+        "titulo": "CAIXA DE ENTRADA",
+        "itens": [
+          "Clientes",
+          "Boletos",
+          "Spam",
+          "Outros"
+        ],
+        "atual": 1
+      },
+      "nota": "Mostra a separação.",
+      "sugestao": "Um menu com as pastas do e-mail"
+    },
+    {
+      "id": "e06-prompt",
+      "tipo_momento": "ui_mockup",
+      "de": 7,
+      "ate": 8,
+      "bloco": "prompt-digitando",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "Cliente primeiro, boleto depois, spam fora",
+        "rotulo": "SUAS REGRAS"
+      },
+      "nota": "As regras em português.",
+      "sugestao": "As regras sendo digitadas",
+      "antes": 0.2,
+      "depois": 0.3
+    },
+    {
+      "id": "e07-lista",
+      "tipo_momento": "lista_passos",
+      "de": 9,
+      "ate": 11,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "REGRAS",
+        "itens": [
+          "Cliente primeiro",
+          "Boleto depois",
+          "Spam fora"
+        ],
+        "marcador": "numero"
+      },
+      "nota": "Uma regra por fala.",
+      "sugestao": "Lista numerada das regras"
+    },
+    {
+      "id": "e08-riscada",
+      "tipo_momento": "virada",
+      "de": 12,
+      "ate": 13,
+      "bloco": "palavra-riscada",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "riscada": "CÓDIGO",
+        "nova": "PORTUGUÊS"
+      },
+      "nota": "Desfaz o medo de programar.",
+      "sugestao": "CÓDIGO riscado e PORTUGUÊS no lugar"
+    },
+    {
+      "id": "e09-notificacao",
+      "tipo_momento": "ui_mockup",
+      "de": 14,
+      "ate": 15,
+      "bloco": "notificacao",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "variante": "notificacao",
+        "titulo": "Seu resumo da manhã",
+        "texto": "12 respondidos, 3 urgentes, 1 precisa de você",
+        "app": "Agente",
+        "icone": "ia",
+        "hora": "07:00"
+      },
+      "nota": "O resumo chegando.",
+      "sugestao": "Uma notificação com o resumo"
+    },
+    {
+      "id": "e10-batida",
+      "tipo_momento": "lista_passos",
+      "de": 16,
+      "ate": 18,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "12 FEITOS",
+          "3 URGENTES",
+          "1 É SEU"
+        ]
+      },
+      "nota": "Os números do resumo.",
+      "sugestao": "12 FEITOS, 3 URGENTES, 1 É SEU"
+    },
+    {
+      "id": "e11-hora",
+      "tipo_momento": "numero_dado",
+      "de": 19,
+      "bloco": "numero-gigante",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": 1,
+        "sufixo": "HORA",
+        "rotulo": "a mais toda manhã"
+      },
+      "nota": "O ganho em tempo.",
+      "sugestao": "1 HORA enorme",
+      "dura": 2.0
+    },
+    {
+      "id": "e12-pilula",
+      "tipo_momento": "ui_mockup",
+      "de": 20,
+      "ate": 22,
+      "bloco": "pilula-morph",
+      "nivel": 1,
+      "zona": null,
+      "dura": 2.7,
+      "parametros": {
+        "pilula": "3 PASSOS",
+        "titulo": "Conecta, regras, resumo",
+        "texto": "Seu e-mail no piloto automático",
+        "botao": "Começar"
+      },
+      "nota": "O resumo vira um card.",
+      "sugestao": "Uma pílula que vira o card dos 3 passos"
+    },
+    {
+      "id": "e13-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.1,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "EMAIL",
+        "chamada": "Comenta aqui embaixo"
+      },
+      "nota": "Chamada para comentar.",
+      "sugestao": "Caixa de comentário com EMAIL"
+    }
+  ]
+}

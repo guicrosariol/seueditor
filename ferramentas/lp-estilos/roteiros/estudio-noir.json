@@ -1,0 +1,238 @@
+{
+  "estilo": "estudio-noir",
+  "titulo": "Larguei um salário de 8 mil",
+  "$comentario": "História pessoal com virada. Mostra a legenda branca com borda preta, o vermelho com brilho só no dinheiro, a prancheta clara P&B com objeto e o look P&B na memória ruim.",
+  "falas": [
+    "Eu larguei um salário de 8 mil reais.",
+    "Todo mundo riu.",
+    "Fiquei seis meses sem",
+    "faturar absolutamente nada.",
+    "Quase voltei atrás.",
+    "Aí eu mudei uma coisa só.",
+    "Parei de vender.",
+    "Comecei a ensinar o que eu sabia.",
+    "Um vídeo por dia.",
+    "Todo dia.",
+    "Sem falhar.",
+    "No terceiro mês,",
+    "a primeira venda.",
+    "E no fim do ano",
+    "eu faturei 30 mil num mês só.",
+    "Mesma pessoa.",
+    "Mesmo quarto.",
+    "Só mudei a estratégia.",
+    "Ninguém mais riu depois disso.",
+    "Larguei.",
+    "Ensinei.",
+    "Cresci.",
+    "E você, o que está segurando?",
+    "Me conta aqui."
+  ],
+  "resumo": "Demonstração do estilo Estúdio Noir: a história de quem largou o emprego e virou o jogo ensinando.",
+  "ritmo": {
+    "densidade": "padrao"
+  },
+  "looks": {
+    "trechos": [
+      {
+        "look": "pb",
+        "de": 3,
+        "ate": 5,
+        "nota": "Memória ruim: os seis meses sem faturar.",
+        "sugestao": "O vídeo fica preto e branco na fase difícil"
+      }
+    ]
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cinetico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "LARGUEI UM SALÁRIO DE 8 MIL",
+        "destaque": "8 MIL"
+      },
+      "nota": "O dinheiro da história em vermelho.",
+      "sugestao": "LARGUEI UM SALÁRIO DE 8 MIL com 8 MIL em vermelho"
+    },
+    {
+      "id": "e02-punch",
+      "tipo_momento": "enquadramento",
+      "de": 2,
+      "bloco": "punch-in-olhos",
+      "nivel": 1,
+      "zona": null,
+      "dura": 1.0,
+      "parametros": {
+        "modo": "seco"
+      },
+      "nota": "Corte seco no rosto.",
+      "sugestao": "A câmera chega perto do rosto"
+    },
+    {
+      "id": "e03-meses",
+      "tipo_momento": "enfase_palavra",
+      "de": 3,
+      "ate": 4,
+      "bloco": "texto-atras-pessoa",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "6 MESES",
+        "cor": "texto"
+      },
+      "nota": "O tempo difícil atrás da pessoa, sem vermelho.",
+      "sugestao": "6 MESES grande atrás de você"
+    },
+    {
+      "id": "e04-desfoque",
+      "tipo_momento": "enfase_palavra",
+      "de": 5,
+      "bloco": "frase-desfoque",
+      "nivel": 1,
+      "zona": null,
+      "dura": 1.8,
+      "parametros": {
+        "frase": "Quase voltei atrás"
+      },
+      "nota": "A dúvida entra desfocada.",
+      "sugestao": "Quase voltei atrás surgindo do desfoque"
+    },
+    {
+      "id": "e05-prancheta",
+      "tipo_momento": "broll_grafico",
+      "de": 7,
+      "ate": 8,
+      "bloco": "prancheta",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "titulo": "Parei de *vender*",
+        "complemento": "comecei a ensinar",
+        "objetos": [
+          "lampada"
+        ]
+      },
+      "nota": "A ideia concreta da virada na prancheta.",
+      "sugestao": "Prancheta clara com Parei de vender e uma lâmpada"
+    },
+    {
+      "id": "e06-lista",
+      "tipo_momento": "lista_passos",
+      "de": 9,
+      "ate": 11,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "A REGRA",
+        "itens": [
+          "Um vídeo por dia",
+          "Todo dia",
+          "Sem falhar"
+        ],
+        "marcador": "check"
+      },
+      "nota": "A disciplina em lista.",
+      "sugestao": "Lista ticada da regra"
+    },
+    {
+      "id": "e07-sublinhado",
+      "tipo_momento": "enfase_palavra",
+      "de": 12,
+      "ate": 13,
+      "bloco": "sublinhado-desenhado",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "frase": "A PRIMEIRA VENDA",
+        "destaque": "PRIMEIRA"
+      },
+      "nota": "A primeira conquista sublinhada.",
+      "sugestao": "A PRIMEIRA VENDA sublinhada"
+    },
+    {
+      "id": "e08-valor",
+      "tipo_momento": "numero_dado",
+      "de": 15,
+      "bloco": "valor-brilho",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": "R$ 30 mil",
+        "complemento": "num mês só"
+      },
+      "nota": "O número que vira a história, em vermelho com brilho.",
+      "sugestao": "R$ 30 mil brilhando em vermelho"
+    },
+    {
+      "id": "e09-batida",
+      "tipo_momento": "comparacao",
+      "de": 16,
+      "ate": 18,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "MESMA PESSOA",
+          "MESMO QUARTO",
+          "ESTRATÉGIA"
+        ]
+      },
+      "nota": "O que ficou igual e o que mudou.",
+      "sugestao": "MESMA PESSOA, MESMO QUARTO, ESTRATÉGIA"
+    },
+    {
+      "id": "e10-cartaz",
+      "tipo_momento": "virada",
+      "de": 20,
+      "ate": 22,
+      "bloco": "gancho-cartaz",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "LARGUEI. ENSINEI. CRESCI.",
+        "destaque": "CRESCI."
+      },
+      "nota": "A história em três verbos.",
+      "sugestao": "LARGUEI. ENSINEI. CRESCI. em cartaz"
+    },
+    {
+      "id": "e11-pergunta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "pergunta-para-voce",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.2,
+      "depois": 0.6,
+      "parametros": {
+        "pergunta": "E você, o que está segurando?",
+        "apoio": "Me conta aqui",
+        "pessoa": "janela"
+      },
+      "nota": "A pergunta fica na tela.",
+      "sugestao": "A pergunta na tela com você numa janela"
+    },
+    {
+      "id": "e12-vinheta",
+      "tipo_momento": "overlay_ambiente",
+      "de": 1,
+      "ate": 24,
+      "bloco": "vinheta",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "intensidade": "leve"
+      },
+      "nota": "Clima de estúdio.",
+      "sugestao": "Bordas levemente escurecidas"
+    }
+  ]
+}

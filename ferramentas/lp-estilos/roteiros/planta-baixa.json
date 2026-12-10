@@ -1,0 +1,211 @@
+{
+  "estilo": "planta-baixa",
+  "titulo": "42 metros que parecem o dobro",
+  "$comentario": "Reforma de apartamento. Mostra o papel-manteiga, a planta que se desenha e muda na fala (cota, parede demolida, luz), a lapiseira como transição, a rosa dos ventos e o moodboard de materiais.",
+  "falas": [
+    "Esse apartamento tinha 42 metros e parecia menor.",
+    "Sabe o motivo?",
+    "Uma parede só separava",
+    "a cozinha da sala.",
+    "A gente derrubou.",
+    "E trouxe luz natural pra cozinha.",
+    "Depois, o piso.",
+    "Um porcelanato só em toda a área.",
+    "Sem degrau.",
+    "Sem emenda.",
+    "Sem divisão.",
+    "A sala ficou",
+    "com face norte,",
+    "sol da manhã garantido",
+    "o ano todo, pela janela da varanda.",
+    "Madeira clara.",
+    "Linho cru.",
+    "Cimento queimado no piso.",
+    "Agora parece que tem o dobro do tamanho.",
+    "Derruba.",
+    "Ilumina.",
+    "Integra.",
+    "Você derrubaria essa parede?",
+    "Me conta aqui."
+  ],
+  "resumo": "Demonstração do estilo Planta Baixa: a reforma que fez 42 m² parecerem o dobro.",
+  "ritmo": {
+    "densidade": "padrao"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cinetico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "TINHA 42 M² E PARECIA MENOR",
+        "destaque": "42 M²"
+      },
+      "nota": "O problema do imóvel.",
+      "sugestao": "TINHA 42 M² E PARECIA MENOR"
+    },
+    {
+      "id": "e02-planta",
+      "tipo_momento": "broll_grafico",
+      "de": 2,
+      "ate": 6,
+      "bloco": "planta-desenhando",
+      "nivel": 1,
+      "zona": null,
+      "depois": 0.6,
+      "parametros": {
+        "titulo": "Apartamento",
+        "variante": "normal",
+        "etapas": [
+          "0 cota 42 m²",
+          "{t:3} demolir parede",
+          "{t:4} rotulo 2 Cozinha",
+          "{t:4} rotulo 1 Sala",
+          "{t:5} remover",
+          "{t:6} luz",
+          "{t:6} acender 2"
+        ]
+      },
+      "nota": "A planta se desenha e muda na fala; ilustrativa.",
+      "sugestao": "A planta se desenhando, a parede sai e a luz entra"
+    },
+    {
+      "id": "e03-lapiseira",
+      "tipo_momento": "transicao",
+      "de": 7,
+      "bloco": "traco-lapiseira",
+      "nivel": 1,
+      "zona": null,
+      "dura": 1.0,
+      "parametros": {},
+      "nota": "Nova seção.",
+      "sugestao": "A lapiseira atravessa a tela"
+    },
+    {
+      "id": "e04-piso",
+      "tipo_momento": "enfase_palavra",
+      "de": 8,
+      "bloco": "rotulo-pilula",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "UM PORCELANATO SÓ",
+        "forma": "etiqueta"
+      },
+      "nota": "A decisão do piso.",
+      "sugestao": "Etiqueta UM PORCELANATO SÓ"
+    },
+    {
+      "id": "e05-lista",
+      "tipo_momento": "lista_passos",
+      "de": 9,
+      "ate": 11,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": -0.3,
+      "parametros": {
+        "titulo": "PISO ÚNICO",
+        "itens": [
+          "Sem degrau",
+          "Sem emenda",
+          "Sem divisão"
+        ],
+        "marcador": "check"
+      },
+      "nota": "O que o piso único resolve.",
+      "sugestao": "Lista ticada do piso único"
+    },
+    {
+      "id": "e06-rosa",
+      "tipo_momento": "broll_grafico",
+      "de": 13,
+      "ate": 15,
+      "bloco": "rosa-dos-ventos",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "Face norte",
+        "nota": "sol da manhã",
+        "face": "norte"
+      },
+      "nota": "A orientação dita.",
+      "sugestao": "Rosa dos ventos girando até o norte"
+    },
+    {
+      "id": "e07-moodboard",
+      "tipo_momento": "broll_grafico",
+      "de": 16,
+      "ate": 18,
+      "bloco": "moodboard",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "itens": [
+          "Madeira clara|madeira",
+          "Linho cru|linho",
+          "Cimento queimado|cimento"
+        ],
+        "marcas": [
+          "0",
+          "{t:17}",
+          "{t:18}"
+        ]
+      },
+      "nota": "Os materiais citados.",
+      "sugestao": "Amostras de madeira, linho e cimento"
+    },
+    {
+      "id": "e08-dobro",
+      "tipo_momento": "enfase_palavra",
+      "de": 19,
+      "bloco": "enfase-palavra",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavra": "O DOBRO",
+        "apoio": "do tamanho"
+      },
+      "nota": "O resultado.",
+      "sugestao": "O DOBRO em destaque"
+    },
+    {
+      "id": "e09-batida",
+      "tipo_momento": "virada",
+      "de": 20,
+      "ate": 22,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "DERRUBA",
+          "ILUMINA",
+          "INTEGRA"
+        ]
+      },
+      "nota": "A reforma em três verbos.",
+      "sugestao": "DERRUBA, ILUMINA, INTEGRA"
+    },
+    {
+      "id": "e10-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.1,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "DERRUBARIA",
+        "chamada": "Você derrubaria?"
+      },
+      "nota": "Chamada para comentar.",
+      "sugestao": "Caixa de comentário"
+    }
+  ]
+}

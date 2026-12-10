@@ -1,0 +1,189 @@
+{
+  "estilo": "lousa",
+  "titulo": "Crase em 30 segundos",
+  "$comentario": "Aula curta de português. Mostra o quadro verde com moldura de madeira, a escrita a giz no ritmo da fala, o esquema de chave, o apagador, o post-it do macete, a questão de prova com a alternativa certa circulada e o selo CAI NA PROVA.",
+  "falas": [
+    "Crase em 30 segundos, sem decoreba.",
+    "Anota aí.",
+    "Crase é a junção",
+    "de duas letras a.",
+    "A preposição mais o artigo.",
+    "Ela aparece em três casos.",
+    "Antes de palavra feminina,",
+    "na expressão à moda de,",
+    "e na hora exata.",
+    "Agora o macete:",
+    "troca por masculino.",
+    "Se virar ao, tem crase.",
+    "Vou à escola vira vou ao colégio.",
+    "Então leva crase.",
+    "Olha essa questão.",
+    "Qual frase usa certo?",
+    "Vou à praia,",
+    "fui à pé,",
+    "ou falei à ela.",
+    "Letra A, sem dúvida.",
+    "Isso cai muito na prova.",
+    "Pegadinha clássica é antes de verbo.",
+    "Qual letra você marcaria?",
+    "Comenta a letra aqui."
+  ],
+  "resumo": "Demonstração do estilo Lousa: crase explicada em 30 segundos.",
+  "ritmo": {
+    "densidade": "padrao"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cinetico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "CRASE EM 30 SEGUNDOS",
+        "destaque": "CRASE"
+      },
+      "nota": "A promessa da aula.",
+      "sugestao": "CRASE EM 30 SEGUNDOS no topo"
+    },
+    {
+      "id": "e02-giz",
+      "tipo_momento": "enfase_palavra",
+      "de": 3,
+      "ate": 5,
+      "bloco": "escrita-giz",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "Crase = a + a",
+        "cores": "amarelo branco branco branco branco"
+      },
+      "nota": "A regra escrita a giz no ritmo da fala.",
+      "sugestao": "Crase = a + a escrito a giz"
+    },
+    {
+      "id": "e03-esquema",
+      "tipo_momento": "lista_passos",
+      "de": 6,
+      "ate": 9,
+      "bloco": "esquema-giz",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "centro": "Crase",
+        "ramos": [
+          "palavra feminina",
+          "à moda de",
+          "hora exata"
+        ],
+        "tipo": "chave"
+      },
+      "nota": "Os três casos em chave.",
+      "sugestao": "Esquema de chave com os três casos"
+    },
+    {
+      "id": "e04-apagador",
+      "tipo_momento": "transicao",
+      "de": 10,
+      "bloco": "apagador",
+      "nivel": 1,
+      "zona": null,
+      "dura": 1.0,
+      "parametros": {
+        "passadas": 3,
+        "texto_apagado": "Crase: três casos"
+      },
+      "nota": "Troca de assunto.",
+      "sugestao": "O apagador limpa a lousa"
+    },
+    {
+      "id": "e05-macete",
+      "tipo_momento": "enfase_palavra",
+      "de": 11,
+      "ate": 12,
+      "bloco": "macete",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "Virou AO? Tem crase.",
+        "titulo": "MACETE",
+        "lado": "direita"
+      },
+      "nota": "O macete no post-it.",
+      "sugestao": "Post-it com o macete",
+      "depois": 0.35
+    },
+    {
+      "id": "e06-antes-depois",
+      "tipo_momento": "comparacao",
+      "de": 13,
+      "ate": 14,
+      "bloco": "antes-depois",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "rotulo_antes": "FEMININO",
+        "texto_antes": "à escola",
+        "rotulo_depois": "MASCULINO",
+        "texto_depois": "ao colégio"
+      },
+      "nota": "O macete aplicado.",
+      "sugestao": "à escola vira ao colégio"
+    },
+    {
+      "id": "e07-questao",
+      "tipo_momento": "lista_passos",
+      "de": 15,
+      "ate": 20,
+      "bloco": "questao-prova",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "enunciado": "Qual frase usa a crase certo?",
+        "alternativas": [
+          "Vou à praia",
+          "Fui à pé",
+          "Falei à ela"
+        ],
+        "correta": "A",
+        "riscar": true
+      },
+      "nota": "A questão; a certa é circulada quando a letra é dita.",
+      "sugestao": "Questão de prova com a letra A circulada"
+    },
+    {
+      "id": "e08-selo",
+      "tipo_momento": "enfase_palavra",
+      "de": 21,
+      "bloco": "selo-cai-na-prova",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "CAI NA PROVA",
+        "cor": "amarelo",
+        "lado": "centro"
+      },
+      "nota": "O selo da aula.",
+      "sugestao": "Selo CAI NA PROVA",
+      "ate": 22
+    },
+    {
+      "id": "e10-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.1,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "LETRA A",
+        "chamada": "Qual você marcaria?"
+      },
+      "nota": "Chamada para comentar a letra.",
+      "sugestao": "Caixa de comentário"
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "estilo": "sessao",
+  "titulo": "Aquele aperto antes de dormir",
+  "$comentario": "Ansiedade e acolhimento. Mostra o linho com formas que respiram, a legenda em brisa, a emoção nomeada com halo, a técnica 5-4-3-2-1 passo a passo, a linha calma e a pergunta que fica na tela. Ritmo calmo de propósito.",
+  "falas": [
+    "Sabe aquele aperto no peito antes de dormir?",
+    "Tem nome.",
+    "Isso é ansiedade.",
+    "E ela não é fraqueza.",
+    "É o corpo tentando te proteger.",
+    "Quando ela vier,",
+    "experimenta o cinco, quatro, três, dois, um.",
+    "Cinco coisas que você vê.",
+    "Quatro que você toca.",
+    "Três que você ouve.",
+    "Duas que você cheira.",
+    "Uma que você sente o gosto.",
+    "Devagar.",
+    "Sem pressa.",
+    "Respira entre cada uma.",
+    "Isso traz a mente de volta",
+    "pro agora.",
+    "Não resolve tudo,",
+    "mas te devolve o chão.",
+    "Sentir não é fracassar.",
+    "É ser humano.",
+    "Então me diz:",
+    "o que você sente agora?",
+    "Me conta, sem julgamento."
+  ],
+  "resumo": "Demonstração do estilo Sessão: a técnica 5-4-3-2-1 para a ansiedade antes de dormir.",
+  "ritmo": {
+    "densidade": "calmo"
+  },
+  "looks": {
+    "trechos": [
+      {
+        "look": "quente",
+        "de": 18,
+        "ate": 21,
+        "nota": "Luz de fim de tarde no acolhimento.",
+        "sugestao": "A cor esquenta de leve"
+      }
+    ]
+  },
+  "eventos": [
+    {
+      "id": "e01-formas",
+      "tipo_momento": "overlay_ambiente",
+      "de": 1,
+      "ate": 2,
+      "bloco": "formas-respirando",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "posicao": "bordas",
+        "formas": 3,
+        "semente": 7
+      },
+      "nota": "As formas respiram nas bordas.",
+      "sugestao": "Formas suaves respirando nas bordas"
+    },
+    {
+      "id": "e02-emocao",
+      "tipo_momento": "enfase_palavra",
+      "de": 3,
+      "bloco": "nomeando-emocao",
+      "nivel": 1,
+      "zona": null,
+      "depois": 0.5,
+      "parametros": {
+        "emocao": "ansiedade",
+        "familia": "auto"
+      },
+      "nota": "A emoção nomeada com o halo da família.",
+      "sugestao": "ansiedade com um halo verde-água"
+    },
+    {
+      "id": "e03-linha",
+      "tipo_momento": "enfase_palavra",
+      "de": 4,
+      "ate": 5,
+      "bloco": "linha-calma",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "frase": "Não é fraqueza"
+      },
+      "nota": "A frase com a linha ondulada.",
+      "sugestao": "Não é fraqueza com uma linha ondulada"
+    },
+    {
+      "id": "e04-passos",
+      "tipo_momento": "lista_passos",
+      "de": 7,
+      "ate": 12,
+      "bloco": "exercicio-passos",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "titulo": "Técnica 5-4-3-2-1",
+        "passos": [
+          "5 coisas que você vê",
+          "4 que você toca",
+          "3 que você ouve",
+          "2 que você cheira",
+          "1 que você sente o gosto"
+        ],
+        "marcas_s": "{t:8} {t:9} {t:10} {t:11} {t:12}"
+      },
+      "nota": "Um passo por vez, quando é dito.",
+      "sugestao": "Os cinco passos aparecendo um a um"
+    },
+    {
+      "id": "e05-formas",
+      "tipo_momento": "overlay_ambiente",
+      "de": 13,
+      "ate": 17,
+      "bloco": "formas-respirando",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "posicao": "bordas",
+        "formas": 2,
+        "semente": 3
+      },
+      "nota": "Pausa para respirar.",
+      "sugestao": "As formas voltam a respirar"
+    },
+    {
+      "id": "e06-chao",
+      "tipo_momento": "enfase_palavra",
+      "de": 18,
+      "ate": 19,
+      "bloco": "frase-desfoque",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "frase": "Te devolve o chão"
+      },
+      "nota": "A frase central.",
+      "sugestao": "Te devolve o chão com o fundo desfocado"
+    },
+    {
+      "id": "e07-linha",
+      "tipo_momento": "enfase_palavra",
+      "de": 20,
+      "ate": 21,
+      "bloco": "linha-calma",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "frase": "Sentir não é fracassar"
+      },
+      "nota": "O fechamento.",
+      "sugestao": "Sentir não é fracassar com a linha calma"
+    },
+    {
+      "id": "e08-pergunta",
+      "tipo_momento": "cta",
+      "de": 22,
+      "ate": 24,
+      "bloco": "pergunta-para-voce",
+      "nivel": 1,
+      "zona": null,
+      "depois": 0.5,
+      "parametros": {
+        "pergunta": "O que você sente agora?",
+        "apoio": "Me conta, sem julgamento.",
+        "pessoa": "janela"
+      },
+      "nota": "A pergunta fica na tela.",
+      "sugestao": "A pergunta em tela cheia com você numa janela redonda"
+    }
+  ]
+}

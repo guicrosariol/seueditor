@@ -1,0 +1,269 @@
+{
+  "estilo": "dinamico-creator",
+  "titulo": "Seu Reels morre em 3 segundos",
+  "$comentario": "Criador de conteúdo, dica rápida e energética. Mostra punch-in, título de impacto, glitch, palavra espalhada, legenda amarela palavra por palavra e cortes secos.",
+  "falas": [
+    "Seu Reels morre nos primeiros 3 segundos.",
+    "Sabe por quê?",
+    "Você começa dando bom dia",
+    "e explicando quem é.",
+    "Ninguém fica pra isso.",
+    "O dedo já passou pro próximo.",
+    "Faz assim:",
+    "Começa pelo resultado, não pela história.",
+    "Mostra o antes.",
+    "Mostra o depois.",
+    "Depois explica.",
+    "E coloca legenda,",
+    "sem nenhuma exceção.",
+    "Porque a maioria assiste",
+    "sem som, rolando o feed no ônibus.",
+    "Gancho forte.",
+    "Corte seco.",
+    "Legenda que salta na tela.",
+    "É isso que segura quem está assistindo.",
+    "Testa.",
+    "Posta.",
+    "Repete.",
+    "Qual desses você já errava?",
+    "Comenta aqui embaixo."
+  ],
+  "resumo": "Demonstração do estilo Dinâmico/Creator: três erros que derrubam um Reels, com energia alta e cortes secos.",
+  "ritmo": {
+    "densidade": "intenso"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cinetico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "SEU REELS MORRE EM 3 SEGUNDOS",
+        "destaque": "3 SEGUNDOS"
+      },
+      "nota": "Gancho com a dor e o número.",
+      "sugestao": "A frase grande no topo com 3 SEGUNDOS em destaque"
+    },
+    {
+      "id": "e02-zoom",
+      "tipo_momento": "transicao",
+      "de": 2,
+      "bloco": "zoom-impacto",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "forca": "media",
+        "raios": true
+      },
+      "nota": "A pergunta ganha um tranco.",
+      "sugestao": "Um zoom rápido com raios na pergunta"
+    },
+    {
+      "id": "e03-notificacao",
+      "tipo_momento": "ui_mockup",
+      "de": 3,
+      "ate": 4,
+      "bloco": "notificacao",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "variante": "mensagem",
+        "titulo": "Bom dia, gente!",
+        "texto": "Hoje eu vou explicar quem eu sou e como tudo começou...",
+        "app": "Reels",
+        "icone": "video"
+      },
+      "nota": "Mostra o começo que faz a pessoa passar.",
+      "sugestao": "Uma mensagem com o começo chato do vídeo"
+    },
+    {
+      "id": "e04-glitch",
+      "tipo_momento": "enfase_palavra",
+      "de": 5,
+      "bloco": "texto-glitch",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "NINGUÉM FICA"
+      },
+      "nota": "A virada em glitch, do estilo.",
+      "sugestao": "NINGUÉM FICA tremendo em glitch"
+    },
+    {
+      "id": "e05-borrao",
+      "tipo_momento": "transicao",
+      "de": 6,
+      "bloco": "borrao-movimento",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "direcao": "cima"
+      },
+      "nota": "O borrão imita o dedo rolando o feed.",
+      "sugestao": "A tela borra para cima como quem rola o feed",
+      "dura": 0.8
+    },
+    {
+      "id": "e06-rgb",
+      "tipo_momento": "transicao",
+      "de": 7,
+      "bloco": "glitch-rgb",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "intensidade": "media"
+      },
+      "nota": "Muda para a solução.",
+      "sugestao": "Um glitch colorido abre a solução"
+    },
+    {
+      "id": "e07-impacto",
+      "tipo_momento": "enfase_palavra",
+      "de": 8,
+      "bloco": "titulo-impacto",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "RESULTADO",
+        "apoio": "antes da história"
+      },
+      "nota": "A palavra que resume a dica.",
+      "sugestao": "RESULTADO enorme no topo"
+    },
+    {
+      "id": "e08-antes-depois",
+      "tipo_momento": "comparacao",
+      "de": 9,
+      "ate": 11,
+      "bloco": "antes-depois",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "rotulo_antes": "ANTES",
+        "texto_antes": "Bom dia, eu sou o...",
+        "rotulo_depois": "DEPOIS",
+        "texto_depois": "Olha esse resultado"
+      },
+      "nota": "O antes e o depois do começo do vídeo.",
+      "sugestao": "Comparação do começo chato com o começo forte"
+    },
+    {
+      "id": "e09-espalhado",
+      "tipo_momento": "enfase_palavra",
+      "de": 12,
+      "ate": 13,
+      "bloco": "texto-espalhado",
+      "nivel": 1,
+      "zona": "terco-superior",
+      "parametros": {
+        "palavra": "LEGENDA",
+        "variante": "eco"
+      },
+      "nota": "A repetição vira eco da palavra.",
+      "sugestao": "LEGENDA repetida em eco"
+    },
+    {
+      "id": "e10-sem-som",
+      "tipo_momento": "enfase_palavra",
+      "de": 15,
+      "bloco": "enfase-palavra",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavra": "SEM SOM",
+        "apoio": "rolando o feed"
+      },
+      "nota": "O motivo da legenda.",
+      "sugestao": "SEM SOM em destaque amarelo"
+    },
+    {
+      "id": "e11-lista",
+      "tipo_momento": "lista_passos",
+      "de": 16,
+      "ate": 18,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "O QUE SEGURA",
+        "itens": [
+          "Gancho forte",
+          "Corte seco",
+          "Legenda que salta"
+        ],
+        "marcador": "numero"
+      },
+      "nota": "Lista numerada, um item por fala.",
+      "sugestao": "Lista numerada com os três itens"
+    },
+    {
+      "id": "e12-punch",
+      "tipo_momento": "enquadramento",
+      "de": 19,
+      "bloco": "punch-in-olhos",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "modo": "seco",
+        "intensidade": "forte"
+      },
+      "nota": "Punch-in na conclusão.",
+      "sugestao": "A câmera chega perto do rosto"
+    },
+    {
+      "id": "e12b-rotulo",
+      "tipo_momento": "enfase_palavra",
+      "de": 19,
+      "bloco": "rotulo-pilula",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "SEGURA QUEM ASSISTE",
+        "forma": "etiqueta",
+        "cor": "acento"
+      },
+      "nota": "Resume o porquê.",
+      "sugestao": "Etiqueta amarela SEGURA QUEM ASSISTE"
+    },
+    {
+      "id": "e13-batida",
+      "tipo_momento": "virada",
+      "de": 20,
+      "ate": 22,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "TESTA",
+          "POSTA",
+          "REPETE"
+        ],
+        "placa": "acento"
+      },
+      "nota": "Uma palavra por batida.",
+      "sugestao": "TESTA, POSTA, REPETE uma por vez"
+    },
+    {
+      "id": "e14-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "ERRAVA",
+        "chamada": "Comenta aqui embaixo"
+      },
+      "nota": "Chamada para comentar.",
+      "sugestao": "Caixa de comentário com a palavra ERRAVA"
+    }
+  ]
+}

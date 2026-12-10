@@ -1,0 +1,218 @@
+{
+  "estilo": "pregao",
+  "titulo": "R$ 200 por mês em 20 anos",
+  "$comentario": "Finanças pessoais, sem recomendação de ativo. Mostra o letreiro de LED âmbar, a conta de juros compostos calculada de verdade, números em matriz de pontos, setas de alta e queda na legenda e o gráfico de velas.",
+  "falas": [
+    "R$ 200 por mês vira quanto em 20 anos?",
+    "A conta assusta.",
+    "Com juros de 10%",
+    "ao ano, sem mexer,",
+    "passa de 140 mil.",
+    "E você só colocou 48 mil.",
+    "O resto é juro.",
+    "Os juros trabalham por você.",
+    "Começa cedo.",
+    "Aporta todo mês.",
+    "Não resgata.",
+    "Quando o mercado cai,",
+    "você continua aportando.",
+    "E se ele sobe,",
+    "o plano é exatamente o mesmo.",
+    "Mais tempo.",
+    "Mais aporte.",
+    "Menos ansiedade com o preço.",
+    "É assim que o patrimônio cresce de verdade.",
+    "Cedo.",
+    "Sempre.",
+    "Paciência.",
+    "Quanto você aporta por mês hoje?",
+    "Comenta aqui embaixo."
+  ],
+  "resumo": "Demonstração do estilo Pregão: quanto R$ 200 por mês viram em 20 anos com juros compostos.",
+  "ritmo": {
+    "densidade": "intenso"
+  },
+  "eventos": [
+    {
+      "id": "e01-letreiro",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "letreiro-led",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "R$ 200 POR MÊS",
+        "entrada": "varredura"
+      },
+      "nota": "Abre no painel de LED.",
+      "sugestao": "R$ 200 POR MÊS acendendo no painel de LED"
+    },
+    {
+      "id": "e02-zoom",
+      "tipo_momento": "transicao",
+      "de": 2,
+      "bloco": "zoom-impacto",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "forca": "leve"
+      },
+      "nota": "Tranco na frase de impacto.",
+      "sugestao": "Um zoom rápido",
+      "dura": 1.0
+    },
+    {
+      "id": "e03-juros",
+      "tipo_momento": "numero_dado",
+      "de": 3,
+      "ate": 5,
+      "bloco": "juros-compostos",
+      "nivel": 1,
+      "zona": null,
+      "depois": 0.6,
+      "parametros": {
+        "aporte_inicial": 0,
+        "aporte_mensal": 200,
+        "taxa_anual": 10,
+        "anos": 20,
+        "rotulo": "R$ 200 por mês"
+      },
+      "nota": "A conta da fala calculada de verdade.",
+      "sugestao": "A curva dos juros crescendo ano a ano"
+    },
+    {
+      "id": "e04-aportado",
+      "tipo_momento": "numero_dado",
+      "de": 6,
+      "bloco": "card-numero",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": 48000,
+        "prefixo": "R$",
+        "rotulo": "foi o que você colocou"
+      },
+      "nota": "O que saiu do bolso.",
+      "sugestao": "R$ 48.000 contando no LED"
+    },
+    {
+      "id": "e05-juros-palavra",
+      "tipo_momento": "enfase_palavra",
+      "de": 7,
+      "ate": 8,
+      "bloco": "enfase-palavra",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavra": "JUROS",
+        "apoio": "trabalham por você"
+      },
+      "nota": "A ideia central.",
+      "sugestao": "JUROS em destaque"
+    },
+    {
+      "id": "e06-lista",
+      "tipo_momento": "lista_passos",
+      "de": 9,
+      "ate": 11,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "A REGRA",
+        "itens": [
+          "Começa cedo",
+          "Aporta todo mês",
+          "Não resgata"
+        ],
+        "marcador": "numero"
+      },
+      "nota": "Três regras, uma por fala.",
+      "sugestao": "Lista numerada da regra"
+    },
+    {
+      "id": "e07-velas",
+      "tipo_momento": "broll_grafico",
+      "de": 12,
+      "ate": 15,
+      "bloco": "candle-grafico",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "tendencia": "v",
+        "velas": 22,
+        "titulo": "MERCADO",
+        "marca": "continua aportando",
+        "marca_posicao": 0.45
+      },
+      "nota": "O mercado cai e sobe; ilustrativo.",
+      "sugestao": "Velas caindo e subindo com a marca de continuar aportando"
+    },
+    {
+      "id": "e08-batida",
+      "tipo_momento": "lista_passos",
+      "de": 16,
+      "ate": 18,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "TEMPO",
+          "APORTE",
+          "CALMA"
+        ]
+      },
+      "nota": "O resumo da fórmula.",
+      "sugestao": "TEMPO, APORTE e CALMA uma por vez"
+    },
+    {
+      "id": "e12-aviso",
+      "tipo_momento": "overlay_ambiente",
+      "de": 19,
+      "ate": 19,
+      "bloco": "assinatura-profissional",
+      "nivel": 1,
+      "depois": 0.2,
+      "parametros": {
+        "modo": "aviso"
+      },
+      "nota": "Aviso padrão da CVM.",
+      "sugestao": "O aviso de que não é recomendação de investimento",
+      "zona": null
+    },
+    {
+      "id": "e10-cartaz",
+      "tipo_momento": "virada",
+      "de": 20,
+      "ate": 22,
+      "bloco": "gancho-cartaz",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "CEDO. SEMPRE. PACIÊNCIA.",
+        "destaque": "PACIÊNCIA."
+      },
+      "nota": "Os três verbos do vídeo.",
+      "sugestao": "CEDO. SEMPRE. PACIÊNCIA. em cartaz"
+    },
+    {
+      "id": "e11-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.1,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "APORTE",
+        "chamada": "Quanto você aporta hoje?"
+      },
+      "nota": "Chamada para comentar.",
+      "sugestao": "Caixa de comentário"
+    }
+  ]
+}

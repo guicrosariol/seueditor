@@ -1,0 +1,248 @@
+{
+  "estilo": "pop-cor",
+  "titulo": "3 apps que salvaram meu conteúdo",
+  "$comentario": "Criadora mostrando ferramentas com energia. Mostra a placa preta com verde-limão, vídeo em janela, cards de app, número gigante, neon, fitas cruzadas e rasgo de papel.",
+  "falas": [
+    "Três apps que salvaram meu conteúdo esse mês.",
+    "Bora, anota aí.",
+    "O primeiro corta tudo",
+    "sozinho, sem eu mexer.",
+    "Economizei três horas.",
+    "Por vídeo, sem exagero nenhum.",
+    "O segundo, meu favorito:",
+    "ele cria a capa pra mim.",
+    "Escolhe a foto.",
+    "Escreve o título.",
+    "Ajusta a cor.",
+    "Em dois minutos.",
+    "Capa pronta, linda.",
+    "E o terceiro é",
+    "o que transforma ideia em roteiro.",
+    "Tema na entrada.",
+    "Roteiro na saída.",
+    "Com gancho e chamada.",
+    "Eu nunca mais travei na página em branco.",
+    "Corta.",
+    "Capa.",
+    "Roteiro.",
+    "Qual desses você quer primeiro?",
+    "Me fala aqui."
+  ],
+  "resumo": "Demonstração do estilo Pop/Cor: três ferramentas que salvaram o conteúdo de uma criadora, em lista com energia.",
+  "ritmo": {
+    "densidade": "intenso"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cartaz",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "3 APPS QUE SALVARAM MEU CONTEÚDO",
+        "destaque": "3 APPS"
+      },
+      "nota": "Cartaz pop na abertura.",
+      "sugestao": "Cartaz preto com 3 APPS em verde-limão"
+    },
+    {
+      "id": "e02-rasgo",
+      "tipo_momento": "transicao",
+      "de": 2,
+      "bloco": "rasgo-papel",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "ANOTA AÍ"
+      },
+      "nota": "O papel rasga para começar a lista.",
+      "sugestao": "Um papel rasgando com ANOTA AÍ"
+    },
+    {
+      "id": "e03-app1",
+      "tipo_momento": "ui_mockup",
+      "de": 3,
+      "ate": 4,
+      "bloco": "card-app",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "nome": "Corte automático",
+        "descricao": "Corta as pausas sozinho",
+        "icone": "edicao",
+        "selo": "01"
+      },
+      "nota": "O primeiro app.",
+      "sugestao": "Card do app de corte"
+    },
+    {
+      "id": "e04-horas",
+      "tipo_momento": "numero_dado",
+      "de": 5,
+      "ate": 6,
+      "bloco": "numero-gigante",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": 3,
+        "sufixo": "HORAS",
+        "rotulo": "economizadas por vídeo"
+      },
+      "nota": "O número que convence.",
+      "sugestao": "3 HORAS enorme"
+    },
+    {
+      "id": "e05-neon",
+      "tipo_momento": "enfase_palavra",
+      "de": 7,
+      "bloco": "texto-neon",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "FAVORITO",
+        "cor": "acento"
+      },
+      "nota": "Neon no favorito.",
+      "sugestao": "FAVORITO em neon",
+      "dura": 1.3
+    },
+    {
+      "id": "e06-app2",
+      "tipo_momento": "ui_mockup",
+      "de": 8,
+      "bloco": "card-app",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "nome": "Capa automática",
+        "descricao": "Cria a capa do vídeo",
+        "icone": "camera",
+        "selo": "02"
+      },
+      "nota": "O segundo app.",
+      "sugestao": "Card do app de capa",
+      "dura": 1.7
+    },
+    {
+      "id": "e07-lista",
+      "tipo_momento": "lista_passos",
+      "de": 9,
+      "ate": 11,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "COMO FUNCIONA",
+        "itens": [
+          "Escolhe a foto",
+          "Escreve o título",
+          "Ajusta a cor"
+        ],
+        "marcador": "check"
+      },
+      "nota": "Os passos da capa.",
+      "sugestao": "Lista ticada dos três passos"
+    },
+    {
+      "id": "e08-impacto",
+      "tipo_momento": "enfase_palavra",
+      "de": 12,
+      "ate": 13,
+      "bloco": "titulo-impacto",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "CAPA PRONTA",
+        "apoio": "em dois minutos"
+      },
+      "nota": "O resultado em impacto.",
+      "sugestao": "CAPA PRONTA grande"
+    },
+    {
+      "id": "e09-app3",
+      "tipo_momento": "ui_mockup",
+      "de": 14,
+      "ate": 15,
+      "bloco": "card-vidro",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "variante": "info",
+        "titulo": "Roteiro com IA",
+        "texto": "Transforma ideia em roteiro",
+        "icone": "ia"
+      },
+      "nota": "O terceiro app.",
+      "sugestao": "Card de vidro do app de roteiro"
+    },
+    {
+      "id": "e10-reorganiza",
+      "tipo_momento": "comparacao",
+      "de": 16,
+      "ate": 18,
+      "bloco": "frase-reorganiza",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "antes": "TEMA NA ENTRADA",
+        "depois": "ROTEIRO NA SAÍDA",
+        "destaque": "ROTEIRO"
+      },
+      "nota": "A frase se transforma como o app transforma.",
+      "sugestao": "TEMA NA ENTRADA vira ROTEIRO NA SAÍDA"
+    },
+    {
+      "id": "e11-fitas",
+      "tipo_momento": "enfase_palavra",
+      "de": 19,
+      "bloco": "fitas-cruzadas",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "NUNCA MAIS TRAVEI",
+        "texto_2": "PÁGINA EM BRANCO"
+      },
+      "nota": "Fitas cruzadas na conclusão.",
+      "sugestao": "Duas fitas cruzadas com a frase"
+    },
+    {
+      "id": "e12-batida",
+      "tipo_momento": "virada",
+      "de": 20,
+      "ate": 22,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "CORTA",
+          "CAPA",
+          "ROTEIRO"
+        ],
+        "placa": "acento"
+      },
+      "nota": "Resumo na batida.",
+      "sugestao": "CORTA, CAPA, ROTEIRO uma por vez"
+    },
+    {
+      "id": "e13-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "QUERO",
+        "chamada": "Qual você quer primeiro?"
+      },
+      "nota": "Chamada para comentar.",
+      "sugestao": "Caixa de comentário com QUERO"
+    }
+  ]
+}

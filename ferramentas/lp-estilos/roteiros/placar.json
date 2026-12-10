@@ -1,0 +1,230 @@
+{
+  "estilo": "placar",
+  "titulo": "4 séries de 12",
+  "$comentario": "Treino de perna. Mostra as placas pretas com faixa zebrada, números em stencil, a tarja amarela inclinada na legenda, as séries riscadas, a barra de esforço, o contorno da pessoa e o carimbo de recorde.",
+  "falas": [
+    "Quer perna forte de verdade?",
+    "Bora treinar junto.",
+    "Primeiro exercício: agachamento livre.",
+    "Pés na largura do ombro.",
+    "Desce até 90 graus.",
+    "Joelho acompanha a ponta do pé.",
+    "Agora a conta:",
+    "4 séries de 12 repetições.",
+    "Primeira série.",
+    "Segunda série.",
+    "Terceira série.",
+    "Quarta, a mais difícil.",
+    "Esforço lá no 9.",
+    "Descanso de 40 segundos",
+    "entre uma série e outra, cronometrado.",
+    "Sem pressa.",
+    "Sem roubar.",
+    "Amplitude completa em todas.",
+    "Semana passada eu bati meu recorde: 100 quilos.",
+    "Desce.",
+    "Sobe.",
+    "Repete.",
+    "Quantas séries você faz hoje?",
+    "Comenta aqui embaixo."
+  ],
+  "resumo": "Demonstração do estilo Placar: agachamento em 4 séries de 12 com a técnica certa.",
+  "ritmo": {
+    "densidade": "intenso"
+  },
+  "eventos": [
+    {
+      "id": "e01-gancho",
+      "tipo_momento": "gancho",
+      "de": 1,
+      "bloco": "gancho-cartaz",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "QUER PERNA FORTE DE VERDADE?",
+        "destaque": "PERNA FORTE"
+      },
+      "nota": "Chamada de treinador.",
+      "sugestao": "QUER PERNA FORTE DE VERDADE? na placa"
+    },
+    {
+      "id": "e02-zoom",
+      "tipo_momento": "transicao",
+      "de": 2,
+      "bloco": "zoom-impacto",
+      "nivel": 1,
+      "zona": null,
+      "dura": 0.9,
+      "parametros": {
+        "forca": "media",
+        "raios": true
+      },
+      "nota": "Energia para começar.",
+      "sugestao": "Um zoom rápido com raios"
+    },
+    {
+      "id": "e03-titulo",
+      "tipo_momento": "enfase_palavra",
+      "de": 3,
+      "bloco": "titulo-impacto",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "AGACHAMENTO",
+        "apoio": "livre"
+      },
+      "nota": "O nome do exercício.",
+      "sugestao": "AGACHAMENTO enorme"
+    },
+    {
+      "id": "e05-graus",
+      "tipo_momento": "numero_dado",
+      "de": 4,
+      "bloco": "card-numero",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": 90,
+        "sufixo": "°",
+        "rotulo": "até onde descer"
+      },
+      "nota": "O ângulo dito.",
+      "sugestao": "90° em stencil",
+      "ate": 5
+    },
+    {
+      "id": "e06-contorno",
+      "tipo_momento": "enfase_palavra",
+      "de": 6,
+      "bloco": "contorno-pessoa",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "traco": "luz",
+        "cor": "acento"
+      },
+      "nota": "Contorno amarelo destacando a postura.",
+      "sugestao": "Um contorno amarelo em volta de você"
+    },
+    {
+      "id": "e07-series",
+      "tipo_momento": "lista_passos",
+      "de": 8,
+      "ate": 12,
+      "bloco": "series-reps",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "series": 4,
+        "reps": 12,
+        "titulo": "Agachamento",
+        "riscar_em": "{t:9} {t:10} {t:11} {t:12}"
+      },
+      "nota": "Cada série é riscada quando é dita.",
+      "sugestao": "As 4 séries sendo riscadas uma a uma"
+    },
+    {
+      "id": "e08-esforco",
+      "tipo_momento": "numero_dado",
+      "de": 13,
+      "bloco": "barra-esforco",
+      "nivel": 1,
+      "zona": null,
+      "antes": 1.0,
+      "parametros": {
+        "valor": 9,
+        "rotulo": "Esforço"
+      },
+      "nota": "O esforço dito na escala.",
+      "sugestao": "Barra de esforço subindo até 9"
+    },
+    {
+      "id": "e09-descanso",
+      "tipo_momento": "numero_dado",
+      "de": 14,
+      "ate": 15,
+      "bloco": "card-numero",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "valor": 40,
+        "variante": "timecode",
+        "rotulo": "de descanso"
+      },
+      "nota": "O descanso dito.",
+      "sugestao": "0:40 de descanso"
+    },
+    {
+      "id": "e10-lista",
+      "tipo_momento": "lista_passos",
+      "de": 16,
+      "ate": 18,
+      "bloco": "lista-progressiva",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.3,
+      "parametros": {
+        "titulo": "TÉCNICA",
+        "itens": [
+          "Sem pressa",
+          "Sem roubar",
+          "Amplitude completa"
+        ],
+        "marcador": "check"
+      },
+      "nota": "Os cuidados da técnica.",
+      "sugestao": "Lista ticada da técnica"
+    },
+    {
+      "id": "e11-recorde",
+      "tipo_momento": "virada",
+      "de": 19,
+      "bloco": "carimbo-pr",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "texto": "100KG",
+        "rotulo": "Novo recorde",
+        "flash": true
+      },
+      "nota": "O recorde do vídeo.",
+      "sugestao": "Carimbo 100KG NOVO RECORDE com flash amarelo"
+    },
+    {
+      "id": "e12-batida",
+      "tipo_momento": "lista_passos",
+      "de": 20,
+      "ate": 22,
+      "bloco": "palavra-por-batida",
+      "nivel": 1,
+      "zona": null,
+      "parametros": {
+        "palavras": [
+          "DESCE",
+          "SOBE",
+          "REPETE"
+        ],
+        "placa": "acento"
+      },
+      "nota": "No ritmo da repetição.",
+      "sugestao": "DESCE, SOBE, REPETE"
+    },
+    {
+      "id": "e13-cta",
+      "tipo_momento": "cta",
+      "de": 23,
+      "ate": 24,
+      "bloco": "comentario-cta",
+      "nivel": 1,
+      "zona": null,
+      "antes": 0.1,
+      "depois": 0.5,
+      "parametros": {
+        "palavra": "SÉRIES",
+        "chamada": "Quantas você faz hoje?"
+      },
+      "nota": "Chamada para comentar.",
+      "sugestao": "Caixa de comentário"
+    }
+  ]
+}
