@@ -37,6 +37,7 @@ Cores extras no estilo ou no perfil (`cor_<nome>`) também saem como `--cor-<nom
 - Lousa: `--cor-giz-azul`, `--cor-madeira`. Terceiro giz e a moldura de madeira.
 - Planta Baixa: `--cor-azul-blueprint`. Variante blueprint (`estilos/variantes/`).
 - Sessão: `--cor-lavanda`, `--cor-legenda`. Formas que respiram e o texto da legenda sobre a caixa translúcida.
+- Montador: `--cor-fita`, `--cor-filme`, `--cor-lapis-claro`. A fita crepe (a forma `fita` da `rotulo-pilula` e a fita da `foto-fita`, da `lista-ingredientes` e da `rotulo-bancada`, que sem ela ficam na fita amarela do Caderno), o negativo do painel da legenda e o lápis clareado sobre fundo escuro.
 
 ### Fontes (`tokens.fontes.<papel>`)
 

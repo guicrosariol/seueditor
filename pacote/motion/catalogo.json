@@ -1615,11 +1615,12 @@
         "forma": {
           "tipo": "enum",
           "rotulo": "Forma",
-          "descricao": "pilula: cantos redondos. etiqueta: cantos retos, caixa alta e inclinada 3°.",
+          "descricao": "pilula: cantos redondos. etiqueta: cantos retos, caixa alta e inclinada 3°. fita: fita crepe (cor extra `fita` do estilo, creme sem ela) escrita na fonte manuscrita em tinta escura, inclinada 1,5°, sem ponto marcador.",
           "obrigatorio": false,
           "opcoes": [
             "pilula",
-            "etiqueta"
+            "etiqueta",
+            "fita"
           ],
           "padrao": "pilula",
           "exemplo": "pilula"
@@ -1667,6 +1668,8 @@
       ],
       "usa_rastreamento": null,
       "tokens_consumidos": [
+        "--fonte-manuscrita",
+        "--peso-manuscrita-forte",
         "--espaco-xs",
         "--espaco-sm",
         "--espaco-md",

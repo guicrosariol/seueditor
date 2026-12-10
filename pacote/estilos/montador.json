@@ -1,0 +1,279 @@
+{
+  "$schema": "./estilo.schema.json",
+  "id": "montador",
+  "nome": "Montador",
+  "descricao": "A mesa do montador: papel fotográfico claro, tinta quase preta e um único vermelho de lápis dermatográfico fazendo todas as marcas de decisão (sublinhado na palavra que fica, círculo, X de corte, tique). Títulos em Archivo condensado e pesado, em caixa alta, como letreiro de lata de filme; números e medidas em mono de minutagem; anotações à mão em pincel atômico. Legenda num painel escuro de negativo, e as palavras acendendo em papel conforme a fala. Rótulos em fita crepe escrita à mão. Movimento firme e curto, cortes secos, pops e cliques discretos.",
+  "quando_usar": "Sugira para criadores que mostram o próprio processo: edição de vídeo, criação de conteúdo, bastidores de produção, ferramentas de IA aplicadas ao trabalho, antes e depois, dicas de gravação e de roteiro, cursos e infoprodutos com cara de ofício. Tom de quem sabe o que está fazendo e explica sem hype; público de criadores e pequenos negócios. Evite em humor e react (aí é o Dinâmico/Creator), em histórias confessionais (Estúdio Noir) e em conteúdo de luxo, moda e gastronomia (Editorial). Funciona em qualquer gravação: a legenda vem no próprio painel escuro e lê sobre qualquer fundo.",
+  "nichos": [
+    "edicao-de-video",
+    "criacao-de-conteudo",
+    "infoproduto",
+    "ia",
+    "bastidores",
+    "marketing"
+  ],
+  "versao": 1,
+  "formato": "9:16",
+  "tokens": {
+    "cores": {
+      "fundo": "#F1F0EB",
+      "superficie": "#FBFAF7",
+      "texto": "#16130F",
+      "texto_suave": "#4A453E",
+      "acento": "#D3281C",
+      "acento_2": "#1C1915",
+      "sobre_acento": "#FFFFFF",
+      "contorno": "#F1F0EB",
+      "sucesso": "#16130F",
+      "alerta": "#D3281C",
+      "filme": "#1C1915",
+      "fita": "#E6DCC3",
+      "lapis_claro": "#F2705F"
+    },
+    "fontes": {
+      "display": {
+        "familia": "Archivo",
+        "pesos": [
+          700,
+          800
+        ],
+        "eixos": {
+          "wdth": 68
+        },
+        "fallback": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif"
+      },
+      "corpo": {
+        "familia": "Archivo",
+        "pesos": [
+          500,
+          700
+        ],
+        "eixos": {
+          "wdth": 68
+        },
+        "fallback": "system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+      },
+      "legenda": {
+        "familia": "Archivo",
+        "pesos": [
+          800
+        ],
+        "eixos": {
+          "wdth": 68
+        },
+        "fallback": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif"
+      },
+      "manuscrita": {
+        "familia": "Permanent Marker",
+        "pesos": [
+          400
+        ],
+        "fallback": "'Marker Felt', cursive"
+      },
+      "numeros": {
+        "familia": "JetBrains Mono",
+        "pesos": [
+          500,
+          700
+        ],
+        "fallback": "Menlo, 'Courier New', monospace"
+      },
+      "extra": {
+        "familia": "JetBrains Mono",
+        "pesos": [
+          500,
+          700
+        ],
+        "fallback": "Menlo, 'Courier New', monospace"
+      }
+    },
+    "tamanhos": {
+      "gancho": 128,
+      "titulo": 104,
+      "destaque": 160,
+      "numero": 200,
+      "corpo": 44,
+      "rotulo": 30
+    },
+    "raios": {
+      "pequeno": 4,
+      "medio": 6,
+      "grande": 6,
+      "pilula": 999
+    },
+    "sombras": {
+      "texto": "0 1px 0 rgba(241, 240, 235, 0.55)",
+      "card": "0 1px 1px rgba(22, 19, 15, 0.06), 0 14px 22px rgba(22, 19, 15, 0.22)",
+      "brilho": "0 0 0 rgba(0, 0, 0, 0)"
+    },
+    "espacamentos": {
+      "xs": 8,
+      "sm": 16,
+      "md": 32,
+      "lg": 56,
+      "xl": 96
+    },
+    "safe_area": {
+      "topo": 240,
+      "base": 440,
+      "esquerda": 64,
+      "direita": 150
+    },
+    "textura": "grao-sutil",
+    "ornamento": "organico",
+    "icones": "linha",
+    "tipografia": {
+      "contorno_titulo_px": 0,
+      "destaque": "sublinhado",
+      "caixa_destaque": "alta"
+    },
+    "reforco_texto": {
+      "cor": "superficie",
+      "opacidade": 0.88,
+      "modo": "auto"
+    }
+  },
+  "movimento": {
+    "personalidade": "snappy",
+    "easings": {
+      "entrada": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "saida": "cubic-bezier(0.6, 0, 0.85, 0.3)",
+      "enfase": "cubic-bezier(0.3, 1.35, 0.6, 1)",
+      "padrao": "cubic-bezier(0.6, 0, 0.3, 1)"
+    },
+    "duracoes_ms": {
+      "entrada": 220,
+      "saida": 150,
+      "enfase": 220,
+      "transicao": 70,
+      "stagger": 70,
+      "permanencia_min": 700
+    },
+    "mola": {
+      "rigidez": 420,
+      "amortecimento": 22,
+      "massa": 1,
+      "overshoot": 0.06
+    },
+    "desfoque_entrada_px": 0,
+    "punch_in": {
+      "escala": 1.1,
+      "duracao_ms": 0,
+      "modo": "seco"
+    },
+    "ritmo": {
+      "transicao_padrao": "corte-seco",
+      "intervalo_corte_s": [
+        1.5,
+        3.5
+      ],
+      "densidade_motion": "media",
+      "max_motion_seguido_s": 6,
+      "densidade": "padrao"
+    }
+  },
+  "camera_e_legenda": {
+    "legenda": {
+      "estilo": "palavra-ativa",
+      "tipo": "caixa-progressiva",
+      "fonte": "legenda",
+      "peso": 800,
+      "tamanho_px": 68,
+      "caixa": "alta",
+      "cor_ativa": "#F1F0EB",
+      "cor_inativa": "#F1F0EB",
+      "destaque_ativa": "cor",
+      "escala_ativa": 1,
+      "contorno": {
+        "cor": "contorno",
+        "largura_px": 0
+      },
+      "sombra": "nenhuma",
+      "posicao": "terco-inferior-safe",
+      "linha_base_pct": 68,
+      "max_palavras_por_linha": 4,
+      "max_linhas": 2,
+      "max_chars_por_linha": 18,
+      "progressiva": {
+        "fonte": "legenda",
+        "peso": 800,
+        "caixa": "alta",
+        "opacidade_futura": 0.35,
+        "transicao_ms": 90,
+        "fundo": "filme",
+        "opacidade_fundo": 0.94,
+        "raio": "medio",
+        "padding_x_px": 28,
+        "padding_y_px": 12,
+        "filete": "acento",
+        "filete_lado": "acima-abaixo"
+      }
+    },
+    "punch_in": {
+      "ativo": true,
+      "nos_cortes": true,
+      "alternar": true,
+      "centro": "olhos"
+    },
+    "respeitar_safe_area": true,
+    "evitar_rosto": true,
+    "layout_padrao": "tela-cheia"
+  },
+  "som": {
+    "loudness": {
+      "alvo_lufs": -14,
+      "pico_dbtp": -1
+    },
+    "voz": {
+      "passa_alta_hz": 80,
+      "compressao": "media"
+    },
+    "musica": {
+      "climas": [
+        "lo-fi",
+        "focado",
+        "animado"
+      ],
+      "volume_fala_db": -24,
+      "volume_pausa_db": -16,
+      "fade_entrada_ms": 300,
+      "fade_saida_ms": 1200
+    },
+    "ducking": {
+      "ativo": true,
+      "ataque_ms": 60,
+      "liberacao_ms": 350
+    },
+    "sfx": {
+      "volume_db": -18,
+      "intensidade": "moderada",
+      "familias": [
+        "pop-seco",
+        "tick-sutil",
+        "click-ui",
+        "whoosh-curto"
+      ],
+      "intervalo_min_ms": 400
+    }
+  },
+  "cortes": {
+    "silencio_min_ms": 350,
+    "respiro_ms": 100,
+    "manter_ultima_tentativa": true,
+    "remover_tropecos": true,
+    "preservar_pausa_dramatica": false,
+    "pausa_dramatica_max_ms": 600
+  },
+  "gravacao": {
+    "dicas": [
+      "Qualquer fundo serve; uma parede clara ou a sua mesa de trabalho combinam com o papel do estilo.",
+      "Luz de frente ou de janela, rosto bem iluminado: o estilo é limpo e claro.",
+      "Se for mostrar a tela, grave a tela à parte: ela entra como print ou janela no meio do vídeo."
+    ],
+    "planos_extra": [
+      "Mãos no teclado ou no mouse, a linha do tempo na tela",
+      "O celular gravando, visto de lado",
+      "O antes e o depois do mesmo trecho, lado a lado"
+    ]
+  }
+}

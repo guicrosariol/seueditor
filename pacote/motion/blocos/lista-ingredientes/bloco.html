@@ -154,7 +154,7 @@
       var acento = SE.token('--cor-acento', '#FFE14D');
       var esp = SE.traco().espessura;
       // Fita de papel: amarelo de fita crepe fixo (cor do objeto; as cores extras do estilo não chegam aos blocos, TOKENS.md).
-      raiz.style.setProperty('--_fita', 'rgba(246, 200, 95, 0.72)');
+      raiz.style.setProperty('--_fita', SE.corExtra('fita', 'rgba(246, 200, 95, 0.72)')); // Montador: fita crepe do estilo
 
       // Título com um sublinhado à mão (traço que se desenha na entrada).
       titulo.textContent = String(v.titulo || '').trim();

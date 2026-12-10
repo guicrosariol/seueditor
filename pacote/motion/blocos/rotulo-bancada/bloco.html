@@ -112,7 +112,7 @@
       var tl = gsap.timeline({ paused: true });
       window.__timelines = window.__timelines || {};
       window.__timelines[ID] = tl;
-      raiz.style.setProperty('--_fita', 'rgba(246, 200, 95, 0.72)');
+      raiz.style.setProperty('--_fita', SE.corExtra('fita', 'rgba(246, 200, 95, 0.72)')); // Montador: fita crepe do estilo
 
       var cantos = SE.cantosCenario(v.cantos);
       if (!cantos) {

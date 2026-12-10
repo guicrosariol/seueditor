@@ -31,8 +31,8 @@ describe('catálogo: estilo como acabamento', () => {
     for (const b of deNicho) assert.ok(ESTILOS_CONHECIDOS.includes(b.estilo_origem!), b.id);
   });
 
-  it('a trava dos efeitos fortes vale nos 13 estilos do pacote', () => {
-    assert.equal(ESTILOS_CONHECIDOS.length, 13);
+  it('a trava dos efeitos fortes vale nos 14 estilos do pacote', () => {
+    assert.equal(ESTILOS_CONHECIDOS.length, 14);
     const r = validar('estudio-noir', evento('glitch-rgb', {}, { tipo_momento: 'transicao', zona: null }));
     assert.ok(r.problemas.some((p) => /não combina com o estilo estudio-noir/.test(p.mensagem)), JSON.stringify(r.problemas));
   });

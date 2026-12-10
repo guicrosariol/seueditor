@@ -31,6 +31,7 @@
 //   --roteiro v27       Blocos do Placar (V27), com valores de exemplo marcados como EXEMPLO, e os que entram no estilo
 //   --roteiro v28       Roteiro com os 7 blocos do Planta Baixa (V28), com valores de exemplo
 //   --roteiro v30       Blocos do Sessão (V30) com valores de exemplo do catálogo e os que entram no estilo
+//   --roteiro montador  Blocos que mais combinam com o estilo Montador (marcas de lápis, minutagem, fita crepe)
 //   --estilos a,b,...   Vitrine comparativa (V20): qualquer lista de estilos (ids de `estilo listar`),
 //                       em grupos de 4 (grade 2×2 em <saida>/grupo-N/), mais a folha de contato
 //                       <saida>/estilos.png com um quadro-chave por estilo, na ordem da lista
@@ -156,6 +157,26 @@ const ROTEIRO_V16: Cena[] = [
   { bloco: 'pilula-morph', duracao: 3.2 },
   { bloco: 'fitas-cruzadas', duracao: 2.4 },
   { bloco: 'logo-revelacao', duracao: 2.4 },
+];
+/**
+ * Montador (identidade do Seu Editor): os blocos que mais combinam com o estilo (marcas de lápis,
+ * minutagem, fita crepe) para conferir o estilo inteiro numa galeria.
+ */
+const ROTEIRO_MONTADOR: Cena[] = [
+  { bloco: 'gancho-cartaz', duracao: 2.4 },
+  { bloco: 'rotulo-pilula', duracao: 2.0, extra: { forma: 'fita', texto: 'seu pedido:', zona: 'terco-superior' }, nota: 'fita crepe' },
+  { bloco: 'circulo-desenhado', duracao: 2.2 },
+  { bloco: 'palavra-riscada', duracao: 2.2 },
+  { bloco: 'card-numero', duracao: 2.8, extra: { variante: 'timecode', valor: 872, prefixo: '', rotulo: 'de vídeo bruto' }, nota: 'minutagem' },
+  { bloco: 'sublinhado-desenhado', duracao: 2.4 },
+  { bloco: 'antes-depois', duracao: 3.0 },
+  { bloco: 'seta-desenhada', duracao: 2.2 },
+  { bloco: 'numero-gigante', duracao: 2.6 },
+  { bloco: 'moldura-tracejada', duracao: 2.4 },
+  { bloco: 'rotulo-pilula', duracao: 2.0, extra: { forma: 'fita', texto: 'corta aqui', alinhamento: 'esquerda', zona: 'centro' }, nota: 'fita crepe à esquerda' },
+  { bloco: 'callout-rosto', duracao: 2.8 },
+  { bloco: 'barra-progresso', duracao: 3.0 },
+  { bloco: 'cta-arroba', duracao: 3.0, extra: { zona: 'terco-superior' }, nota: 'no terço superior' },
 ];
 /**
  * V20: roteiro neutro para comparar estilos (só blocos que valem nos 14) e os blocos novos da
@@ -803,7 +824,7 @@ async function executar(values: OpcoesVitrine, marcas: readonly Marca[], pastaSa
   mkdirSync(saida, { recursive: true });
   // V04: `--roteiro v04` mostra os blocos novos; `--blocos a,b` restringe a cenas desses blocos.
   // Integração V21–V30: um roteiro por chave (cada estilo de nicho acrescenta o seu aqui).
-  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29, v30: ROTEIRO_V30 };
+  const ROTEIROS: Record<string, Cena[]> = { v04: ROTEIRO_V04, v08: ROTEIRO_V08, v16: ROTEIRO_V16, v20: ROTEIRO_V20, v21: ROTEIRO_V21, v23: ROTEIRO_V23, v24: ROTEIRO_V24, v25: ROTEIRO_V25, v26: ROTEIRO_V26, v27: ROTEIRO_V27, v28: ROTEIRO_V28, v29: ROTEIRO_V29, v30: ROTEIRO_V30, montador: ROTEIRO_MONTADOR };
   let roteiro = (values.roteiro && ROTEIROS[values.roteiro]) || ROTEIRO;
   if (values.blocos) roteiro = roteiro.filter((c) => values.blocos!.split(',').includes(c.bloco));
   const plano = planejar(roteiro);

@@ -5,6 +5,7 @@
  *
  * Expõe window.SeuEditor com:
  *   token(nome, fallback)            valor de uma variável CSS do estilo (texto)
+ *   corExtra(nome, reserva)          cor extra do estilo (`cor_<nome>` no JSON, `--cor-<nome>` no CSS), ou a reserva
  *   numero(nome, fallback)           a mesma variável como número (ignora a unidade: "260ms" → 260)
  *   segundos(nome, fallbackS)        duração em segundos ("260ms" → 0.26, "1.5s" → 1.5)
  *   easing(nome, fallback)           função de easing para o GSAP a partir de "cubic-bezier(...)"
@@ -83,6 +84,11 @@
   function token(nome, fallback) {
     var v = estiloRaiz().getPropertyValue(nome).trim();
     return v === '' ? fallback : v;
+  }
+
+  /** Cor extra do estilo (TOKENS.md, "Cores extras"): `--cor-<nome>`, ou a reserva sem ela. */
+  function corExtra(nome, reserva) {
+    return token('--cor-' + nome, reserva);
   }
 
   function numero(nome, fallback) {
@@ -1576,6 +1582,7 @@
     versao: 1,
     quadro: { largura: LARGURA, altura: ALTURA },
     token: token,
+    corExtra: corExtra,
     numero: numero,
     segundos: segundos,
     easing: easing,

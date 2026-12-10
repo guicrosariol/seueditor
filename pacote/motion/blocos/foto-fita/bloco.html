@@ -105,7 +105,7 @@
       var v = SE.variaveis(raiz, window.__hyperframes.getVariables());
       var dur = Number(v.duracao_s);
       var Q = 1 / 30;
-      raiz.style.setProperty('--_fita', 'rgba(246, 200, 95, 0.72)');
+      raiz.style.setProperty('--_fita', SE.corExtra('fita', 'rgba(246, 200, 95, 0.72)')); // Montador: fita crepe do estilo
       var pagina = document.getElementById(ID + '-pagina');
       var host = document.getElementById(ID + '-fotos');
       var imagens = SE.lista(v.imagens).slice(0, 3);

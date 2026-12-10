@@ -1,7 +1,7 @@
 <!--
   V04: rótulo em pílula ou etiqueta. Adaptado de `lt-soft-pill` e `spring-pop` (registry do HyperFrames v0.10.15, Apache-2.0, Copyright 2026 HeyGen, Inc.).
   Mudanças: reescrito para o contrato do Seu Editor (motion/CONTRATO.md). Uma pílula (ou etiqueta
-  retangular inclinada) com um texto curto entra com a mola do estilo (escala com sobra) e fica
+  retangular inclinada, ou fita crepe escrita à mão) com um texto curto entra com a mola do estilo (escala com sobra) e fica
   parada; um ponto marcador pulsa à esquerda. Cores: acento com --cor-sobre-acento, ou superfície
   com --cor-texto. Com `--ornamento: rabisco` (Pop/Cor), três riscos à mão saem do canto da pílula.
   Alinhada à esquerda, ao centro ou à direita da zona, no meio da altura dela.
@@ -52,6 +52,23 @@
       text-transform: uppercase;
       letter-spacing: 0.02em;
     }
+    /* Fita crepe (Montador): etiqueta de fita colada, escrita a pincel atômico. A fita é sempre clara,
+       então a tinta é escura em qualquer estilo. Bordas laterais desfiadas pelo clip-path. */
+    #__BLOCO__ .pilula.fita {
+      border-radius: 0;
+      background: var(--_fita, #E6DCC3);
+      color: var(--_tinta-fita, #16130F);
+      font-family: var(--fonte-manuscrita, var(--fonte-corpo, "Inter", sans-serif));
+      font-weight: var(--peso-manuscrita-forte, 400);
+      /* O pincel atômico tem o olho pequeno: maior que o corpo para ler igual. */
+      font-size: calc(var(--tamanho-corpo, 46px) * 1.35);
+      box-shadow: 0 1px 2px rgba(22, 19, 15, 0.18), 0 6px 10px rgba(22, 19, 15, 0.12);
+      padding: calc(var(--espaco-sm, 16px) * 0.8) calc(var(--espaco-md, 32px) * 0.9);
+      clip-path: polygon(0 4%, 1.6% 22%, 0.4% 40%, 1.8% 58%, 0.3% 78%, 1.4% 96%, 98.4% 100%, 99.7% 80%, 98.2% 61%, 99.8% 42%, 98.5% 21%, 100% 2%);
+    }
+    #__BLOCO__ .pilula.fita .ponto {
+      display: none;
+    }
     #__BLOCO__ .ponto {
       flex: none;
       width: 0.42em;
@@ -93,7 +110,7 @@
       {"id":"inicio_s","type":"number","label":"Início na composição (s)","default":0},
       {"id":"zona","type":"enum","label":"Zona","default":"terco-superior","options":[{"value":"terco-superior","label":"Terço superior"},{"value":"centro","label":"Centro"},{"value":"terco-inferior","label":"Terço inferior"},{"value":"acima-da-legenda","label":"Acima da legenda"}]},
       {"id":"texto","type":"string","label":"Texto","default":"Novidade","maxLength":24},
-      {"id":"forma","type":"enum","label":"Forma","default":"pilula","options":[{"value":"pilula","label":"Pílula"},{"value":"etiqueta","label":"Etiqueta inclinada"}]},
+      {"id":"forma","type":"enum","label":"Forma","default":"pilula","options":[{"value":"pilula","label":"Pílula"},{"value":"etiqueta","label":"Etiqueta inclinada"},{"value":"fita","label":"Fita crepe escrita à mão"}]},
       {"id":"cor","type":"enum","label":"Cor","default":"acento","options":[{"value":"acento","label":"Cor de acento"},{"value":"superficie","label":"Cor de superfície"}]},
       {"id":"alinhamento","type":"enum","label":"Alinhamento","default":"centro","options":[{"value":"esquerda","label":"Esquerda"},{"value":"centro","label":"Centro"},{"value":"direita","label":"Direita"}]},
       {"id":"marcador","type":"boolean","label":"Ponto marcador","default":true}
@@ -200,19 +217,26 @@
       texto.textContent = v.texto;
       if (v.cor === 'superficie') pilula.classList.add('superficie');
       var etiqueta = v.forma === 'etiqueta';
+      var fita = v.forma === 'fita';
       if (etiqueta) pilula.classList.add('etiqueta');
+      if (fita) {
+        pilula.classList.add('fita');
+        // Cor extra `fita` do estilo (Montador); sem ela, fita crepe creme.
+        pilula.style.setProperty('--_fita', SE.corExtra('fita', '#E6DCC3'));
+      }
       if (v.alinhamento === 'esquerda' || v.alinhamento === 'direita') pos.classList.add(v.alinhamento);
-      var comPonto = !(v.marcador === false || v.marcador === 'false');
+      var comPonto = !fita && !(v.marcador === false || v.marcador === 'false');
       if (!comPonto) ponto.style.display = 'none';
       if (!rabisco) riscos.style.display = 'none';
       // Cabe na zona com a folga da sobra da mola e da inclinação.
       SE.caber(texto, z.w * 0.9 - 2 * 32 - (comPonto ? 40 : 0), 0, 28);
 
       var tl = gsap.timeline({ paused: true });
-      var giro = etiqueta ? -3 : 0;
+      var giro = etiqueta ? -3 : fita ? -1.5 : 0;
+      var giro0 = etiqueta ? -9 : fita ? -5 : 0;
       // t = 0: a pílula entra com a mola do estilo (pico: pop-seco).
-      tl.set(pilula, { opacity: 1, rotation: etiqueta ? -9 : 0 }, 0);
-      tl.fromTo(pilula, { scale: 0.82, rotation: etiqueta ? -9 : 0 }, { scale: 1, rotation: giro, duration: enfase + 0.1, ease: eEnfase, immediateRender: false }, 0);
+      tl.set(pilula, { opacity: 1, rotation: giro0 }, 0);
+      tl.fromTo(pilula, { scale: 0.82, rotation: giro0 }, { scale: 1, rotation: giro, duration: enfase + 0.1, ease: eEnfase, immediateRender: false }, 0);
       SE.entrarDesfocado(tl, pilula, 0, entrada, eEntrada);
       // O ponto pulsa a cada 0,8 s enquanto o rótulo está na tela.
       if (comPonto) {

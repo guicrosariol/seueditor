@@ -50,6 +50,7 @@ export type ZonaPlano = 'terco-superior' | 'centro' | 'terco-inferior' | 'acima-
 export const ESTILOS_CONHECIDOS: readonly string[] = [
   'editorial', 'tech-mono', 'pop-cor', 'dinamico-creator',
   'estudio-noir', 'prontuario', 'autos', 'pregao', 'caderno-de-receita', 'placar', 'planta-baixa', 'lousa', 'sessao',
+  'montador',
 ];
 
 /**

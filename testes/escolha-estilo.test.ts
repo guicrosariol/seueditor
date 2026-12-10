@@ -5,7 +5,7 @@ import { carregarEstilo, listarEstilos } from '../pacote/scripts/estilo.ts';
 import { sugerirEstilo, type EstiloCandidato } from '../pacote/scripts/escolha-estilo.ts';
 
 /** Os 4 estilos de antes do V21 (os de nicho, já no pacote ou não, ficam em NOVOS com os nichos do ticket). */
-const IDS_BASE = new Set(['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono']);
+const IDS_BASE = new Set(['dinamico-creator', 'editorial', 'pop-cor', 'tech-mono', 'montador']);
 const BASE: EstiloCandidato[] = listarEstilos()
   .filter((e) => e.origem === 'base' && IDS_BASE.has(e.id))
   .map(({ id }) => {
@@ -39,13 +39,14 @@ const CASOS: [string, string][] = [
   ['placar', 'Treino de pernas na academia: quatro séries de agachamento com carga progressiva, e o cardio no final para a corrida de domingo'],
   ['planta-baixa', 'Esse apartamento de quarenta metros ganhou uma sala integrada: a planta, a reforma da obra e a decoração com marcenaria'],
   ['lousa', 'A fórmula que mais cai no Enem e no vestibular: vou explicar na aula de hoje com três questões de concurso'],
+  ['montador', 'Como eu edito meus vídeos com IA: corto as pausas, ponho legenda e mostro o antes e depois da edição'],
   ['sessao', 'A ansiedade antes de dormir tem nome, e na terapia a gente aprende a respirar: um exercício de meditação para o seu relacionamento com o sono'],
 ];
 
 describe('escolha do estilo entre 13 (V20)', () => {
   it('os 4 estilos do pacote têm nichos', () => {
     for (const id of ['dinamico-creator', 'editorial', 'tech-mono', 'pop-cor']) assert.ok(BASE.some((e) => e.id === id), id);
-    assert.equal(TODOS.length, 13);
+    assert.equal(TODOS.length, 14);
     for (const e of BASE) assert.ok(e.nichos.length >= 3, e.id);
   });
 
