@@ -1,16 +1,18 @@
 node_modules/
 .DS_Store
-# corpus de vídeos de teste (grande, fora do git)
+# corpus de vídeos de teste (grande, fora do git). O vídeo do WhatsApp (5 MB) entra
+# para testar o fluxo em outras máquinas; os do iPhone ficam só no disco.
 testes/corpus/*
 !testes/corpus/LEIAME.md
+!testes/corpus/whatsapp-2026-12-03.mp4
 # saídas de build e testes
 dist/
 testes/saidas/
-# saídas de ferramentas (binários compilados, fontes baixadas)
-ferramentas/saida/
+# saídas de ferramentas (binários compilados, fontes baixadas). Os modelos do
+# MediaPipe (4 MB) entram: o gerador do ZIP procura primeiro em mediapipe-modelos/.
+ferramentas/saida/*
+!ferramentas/saida/mediapipe-modelos/
 # whisper-cli compilado para testes locais do instalador. O gerador do ZIP (T22) não
 # usa esta pasta: põe no ZIP, em instalador/bin/, o binário de ferramentas/saida/.
 pacote/instalador/bin/
-# áudio do acervo (T12, ~73 MB): fica no disco e entra no ZIP; manifesto e SHA-256 em pacote/som/LICENCAS.md
-pacote/som/faixas/
-pacote/som/sfx/
+# O áudio do acervo (T12, ~77 MB) está no git: entra no ZIP; manifesto e SHA-256 em pacote/som/LICENCAS.md
