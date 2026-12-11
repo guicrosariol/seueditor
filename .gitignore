@@ -6,7 +6,9 @@ testes/corpus/*
 !testes/corpus/LEIAME.md
 !testes/corpus/whatsapp-2026-12-03.mp4
 # saídas de build e testes
-dist/
+dist/*
+!dist/seueditor-0.1.1-windows.zip
+!dist/seueditor-0.1.1-windows.zip.sha256
 testes/saidas/
 # saídas de ferramentas (binários compilados, fontes baixadas). Os modelos do
 # MediaPipe (4 MB) entram: o gerador do ZIP procura primeiro em mediapipe-modelos/.

@@ -11,7 +11,7 @@
 // - recorte da pessoa (`pessoa.webm`: vídeo com a máscara como alfa).
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Mensagem } from './cli.ts';
 import { PASTA_MOTION, type BlocoMotion } from './catalogo.ts';
 import { ErroSeuEditor } from './erros.ts';
@@ -74,7 +74,7 @@ export function gravarAssetsEstilo(e: EstiloComposicao, pastaAssets: string, per
       dica: `Rode \`seueditor estilo fontes ${e.estilo.id}${perfil ? ` --perfil "${perfil}"` : ''}\`.`,
     });
   }
-  const rel = (f: FaceCss) => `fontes/${slugFamilia(f.familia)}/${f.caminho.split('/').at(-1)}`;
+  const rel = (f: FaceCss) => `fontes/${slugFamilia(f.familia)}/${basename(f.caminho)}`;
   let css = gerarCss(e.estilo, { marca: e.marca, faces, urlFonte: rel });
   // Logo embutido (data URI): o render não lê file:// e uma URL relativa numa
   // variável CSS depende de onde a var() é usada.

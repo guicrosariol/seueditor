@@ -619,7 +619,7 @@ export function montarPaginaQa(comp: string, pastaQa: string, htmlIndex?: string
   const index = htmlIndex ?? readFileSync(join(comp, 'index.html'), 'utf8');
   rmSync(pastaQa, { recursive: true, force: true });
   mkdirSync(pastaQa, { recursive: true });
-  for (const d of ['assets', 'blocos']) if (existsSync(join(comp, d))) symlinkSync(join(comp, d), join(pastaQa, d));
+  for (const d of ['assets', 'blocos']) if (existsSync(join(comp, d))) symlinkSync(join(comp, d), join(pastaQa, d), 'junction');
   const srcs = [...new Set([...index.matchAll(/data-composition-src="([^"]+)"/g)].map((m) => m[1]!))];
   const blocos: Record<string, string> = {};
   for (const s of srcs) {

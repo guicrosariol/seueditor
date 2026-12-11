@@ -11,6 +11,8 @@ Todas as mudanças do pacote ficam registradas aqui. A versão segue o [versiona
 Os 14 estilos (V20–V30). A versão e a data entram quando o dono aprovar a v2.
 
 ### Adicionado
+- Instalador Windows x64 com runtime portátil, entrada PowerShell/CMD e Git Bash, lançadores por shell e recuperação de atualizações. Suporte em validação: Windows 10 (1809+)/11, CPU com AVX2 para transcrição.
+- Empacotamento universal ou por plataforma (`--plataforma windows|macos|universal`), com verificação PE32+ x64 do transcritor Windows.
 - 10 estilos de nicho, além dos 4 de base (Dinâmico/Creator, Editorial, Tech/Mono e Pop/Cor):
   - **Estúdio Noir:** história pessoal com virada.
   - **Diário de Cinema:** mini-documentário com B-roll.

@@ -15,6 +15,17 @@ MOTOR="$SE/.motor"                  # programa (substituído a cada atualizaçã
 CLI="$MOTOR/bin/seueditor"          # use sempre: "$CLI" <comando> --json
 ```
 
+No Windows com PowerShell:
+
+```powershell
+$SE = if ($env:SEUEDITOR_PASTA) { $env:SEUEDITOR_PASTA } else { Join-Path $env:USERPROFILE 'Documents\Seu Editor' }
+$MOTOR = if ($env:SEUEDITOR_MOTOR) { $env:SEUEDITOR_MOTOR } else { Join-Path $SE '.motor' }
+$CLI = Join-Path $MOTOR 'bin\seueditor.cmd'
+& $CLI motor verificar --json
+```
+
+Nos exemplos abaixo e nas references, substitua `"$CLI"` por `& $CLI` no PowerShell e mantenha os argumentos. No Git Bash, use os exemplos de shell. Respeite `SEUEDITOR_PASTA` e `SEUEDITOR_MOTOR` quando definidos, também no Bash. A pasta padrão Windows é `%USERPROFILE%\Documents\Seu Editor`, sem seguir o redirecionamento de Documentos para o OneDrive. Não execute como Administrador nem use winget, Chocolatey ou Scoop.
+
 - Todo comando aceita `--json` e devolve uma linha `{ "ok", "dados", "erros", "avisos" }`. Leia `erros[0].mensagem` e `erros[0].dica`; os textos já estão em PT-BR. Nas references, `seueditor <comando>` quer dizer `"$CLI" <comando> --json`.
 - Cada vídeo vira um projeto em `$SE/projetos/<data>-<tema>/`. O `<p>` dos comandos é o nome dessa pasta (vem em `dados.projeto` do `receber`).
 - Você escreve à mão **só**: `projetos/<p>/decupagem.json` (o plano), as cenas `projetos/<p>/cenas/*.html` (nível 3) e as cópias de nível 2 em `projetos/<p>/composicao/blocos/<id>/bloco.html`. Todo o resto é gravado pelos comandos. Arquivos seus de apoio (notas, listas, roteiros em texto, scripts de conferência) vão em `projetos/<p>/trabalho/agente/`, nunca soltos na pasta do projeto nem em `$SE`. Nunca edite nada em `$MOTOR`, e só mexa no `aprendizado.md` e no `perfil.md` pelos comandos `aprendizado` e `perfil`.

@@ -8,9 +8,19 @@ O mesmo comando faz as duas coisas. A atualização preserva os dados do usuári
 
 1. Rode, a partir **desta pasta** (a que contém este arquivo):
 
+   No macOS (Apple Silicon) ou no Git Bash do Windows:
+
    ```sh
    bash instalar.sh
    ```
+
+   No Windows (PowerShell ou CMD):
+
+   ```powershell
+   .\instalar.cmd
+   ```
+
+   Use Windows 10 (1809+) ou Windows 11 de 64 bits, em uma conta normal, sem “Executar como administrador”. Não use winget, Chocolatey ou Scoop. O pacote Windows usa executáveis x64; o transcritor exige uma CPU com AVX2.
 
    - Não use `sudo`, não instale Homebrew e não instale nada à parte. O script cuida de tudo e pode levar alguns minutos na primeira vez, porque baixa o motor (cerca de 1,2 GB).
    - Se o seu ambiente limitar o tempo dos comandos, rode-o em segundo plano e acompanhe a saída até aparecer a linha `RESULTADO:`.

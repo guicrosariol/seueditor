@@ -8,6 +8,15 @@ O motor são os programas que editam o vídeo (Node, ffmpeg, o transcritor whisp
 sh "$MOTOR/instalador/runtime.sh" "$MOTOR"
 ```
 
+No Windows com PowerShell:
+
+```powershell
+& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$MOTOR\instalador\runtime.ps1" "$MOTOR"
+& $CLI motor verificar --json
+```
+
+Para repetir o instalador completo no Windows, use `& "$MOTOR\instalar.cmd"`; se não encontrou o host, acrescente `--host claude`, `--host codex` ou `--host antigravity`. Os códigos 0, 1, 3 e 4 têm os mesmos significados nos dois sistemas. Não rode `runtime.sh` diretamente no Windows.
+
 Rode em segundo plano se o seu ambiente limitar o tempo dos comandos. A saída mostra 7 etapas, `[1/7]` a `[7/7]`. Traduza para o usuário em linguagem simples, sem repetir cada linha:
 
 | Linha | O que dizer |
@@ -50,7 +59,7 @@ Sempre: explique em uma frase o que aconteceu, diga o que o usuário pode fazer 
 | `não consegui gravar ...: o disco provavelmente encheu` | O disco encheu durante o download. | Igual ao anterior. | Igual. |
 | `não consegui criar a pasta ...` ou `Confira ... permissão de escrita` | Sem permissão em Documentos (o app pode precisar de autorização do macOS). | "O app não conseguiu escrever na sua pasta Documentos. Se aparecer um pedido de permissão, é só permitir." | Depois da permissão, rode de novo. |
 | `não rode ... como administrador (sudo)` | Alguém rodou com sudo. | Nada ao usuário. | Rode de novo sem `sudo`. |
-| `só funciona no macOS` / `precisa de um Mac com chip Apple` | Computador não suportado. | "Por enquanto o Seu Editor só funciona em Mac com chip Apple (M1 ou mais novo)." | Não há como tentar de novo. |
+| `só funciona no macOS` / `precisa de um Mac com chip Apple` | Script ou arquitetura incorretos. | "O editor precisa de Mac com chip Apple ou de Windows de 64 bits com AVX2." | No Windows, use `instalar.cmd` e `runtime.ps1`. Em outro sistema, não tente instalar. |
 | `o npm não conseguiu instalar ...` | Internet ou disco. | "Uma parte do editor não terminou de instalar; vou tentar de novo." | Rode de novo; se repetir, confira internet e espaço. |
 | `... instalado não funcionou` / `não é o build fixado` | Arquivo danificado ou bloqueado pelo macOS. | "Uma parte do editor não abriu. Vou reinstalar só ela." | Apague só a pasta daquele componente em `$MOTOR/runtime/` (por exemplo `runtime/chrome`) e rode de novo. Não apague nada fora de `$MOTOR/runtime/`. |
 

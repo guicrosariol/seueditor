@@ -165,15 +165,15 @@ describe('pacote sintético', () => {
   it('gera o mesmo ZIP byte a byte, mesmo com outras datas nos arquivos, e o unzip o lê com as permissões', () => {
     const dir = join(base, 'determinismo');
     const { pacote, whisper, modelos } = pacoteSintetico(dir);
-    const r1 = gerarZip({ pacote, whisper, modelosMediapipe: modelos, saida: join(dir, 'dist1'), semConferirWhisper: true });
+    const r1 = gerarZip({ plataforma: 'macos', pacote, whisper, modelosMediapipe: modelos, saida: join(dir, 'dist1'), semConferirWhisper: true });
     // Mexe nas datas de tudo e gera de novo noutra pasta.
     for (const f of [join(pacote, 'instalar.sh'), join(pacote, 'som', 'faixas', 'a.mp3'), whisper]) utimesSync(f, new Date('2001-02-03'), new Date('2001-02-03'));
-    const r2 = gerarZip({ pacote, whisper, modelosMediapipe: modelos, saida: join(dir, 'dist2'), semConferirWhisper: true });
+    const r2 = gerarZip({ plataforma: 'macos', pacote, whisper, modelosMediapipe: modelos, saida: join(dir, 'dist2'), semConferirWhisper: true });
     assert.equal(r1.relatorio.sha256, r2.relatorio.sha256);
     const z1 = readFileSync(r1.relatorio.zip);
     assert.ok(z1.equals(readFileSync(r2.relatorio.zip)));
-    assert.equal(r1.relatorio.zip.endsWith('seueditor-1.2.3.zip'), true);
-    assert.equal(readFileSync(`${r1.relatorio.zip}.sha256`, 'utf8'), `${r1.relatorio.sha256}  seueditor-1.2.3.zip\n`);
+    assert.equal(r1.relatorio.zip.endsWith('seueditor-1.2.3-macos.zip'), true);
+    assert.equal(readFileSync(`${r1.relatorio.zip}.sha256`, 'utf8'), `${r1.relatorio.sha256}  seueditor-1.2.3-macos.zip\n`);
     assert.equal(r1.relatorio.data, '2026-11-30');
 
     // Índice: datas fixas e permissões normalizadas.
@@ -190,14 +190,20 @@ describe('pacote sintético', () => {
     assert.equal(modo('versao.json'), 0o644);
 
     // O unzip do sistema confere o CRC e extrai com os bits de execução.
-    const t = spawnSync('/usr/bin/unzip', ['-tq', r1.relatorio.zip], { encoding: 'utf8' });
+    const windows = process.platform === 'win32';
+    const tar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+    const t = windows ? spawnSync(tar, ['-tf', r1.relatorio.zip], { encoding: 'utf8' }) : spawnSync('/usr/bin/unzip', ['-tq', r1.relatorio.zip], { encoding: 'utf8' });
     assert.equal(t.status, 0, t.stdout + t.stderr);
     const destino = join(dir, 'extraido');
-    const x = spawnSync('/usr/bin/unzip', ['-q', r1.relatorio.zip, '-d', destino], { encoding: 'utf8' });
+    mkdirSync(destino, { recursive: true });
+    const x = windows ? spawnSync(tar, ['-xf', r1.relatorio.zip, '-C', destino], { encoding: 'utf8' }) : spawnSync('/usr/bin/unzip', ['-q', r1.relatorio.zip, '-d', destino], { encoding: 'utf8' });
     assert.equal(x.status, 0, x.stderr);
-    assert.equal(statSync(join(destino, 'instalar.sh')).mode & 0o777, 0o755);
-    assert.equal(statSync(join(destino, DESTINO_WHISPER)).mode & 0o777, 0o755);
-    assert.equal(statSync(join(destino, 'versao.json')).mode & 0o777, 0o644);
+    // NTFS não materializa os bits Unix; já conferidos no índice acima.
+    if (!windows) {
+      assert.equal(statSync(join(destino, 'instalar.sh')).mode & 0o777, 0o755);
+      assert.equal(statSync(join(destino, DESTINO_WHISPER)).mode & 0o777, 0o755);
+      assert.equal(statSync(join(destino, 'versao.json')).mode & 0o777, 0o644);
+    }
     assert.ok(readFileSync(join(destino, DESTINO_WHISPER)).equals(readFileSync(whisper)));
     assert.ok(readFileSync(join(destino, 'som', 'sfx', 'b.wav')).equals(readFileSync(join(pacote, 'som', 'sfx', 'b.wav'))));
     assert.equal(existsSync(join(destino, '.DS_Store')), false);
@@ -207,7 +213,7 @@ describe('pacote sintético', () => {
   it('recusa acervo incompleto, modelos com SHA-256 errado, versão não semântica e changelog sem a versão', () => {
     const dir = join(base, 'recusas');
     const { pacote, whisper, modelos } = pacoteSintetico(dir);
-    const gerar = () => gerarZip({ pacote, whisper, modelosMediapipe: modelos, saida: join(dir, 'dist'), semConferirWhisper: true });
+    const gerar = () => gerarZip({ plataforma: 'macos', pacote, whisper, modelosMediapipe: modelos, saida: join(dir, 'dist'), semConferirWhisper: true });
 
     rmSync(join(pacote, 'som', 'sfx', 'b.wav'));
     assert.throws(gerar, /acervo de som está incompleto/);
@@ -293,8 +299,8 @@ function semFontes(): string | false {
 
 describe('ZIP real', { skip: semFontes() }, () => {
   it('duas execuções seguidas geram o mesmo SHA-256 e cabem na meta', () => {
-    const a = gerarZip({ saida: join(base, 'real-1') });
-    const b = gerarZip({ saida: join(base, 'real-2') });
+    const a = gerarZip({ plataforma: 'macos', saida: join(base, 'real-1') });
+    const b = gerarZip({ plataforma: 'macos', saida: join(base, 'real-2') });
     assert.equal(a.relatorio.sha256, b.relatorio.sha256);
     assert.ok(a.relatorio.dentroDaMeta, `${a.relatorio.bytes} bytes`);
     assert.deepEqual(a.avisos, []);
@@ -316,7 +322,7 @@ describe('instalação a partir do ZIP', { skip: pularInstalacao }, () => {
     const dir = join(base, 'instalacao');
     const evid = join(SAIDAS, 'evidencias');
     mkdirSync(evid, { recursive: true });
-    const { relatorio } = gerarZip({ saida: join(dir, 'dist') });
+    const { relatorio } = gerarZip({ plataforma: 'macos', saida: join(dir, 'dist') });
 
     // 1. Descompacta com o unzip do sistema.
     const zip = join(dir, 'zip');

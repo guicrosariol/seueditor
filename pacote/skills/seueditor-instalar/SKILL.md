@@ -15,6 +15,19 @@ MOTOR="$SE/.motor"                  # programa, substituído a cada atualizaçã
 CLI="$MOTOR/bin/seueditor"          # use sempre: "$CLI" <comando> --json
 ```
 
+No Windows com PowerShell, defina os caminhos assim:
+
+```powershell
+$SE = if ($env:SEUEDITOR_PASTA) { $env:SEUEDITOR_PASTA } else { Join-Path $env:USERPROFILE 'Documents\Seu Editor' }
+$MOTOR = if ($env:SEUEDITOR_MOTOR) { $env:SEUEDITOR_MOTOR } else { Join-Path $SE '.motor' }
+$CLI = Join-Path $MOTOR 'bin\seueditor.cmd'
+& $CLI motor verificar --json
+```
+
+Os exemplos abaixo e nas references usam sintaxe de shell: no PowerShell, troque `"$CLI"` por `& $CLI`, mantendo os argumentos. Para instalar ou atualizar, rode `.\instalar.cmd` na pasta do ZIP; para registrar subagentes depois, `& "$MOTOR\instalar.cmd"`. No Git Bash, os comandos `bash instalar.sh` e `"$CLI"` continuam válidos. Respeite `SEUEDITOR_PASTA` e `SEUEDITOR_MOTOR` se estiverem definidos; no Bash, ajuste `SE` e `MOTOR` para esses caminhos.
+
+A pasta padrão do Windows é `%USERPROFILE%\Documents\Seu Editor`, sem redirecionamento automático para o OneDrive. Não execute como Administrador e não instale winget, Chocolatey ou Scoop.
+
 - Todo comando da CLI aceita `--json` e devolve uma linha `{ "ok", "dados", "erros", "avisos" }`. Leia `erros[0].mensagem` e `erros[0].dica` e traduza para o usuário.
 - Nunca use `sudo`, Homebrew, `npm install` nem o Node ou o ffmpeg do sistema. Tudo vem do motor.
 - Não apague nem edite nada em `$SE` à mão. O `perfil.md` e a pasta `marca/` são gravados só pelo `"$CLI" perfil salvar`.

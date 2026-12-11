@@ -43,8 +43,8 @@ const TIMEOUT_MS = 15_000;
 /** Extrai a versão da saída de `--version` de cada binário. */
 const LEITORES_VERSAO: Readonly<Record<Componente, { args: string[]; padrao: RegExp }>> = {
   node: { args: ['--version'], padrao: /^v(\d+\.\d+\.\d+)/m },
-  ffmpeg: { args: ['-hide_banner', '-version'], padrao: /^ffmpeg version (\S+?)(?:-|\s)/m },
-  ffprobe: { args: ['-hide_banner', '-version'], padrao: /^ffprobe version (\S+?)(?:-|\s)/m },
+  ffmpeg: { args: ['-hide_banner', '-version'], padrao: /^ffmpeg version n?(\S+?)(?:-|\s)/m },
+  ffprobe: { args: ['-hide_banner', '-version'], padrao: /^ffprobe version n?(\S+?)(?:-|\s)/m },
   'whisper-cli': { args: ['--version'], padrao: /whisper\.cpp version:\s*(\S+)/ },
   chrome: { args: ['--version'], padrao: /(\d+\.\d+\.\d+\.\d+)/ },
 };
@@ -174,7 +174,10 @@ const verificar: Comando = {
         'motor-incompleto',
         ctx.json ? resumo : `${resumo}\n\n${texto(resultado)}`,
         {
-          dica: 'Refaça a instalação do Seu Editor (skill `seueditor-instalar`), que roda `instalador/runtime.sh`.',
+          dica:
+            process.platform === 'win32'
+              ? 'Refaça a instalação do Seu Editor (skill `seueditor-instalar`), que roda `instalador/runtime.ps1`.'
+              : 'Refaça a instalação do Seu Editor (skill `seueditor-instalar`), que roda `instalador/runtime.sh`.',
           detalhes: { componentes: faltando },
           dados: resultado,
         },

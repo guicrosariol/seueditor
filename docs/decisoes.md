@@ -69,6 +69,8 @@ Decisões fechadas em 2026-12-04, depois da sessão de alinhamento sobre o [plan
   - o criador pode pular a proposta ("faz direto"); se for sempre assim, vira nota no aprendizado.
 
 ## Critérios de "v1 pronta"
+
+**Extensão Windows em validação (2026-12-09):** o pedido de continuar o instalador do chat Antigravity `640840ed-f637-4f59-ade2-a8abc5591350` amplia o escopo originalmente restrito a macOS em D5/D24. A implementação Windows x64 usa o mesmo contrato portátil de D7/D8; não representa aprovação de lançamento. Estado, critérios e limitações em [`windows/tasks.md`](windows/tasks.md) e [`windows/README.md`](windows/README.md).
 1. O setup instala do zero numa **conta de usuário separada do macOS** e o autoteste passa.
 2. Os 3 vídeos do corpus, mais um caso com extras e música própria, passam de ponta a ponta no Claude (aba Code) com o QA automático verde.
 3. O dono do produto aprova os vídeos ("parece produtora").

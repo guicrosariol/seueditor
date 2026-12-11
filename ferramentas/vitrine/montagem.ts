@@ -4,7 +4,7 @@
 // locais, GSAP do vendor do HyperFrames, ajudante e blocos com o id da instância.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lerCatalogoMotion, PASTA_MOTION, type BlocoMotion, type CatalogoMotion } from '../../pacote/scripts/catalogo.ts';
 import { aplicarMarca, carregarEstilo, gerarCss, ESTILO_PADRAO, type Estilo, type FaceCss } from '../../pacote/scripts/estilo.ts';
@@ -81,7 +81,7 @@ export function estiloDaMarca(marca: Marca): { estilo: Estilo; css: (urlFonte: (
 export function gravarAssets(marca: Marca, pastaAssets: string): Estilo {
   mkdirSync(pastaAssets, { recursive: true });
   const { estilo, css } = estiloDaMarca(marca);
-  const rel = (f: FaceCss) => `fontes/${slugFamilia(f.familia)}/${f.caminho.split('/').at(-1)}`;
+  const rel = (f: FaceCss) => `fontes/${slugFamilia(f.familia)}/${basename(f.caminho)}`;
   const r = css(rel);
   for (const f of r.faces) {
     const destino = join(pastaAssets, rel(f));
