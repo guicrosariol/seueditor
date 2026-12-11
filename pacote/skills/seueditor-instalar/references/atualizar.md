@@ -21,7 +21,7 @@ Quando o usuário pedir para mudar um dado ("muda minha cor para azul", "troquei
 
 Quando o usuário mandar um ZIP novo e disser "atualize":
 
-1. Descompacte o ZIP numa pasta temporária e, de dentro dela, rode `bash instalar.sh` (igual ao `LEIA-ME-AGENTE.md`). O mesmo comando instala e atualiza. Rode em segundo plano se precisar e espere a linha `RESULTADO:`.
+1. Descompacte o ZIP numa pasta temporária e, de dentro dela, rode `bash instalar.sh` no macOS/Git Bash, ou `.\instalar.cmd` no Windows com PowerShell/CMD (igual ao `LEIA-ME-AGENTE.md`). O mesmo comando instala e atualiza. Rode em segundo plano se precisar e espere a linha `RESULTADO:`.
 2. Tranquilize o usuário: a atualização **não mexe** em `perfil.md`, `aprendizado.md`, `estilos/`, `recebidos/`, `projetos/` nem `prontos/`. Só o `.motor/` é trocado, e o motor já baixado é reaproveitado (só baixa o que mudou de versão).
 3. Confira `"$MOTOR/instalado.json"`: `modo` deve ser `atualizacao`, `versao` a nova e `versaoAnterior` a antiga. Conte ao usuário: "Atualizei o Seu Editor da versão X para a Y."
 4. Aja pelo código de saída do `instalar.sh` (tabela em `instalacao-e-retomada.md`): 3 → retome o motor; 4 → `--host`; 1 → leia `ERRO:` e `O que fazer:`. Se a atualização falhar, a versão anterior continua funcionando.

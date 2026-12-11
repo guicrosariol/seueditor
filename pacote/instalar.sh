@@ -38,6 +38,15 @@
 # Compatível com o bash 3.2 do macOS. Sem sudo, sem Homebrew e sem o PATH do usuário.
 
 set -u
+# Delegar antes de consumir os argumentos e antes de limpar o PATH do Git Bash.
+case $(/usr/bin/uname -s) in
+  MINGW*|MSYS*|CYGWIN*)
+    PACOTE_WIN=$(cd "$(/usr/bin/dirname "$0")" && pwd)
+    INSTALADOR_WIN=$(/usr/bin/cygpath -w "$PACOTE_WIN/instalar.ps1") || exit 1
+    WINDOWS_WIN=$(/usr/bin/cygpath -u "${SystemRoot:-C:\\Windows}") || exit 1
+    exec "$WINDOWS_WIN/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTALADOR_WIN" "$@"
+    ;;
+esac
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export LC_ALL=C
 umask 022

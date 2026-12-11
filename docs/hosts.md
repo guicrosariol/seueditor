@@ -45,6 +45,20 @@ Um host conta como instalado se **qualquer** marcador existir. `$APLICATIVOS` é
 
 Não usamos `~/.gemini` sozinho como marcador, porque o Gemini CLI também cria essa pasta. A opção `--host <id>` força a instalação num host que não foi detectado.
 
+### Windows
+
+`pacote/instalar.cmd` chama o instalador PowerShell 5.1 (`instalar.ps1`). `bash instalar.sh` no Git Bash delega para o mesmo instalador. Os destinos globais da tabela acima são relativos a `%USERPROFILE%`; agentes do Codex respeitam `CODEX_HOME`. A presença dos arquivos instalados não comprova que o aplicativo recarregou as skills: o smoke nos três hosts continua obrigatório.
+
+O instalador verifica estes marcadores locais, sem executar programas do PATH:
+
+| Host | Marcadores Windows |
+| --- | --- |
+| Claude | `%LOCALAPPDATA%\AnthropicClaude`, `%LOCALAPPDATA%\Programs\Claude`, `%LOCALAPPDATA%\Packages\Claude_*`, `%APPDATA%\Claude`, `%APPDATA%\npm\claude.cmd`, `%USERPROFILE%\.claude`, `%USERPROFILE%\.local\bin\claude.exe` |
+| Codex | `%LOCALAPPDATA%\Programs\Codex`, `%LOCALAPPDATA%\Packages\OpenAI.Codex*`, `%APPDATA%\Codex`, `%APPDATA%\npm\codex.cmd`, `%USERPROFILE%\.codex` (ou `CODEX_HOME`) |
+| Antigravity | `%LOCALAPPDATA%\Programs\Antigravity IDE`, `%LOCALAPPDATA%\Programs\Antigravity`, `%LOCALAPPDATA%\antigravity`, `%APPDATA%\Antigravity`, `%APPDATA%\Antigravity IDE`, `%USERPROFILE%\.gemini\antigravity`, `%USERPROFILE%\.gemini\antigravity-cli` |
+
+`SEUEDITOR_APLICATIVOS` isola a detecção de aplicativos nos testes; `USERPROFILE`, `HOME`, `APPDATA`, `LOCALAPPDATA` e `CODEX_HOME` também devem apontar para diretórios de teste. O motor fica em `%USERPROFILE%\Documents\Seu Editor\.motor` por padrão. Os lançadores são `.motor\bin\seueditor.cmd` (PowerShell/CMD) e `.motor/bin/seueditor` (Git Bash). No PowerShell use `& $CLI <comando> --json`.
+
 **Não confirmado:** o nome do bundle do app do Codex no macOS. Ele não estava instalado na máquina de desenvolvimento, e a pasta `~/.codex` cobre o caso.
 
 ## Definição neutra dos subagentes (`pacote/agentes/<nome>.md`)

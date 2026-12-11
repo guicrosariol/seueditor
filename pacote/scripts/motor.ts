@@ -9,24 +9,31 @@
 // `.motor` (desenvolvimento e testes). Sem ela, `SEUEDITOR_PASTA` (veja
 // pastas.ts) muda a pasta de trabalho e, com ela, a `.motor`.
 //
-// Layout de `.motor/runtime/` (instalado por `instalador/runtime.sh`):
+// Layout de `.motor/runtime/` (instalado por `instalador/runtime.sh` no macOS
+// ou `instalador/runtime.ps1` no Windows):
 //
-//   runtime/node/bin/node                                   Node 22 LTS (distribuição oficial inteira)
-//   runtime/ffmpeg/ffmpeg                                   ffmpeg estático
-//   runtime/ffmpeg/ffprobe                                  ffprobe estático
-//   runtime/whisper/whisper-cli                             whisper.cpp com Metal embutido
-//   runtime/modelos/ggml-large-v3-turbo-q5_0.bin            modelo de transcrição
-//   runtime/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs   HyperFrames (npm ci)
-//   runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell  Chrome headless
-//   runtime/mediapipe/node_modules/@mediapipe/tasks-vision/  MediaPipe Tasks Vision (JS + WASM, npm ci)
-//   runtime/mediapipe/modelos/<modelo>                       modelos de rosto e máscara (T09)
-//   runtime/.instalado/<componente>                         marcas de instalação (versão + checksum)
+//   macOS:
+//     runtime/node/bin/node
+//     runtime/ffmpeg/ffmpeg, runtime/ffmpeg/ffprobe
+//     runtime/whisper/whisper-cli
+//     runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell
+//   Windows:
+//     runtime/node/node.exe
+//     runtime/ffmpeg/ffmpeg.exe, runtime/ffmpeg/ffprobe.exe
+//     runtime/whisper/whisper-cli.exe
+//     runtime/chrome/chrome-headless-shell-win64/chrome-headless-shell.exe
+//   Comuns:
+//     runtime/modelos/ggml-large-v3-turbo-q5_0.bin
+//     runtime/hyperframes/node_modules/hyperframes/bin/hyperframes.mjs
+//     runtime/mediapipe/node_modules/@mediapipe/tasks-vision/
+//     runtime/mediapipe/modelos/<modelo>
+//     runtime/.instalado/<componente>
 //
 // Este é o ÚNICO módulo que pode criar processos (spawn). Todo o resto usa
-// `executarBinario()`, `executarHyperframes()` ou `abrirChrome()`.
+// `executarBinario()`, `executarHyperframes()`, `abrirChrome()` ou `encerrarArvorePid()`.
 
 import { spawn, type SpawnOptions } from 'node:child_process';
-import { accessSync, constants, readFileSync, statSync } from 'node:fs';
+import { accessSync, closeSync, constants, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -45,14 +52,30 @@ export type Recurso = 'modelo' | 'hyperframes' | 'mediapipe';
 
 export const RECURSOS: readonly Recurso[] = ['modelo', 'hyperframes', 'mediapipe'];
 
-/** Caminho de cada binário, relativo a `.motor/runtime/`. */
-export const CAMINHOS_RUNTIME: Readonly<Record<Componente, readonly string[]>> = {
-  node: ['node', 'bin', 'node'],
-  ffmpeg: ['ffmpeg', 'ffmpeg'],
-  ffprobe: ['ffmpeg', 'ffprobe'],
-  'whisper-cli': ['whisper', 'whisper-cli'],
-  chrome: ['chrome', 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'],
-};
+/** Caminho de cada binário por plataforma, relativo a `.motor/runtime/`. */
+export function caminhosRuntime(
+  plataforma: NodeJS.Platform = process.platform,
+): Readonly<Record<Componente, readonly string[]>> {
+  if (plataforma === 'win32') {
+    return {
+      node: ['node', 'node.exe'],
+      ffmpeg: ['ffmpeg', 'ffmpeg.exe'],
+      ffprobe: ['ffmpeg', 'ffprobe.exe'],
+      'whisper-cli': ['whisper', 'whisper-cli.exe'],
+      chrome: ['chrome', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'],
+    };
+  }
+  return {
+    node: ['node', 'bin', 'node'],
+    ffmpeg: ['ffmpeg', 'ffmpeg'],
+    ffprobe: ['ffmpeg', 'ffprobe'],
+    'whisper-cli': ['whisper', 'whisper-cli'],
+    chrome: ['chrome', 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'],
+  };
+}
+
+/** Caminho de cada binário na plataforma atual, relativo a `.motor/runtime/`. */
+export const CAMINHOS_RUNTIME: Readonly<Record<Componente, readonly string[]>> = caminhosRuntime();
 
 /** Caminho de cada recurso, relativo a `.motor/runtime/`. */
 export const CAMINHOS_RECURSOS: Readonly<Record<Recurso, readonly string[]>> = {
@@ -131,8 +154,12 @@ export function pastaRuntime(env: Ambiente = process.env): string {
 }
 
 /** Caminho absoluto onde o binário do componente deve estar (sem verificar se existe). */
-export function caminhoEsperado(componente: Componente, env: Ambiente = process.env): string {
-  return join(pastaRuntime(env), ...CAMINHOS_RUNTIME[componente]);
+export function caminhoEsperado(
+  componente: Componente,
+  env: Ambiente = process.env,
+  plataforma: NodeJS.Platform = process.platform,
+): string {
+  return join(pastaRuntime(env), ...caminhosRuntime(plataforma)[componente]);
 }
 
 /** Caminho absoluto onde o recurso deve estar (sem verificar se existe). */
@@ -148,6 +175,28 @@ function ehArquivo(caminho: string): boolean {
   }
 }
 
+function ehExecutavelWindows(caminho: string): boolean {
+  let fd: number | undefined;
+  try {
+    accessSync(caminho, constants.R_OK);
+    fd = openSync(caminho, 'r');
+    const cab = Buffer.alloc(2);
+    const lidos = readSync(fd, cab, 0, 2, 0);
+    // Executável PE do Windows começa com a assinatura DOS 'MZ' (0x4d, 0x5a).
+    return lidos === 2 && cab[0] === 0x4d && cab[1] === 0x5a;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        closeSync(fd);
+      } catch {
+        // ignora erro ao fechar
+      }
+    }
+  }
+}
+
 /**
  * Caminho absoluto do binário do componente dentro de `.motor/runtime`.
  * Lança `ErroMotor` se ele não existe ou não é executável. Nunca consulta o PATH.
@@ -155,6 +204,10 @@ function ehArquivo(caminho: string): boolean {
 export function resolverBinario(componente: Componente, env: Ambiente = process.env): string {
   const caminho = caminhoEsperado(componente, env);
   if (!ehArquivo(caminho)) throw new ErroMotor(componente, caminho, 'ausente');
+  if (process.platform === 'win32') {
+    if (!ehExecutavelWindows(caminho)) throw new ErroMotor(componente, caminho, 'nao-executavel');
+    return caminho;
+  }
   try {
     accessSync(caminho, constants.X_OK);
   } catch {
@@ -253,6 +306,24 @@ export type NavegadorChrome = {
 };
 
 /**
+ * Copia o ambiente removendo qualquer variante de `PATH` (no Windows a chave
+ * costuma ser `Path`) e fixando `PATH: ''`, para que nenhum filho dependa do
+ * PATH do usuário, preservando variáveis de sistema (`SystemRoot`, `TEMP` etc.).
+ */
+export function ambienteSemPath(extra?: Ambiente): Ambiente {
+  const limpo: Ambiente = {};
+  for (const [chave, valor] of Object.entries(process.env)) {
+    if (chave.toUpperCase() !== 'PATH') limpo[chave] = valor;
+  }
+  if (extra) {
+    for (const [chave, valor] of Object.entries(extra)) {
+      if (chave.toUpperCase() !== 'PATH') limpo[chave] = valor;
+    }
+  }
+  return { ...limpo, PATH: '' };
+}
+
+/**
  * Abre o Chrome headless do motor com o puppeteer-core que vem junto do
  * HyperFrames (`runtime/hyperframes/node_modules/puppeteer-core`). O filho
  * roda com `PATH` vazio. Feche sempre com `close()` (em `finally`).
@@ -276,7 +347,7 @@ export async function abrirChrome(
     executablePath: chrome,
     headless: 'shell',
     args: [...(opcoes.args ?? [])],
-    env: { ...process.env, PATH: '' },
+    env: ambienteSemPath(),
     timeout: opcoes.timeoutMs ?? 60_000,
     protocolTimeout: 600_000,
     handleSIGINT: true,
@@ -374,7 +445,7 @@ async function executarCaminho(
   const config: SpawnOptions = {
     shell: false,
     cwd: opcoes.cwd,
-    env: { ...process.env, PATH: '', ...opcoes.env },
+    env: ambienteSemPath(opcoes.env),
     stdio: ['pipe', 'pipe', 'pipe'],
     timeout: opcoes.timeoutMs === undefined ? undefined : Math.ceil(opcoes.timeoutMs),
     signal: opcoes.signal,
@@ -412,4 +483,49 @@ async function executarCaminho(
       filho.stdin?.end(entrada);
     }
   });
+}
+
+/**
+ * Encerra um processo em segundo plano (e seus filhos no Windows).
+ * No macOS/POSIX envia SIGTERM e, após 5 s, SIGKILL; no Windows usa o
+ * `taskkill.exe /T /F` do System32 (sem shell e sem PATH) com fallback para `process.kill`.
+ */
+export async function encerrarArvorePid(pid: number): Promise<void> {
+  const vivo = () => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (!vivo()) return;
+  if (process.platform === 'win32') {
+    const raizSistema = process.env.SystemRoot?.trim() || 'C:\\Windows';
+    const taskkill = join(raizSistema, 'System32', 'taskkill.exe');
+    if (ehArquivo(taskkill)) {
+      await new Promise<void>((ok) => {
+        const filho = spawn(taskkill, ['/PID', String(pid), '/T', '/F'], {
+          shell: false,
+          env: ambienteSemPath(),
+          stdio: 'ignore',
+        });
+        filho.on('error', () => ok());
+        filho.on('close', () => ok());
+      });
+    }
+    if (vivo()) {
+      try {
+        process.kill(pid);
+      } catch {
+        // já encerrou
+      }
+    }
+    for (let i = 0; i < 20 && vivo(); i++) await new Promise((ok) => setTimeout(ok, 100));
+    return;
+  }
+  process.kill(pid, 'SIGTERM');
+  for (let i = 0; i < 50 && vivo(); i++) await new Promise((ok) => setTimeout(ok, 100));
+  if (vivo()) process.kill(pid, 'SIGKILL');
+  for (let i = 0; i < 20 && vivo(); i++) await new Promise((ok) => setTimeout(ok, 100));
 }

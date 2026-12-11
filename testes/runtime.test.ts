@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { Envelope } from '../pacote/scripts/cli.ts';
@@ -29,12 +29,15 @@ import {
   TAMANHO_MODELO,
   VERSOES_ESPERADAS,
   ambienteHyperframes,
+  caminhoEsperado,
   type Componente,
 } from '../pacote/scripts/motor.ts';
+import { gerarPeStub } from './pe-stub.ts';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(RAIZ, 'pacote', 'scripts', 'seueditor.ts');
 const RUNTIME_SH = join(RAIZ, 'pacote', 'instalador', 'runtime.sh');
+const ehWin = process.platform === 'win32';
 
 /** Saída de `--version` de cada binário falso. */
 const VERSOES_STUB: Record<Componente, string> = {
@@ -45,19 +48,20 @@ const VERSOES_STUB: Record<Componente, string> = {
   chrome: `Google Chrome for Testing ${VERSOES_ESPERADAS.chrome}`,
 };
 
-function escrever(caminho: string, conteudo: string, modo = 0o644) {
+function escrever(caminho: string, conteudo: string | Buffer, modo = 0o644) {
   mkdirSync(dirname(caminho), { recursive: true });
   writeFileSync(caminho, conteudo);
   chmodSync(caminho, modo);
 }
 
-/** Cria um `.motor` falso, com binários-stub que só usam builtins do sh (funcionam com PATH vazio). */
+/** Cria um `.motor` falso, com binários-stub nativos da plataforma atual (funcionam com PATH vazio). */
 function criarMotorFalso(pasta: string, opcoes: { sem?: Componente[]; versoes?: Partial<Record<Componente, string>> } = {}) {
   const runtime = join(pasta, 'runtime');
   for (const [nome, partes] of Object.entries(CAMINHOS_RUNTIME) as [Componente, readonly string[]][]) {
     if (opcoes.sem?.includes(nome)) continue;
     const versao = opcoes.versoes?.[nome] ?? VERSOES_STUB[nome];
-    escrever(join(runtime, ...partes), `#!/bin/sh\necho "${versao}"\n`, 0o755);
+    const stub = ehWin ? gerarPeStub(`${versao}\n`) : `#!/bin/sh\necho "${versao}"\n`;
+    escrever(join(runtime, ...partes), stub, 0o755);
   }
   // modelo: arquivo esparso com o tamanho exato (não ocupa disco)
   const modelo = join(runtime, ...CAMINHOS_RECURSOS.modelo);
@@ -84,9 +88,11 @@ function criarMotorFalso(pasta: string, opcoes: { sem?: Componente[]; versoes?: 
 }
 
 function verificar(motor: string, path: string) {
+  const env: NodeJS.ProcessEnv = { ...process.env, SEUEDITOR_MOTOR: motor, PATH: path, HOME: tmpdir() };
+  delete env.Path;
   const r = spawnSync(process.execPath, [CLI, 'motor', 'verificar', '--json'], {
     encoding: 'utf8',
-    env: { SEUEDITOR_MOTOR: motor, PATH: path, HOME: tmpdir() },
+    env,
   });
   const envelope = JSON.parse(r.stdout.trim()) as Envelope<ResultadoVerificacao>;
   return { codigo: r.status, envelope, stderr: r.stderr };
@@ -149,7 +155,12 @@ describe('motor verificar (PATH vazio)', () => {
     const veneno = join(temp, 'veneno');
     const rastro = join(temp, 'rastro.txt');
     for (const nome of ['node', 'ffmpeg', 'ffprobe', 'whisper-cli', 'chrome', 'chrome-headless-shell', 'sh']) {
-      escrever(join(veneno, nome), `#!/bin/sh\necho ${nome} >> "${rastro}"\necho "${VERSOES_STUB.node}"\n`, 0o755);
+      if (ehWin) {
+        escrever(join(veneno, `${nome}.exe`), gerarPeStub(`${VERSOES_STUB.node}\n`), 0o755);
+        escrever(join(veneno, `${nome}.cmd`), `@echo ${nome} >> "${rastro}"\r\n`, 0o755);
+      } else {
+        escrever(join(veneno, nome), `#!/bin/sh\necho ${nome} >> "${rastro}"\necho "${VERSOES_STUB.node}"\n`, 0o755);
+      }
     }
     const motor = join(temp, 'vazio');
     mkdirSync(motor, { recursive: true });
@@ -198,7 +209,7 @@ describe('nenhum script usa binário do PATH', () => {
     }
   });
 
-  it('runtime.sh é sh válido', () => {
+  it('runtime.sh é sh válido', { skip: !existsSync('/bin/sh') ? 'sem /bin/sh nesta plataforma' : false }, () => {
     const r = spawnSync('/bin/sh', ['-n', RUNTIME_SH], { encoding: 'utf8', env: { PATH: '' } });
     assert.equal(r.status, 0, r.stderr);
   });
@@ -275,16 +286,17 @@ describe('versões fixadas', () => {
   });
 
   it('o HyperFrames é apontado para o Chrome, o ffmpeg e o cache do motor', () => {
-    const env = { SEUEDITOR_MOTOR: '/m' };
+    const pastaM = resolve('/m');
+    const env = { SEUEDITOR_MOTOR: pastaM };
     const amb = ambienteHyperframes(env);
-    const chrome = '/m/runtime/chrome/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+    const chrome = caminhoEsperado('chrome', env);
     assert.equal(amb.HYPERFRAMES_BROWSER_PATH, chrome);
     assert.equal(amb.PRODUCER_HEADLESS_SHELL_PATH, chrome);
     assert.equal(amb.PUPPETEER_EXECUTABLE_PATH, chrome);
-    assert.equal(amb.HYPERFRAMES_FFMPEG_PATH, '/m/runtime/ffmpeg/ffmpeg');
-    assert.equal(amb.HYPERFRAMES_FFPROBE_PATH, '/m/runtime/ffmpeg/ffprobe');
-    assert.equal(amb.HYPERFRAMES_CACHE_DIR, '/m/cache/hyperframes');
-    assert.equal(amb.HYPERFRAMES_CONFIG_DIR, '/m/cache/hyperframes-config');
+    assert.equal(amb.HYPERFRAMES_FFMPEG_PATH, caminhoEsperado('ffmpeg', env));
+    assert.equal(amb.HYPERFRAMES_FFPROBE_PATH, caminhoEsperado('ffprobe', env));
+    assert.equal(amb.HYPERFRAMES_CACHE_DIR, join(pastaM, 'cache', 'hyperframes'));
+    assert.equal(amb.HYPERFRAMES_CONFIG_DIR, join(pastaM, 'cache', 'hyperframes-config'));
   });
 
   it('o HyperFrames roda sem telemetria nem atualização automática', () => {

@@ -3,6 +3,10 @@
 // Uso (na raiz do repositório):
 //   node ferramentas/gerar-zip.ts [--saida dist] [--whisper <whisper-cli>]
 //                                 [--modelos-mediapipe <pasta>] [--json]
+//                                 [--plataforma universal|macos|windows]
+//                                 [--whisper-windows <whisper-cli.exe>]
+// Sem --plataforma, preserva macOS e o nome original do ZIP. Universal é explícito.
+// Variantes explícitas macos/windows têm sufixo -macos/-windows.
 //
 // Saída: `dist/seueditor-<versao>.zip` (versão de `pacote/versao.json`) e
 // `dist/seueditor-<versao>.zip.sha256`, mais o relatório de tamanho por pasta.
@@ -63,6 +67,8 @@ export const OBRIGATORIOS = [
 ];
 
 export const DESTINO_WHISPER = 'instalador/bin/whisper-cli';
+export const DESTINO_WHISPER_WINDOWS = 'instalador/bin/whisper-cli.exe';
+export const OBRIGATORIOS_WINDOWS = ['instalar.cmd', 'instalar.ps1', 'instalador/runtime.ps1'];
 export const DESTINO_MODELOS = 'instalador/mediapipe/modelos';
 export const VERSAO_WHISPER = '1.9.6';
 
@@ -75,12 +81,15 @@ export type Entrada = {
 };
 
 export type OpcoesZip = {
+  plataforma?: 'macos' | 'windows' | 'universal';
   /** Pasta `pacote/` (padrão: a do repositório). */
   pacote?: string;
   /** Pasta de saída (padrão: `dist/`). */
   saida?: string;
   /** Binário `whisper-cli` (padrão: `ferramentas/saida/whisper-cli`). */
   whisper?: string;
+  /** Executável PE x64 (padrão: ferramentas/saida/whisper-cli.exe). */
+  whisperWindows?: string;
   /** Pasta com os modelos do MediaPipe (padrão: a primeira candidata íntegra). */
   modelosMediapipe?: string;
   /** Pula a execução de `whisper-cli --version` (só testes). */
@@ -90,6 +99,7 @@ export type OpcoesZip = {
 export type PastaRelatorio = { pasta: string; arquivos: number; bytes: number; bytesZip: number };
 
 export type Relatorio = {
+  plataforma: 'macos' | 'windows' | 'universal';
   versao: string;
   data: string;
   zip: string;
@@ -100,7 +110,7 @@ export type Relatorio = {
   metaBytes: number;
   dentroDaMeta: boolean;
   pastas: PastaRelatorio[];
-  origens: { whisper: string; modelosMediapipe: string };
+  origens: { whisper?: string; whisperWindows?: string; modelosMediapipe: string };
 };
 
 export class ErroZip extends Error {
@@ -199,11 +209,30 @@ export function conferirWhisper(caminho: string, executar: boolean): void {
   if (cab.length < 8 || cab.readUInt32LE(0) !== 0xfeedfacf || cab.readUInt32LE(4) !== 0x0100000c) {
     throw new ErroZip(`${caminho} não é um binário Mach-O arm64.`);
   }
-  if (!executar) return;
+  if (!executar || process.platform !== 'darwin' || process.arch !== 'arm64') return;
   const r = spawnSync(caminho, ['--version'], { encoding: 'utf8', timeout: 30_000 });
   const saida = `${r.stdout ?? ''}${r.stderr ?? ''}`;
-  if (!new RegExp(`version: ${VERSAO_WHISPER.replace(/\./g, '\\.')}$`, 'm').test(saida)) {
+  if (r.status !== 0 || !new RegExp(`version: ${VERSAO_WHISPER.replace(/\./g, '\\.')}\\s*$`, 'm').test(saida)) {
     throw new ErroZip(`O whisper-cli em ${caminho} não é a versão ${VERSAO_WHISPER} (saída: ${saida.trim().slice(0, 200)}).`);
+  }
+}
+
+/** Confere DOS/PE32+ AMD64 antes de empacotar; executa só em Windows. */
+export function conferirWhisperWindows(caminho: string, executar: boolean): void {
+  if (!existsSync(caminho)) {
+    throw new ErroZip(`O whisper-cli.exe não existe em ${caminho}.`, 'Compile com ferramentas/compilar-whisper-win.ps1 ou passe --whisper-windows <caminho>.');
+  }
+  const b = readFileSync(caminho);
+  const pe = b.length >= 64 ? b.readUInt32LE(60) : -1;
+  if (b.length < 64 || b.toString('ascii', 0, 2) !== 'MZ' || pe < 64 || pe + 26 > b.length
+      || b.readUInt32LE(pe) !== 0x00004550 || b.readUInt16LE(pe + 4) !== 0x8664 || b.readUInt16LE(pe + 24) !== 0x20b) {
+    throw new ErroZip(`${caminho} não é um binário PE32+ x64 válido.`);
+  }
+  if (!executar || process.platform !== 'win32') return;
+  const r = spawnSync(caminho, ['--version'], { encoding: 'utf8', timeout: 30_000 });
+  const saida = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  if (r.status !== 0 || !new RegExp(`version: ${VERSAO_WHISPER.replace(/\./g, '\\.')}\\s*$`, 'm').test(saida)) {
+    throw new ErroZip(`O whisper-cli.exe em ${caminho} não é a versão ${VERSAO_WHISPER} (saída: ${saida.trim().slice(0, 200)}).`);
   }
 }
 
@@ -242,10 +271,11 @@ export function listarPacote(pacote: string): Entrada[] {
 }
 
 /** Confere o pacote: obrigatórios e o acervo de som (fora do git) completo. */
-export function conferirPacote(pacote: string, entradas: Entrada[]): string[] {
+export function conferirPacote(pacote: string, entradas: Entrada[], plataforma: OpcoesZip['plataforma'] = 'macos'): string[] {
   const avisos: string[] = [];
   const tem = new Set(entradas.map((e) => e.caminho));
-  const faltam = OBRIGATORIOS.filter((o) => !tem.has(o));
+  const obrigatorios = plataforma === 'macos' ? OBRIGATORIOS : [...OBRIGATORIOS, ...OBRIGATORIOS_WINDOWS];
+  const faltam = obrigatorios.filter((o) => !tem.has(o));
   if (faltam.length) throw new ErroZip(`O pacote está incompleto: faltam ${faltam.join(', ')}.`);
   const catalogo = JSON.parse(readFileSync(join(pacote, 'som', 'catalogo.json'), 'utf8')) as {
     faixas?: { arquivo: string }[];
@@ -265,12 +295,13 @@ export function conferirPacote(pacote: string, entradas: Entrada[]): string[] {
   return avisos;
 }
 
-export type Fontes = { whisper: string; modelosMediapipe: string };
+export type Fontes = { whisper?: string; whisperWindows?: string; modelosMediapipe: string };
 
 /** Lista completa e ordenada do ZIP. */
 export function listarEntradas(pacote: string, fontes: Fontes, esperados: Map<string, string>): Entrada[] {
   const entradas = listarPacote(pacote);
-  entradas.push({ caminho: DESTINO_WHISPER, origem: fontes.whisper, modo: 0o755 });
+  if (fontes.whisper) entradas.push({ caminho: DESTINO_WHISPER, origem: fontes.whisper, modo: 0o755 });
+  if (fontes.whisperWindows) entradas.push({ caminho: DESTINO_WHISPER_WINDOWS, origem: fontes.whisperWindows, modo: 0o644 });
   for (const nome of [...esperados.keys()]) {
     entradas.push({ caminho: `${DESTINO_MODELOS}/${nome}`, origem: join(fontes.modelosMediapipe, nome), modo: 0o644 });
   }
@@ -297,7 +328,11 @@ export function montarZip(entradas: Entrada[], data: string): { zip: Buffer; esc
   let offset = 0;
   for (const e of entradas) {
     const nome = Buffer.from(e.caminho, 'utf8');
-    const conteudo = readFileSync(e.origem);
+    const original = readFileSync(e.origem);
+    // CMD exige CRLF também quando o pacote é preparado em um checkout macOS.
+    const conteudo = e.caminho.endsWith('.cmd')
+      ? Buffer.from(original.toString('utf8').replace(/\r?\n/g, '\r\n'), 'utf8')
+      : original;
     const comprimido = deflateRawSync(conteudo, { level: 9 });
     const usarDeflate = comprimido.length < conteudo.length;
     const dados = usarDeflate ? comprimido : conteudo;
@@ -402,7 +437,7 @@ export function formatarMB(bytes: number): string {
 
 export function textoRelatorio(r: Relatorio): string {
   const linhas = [
-    `Seu Editor ${r.versao} (${r.data})`,
+    `Seu Editor ${r.versao} (${r.data}; ${r.plataforma})`,
     `ZIP: ${r.zip}`,
     `SHA-256: ${r.sha256}`,
     `Tamanho: ${formatarMB(r.bytes)} (${r.bytes} bytes; conteúdo descompactado ${formatarMB(r.bytesConteudo)}; ${r.arquivos} arquivos)`,
@@ -419,21 +454,25 @@ export function textoRelatorio(r: Relatorio): string {
 // ------------------------------------------------------------ geração
 
 export function gerarZip(opcoes: OpcoesZip = {}): { relatorio: Relatorio; avisos: string[] } {
+  const plataforma = opcoes.plataforma ?? 'macos';
+  if (!['macos', 'windows', 'universal'].includes(plataforma)) throw new ErroZip(`Plataforma desconhecida: ${plataforma}. Use macos, windows ou universal.`);
   const pacote = resolve(opcoes.pacote ?? join(RAIZ, 'pacote'));
   const saida = resolve(opcoes.saida ?? join(RAIZ, 'dist'));
   const versao = lerVersao(pacote);
   const data = dataNoChangelog(readFileSync(join(pacote, 'CHANGELOG.md'), 'utf8'), versao);
   const esperados = shaModelosMediapipe(join(pacote, 'instalador', 'runtime.sh'));
-  const whisper = resolve(opcoes.whisper ?? join(RAIZ, 'ferramentas', 'saida', 'whisper-cli'));
-  conferirWhisper(whisper, !opcoes.semConferirWhisper);
+  const whisper = plataforma === 'windows' ? undefined : resolve(opcoes.whisper ?? join(RAIZ, 'ferramentas', 'saida', 'whisper-cli'));
+  const whisperWindows = plataforma === 'macos' ? undefined : resolve(opcoes.whisperWindows ?? join(RAIZ, 'ferramentas', 'saida', 'whisper-cli.exe'));
+  if (whisper) conferirWhisper(whisper, !opcoes.semConferirWhisper);
+  if (whisperWindows) conferirWhisperWindows(whisperWindows, !opcoes.semConferirWhisper);
   const modelosMediapipe = localizarModelos(esperados, opcoes.modelosMediapipe);
 
-  const entradas = listarEntradas(pacote, { whisper, modelosMediapipe }, esperados);
-  const avisos = conferirPacote(pacote, entradas);
+  const entradas = listarEntradas(pacote, { whisper, whisperWindows, modelosMediapipe }, esperados);
+  const avisos = conferirPacote(pacote, entradas, plataforma);
   const { zip, escritas } = montarZip(entradas, data);
 
   mkdirSync(saida, { recursive: true });
-  const nome = `seueditor-${versao}.zip`;
+  const nome = `seueditor-${versao}${!opcoes.plataforma || plataforma === 'universal' ? '' : `-${plataforma}`}.zip`;
   const destino = join(saida, nome);
   const tmp = `${destino}.tmp`;
   writeFileSync(tmp, zip);
@@ -442,6 +481,7 @@ export function gerarZip(opcoes: OpcoesZip = {}): { relatorio: Relatorio; avisos
   writeFileSync(`${destino}.sha256`, `${sha256}  ${nome}\n`);
 
   const relatorio: Relatorio = {
+    plataforma,
     versao,
     data,
     zip: destino,
@@ -452,7 +492,7 @@ export function gerarZip(opcoes: OpcoesZip = {}): { relatorio: Relatorio; avisos
     metaBytes: META_BYTES,
     dentroDaMeta: zip.length < META_BYTES,
     pastas: relatorioPastas(escritas),
-    origens: { whisper, modelosMediapipe },
+    origens: { whisper, whisperWindows, modelosMediapipe },
   };
   if (!relatorio.dentroDaMeta) avisos.push(`O ZIP tem ${formatarMB(zip.length)}, acima da meta de ${formatarMB(META_BYTES)}.`);
   return { relatorio, avisos };
@@ -473,9 +513,15 @@ function principal(argv: string[]): number {
     if (a === '--json') continue;
     else if (a === '--saida') opcoes.saida = valor();
     else if (a === '--whisper') opcoes.whisper = valor();
+    else if (a === '--whisper-windows') opcoes.whisperWindows = valor();
+    else if (a === '--plataforma') {
+      const p = valor();
+      if (p !== 'macos' && p !== 'windows' && p !== 'universal') throw new ErroZip(`Plataforma desconhecida: ${p}. Use macos, windows ou universal.`);
+      opcoes.plataforma = p;
+    }
     else if (a === '--modelos-mediapipe') opcoes.modelosMediapipe = valor();
     else if (a === '--ajuda' || a === '-h') {
-      console.log('Uso: node ferramentas/gerar-zip.ts [--saida dist] [--whisper <whisper-cli>] [--modelos-mediapipe <pasta>] [--json]');
+      console.log('Uso: node ferramentas/gerar-zip.ts [--plataforma universal|macos|windows] [--saida dist] [--whisper <whisper-cli>] [--whisper-windows <whisper-cli.exe>] [--modelos-mediapipe <pasta>] [--json]\nPadrão: universal (exige os binários macOS arm64 e Windows x64).');
       return 0;
     } else throw new ErroZip(`Opção desconhecida: ${a}.`);
   }

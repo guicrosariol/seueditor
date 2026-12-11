@@ -19,7 +19,7 @@ import { ARQUIVO_DECUPAGEM } from './decupagem.ts';
 import { ARQUIVO_AUDIO_FINAL, PASTA_COMPOSICAO, PASTA_TRABALHO_COMPOSICAO } from './composicao.ts';
 import type { Mensagem } from './cli.ts';
 import { ErroSeuEditor, ErroUso } from './erros.ts';
-import { executarBinario, executarHyperframes } from './motor.ts';
+import { encerrarArvorePid, executarBinario, executarHyperframes } from './motor.ts';
 import { pastaProntos } from './pastas.ts';
 import { gravarJson } from './transcricao.ts';
 
@@ -132,12 +132,16 @@ export async function pararPrevia(pasta: string, comp: string): Promise<EstadoPr
     // ("preview ownership could not be proven"), mesmo logo depois de subir. Se o
     // pid na porta é o que esta CLI gravou ao subir a prévia, encerramos nós mesmos.
     const gravado = lerPidGravado(arqEstado);
-    if (antes.pid && gravado === antes.pid) await encerrarPid(antes.pid);
+    if (antes.pid && gravado === antes.pid) await encerrarArvorePid(antes.pid);
   }
   const depois = await estadoPrevia(comp);
   if (depois.estado !== 'nao-rodando') {
+    const dicaParar =
+      process.platform === 'win32'
+        ? 'Feche o processo pelo Gerenciador de Tarefas (ou `taskkill /PID <pid> /T /F` no terminal) e rode `seueditor previa --estado` para conferir.'
+        : 'Feche o processo pelo Monitor de Atividade (ou `kill <pid>` no terminal) e rode `seueditor previa --estado` para conferir.';
     throw new ErroSeuEditor('previa-nao-parou', `Não consegui parar a prévia (pid ${depois.pid ?? '?'}, porta ${depois.porta ?? '?'})${j?.error?.message ? `: ${j.error.message}` : '.'}`, {
-      dica: 'Feche o processo pelo Monitor de Atividade (ou `kill <pid>` no terminal) e rode `seueditor previa --estado` para conferir.',
+      dica: dicaParar,
       detalhes: { pid: depois.pid, porta: depois.porta },
     });
   }
@@ -152,23 +156,6 @@ function lerPidGravado(arquivo: string): number | null {
   } catch {
     return null;
   }
-}
-
-/** SIGTERM e, se o processo não sair em 5 s, SIGKILL. */
-async function encerrarPid(pid: number): Promise<void> {
-  const vivo = () => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  if (!vivo()) return;
-  process.kill(pid, 'SIGTERM');
-  for (let i = 0; i < 50 && vivo(); i++) await new Promise((ok) => setTimeout(ok, 100));
-  if (vivo()) process.kill(pid, 'SIGKILL');
-  for (let i = 0; i < 20 && vivo(); i++) await new Promise((ok) => setTimeout(ok, 100));
 }
 
 /** Estado do preview deste projeto. */
